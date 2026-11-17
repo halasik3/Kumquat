@@ -191,8 +191,8 @@ private fun PagerIndicator(currentPage: Int, total: Int) {
 @Composable
 private fun KeysStatusLine(status: KeysStatus) {
     val text = when (status) {
-        is KeysStatus.Valid -> "✓ ${status.keyCount} claves cargadas"
-        is KeysStatus.Invalid -> "✗ Archivo inválido: ${status.rawError}"
+        is KeysStatus.Valid -> "✓ ${status.keyCount} keys loaded"
+        is KeysStatus.Invalid -> "✗ Invalid file: ${status.rawError}"
         KeysStatus.NotConfigured -> ""
     }
     if (text.isNotEmpty()) {

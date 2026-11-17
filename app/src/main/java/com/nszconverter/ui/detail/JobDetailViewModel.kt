@@ -28,22 +28,22 @@ class JobDetailViewModel @Inject constructor(
         if (j == null) return emptyList()
         val lines = mutableListOf<String>()
         lines += "▶ Job ${j.id.take(8)}"
-        lines += "  archivo: ${j.displayName}"
-        lines += "  tamaño:  ${j.sizeBytes} bytes"
+        lines += "  file:   ${j.displayName}"
+        lines += "  size:   ${j.sizeBytes} bytes"
         when (j.status) {
-            JobStatus.QUEUED -> lines += "  estado: en cola"
-            JobStatus.RUNNING -> lines += "  progreso: ${(j.progress * 100).toInt()}%"
+            JobStatus.QUEUED -> lines += "  status: queued"
+            JobStatus.RUNNING -> lines += "  progress: ${(j.progress * 100).toInt()}%"
             JobStatus.SUCCESS -> {
-                lines += "✓ completado en ${j.durationSeconds}s"
-                j.outputPath?.let { lines += "  destino: $it" }
+                lines += "✓ finished in ${j.durationSeconds}s"
+                j.outputPath?.let { lines += "  output: $it" }
             }
             JobStatus.FAILED -> {
-                lines += "✗ falló: ${j.failureReason?.name}"
+                lines += "✗ failed: ${j.failureReason?.name}"
                 j.failureDetail?.split("\n")?.forEach { line ->
                     if (line.isNotBlank()) lines += "  $line"
                 }
             }
-            JobStatus.CANCELLED -> lines += "⚠ cancelado"
+            JobStatus.CANCELLED -> lines += "⚠ cancelled"
         }
         return lines
     }

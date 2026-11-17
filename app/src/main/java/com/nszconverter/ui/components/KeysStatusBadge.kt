@@ -34,13 +34,13 @@ fun KeysStatusBadge(
         )
         is KeysStatus.Invalid -> Quad(
             Icons.Outlined.KeyOff,
-            "Keys inválidas",
+            "Invalid keys",
             MaterialTheme.colorScheme.errorContainer,
             MaterialTheme.colorScheme.onErrorContainer,
         )
         KeysStatus.NotConfigured -> Quad(
             Icons.Outlined.KeyOff,
-            "Sin keys",
+            "No keys",
             MaterialTheme.colorScheme.errorContainer,
             MaterialTheme.colorScheme.onErrorContainer,
         )

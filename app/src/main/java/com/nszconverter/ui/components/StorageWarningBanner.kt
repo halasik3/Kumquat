@@ -47,7 +47,7 @@ fun StorageWarningBanner(
             color = MaterialTheme.colorScheme.onErrorContainer,
         )
         TextButton(onClick = onChangeFolder) {
-            Text("Cambiar carpeta")
+            Text("Change folder")
         }
     }
 }

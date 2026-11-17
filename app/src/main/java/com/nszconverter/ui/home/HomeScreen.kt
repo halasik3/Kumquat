@@ -132,7 +132,7 @@ private fun PendingSection(
     onPickOutput: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-        Text("$count archivo(s) seleccionado(s)", style = MaterialTheme.typography.titleMedium)
+        Text("$count file(s) selected", style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(4.dp))
         Text(
             "${stringResource(R.string.output_estimated_size, requiredBytes.humanBytes())}  ·  " +

@@ -138,14 +138,14 @@ private fun StatusTrailing(job: ConversionJob, color: Color) {
 private fun ConversionJob.statusLine(): String {
     val size = sizeBytes.humanBytes()
     return when (status) {
-        JobStatus.QUEUED -> "En cola · $size"
+        JobStatus.QUEUED -> "Queued · $size"
         JobStatus.RUNNING -> {
             val pct = (progress * 100).toInt()
-            val eta = if (etaSeconds >= 0) " · ${etaSeconds.humanSeconds()} restantes" else ""
+            val eta = if (etaSeconds >= 0) " · ${etaSeconds.humanSeconds()} left" else ""
             "$pct%  ·  $size$eta"
         }
-        JobStatus.SUCCESS -> "Listo · ${durationSeconds.toInt().humanSeconds()}"
+        JobStatus.SUCCESS -> "Done · ${durationSeconds.toInt().humanSeconds()}"
         JobStatus.FAILED -> failureReason?.name ?: "Error"
-        JobStatus.CANCELLED -> "Cancelado"
+        JobStatus.CANCELLED -> "Cancelled"
     }
 }
