@@ -18,6 +18,9 @@ enum class FailureReason {
             raw.startsWith("input_not_found") -> FILE_NOT_FOUND
             raw.startsWith("input_empty") -> FILE_EMPTY
             raw.startsWith("keys_outdated") -> KEYS_OUTDATED
+            raw.startsWith("keys_not_configured") -> INVALID_KEYS
+            raw.startsWith("verify_failed") -> FILE_CORRUPT
+            raw.startsWith("unsupported_input") -> FILE_CORRUPT
             raw.startsWith("missing:") -> INVALID_KEYS
             raw.startsWith("permission_denied") -> PERMISSION_DENIED
             raw.startsWith("nsz_import_failed") -> PYTHON_ERROR

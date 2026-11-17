@@ -20,7 +20,9 @@ import com.nszconverter.data.prefs.PreferencesRepository
 import com.nszconverter.data.repository.PythonBridge
 import com.nszconverter.domain.model.FailureReason
 import com.nszconverter.domain.model.JobStatus
+import com.nszconverter.util.ConversionMode
 import com.nszconverter.util.FileManager
+import com.nszconverter.util.Formats
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CoroutineScope
@@ -54,6 +56,10 @@ class ConversionWorker @AssistedInject constructor(
 
         setForeground(makeForegroundInfo(entity.displayName, 0))
         markRunning(jobId)
+
+        val mode = Formats.modeOf(entity.displayName)
+            ?: run { fail(jobId, FailureReason.FILE_CORRUPT, "unsupported_input:${entity.displayName}"); return Result.failure() }
+        val inputExt = Formats.extensionOf(entity.displayName)
 
         // ---- 1. Keys
         val keysFile = fileManager.keysFile()
@@ -99,7 +105,8 @@ class ConversionWorker @AssistedInject constructor(
 
         // ---- 4. Determinar el input path para Python
         val cacheInput: File? = if (needInputCopy) {
-            File(fileManager.cacheInputDir(), "${entity.id}.nsz")
+            // nsz decide el formato por la extensión: hay que conservarla
+            File(fileManager.workingOutputDir(), "${entity.id}.$inputExt")
         } else null
 
         val pythonInputPath: String = if (sourceDirectPath != null) {
@@ -126,11 +133,27 @@ class ConversionWorker @AssistedInject constructor(
         val pythonOutputDir = File(workingRoot, ".nsz_tmp_${entity.id}").apply { mkdirs() }
 
         // ---- 6. Coroutine de progress watcher: vigila los .nsp que crecen
-        val progressJob: Job = launchProgressWatcher(jobId, pythonOutputDir, estimatedOutput)
+        val progressJob: Job = if (mode == ConversionMode.COMPRESS) {
+            launchCompressProgressWatcher(jobId, pythonOutputDir, entity.sizeBytes)
+        } else {
+            launchProgressWatcher(jobId, pythonOutputDir, estimatedOutput)
+        }
 
         try {
-            // ---- 7. Decompress
-            val result = python.decompress(pythonInputPath, pythonOutputDir.absolutePath)
+            // ---- 7. Compress / decompress
+            val p = prefs.preferences.first()
+            val result = if (mode == ConversionMode.COMPRESS) {
+                val threads = Runtime.getRuntime().availableProcessors().coerceIn(1, 8)
+                python.compress(
+                    pythonInputPath,
+                    pythonOutputDir.absolutePath,
+                    p.compressionLevel,
+                    threads,
+                    p.verifyIntegrity,
+                )
+            } else {
+                python.decompress(pythonInputPath, pythonOutputDir.absolutePath)
+            }
 
             progressJob.cancelAndJoin()
 
@@ -149,9 +172,7 @@ class ConversionWorker @AssistedInject constructor(
             updateProgress(jobId, 0.92f, outputFile.length())
 
             // ---- 8. Mover/copiar al destino SAF
-            val outputName = fileManager.sanitizeFileName(
-                entity.displayName.replace(Regex("\\.nsz$", RegexOption.IGNORE_CASE), "") + ".nsp"
-            )
+            val outputName = fileManager.sanitizeFileName(Formats.outputName(entity.displayName))
 
             val finalUri = fileManager.moveOrCopyToTree(outputFile, outputTreeUri, outputName)
                 ?: run {
@@ -176,6 +197,44 @@ class ConversionWorker @AssistedInject constructor(
         } finally {
             cacheInput?.let { fileManager.cleanupCache(it) }
             fileManager.cleanupDir(pythonOutputDir)
+        }
+    }
+
+    /**
+     * Compresión: nsz reporta cuánto leyó del NSP; el output no sirve como
+     * medida porque su tamaño final es desconocido.
+     */
+    private fun launchCompressProgressWatcher(jobId: String, outputDir: File, inputSize: Long): Job {
+        val scope = CoroutineScope(Dispatchers.IO)
+        return scope.launch {
+            var lastRead = 0L
+            var lastSampleMs = System.currentTimeMillis()
+            var speedMBs = 0f
+            while (isActive) {
+                delay(2000)
+                val (phase, fraction) = python.compressProgress()
+                val readBytes = (fraction.toDouble() * inputSize).toLong()
+                val now = System.currentTimeMillis()
+                val dtSec = (now - lastSampleMs) / 1000f
+                if (dtSec > 0 && readBytes >= lastRead) {
+                    val instant = (readBytes - lastRead).toFloat() / (1024 * 1024) / dtSec
+                    speedMBs = if (speedMBs == 0f) instant else speedMBs * 0.7f + instant * 0.3f
+                }
+                lastRead = readBytes
+                lastSampleMs = now
+
+                val verifying = phase == "verifying"
+                // 0.05–0.80 comprimir, 0.85 verificar
+                val progress = if (verifying) 0.85f else (0.05f + fraction * 0.75f).coerceIn(0f, 0.80f)
+                val remaining = (inputSize - readBytes).coerceAtLeast(0L)
+                val etaSec = if (!verifying && speedMBs > 0.1f) (remaining.toDouble() / (1024 * 1024) / speedMBs).toInt() else -1
+                val written = outputDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+
+                runCatching {
+                    dao.updateProgress(jobId, JobStatus.RUNNING.name, progress, written, if (verifying) 0f else speedMBs, etaSec)
+                }
+                runCatching { setForeground(makeForegroundInfo(null, (progress * 100).toInt())) }
+            }
         }
     }
 

@@ -20,14 +20,14 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.nszconverter"
+        applicationId = "io.github.halasik3.nsztool"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0-compress"
 
         ndk {
-            abiFilters += listOf("arm64-v8a", "x86_64")
+            abiFilters += listOf("arm64-v8a")
         }
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -86,7 +86,7 @@ chaquopy {
     defaultConfig {
         version = "3.11"
         pip {
-            install("nsz")
+            install("nsz==5.0.0")
             install("zstandard==0.15.2")
         }
     }

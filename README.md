@@ -1,3 +1,27 @@
+# NSZ Tool (Android)
+
+Fork of [ArticunoFruna/nsz-to-nsp-android](https://github.com/ArticunoFruna/nsz-to-nsp-android)
+that adds **on-device compression**. The direction is picked from the file extension:
+
+| Input | Output |
+|---|---|
+| `.nsp` | `.nsz` (block compression, like `nsz -C -B`) |
+| `.xci` | `.xcz` |
+| `.nsz` | `.nsp` |
+| `.xcz` | `.xci` |
+
+Changes vs upstream:
+- Compression via `nsz.BlockCompressor`, with nsz's multiprocessing workers replaced by
+  threads (forking an Android app process is unsafe; zstd releases the GIL, so threads
+  still use every core).
+- Optional quick-verify of each NCA hash after compressing (Settings, on by default).
+- Compression level setting (1–22, default 18).
+- Keys are loaded explicitly (nsz 5.0.0 no longer loads them at import).
+- `nsz` pinned to 5.0.0; arm64-only build; new applicationId so it installs alongside upstream.
+- GitHub Actions workflow that builds the APK and publishes it to the `latest` release.
+
+---
+
 # NSZ → NSP (Android)
 
 Native Android app that converts compressed `.nsz` Switch backups back to their

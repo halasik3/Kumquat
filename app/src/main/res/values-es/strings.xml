@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">NSZ Converter</string>
+    <string name="app_name">NSZ Tool</string>
 
     <!-- Onboarding -->
-    <string name="onboarding_title_1">Convierte NSZ a NSP</string>
-    <string name="onboarding_body_1">Esta app convierte archivos .nsz comprimidos a su forma original .nsp usando la librería open-source nsz embebida en Python.</string>
+    <string name="onboarding_title_1">Comprime y descomprime archivos de Switch</string>
+    <string name="onboarding_body_1">Comprime .nsp/.xci a .nsz/.xcz para ahorrar espacio, o vuelve .nsz/.xcz a .nsp/.xci, usando la librería open-source nsz embebida en Python.</string>
     <string name="onboarding_disclaimer">Esta app no incluye ni distribuye claves, ROMs ni material con copyright. Solo procesa archivos que tú ya posees y claves dumpeadas de tu propia consola.</string>
     <string name="onboarding_title_2">Necesitas prod.keys</string>
     <string name="onboarding_body_2">Las claves se dumpean desde tu propia Switch usando herramientas como Lockpick_RCM. Esta app las usará localmente; nunca se transmiten ni almacenan fuera de tu dispositivo.</string>
@@ -23,8 +23,8 @@
     <!-- Home -->
     <string name="home_title">Conversión</string>
     <string name="home_empty">No hay archivos en cola</string>
-    <string name="home_empty_hint">Toca el botón + para agregar archivos .nsz</string>
-    <string name="home_fab_add">Agregar archivos NSZ</string>
+    <string name="home_empty_hint">Toca + para agregar .nsp/.xci (comprimir) o .nsz/.xcz (descomprimir)</string>
+    <string name="home_fab_add">Agregar archivos</string>
     <string name="home_convert_all">Convertir todos</string>
     <string name="home_cancel_all">Cancelar todos</string>
     <string name="home_no_keys">Sin prod.keys configurado</string>
@@ -62,8 +62,8 @@
     <string name="settings_section_output">Salida</string>
     <string name="settings_output_folder">Carpeta destino</string>
     <string name="settings_output_folder_none">Sin carpeta seleccionada</string>
-    <string name="settings_delete_source">Eliminar NSZ tras conversión exitosa</string>
-    <string name="settings_verify_integrity">Verificar integridad del NSP</string>
+    <string name="settings_delete_source">Eliminar archivo original tras conversión exitosa</string>
+    <string name="settings_verify_integrity">Verificar el resultado tras convertir</string>
     <string name="settings_section_appearance">Apariencia</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_theme_system">Sistema</string>
@@ -84,7 +84,7 @@
     <!-- Job detail -->
     <string name="detail_log_title">Registro</string>
     <string name="detail_cancel">Cancelar conversión</string>
-    <string name="detail_share">Compartir NSP</string>
+    <string name="detail_share">Compartir archivo</string>
 
     <!-- Errors -->
     <string name="error_no_keys">No has configurado prod.keys. Ve a Ajustes para seleccionarlo.</string>
@@ -92,15 +92,15 @@
     <string name="error_keys_outdated">prod.keys puede estar desactualizado. Vuelve a dumpear desde tu consola.</string>
     <string name="error_no_space_cache">Espacio insuficiente en almacenamiento interno (%1$s necesarios)</string>
     <string name="error_no_space_output">Espacio insuficiente en la carpeta destino (%1$s necesarios)</string>
-    <string name="error_file_inaccessible">El archivo .nsz ya no es accesible. Vuelve a seleccionarlo.</string>
-    <string name="error_file_corrupt">Archivo dañado o no es un NSZ válido</string>
+    <string name="error_file_inaccessible">El archivo ya no es accesible. Vuelve a seleccionarlo.</string>
+    <string name="error_file_corrupt">Archivo dañado, no soportado o falló la verificación</string>
     <string name="error_file_empty">El archivo está vacío</string>
     <string name="error_python">Error interno en el motor de conversión</string>
     <string name="error_show_detail">Ver detalles</string>
 
     <!-- Notifications -->
     <string name="notif_channel_name">Conversiones</string>
-    <string name="notif_channel_desc">Progreso de conversiones NSZ→NSP</string>
+    <string name="notif_channel_desc">Progreso de compresión / descompresión</string>
     <string name="notif_title_running">Convirtiendo %1$d/%2$d</string>
     <string name="notif_text">%1$s</string>
     <string name="notif_action_cancel">Cancelar</string>
@@ -112,4 +112,6 @@
     <string name="action_ok">OK</string>
     <string name="action_dismiss">Descartar</string>
     <string name="action_retry">Reintentar</string>
+    <string name="settings_compression_level">Nivel de compresión: %1$d</string>
+    <string name="settings_compression_level_hint">18 es el valor por defecto de nsz. Niveles más altos son mucho más lentos por archivos apenas más chicos.</string>
 </resources>

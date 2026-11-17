@@ -23,6 +23,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
+import kotlin.math.roundToInt
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -96,6 +101,26 @@ fun SettingsScreen(
                     label = stringResource(R.string.settings_verify_integrity),
                     checked = state.prefs.verifyIntegrity,
                     onCheckedChange = viewModel::setVerify,
+                )
+                Spacer(Modifier.height(8.dp))
+                var level by remember(state.prefs.compressionLevel) {
+                    mutableFloatStateOf(state.prefs.compressionLevel.toFloat())
+                }
+                Text(
+                    stringResource(R.string.settings_compression_level, level.roundToInt()),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Slider(
+                    value = level,
+                    onValueChange = { level = it },
+                    onValueChangeFinished = { viewModel.setCompressionLevel(level.roundToInt()) },
+                    valueRange = 1f..22f,
+                    steps = 20,
+                )
+                Text(
+                    stringResource(R.string.settings_compression_level_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 

@@ -8,8 +8,9 @@ data class UserPreferences(
     val keysSourceUri: String? = null,
     val defaultOutputUri: String? = null,
     val deleteSourceOnSuccess: Boolean = false,
-    val verifyIntegrity: Boolean = false,
+    val verifyIntegrity: Boolean = true,
     val keepScreenOn: Boolean = true,
     val notificationsEnabled: Boolean = true,
     val threadCount: Int = 1,
+    val compressionLevel: Int = 18,
 )

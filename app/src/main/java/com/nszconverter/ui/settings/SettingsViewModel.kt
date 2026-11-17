@@ -75,5 +75,6 @@ class SettingsViewModel @Inject constructor(
     fun setVerify(v: Boolean) = viewModelScope.launch { prefs.setVerifyIntegrity(v) }
     fun setKeepScreenOn(v: Boolean) = viewModelScope.launch { prefs.setKeepScreenOn(v) }
     fun setNotifications(v: Boolean) = viewModelScope.launch { prefs.setNotificationsEnabled(v) }
+    fun setCompressionLevel(v: Int) = viewModelScope.launch { prefs.setCompressionLevel(v) }
     fun setThreadCount(v: Int) = viewModelScope.launch { prefs.setThreadCount(v) }
 }

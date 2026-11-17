@@ -29,6 +29,7 @@ class PreferencesRepository @Inject constructor(
         val keepScreen = booleanPreferencesKey("keep_screen_on")
         val notif = booleanPreferencesKey("notifications_enabled")
         val threads = intPreferencesKey("thread_count")
+        val level = intPreferencesKey("compression_level")
     }
 
     val preferences: Flow<UserPreferences> = context.dataStore.data.map { p ->
@@ -38,10 +39,11 @@ class PreferencesRepository @Inject constructor(
             keysSourceUri = p[K.keysUri],
             defaultOutputUri = p[K.outputUri],
             deleteSourceOnSuccess = p[K.deleteSource] ?: false,
-            verifyIntegrity = p[K.verify] ?: false,
+            verifyIntegrity = p[K.verify] ?: true,
             keepScreenOn = p[K.keepScreen] ?: true,
             notificationsEnabled = p[K.notif] ?: true,
             threadCount = p[K.threads] ?: 1,
+            compressionLevel = p[K.level] ?: 18,
         )
     }
 
@@ -57,5 +59,6 @@ class PreferencesRepository @Inject constructor(
     suspend fun setVerifyIntegrity(v: Boolean) = context.dataStore.edit { it[K.verify] = v }
     suspend fun setKeepScreenOn(v: Boolean) = context.dataStore.edit { it[K.keepScreen] = v }
     suspend fun setNotificationsEnabled(v: Boolean) = context.dataStore.edit { it[K.notif] = v }
+    suspend fun setCompressionLevel(v: Int) = context.dataStore.edit { it[K.level] = v.coerceIn(1, 22) }
     suspend fun setThreadCount(v: Int) = context.dataStore.edit { it[K.threads] = v.coerceIn(1, 8) }
 }

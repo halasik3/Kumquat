@@ -42,6 +42,30 @@ class PythonBridge @Inject constructor() {
         )
     }
 
+    suspend fun compress(
+        inputPath: String,
+        outputDir: String,
+        level: Int,
+        threads: Int,
+        verify: Boolean,
+    ): DecompressResult = withContext(Dispatchers.IO) {
+        val py = converter.callAttr("compress_file", inputPath, outputDir, level, threads, verify)
+        DecompressResult(
+            success = py.dictBool("success"),
+            outputPath = py.dictStr("output_path"),
+            error = py.dictStr("error"),
+            durationSeconds = py.dictFloat("duration_seconds"),
+            stdoutTail = py.dictStr("stdout"),
+            stderrTail = py.dictStr("stderr"),
+        )
+    }
+
+    /** Progreso de la compresión en curso (consultado desde otro thread). */
+    fun compressProgress(): Pair<String, Float> = runCatching {
+        val py = converter.callAttr("get_progress")
+        py.dictStr("phase") to py.dictFloat("fraction")
+    }.getOrDefault("idle" to 0f)
+
     suspend fun nszVersion(): String = withContext(Dispatchers.IO) {
         runCatching { converter.callAttr("nsz_version").toString() }.getOrDefault("unknown")
     }

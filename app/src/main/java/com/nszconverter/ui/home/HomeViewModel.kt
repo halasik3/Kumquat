@@ -14,6 +14,7 @@ import com.nszconverter.domain.model.KeysStatus
 import com.nszconverter.domain.usecase.ObserveJobsUseCase
 import com.nszconverter.domain.usecase.StartConversionUseCase
 import com.nszconverter.util.FileManager
+import com.nszconverter.util.Formats
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -54,9 +55,13 @@ class HomeViewModel @Inject constructor(
         _pending,
         _keys,
     ) { jobs, outputUri, pending, keys ->
-        val required = pending.sumOf { fileManager.querySize(it).coerceAtLeast(0L) }
+        val required = pending.sumOf { uri ->
+            val size = fileManager.querySize(uri).coerceAtLeast(0L)
+            val name = fileManager.queryDisplayName(uri) ?: ""
+            Formats.estimateOutputBytes(name, size)
+        }
         val free = outputUri?.let { fileManager.availableTreeBytes(Uri.parse(it)) } ?: fileManager.availableInternalBytes()
-        HomeUiState(jobs, keys, outputUri, pending, free, (required * 1.35).toLong())
+        HomeUiState(jobs, keys, outputUri, pending, free, required)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeUiState())
 
     init {
@@ -96,8 +101,10 @@ class HomeViewModel @Inject constructor(
         if (current.pendingPick.isEmpty()) return
 
         viewModelScope.launch {
-            val jobs = current.pendingPick.map { uri ->
-                val name = fileManager.queryDisplayName(uri) ?: "archivo.nsz"
+            val jobs = current.pendingPick.mapNotNull { uri ->
+                val name = fileManager.queryDisplayName(uri) ?: return@mapNotNull null
+                // Solo .nsp/.xci (comprimir) y .nsz/.xcz (descomprimir)
+                if (!Formats.isSupported(name)) return@mapNotNull null
                 val size = fileManager.querySize(uri).coerceAtLeast(0L)
                 ConversionJob(
                     id = UUID.randomUUID().toString(),
@@ -105,7 +112,7 @@ class HomeViewModel @Inject constructor(
                     outputDirUri = output,
                     displayName = name,
                     sizeBytes = size,
-                    estimatedOutputBytes = (size * 1.35).toLong(),
+                    estimatedOutputBytes = Formats.estimateOutputBytes(name, size),
                     status = JobStatus.QUEUED,
                 )
             }
