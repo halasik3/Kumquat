@@ -23,8 +23,8 @@ android {
         applicationId = "io.github.halasik3.nsztool"
         minSdk = 26
         targetSdk = 34
-        versionCode = 5
-        versionName = "1.3.1-eden"
+        versionCode = 6
+        versionName = "1.4.0-nup"
 
         ndk {
             abiFilters += listOf("arm64-v8a")
@@ -69,6 +69,14 @@ android {
         buildConfig = true
     }
     composeOptions { kotlinCompilerExtensionVersion = "1.5.14" }
+
+    // libnupnative: Peanuts Native's .nup importer + zstd (src/main/cpp)
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
 
     packaging {
         resources {

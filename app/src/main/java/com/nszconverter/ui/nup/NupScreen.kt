@@ -1,0 +1,315 @@
+package com.nszconverter.ui.nup
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Compress
+import androidx.compose.material.icons.outlined.FolderZip
+import androidx.compose.material.icons.outlined.SportsEsports
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nszconverter.ui.components.GuideCard
+import com.nszconverter.ui.components.ToolTile
+import com.nszconverter.ui.theme.handheldClickable
+import com.nszconverter.util.humanBytes
+import java.io.File
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun NupScreen(padding: PaddingValues, vm: NupViewModel = hiltViewModel()) {
+    val st by vm.state.collectAsStateWithLifecycle()
+    val ctx = LocalContext.current
+
+    // back from the All files access screen → check again
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val obs = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME) vm.refresh() }
+        owner.lifecycle.addObserver(obs)
+        onDispose { owner.lifecycle.removeObserver(obs) }
+    }
+    val view = LocalView.current
+    DisposableEffect(st.busy) { view.keepScreenOn = st.busy; onDispose { view.keepScreenOn = false } }
+
+    val pickGame = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { if (it.isNotEmpty()) vm.pickGameFiles(it) }
+    val pickGameOut = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let(vm::pickGameOut) }
+    val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let(vm::pickFolder) }
+    val pickFolderOut = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let(vm::pickFolderOut) }
+    val pickNup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(vm::pickNup) }
+
+    val red = MaterialTheme.colorScheme.primary
+    val blue = MaterialTheme.colorScheme.secondary
+    val amber = MaterialTheme.colorScheme.tertiary
+
+    Scaffold(
+        modifier = Modifier.padding(padding),
+        topBar = { CenterAlignedTopAppBar(title = { Text("NUP packages", style = MaterialTheme.typography.titleLarge) }) },
+    ) { inner ->
+        LazyColumn(
+            modifier = Modifier.padding(inner).fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            item {
+                GuideCard(
+                    title = "What's a .nup?",
+                    intro = "One file that holds a whole game: base, update and DLC, already decrypted and compressed file by file. " +
+                        "Peanuts Native and BananaNative play a .nup straight away — no import step, so no second copy of the game on your storage.",
+                    tips = listOf(
+                        "Switch 1 games (Peanuts Native): use \"Game files → .nup\".",
+                        "Switch 2 dump folders (BananaNative): use \"Dump folder → .nup\".",
+                        "Already have a big .nup that Peanuts made? \"Compress a .nup\" shrinks it, even with no free space.",
+                        "Files over the size limit below stay uncompressed: the game loads a compressed file whole into RAM.",
+                    ),
+                    startOpen = true,
+                )
+            }
+
+            if (!st.allFiles) item {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer), shape = MaterialTheme.shapes.large) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text("Allow All files access", style = MaterialTheme.typography.titleMedium)
+                        Text("These tools read and write game files where they are, instead of copying gigabytes through the file picker.", style = MaterialTheme.typography.bodyMedium)
+                        Spacer(Modifier.height(10.dp))
+                        Button(onClick = {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                                ctx.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${ctx.packageName}")))
+                            }
+                        }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Open setting") }
+                    }
+                }
+            }
+            if (!st.keysOk) item {
+                Text("prod.keys isn't set up — add it in Settings (needed for Game files → .nup).", color = MaterialTheme.colorScheme.error)
+            }
+
+            if (st.busy) item { ProgressCard(st, onStop = vm::stop) }
+
+            // ---------------------------------------------------------------- 1
+            item {
+                ToolTile("Game files → .nup", "Switch 1 · for Peanuts Native", Icons.Outlined.SportsEsports, red) {
+                    GuideCard(
+                        title = "How to use",
+                        intro = "Turns a game's NSP / NSZ / XCI / XCZ files — base, update and DLC — into one compressed .nup.",
+                        steps = listOf(
+                            "Add the base game and its update and DLC files (the ones exported from Eden work too).",
+                            "Check the list: one game, the update version you want.",
+                            "Create, then in Peanuts Native add the .nup as the game.",
+                        ),
+                        tips = listOf(
+                            "The update already contains the full game data, so by default the base game's own files are left out of the .nup — it's smaller and plays the updated game.",
+                            "Turn on \"Delete inputs when done\" to free the space of the NSP/NSZ files once the .nup is finished.",
+                        ),
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    if (st.gameTitles.isNotEmpty()) {
+                        st.gameTitles.forEach { t ->
+                            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Pill(t.kindLabel, when (t.kind) { 0 -> red; 1 -> blue; else -> amber })
+                                Spacer(Modifier.width(8.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(t.name.ifEmpty { t.titleId.uppercase() }, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("${t.titleId.uppercase()} · v${t.version} · ${t.size.humanBytes()} · ${File(t.file).name}", style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                        }
+                    } else if (st.gameInputs.isNotEmpty()) Text("Reading ${st.gameInputs.size} file(s)…", style = MaterialTheme.typography.bodySmall)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilledTonalButton(onClick = { pickGame.launch(arrayOf("*/*")) }, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Add files") }
+                        if (st.gameInputs.isNotEmpty()) OutlinedButton(onClick = vm::clearGame, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Clear") }
+                    }
+                    OutputRow(st.gameOutDir, enabled = !st.busy) { pickGameOut.launch(null) }
+                    SwitchRow("Keep the base package", "Only to also play version 1.0 from the .nup", st.keepBase, !st.busy, vm::setKeepBase)
+                    SwitchRow("Delete inputs when done", "Removes the NSP/NSZ/XCI files after a finished .nup", st.deleteInputs, !st.busy, vm::setDeleteInputs)
+                    Spacer(Modifier.height(6.dp))
+                    BigButton("Create .nup", red, enabled = !st.busy && st.keysOk && st.allFiles && st.gameTitles.isNotEmpty() && st.gameOutDir != null, onClick = vm::startGame)
+                }
+            }
+
+            // ---------------------------------------------------------------- 2
+            item {
+                ToolTile("Dump folder → .nup", "Switch 2 · for BananaNative", Icons.Outlined.FolderZip, blue) {
+                    GuideCard(
+                        title = "How to use",
+                        intro = "Packs a dump folder (base/, updates/<version>/, dlc/…, each with exefs/ and romfs/) into one compressed .nup.",
+                        steps = listOf(
+                            "Pick the game's dump folder (the one holding base/).",
+                            "Leave \"Free space as it packs\" on if your storage can't hold the folder and the .nup at once.",
+                            "Pack, then add the .nup in BananaNative (or Peanuts Native for a Switch 1 dump folder).",
+                        ),
+                        tips = listOf(
+                            "With \"Free space as it packs\", each file is deleted only after its copy in the .nup is safely written, so you never need room for both.",
+                            "If it stops (battery, app closed, Stop), pick the same folder again and tap Pack: it continues where it left off.",
+                        ),
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    st.folder?.let { Text("Folder: ${File(it).name}", style = MaterialTheme.typography.titleSmall) }
+                    if (st.folderResume) Text("An unfinished run was found — Pack continues it.", color = amber, style = MaterialTheme.typography.bodySmall)
+                    FilledTonalButton(onClick = { pickFolder.launch(null) }, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Pick folder") }
+                    OutputRow(st.folderOutDir, enabled = !st.busy) { pickFolderOut.launch(null) }
+                    SwitchRow("Free space as it packs", "Deletes the folder's files once each is in the .nup", st.folderDelete, !st.busy && !st.folderResume, vm::setFolderDelete)
+                    Spacer(Modifier.height(6.dp))
+                    BigButton(if (st.folderResume) "Continue packing" else "Pack", blue, enabled = !st.busy && st.allFiles && st.folder != null && st.folderOutDir != null, onClick = vm::startFolder)
+                }
+            }
+
+            // ---------------------------------------------------------------- 3
+            item {
+                ToolTile("Compress a .nup", "Shrink a raw .nup in place", Icons.Outlined.Compress, amber) {
+                    GuideCard(
+                        title = "How to use",
+                        intro = "Peanuts Native's own importer writes its .nup uncompressed. This compresses one you already have.",
+                        steps = listOf(
+                            "Pick the .nup (in Peanuts' game folder or build folder).",
+                            "Tap Compress. With enough free space it writes a copy, then swaps it in; without, it compresses inside the file itself.",
+                            "Open the game in Peanuts Native as before.",
+                        ),
+                        tips = listOf(
+                            "In-place mode needs no free space. Don't start the game until it's done; if it stops, pick the file and tap Compress to continue.",
+                            "Peanuts may check the game files again on the next start, then play as usual.",
+                        ),
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    st.nupFile?.let { Text("${File(it).name} · ${File(it).length().humanBytes()}", style = MaterialTheme.typography.titleSmall) }
+                    if (st.nupResume) Text("An unfinished compression was found — Compress continues it. The game won't open until it's done.", color = amber, style = MaterialTheme.typography.bodySmall)
+                    FilledTonalButton(onClick = { pickNup.launch(arrayOf("*/*")) }, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Pick .nup") }
+                    Spacer(Modifier.height(6.dp))
+                    BigButton(if (st.nupResume) "Continue compressing" else "Compress", amber, enabled = !st.busy && st.allFiles && st.nupFile != null, onClick = vm::startCompress)
+                }
+            }
+
+            item {
+                Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text("Compression size limit: ${st.capMb} MB", style = MaterialTheme.typography.titleSmall)
+                        Text("Bigger files stay uncompressed so the game never has to hold them whole in RAM.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+                            listOf(32, 64, 128).forEach { mb ->
+                                val on = st.capMb == mb
+                                if (on) Button(onClick = { vm.setCap(mb) }, enabled = !st.busy) { Text("$mb MB") }
+                                else OutlinedButton(onClick = { vm.setCap(mb) }, enabled = !st.busy) { Text("$mb MB") }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (st.log.isNotEmpty()) item {
+                Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+                    Column(Modifier.padding(14.dp)) {
+                        st.log.takeLast(30).forEach { Text(it, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProgressCard(st: NupUiState, onStop: () -> Unit) {
+    Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(st.phase.ifEmpty { "Working" } + if (st.progress > 0f) "  ${(st.progress * 100).toInt()}%" else "", style = MaterialTheme.typography.titleMedium)
+                    if (st.detail.isNotEmpty()) Text(st.detail, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                OutlinedButton(onClick = onStop, modifier = Modifier.heightIn(min = 48.dp)) { Text("Stop") }
+            }
+            Spacer(Modifier.height(10.dp))
+            if (st.progress > 0f) LinearProgressIndicator(progress = { st.progress }, modifier = Modifier.fillMaxWidth().height(8.dp))
+            else LinearProgressIndicator(modifier = Modifier.fillMaxWidth().height(8.dp))
+            Text("Keep the app open — the screen stays on while it works.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+        }
+    }
+}
+
+@Composable
+private fun Pill(text: String, color: Color) {
+    Card(shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.2f))) {
+        Text(text, color = color, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
+    }
+}
+
+@Composable
+private fun OutputRow(dir: String?, enabled: Boolean, onPick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 8.dp).handheldClickable(MaterialTheme.shapes.medium, enabled, onPick).padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Save to", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(dir?.removePrefix("/storage/emulated/0")?.ifEmpty { "/" } ?: "Choose a folder", style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Text("Change", color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+@Composable
+private fun SwitchRow(title: String, sub: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).handheldClickable(MaterialTheme.shapes.medium, enabled) { onChange(!checked) }.padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+    }
+}
+
+@Composable
+private fun BigButton(text: String, color: Color, enabled: Boolean, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = color, contentColor = MaterialTheme.colorScheme.background),
+    ) { Text(text, style = MaterialTheme.typography.labelLarge) }
+}

@@ -2,6 +2,23 @@ package com.nszconverter.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
+// Handheld palette: graphite base with a neon red / neon blue pair (two controller halves),
+// high contrast for small screens in any light. Original colours, no console branding.
+val NeonRed = Color(0xFFFF4D5E)
+val NeonRedDeep = Color(0xFFE0243A)
+val NeonBlue = Color(0xFF29C4FF)
+val NeonBlueDeep = Color(0xFF0A8FC4)
+val Amber = Color(0xFFFFC24A)
+val Graphite0 = Color(0xFF111216)
+val Graphite1 = Color(0xFF191B20)
+val Graphite2 = Color(0xFF22252C)
+val Graphite3 = Color(0xFF2E323B)
+val Graphite4 = Color(0xFF474C57)
+val Mist0 = Color(0xFFF1F2F5)
+val Mist1 = Color(0xFFFFFFFF)
+val Mist2 = Color(0xFFE2E5EC)
+val Mist3 = Color(0xFFC6CAD3)
+
 // Light scheme (fallback when dynamic color is unavailable)
 val Purple40 = Color(0xFF6750A4)
 val PurpleGrey40 = Color(0xFF625B71)

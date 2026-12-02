@@ -7,6 +7,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.nszconverter.ui.detail.JobDetailScreen
 import com.nszconverter.ui.eden.EdenExportScreen
+import com.nszconverter.ui.nup.NupScreen
 import com.nszconverter.ui.history.HistoryScreen
 import com.nszconverter.ui.home.HomeScreen
 import com.nszconverter.ui.onboarding.OnboardingScreen
@@ -45,6 +46,9 @@ fun NavGraph(
         }
         composable(Destination.EdenExport.route) {
             EdenExportScreen(padding = padding)
+        }
+        composable(Destination.Nup.route) {
+            NupScreen(padding = padding)
         }
         composable(Destination.Settings.route) {
             SettingsScreen(padding = padding)

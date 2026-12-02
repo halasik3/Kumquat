@@ -18,6 +18,8 @@ Changes vs upstream:
 - Compression level setting (1–22, default 18).
 - Keys are loaded explicitly (nsz 5.0.0 no longer loads them at import).
 - `nsz` pinned to 5.0.0; arm64-only build; new applicationId so it installs alongside upstream.
+- **NUP** tab: one compressed `.nup` per game for Peanuts Native / BananaNative (see below).
+- Handheld-friendly look: graphite + neon red/blue, big touch targets, d-pad focus outlines, built-in guides.
 - **From Eden** tab: rebuilds `.nsp` files from updates and DLC installed into Eden's NAND
   (any Eden flavour or yuzu-family fork — see below).
 - GitHub Actions workflow that builds the APK and publishes it to the `latest` release.
@@ -43,6 +45,30 @@ the smallest format Peanuts Native accepts.
 
 If a title says "no title key", add your own `title.keys` with **Add title.keys**.
 Host test: `python3 tools/test_eden_export.py` (synthetic NCAs, fake keys).
+
+
+## NUP tab: one compressed file per game
+
+A `.nup` holds a whole game (base, update, DLC), decrypted and zstd-compressed per file. Peanuts
+Native and BananaNative play it directly, with no import step and no second copy.
+
+- **Game files → .nup** (Switch 1, Peanuts Native): NSP/NSZ/XCI/XCZ (+ update, DLC) → `.nup`, with
+  Peanuts Native's own importer (C, `app/src/main/cpp/nximport`) and a zstd writer added to it.
+  By default the base package is left out when an update holds the full game (as Peanuts does).
+- **Dump folder → .nup** (Switch 2, BananaNative): `base/`, `updates/<v>/`, `dlc/…` → `.nup`.
+  *Free space as it packs* deletes each source file once its bytes are fsync'd and journaled;
+  an interrupted run resumes.
+- **Compress a .nup**: rewrites a raw `.nup` (Peanuts' importer writes raw) with zstd — into a copy
+  when there's room, else in place with a write-ahead log, so no free space is needed and a crash
+  can always be resumed.
+
+Files over the size limit (default 64 MB) stay raw: the game's host decompresses a zstd file whole
+into RAM when it opens it. Needs All files access (Android 11+).
+
+Tests: `python3 tools/test_nup_tools.py` (folder packing and in-place compression, killed and
+resumed at many points). Third-party code: Peanuts Native importer (MIT, igawa6/peanuts-native
+`dm/peanuts/import`), NUP reference implementation (MIT, a55uka/nup), zstd 1.6.0 (BSD), stb (public
+domain); their licenses are next to the code.
 
 ---
 

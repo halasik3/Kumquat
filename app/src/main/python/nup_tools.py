@@ -1,0 +1,631 @@
+"""
+.nup tools for NSZ Tool (NUP tab), on top of the reference implementation in ./nup
+(github.com/a55uka/nup, MIT, SPEC 1.0-draft).
+
+  pack_folder(src, out, ...)      a dump folder (base/, updates/<v>/, dlc/<tid>/<n>/, or one
+                                  exefs/+romfs/ folder) -> one .nup, zstd per file. With
+                                  delete_sources, each source file is deleted as soon as its
+                                  bytes are safely in the .nup (fsync'd and journaled), so the
+                                  dump and the .nup never need to fit side by side.
+  compress_nup(path, out, ...)    a raw .nup (e.g. the one Peanuts Native's importer writes)
+                                  -> zstd per file, into a new file.
+  compress_nup_inplace(path, ...) the same inside the file itself: no free space needed. Every
+                                  write that could overwrite bytes not yet consumed goes through
+                                  a write-ahead copy first, so a crash or a kill can always be
+                                  resumed by running it again.
+
+Files above `cap` bytes stay raw: Peanuts Native / BananaNative decompress a zstd file whole
+into memory when the game opens it, so a multi-GB archive must stay raw.
+
+Every public function returns a JSON string {"ok": bool, ...}. Progress: get_progress();
+stop: cancel() (the work stops at the next safe point and can be resumed).
+"""
+
+import hashlib
+import json
+import os
+import pickle
+import struct
+import threading
+import traceback
+
+import zstandard
+
+from nup import format as F
+from nup import meta as M
+from nup.discover import ARTIFACT_NAMES, FILE_TAG, Tree, discover
+from nup.pack import _build_toc, _derive_uuid, _locate_content_dirs
+
+DEFAULT_CAP = 64 << 20
+CHUNK = 8 << 20
+COMMIT_BYTES = 256 << 20
+COMMIT_FILES = 512
+
+_progress = {"phase": "idle", "fraction": 0.0, "detail": ""}
+_stop = threading.Event()
+
+
+def get_progress() -> str:
+    return json.dumps(_progress)
+
+
+def cancel():
+    _stop.set()
+
+
+def _set(phase, done, total, detail=""):
+    _progress["phase"] = phase
+    _progress["fraction"] = float(done) / float(total) if total else 0.0
+    _progress["detail"] = detail
+
+
+class Stopped(Exception):
+    pass
+
+
+def _check_stop():
+    if _stop.is_set():
+        raise Stopped()
+
+
+def _fsync_dir(path):
+    try:
+        fd = os.open(os.path.dirname(os.path.abspath(path)) or ".", os.O_RDONLY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+    except OSError:
+        pass
+
+
+def _align(x):
+    return (x + F.EXTENT_ALIGN - 1) & ~(F.EXTENT_ALIGN - 1)
+
+
+def _pwrite_all(fd, data, off):
+    view = memoryview(data)
+    while view:
+        n = os.pwrite(fd, view, off)
+        view = view[n:]
+        off += n
+
+
+def _pread_all(fd, n, off):
+    buf = bytearray()
+    while len(buf) < n:
+        b = os.pread(fd, n - len(buf), off + len(buf))
+        if not b:
+            raise IOError(f"short read at {off + len(buf)}")
+        buf += b
+    return bytes(buf)
+
+
+def _result(fn):
+    def wrapper(*a, **kw):
+        _stop.clear()
+        try:
+            r = fn(*a, **kw)
+            r.setdefault("ok", True)
+            return json.dumps(r)
+        except Stopped:
+            return json.dumps({"ok": False, "stopped": True,
+                               "error": "Stopped. Run it again to continue where it left off."})
+        except Exception as ex:  # noqa
+            return json.dumps({"ok": False, "error": str(ex), "trace": traceback.format_exc()[-3000:]})
+        finally:
+            _set("idle", 0, 0)
+    return wrapper
+
+
+def _compressor(level, threads):
+    try:
+        return zstandard.ZstdCompressor(level=level, threads=threads, write_content_size=True)
+    except TypeError:
+        return zstandard.ZstdCompressor(level=level, write_content_size=True)
+
+
+# ======================================================================= folder -> .nup
+
+@_result
+def pack_folder(src, out, level=3, cap=DEFAULT_CAP, delete_sources=False, threads=4):
+    src = os.path.abspath(src)
+    plan_path, journal_path = out + ".plan", out + ".journal"
+    resumed = os.path.exists(plan_path)
+    if resumed:
+        with open(plan_path, "rb") as f:
+            plan = pickle.load(f)
+        if plan["src"] != src:
+            raise RuntimeError(f"{out} belongs to an unfinished run of {plan['src']}; finish that one or delete {plan_path}")
+    else:
+        if os.path.exists(out):
+            raise RuntimeError(f"{out} exists already")
+        _set("scan", 0, 0, "Reading the folder")
+        packages = discover(src, None)
+        if not any(p.kind == F.KIND_BASE for p in packages):
+            for p in packages:
+                if p.kind == F.KIND_UPDATE:
+                    p.flags |= F.PKG_FLAG_STANDALONE_UPDATE
+        tree = Tree(set(ARTIFACT_NAMES))
+        roots = [tree.add_tree(p.src) for p in packages]
+        tree.assign(roots)
+        for d in tree.dirs:
+            tree.intern(d.name)
+        for fn in tree.files:
+            tree.intern(fn.name)
+            fn.size = os.path.getsize(fn.src_path)
+        pkg_records = _locate_content_dirs(packages, roots, tree)
+        dump_label = os.path.basename(os.path.normpath(src))
+        app_extra = M.app_meta(None, None, None, dump_label)
+        app_idx = next((i for i, p in enumerate(packages) if p.kind == F.KIND_BASE), 0)
+        metas = [M.meta_block(p, dump_label, app_extra if i == app_idx else b"") for i, p in enumerate(packages)]
+        toc_size = (F._toc_head_s.size + len(pkg_records) * F.PKG_SIZE + len(tree.dirs) * F.DIR_SIZE
+                    + len(tree.files) * F.FILE_SIZE + len(tree.children) * 4 + tree.pool_size)
+        plan = {
+            "src": src, "level": level, "cap": cap, "delete": bool(delete_sources),
+            "tree": tree, "pkg_records": pkg_records, "metas": metas,
+            "uuid": _derive_uuid(pkg_records), "toc_size": toc_size,
+            "blob": (F.HEADER_SIZE + toc_size + F.EXTENT_ALIGN - 1) & ~(F.EXTENT_ALIGN - 1),
+        }
+        with open(plan_path + ".tmp", "wb") as f:
+            pickle.dump(plan, f)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(plan_path + ".tmp", plan_path)
+        with open(out, "wb") as f:
+            f.write(b"\0" * plan["blob"])
+            f.flush()
+            os.fsync(f.fileno())
+        open(journal_path, "wb").close()
+        _fsync_dir(out)
+
+    tree = plan["tree"]
+    files = tree.files
+    cap, delete = plan["cap"], plan["delete"]
+    zc = _compressor(plan["level"], threads)
+
+    # what earlier runs committed
+    seen = {}
+    done = 0
+    cursor = plan["blob"]
+    with open(journal_path, "rb") as jf:
+        for line in jf.read().split(b"\n"):
+            parts = line.split()
+            if len(parts) != 6:
+                continue          # a torn last line: that file is done again
+            i, off, stored, codec, size = (int(x) for x in parts[:5])
+            fn = files[i]
+            fn.extent_offset, fn.extent_size, fn.codec, fn.size = off, stored, F.Codec(codec), size
+            fn.sha256 = bytes.fromhex(parts[5].decode())
+            if size:
+                seen.setdefault(fn.sha256, (off, stored, codec))
+                cursor = max(cursor, _align(off + stored))
+            done = i + 1
+    total = sum(f.size for f in files) or 1
+    done_bytes = sum(f.size for f in files[:done])
+
+    fd = os.open(out, os.O_RDWR)
+    jfd = os.open(journal_path, os.O_WRONLY | os.O_APPEND)
+    try:
+        os.ftruncate(fd, cursor)          # drop whatever a killed run wrote past its last commit
+        pending_lines, pending_delete, pending_bytes = [], [], 0
+
+        def commit():
+            nonlocal pending_lines, pending_delete, pending_bytes
+            if not pending_lines:
+                return
+            os.fsync(fd)
+            os.write(jfd, b"".join(pending_lines))
+            os.fsync(jfd)
+            for p in pending_delete:
+                try:
+                    os.remove(p)
+                except FileNotFoundError:
+                    pass
+            pending_lines, pending_delete, pending_bytes = [], [], 0
+
+        for i in range(done, len(files)):
+            if _stop.is_set():
+                commit()
+                raise Stopped()
+            fn = files[i]
+            _set("pack", done_bytes, total, fn.src_path[len(src) + 1:])
+            size = os.path.getsize(fn.src_path)
+            if size != fn.size:
+                raise RuntimeError(f"{fn.src_path} changed size while packing")
+            if size == 0:
+                fn.sha256, fn.extent_offset, fn.extent_size, fn.codec = hashlib.sha256().digest(), 0, 0, F.CODEC_RAW
+            elif size <= cap:
+                with open(fn.src_path, "rb") as fh:
+                    data = fh.read()
+                fn.sha256 = hashlib.sha256(data).digest()
+                hit = seen.get(fn.sha256)
+                if hit:
+                    fn.extent_offset, fn.extent_size, fn.codec = hit[0], hit[1], F.Codec(hit[2])
+                else:
+                    comp = zc.compress(data)
+                    payload, codec = (comp, F.CODEC_ZSTD) if len(comp) < size else (data, F.CODEC_RAW)
+                    _pwrite_all(fd, payload, cursor)
+                    fn.extent_offset, fn.extent_size, fn.codec = cursor, len(payload), codec
+                    seen[fn.sha256] = (cursor, len(payload), int(codec))
+                    cursor = _align(cursor + len(payload))
+                    pending_bytes += len(payload)
+            else:   # big: raw, streamed, hashed on the way; a duplicate is cut off again
+                h = hashlib.sha256()
+                start, pos = cursor, cursor
+                with open(fn.src_path, "rb") as fh:
+                    while True:
+                        _check_stop()
+                        chunk = fh.read(CHUNK)
+                        if not chunk:
+                            break
+                        h.update(chunk)
+                        _pwrite_all(fd, chunk, pos)
+                        pos += len(chunk)
+                        _set("pack", done_bytes + (pos - start), total, fn.src_path[len(src) + 1:])
+                fn.sha256 = h.digest()
+                hit = seen.get(fn.sha256)
+                if hit:
+                    os.ftruncate(fd, start)
+                    fn.extent_offset, fn.extent_size, fn.codec = hit[0], hit[1], F.Codec(hit[2])
+                else:
+                    fn.extent_offset, fn.extent_size, fn.codec = start, size, F.CODEC_RAW
+                    seen[fn.sha256] = (start, size, 0)
+                    cursor = _align(start + size)
+                    pending_bytes += size
+            done_bytes += size
+            pending_lines.append(f"{i} {fn.extent_offset} {fn.extent_size} {int(fn.codec)} {size} {fn.sha256.hex()}\n".encode())
+            if delete:
+                pending_delete.append(fn.src_path)
+            if pending_bytes >= COMMIT_BYTES or len(pending_lines) >= COMMIT_FILES:
+                commit()
+        commit()
+
+        # meta blocks, TOC, superblock
+        _set("finish", 1, 1, "Writing the table of contents")
+        meta_offsets = []
+        end = cursor
+        for blk in plan["metas"]:
+            _pwrite_all(fd, blk, end)
+            meta_offsets.append((end, len(blk)))
+            end += len(blk)
+        toc = _build_toc(tree, plan["pkg_records"], meta_offsets, len(tree.dirs), len(files), plan["toc_size"])
+        sb = F.pack_super(F.MAGIC, F.HEADER_SIZE, 1, F.HEADER_SIZE, plan["toc_size"],
+                          hashlib.sha256(toc).digest(), plan["blob"], end, len(plan["pkg_records"]), 0, plan["uuid"])
+        _pwrite_all(fd, bytes(toc), F.HEADER_SIZE)
+        _pwrite_all(fd, sb, 0)
+        os.ftruncate(fd, end)
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+        os.close(jfd)
+
+    for p in (journal_path, plan_path):
+        try:
+            os.remove(p)
+        except FileNotFoundError:
+            pass
+    removed_dirs = 0
+    if delete:
+        for root, dirs, fls in os.walk(src, topdown=False):
+            for nm in fls:   # dump-tool leftovers the .nup leaves out (.listing)
+                if nm.encode("utf-8", "surrogateescape") in ARTIFACT_NAMES:
+                    try:
+                        os.remove(os.path.join(root, nm))
+                    except OSError:
+                        pass
+            try:
+                os.rmdir(root)
+                removed_dirs += 1
+            except OSError:
+                pass
+    stored = sum(f.extent_size for f in files)
+    return {"output": out, "bytes": end, "files": len(files), "stored": stored,
+            "original": sum(f.size for f in files), "resumed": resumed, "removed_dirs": removed_dirs}
+
+
+# ======================================================================= reading a .nup's layout
+
+def _layout(path):
+    """(superblock bytes, toc bytes, file records [(idx, size, off, stored, codec)], package meta [(pkg_index, off, size)])"""
+    with open(path, "rb") as f:
+        sb = f.read(F.HEADER_SIZE)
+        s = F.parse_super(sb)
+        f.seek(s["toc_offset"])
+        toc = f.read(s["toc_size"])
+    if hashlib.sha256(toc).digest() != s["toc_sha256"]:
+        raise RuntimeError("the .nup's table of contents is damaged (or a compression of it is unfinished: run Compress again)")
+    npk, nd, nf = struct.unpack_from("<IQQ", toc, 4)
+    o_pk, o_dir = 0x30, 0x30 + F.PKG_SIZE * npk
+    o_file = o_dir + F.DIR_SIZE * nd
+    files = []
+    for i in range(nf):
+        r = o_file + F.FILE_SIZE * i
+        size, off, stored = struct.unpack_from("<QQQ", toc, r + 8)
+        files.append((i, size, off, stored, toc[r + 0x40]))
+    metas = []
+    for p in range(npk):
+        r = o_pk + F.PKG_SIZE * p
+        mo, ms = struct.unpack_from("<QI", toc, r + 0x20)
+        if ms:
+            metas.append((p, mo, ms))
+    return sb, s, toc, files, metas, o_pk, o_file
+
+
+def _regions(files, metas):
+    """Unique stored extents and meta blocks in file order: [(off, stored, size, codec, kind, key)]"""
+    ext = {}
+    for i, size, off, stored, codec in files:
+        if size:
+            ext.setdefault(off, (off, stored, size, codec, "f", off))
+    regs = list(ext.values()) + [(mo, ms, ms, 0, "m", p) for p, mo, ms in metas]
+    regs.sort()
+    return regs
+
+
+def _finish_toc(toc, s, files, metas, o_pk, o_file, ext_map, meta_map, end):
+    toc = bytearray(toc)
+    for i, size, off, stored, codec in files:
+        if not size:
+            continue
+        noff, nstored, ncodec = ext_map[off]
+        r = o_file + F.FILE_SIZE * i
+        struct.pack_into("<QQ", toc, r + 0x10, noff, nstored)
+        toc[r + 0x40] = ncodec
+    for p, mo, ms in metas:
+        struct.pack_into("<Q", toc, o_pk + F.PKG_SIZE * p + 0x20, meta_map[p])
+    sb = F.pack_super(F.MAGIC, s["header_size"], s["header_version"], s["toc_offset"], s["toc_size"],
+                      hashlib.sha256(toc).digest(), s["blob_offset"], end, s["package_count"], s["flags"], s["uuid"])
+    return bytes(toc), sb
+
+
+def _maybe_compress(zc, data, codec, size, cap):
+    if codec != 0 or size > cap or not size:
+        return data, codec
+    comp = zc.compress(data)
+    return (comp, 1) if len(comp) < len(data) else (data, 0)
+
+
+# ======================================================================= .nup -> compressed copy
+
+@_result
+def compress_nup(path, out, level=3, cap=DEFAULT_CAP, threads=4):
+    sb, s, toc, files, metas, o_pk, o_file = _layout(path)
+    regs = _regions(files, metas)
+    zc = _compressor(level, threads)
+    total = sum(r[1] for r in regs) or 1
+    done = 0
+    ext_map, meta_map = {}, {}
+    tmp = out + ".part"
+    src = os.open(path, os.O_RDONLY)
+    dst = os.open(tmp, os.O_RDWR | os.O_CREAT | os.O_TRUNC, 0o644)
+    try:
+        wp = s["blob_offset"]
+        _pwrite_all(dst, b"\0" * wp, 0)
+        for off, stored, size, codec, kind, key in regs:
+            _check_stop()
+            _set("compress", done, total)
+            wp = _align(wp) if kind == "f" else wp
+            if stored <= cap:
+                data = _pread_all(src, stored, off)
+                payload, ncodec = (data, codec) if kind == "m" else _maybe_compress(zc, data, codec, size, cap)
+                _pwrite_all(dst, payload, wp)
+                n = len(payload)
+            else:
+                ncodec, n = codec, 0
+                while n < stored:
+                    _check_stop()
+                    piece = _pread_all(src, min(CHUNK, stored - n), off + n)
+                    _pwrite_all(dst, piece, wp + n)
+                    n += len(piece)
+                    _set("compress", done + n, total)
+            if kind == "f":
+                ext_map[off] = (wp, n, ncodec)
+            else:
+                meta_map[key] = wp
+            wp += n
+            done += stored
+        ntoc, nsb = _finish_toc(toc, s, files, metas, o_pk, o_file, ext_map, meta_map, wp)
+        _pwrite_all(dst, ntoc, s["toc_offset"])
+        _pwrite_all(dst, nsb, 0)
+        os.ftruncate(dst, wp)
+        os.fsync(dst)
+    except BaseException:
+        os.close(dst)
+        dst = -1
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise
+    finally:
+        os.close(src)
+        if dst >= 0:
+            os.close(dst)
+    os.replace(tmp, out)
+    _fsync_dir(out)
+    return {"output": out, "before": os.path.getsize(path), "after": wp}
+
+
+# ======================================================================= .nup compressed in place
+
+@_result
+def compress_nup_inplace(path, level=3, cap=DEFAULT_CAP, threads=4):
+    """Rewrites the extents front to back inside the file. The write pointer never passes the
+    read pointer (an extent never grows), so only the extent being moved can be overwritten
+    before it is consumed; each such write is copied to <path>.wal first. State: <path>.plan
+    (the original superblock + TOC), <path>.log (one line per finished step)."""
+    plan_path, log_path, wal_path = path + ".plan", path + ".log", path + ".wal"
+    if os.path.exists(plan_path):
+        with open(plan_path, "rb") as f:
+            plan = pickle.load(f)
+        resumed = True
+    else:
+        sb, s, toc, files, metas, o_pk, o_file = _layout(path)
+        plan = {"sb": sb, "s": s, "toc": toc, "files": files, "metas": metas, "o_pk": o_pk,
+                "o_file": o_file, "level": level, "cap": cap, "size": os.path.getsize(path)}
+        with open(plan_path + ".tmp", "wb") as f:
+            pickle.dump(plan, f)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(plan_path + ".tmp", plan_path)
+        open(log_path, "wb").close()
+        _fsync_dir(path)
+        resumed = False
+
+    s, files, metas = plan["s"], plan["files"], plan["metas"]
+    regs = _regions(files, metas)
+    cap = plan["cap"]
+    zc = _compressor(plan["level"], threads)
+
+    # replay the log: "r <idx> <new_off> <n> <codec>" a finished region, "c <idx> <new_off> <k>" chunk k of a moving one
+    ext_map, meta_map = {}, {}
+    next_r, chunk_state = 0, None
+    with open(log_path, "rb") as lf:
+        for line in lf.read().split(b"\n"):
+            p = line.split()
+            if not p or p[-1] != b".":
+                continue
+            if p[0] == b"r":
+                idx, noff, n, codec = (int(x) for x in p[1:5])
+                off, stored, size, _c, kind, key = regs[idx]
+                if kind == "f":
+                    ext_map[off] = (noff, n, codec)
+                else:
+                    meta_map[key] = noff
+                next_r, chunk_state = idx + 1, None
+            elif p[0] == b"c":
+                chunk_state = tuple(int(x) for x in p[1:4])   # (idx, new_off, chunks done)
+
+    fd = os.open(path, os.O_RDWR)
+    lfd = os.open(log_path, os.O_WRONLY | os.O_APPEND)
+    try:
+        def log(line):
+            os.write(lfd, (line + " .\n").encode())
+            os.fsync(lfd)
+
+        # a write the last run copied to the WAL but may not have finished: do it again
+        if os.path.exists(wal_path):
+            with open(wal_path, "rb") as wf:
+                raw = wf.read()
+            nl = raw.find(b"\n")
+            hdr = json.loads(raw[:nl]) if nl > 0 else None
+            if hdr and len(raw) - nl - 1 == hdr["n"]:
+                _pwrite_all(fd, raw[nl + 1:], hdr["dst"])
+                os.fsync(fd)
+                if hdr["what"] == "r" and hdr["idx"] == next_r:
+                    log(f"r {hdr['idx']} {hdr['dst']} {hdr['n']} {hdr['codec']}")
+                    off, stored, size, _c, kind, key = regs[hdr["idx"]]
+                    if kind == "f":
+                        ext_map[off] = (hdr["dst"], hdr["n"], hdr["codec"])
+                    else:
+                        meta_map[key] = hdr["dst"]
+                    next_r, chunk_state = hdr["idx"] + 1, None
+                elif hdr["what"] == "c":
+                    done_k = chunk_state[2] if chunk_state and chunk_state[0] == hdr["idx"] else 0
+                    if hdr["k"] == done_k:
+                        log(f"c {hdr['idx']} {hdr['base']} {hdr['k'] + 1}")
+                        chunk_state = (hdr["idx"], hdr["base"], hdr["k"] + 1)
+            os.remove(wal_path)
+
+        def wal_write(hdr, payload):
+            hdr["n"] = len(payload)
+            with open(wal_path + ".tmp", "wb") as wf:
+                wf.write(json.dumps(hdr).encode() + b"\n")
+                wf.write(payload)
+                wf.flush()
+                os.fsync(wf.fileno())
+            os.replace(wal_path + ".tmp", wal_path)
+            _pwrite_all(fd, payload, hdr["dst"])
+            os.fsync(fd)
+
+        # where the next region goes
+        wp = s["blob_offset"]
+        for idx in range(next_r):
+            off, stored, size, codec, kind, key = regs[idx]
+            if kind == "f":
+                noff, n, _ = ext_map[off]
+            else:
+                noff, n = meta_map[key], stored
+            wp = noff + n
+
+        total = sum(r[1] for r in regs) or 1
+        done = sum(r[1] for r in regs[:next_r])
+        for idx in range(next_r, len(regs)):
+            off, stored, size, codec, kind, key = regs[idx]
+            _set("compress", done, total)
+            if kind == "f":
+                wp = _align(wp)
+            if stored <= cap:
+                if _stop.is_set():
+                    raise Stopped()
+                data = _pread_all(fd, stored, off)
+                payload, ncodec = (data, codec) if kind == "m" else _maybe_compress(zc, data, codec, size, cap)
+                if not (wp == off and payload is data):
+                    wal_write({"what": "r", "idx": idx, "dst": wp, "codec": ncodec}, payload)
+                log(f"r {idx} {wp} {len(payload)} {ncodec}")
+                if os.path.exists(wal_path):
+                    os.remove(wal_path)
+                n = len(payload)
+            else:   # moved raw in chunks; chunk k's own source can be overwritten by its write, so it goes through the WAL
+                base = wp
+                k0 = chunk_state[2] if chunk_state and chunk_state[0] == idx else 0
+                if chunk_state and chunk_state[0] == idx:
+                    base = chunk_state[1]
+                nchunks = (stored + CHUNK - 1) // CHUNK
+                for k in range(k0, nchunks):
+                    if _stop.is_set():
+                        raise Stopped()
+                    a = k * CHUNK
+                    piece = _pread_all(fd, min(CHUNK, stored - a), off + a)
+                    if base != off:
+                        wal_write({"what": "c", "idx": idx, "k": k, "base": base, "dst": base + a, "codec": codec}, piece)
+                    log(f"c {idx} {base} {k + 1}")
+                    if os.path.exists(wal_path):
+                        os.remove(wal_path)
+                    _set("compress", done + a + len(piece), total)
+                log(f"r {idx} {base} {stored} {codec}")
+                wp, n, ncodec = base, stored, codec
+                chunk_state = None
+            if kind == "f":
+                ext_map[off] = (wp, n, ncodec)
+            else:
+                meta_map[key] = wp
+            wp += n
+            done += stored
+
+        _set("finish", 1, 1, "Writing the table of contents")
+        ntoc, nsb = _finish_toc(plan["toc"], s, files, metas, plan["o_pk"], plan["o_file"], ext_map, meta_map, wp)
+        _pwrite_all(fd, ntoc, s["toc_offset"])
+        os.fsync(fd)
+        _pwrite_all(fd, nsb, 0)
+        os.ftruncate(fd, wp)
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+        os.close(lfd)
+    for p in (log_path, plan_path, wal_path):
+        try:
+            os.remove(p)
+        except FileNotFoundError:
+            pass
+    return {"output": path, "before": plan["size"], "after": wp, "resumed": resumed}
+
+
+def unfinished(path) -> str:
+    """Which interrupted job, if any, a path has: "pack", "inplace" or ""."""
+    if os.path.exists(path + ".journal") and os.path.exists(path + ".plan"):
+        return "pack"
+    if os.path.exists(path + ".log") and os.path.exists(path + ".plan"):
+        return "inplace"
+    return ""
+
+
+@_result
+def verify(path):
+    from nup.verify import verify as _verify
+    _set("verify", 0, 1, "Checking every file's hash")
+    ok, msgs = _verify(path, deep=True)
+    if not ok:
+        raise RuntimeError("; ".join(msgs[:5]) or "verify failed")
+    return {"output": path}

@@ -1,0 +1,29 @@
+package com.nszconverter.nup
+
+/** libnupnative: Peanuts Native's importer (MIT) + zstd, see src/main/cpp. */
+object NupNative {
+    init { System.loadLibrary("nupnative") }
+
+    /** "" or the reason the keys didn't load. A title.keys beside prod.keys is read too. */
+    @JvmStatic external fun loadKeys(prodKeysPath: String): String
+
+    /** JSON array of the titles in an NSP/NSZ/XCI/XCZ, or {"error": ...}. */
+    @JvmStatic external fun probe(path: String): String
+
+    /** One .nup of a game's dumps; "" on success, else the reason. */
+    @JvmStatic external fun writeNup(
+        out: String,
+        inputs: Array<String>,
+        baseTitleId: String,
+        keepBase: Boolean,
+        level: Int,
+        maxCompressBytes: Long,
+        threads: Int,
+        tmpDir: String,
+    ): String
+
+    @JvmStatic external fun cancel()
+
+    /** "<step>\t<done>\t<total>" */
+    @JvmStatic external fun progress(): String
+}

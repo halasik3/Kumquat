@@ -5,6 +5,7 @@ sealed class Destination(val route: String) {
     data object Home : Destination("home")
     data object History : Destination("history")
     data object EdenExport : Destination("eden_export")
+    data object Nup : Destination("nup")
     data object Settings : Destination("settings")
     data object JobDetail : Destination("job/{id}") {
         fun build(id: String) = "job/$id"

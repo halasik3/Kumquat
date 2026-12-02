@@ -90,6 +90,18 @@ fun HomeScreen(
         },
     ) { inner ->
         Column(modifier = Modifier.padding(inner).fillMaxSize()) {
+            com.nszconverter.ui.components.GuideCard(
+                title = "What's this for?",
+                intro = "Shrinks Switch game files to save space, or turns them back. .nsp → .nsz and .xci → .xcz compress; .nsz / .xcz → .nsp / .xci restore. " +
+                    "Nothing is lost: the compressed file holds the same game.",
+                steps = listOf("Tap + and pick one or more files.", "Choose where to save.", "Tap Convert all and keep the app open."),
+                tips = listOf(
+                    "Eden, Peanuts Native and most tools read .nsz / .xcz directly, so you rarely need to restore them.",
+                    "For Peanuts Native or BananaNative, the NUP tab makes one compressed .nup per game.",
+                ),
+                startOpen = state.jobs.isEmpty() && state.pendingPick.isEmpty(),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+            )
 
             if (state.pendingPick.isNotEmpty()) {
                 PendingSection(

@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nszconverter.util.humanBytes
+import com.nszconverter.ui.components.GuideCard
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,7 +90,23 @@ fun EdenExportScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item {
-                Card(Modifier.fillMaxWidth()) {
+                GuideCard(
+                    title = "What's this for?",
+                    intro = "Gets back the updates and DLC you installed into Eden, as files other apps can use — for example to build a game in Peanuts Native, " +
+                        "or to keep them after uninstalling Eden.",
+                    steps = listOf(
+                        "Tap your Eden app below and choose \"Use this folder\" at its top level.",
+                        "Pick a folder to save to; keep \"Compress to .nsz\" on for the smallest files.",
+                        "Tick what you want and export. For one file per game, take the results to the NUP tab.",
+                    ),
+                    tips = listOf(
+                        "Works with any Eden build (stable, nightly, Eden Duo, forks).",
+                        "Your prod.keys (Settings) is needed; title keys come from Eden itself.",
+                    ),
+                )
+            }
+            item {
+                Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
                     Column(Modifier.padding(16.dp)) {
                         Text("1. Eden folder", style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.height(4.dp))

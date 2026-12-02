@@ -20,6 +20,7 @@
     <string name="nav_history">History</string>
     <string name="nav_settings">Settings</string>
     <string name="nav_eden">From Eden</string>
+    <string name="nav_nup">NUP</string>
 
     <!-- Home -->
     <string name="home_title">Conversion</string>
