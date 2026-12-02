@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, eden-export]
   workflow_dispatch:
 
 permissions:

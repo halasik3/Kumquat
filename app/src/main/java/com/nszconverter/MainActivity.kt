@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -65,7 +66,7 @@ private fun AppScaffold(start: String) {
     val currentRoute = entry?.destination?.route
 
     val showBottomBar = currentRoute in setOf(
-        Destination.Home.route, Destination.History.route, Destination.Settings.route,
+        Destination.Home.route, Destination.History.route, Destination.EdenExport.route, Destination.Settings.route,
     )
 
     Scaffold(
@@ -74,6 +75,7 @@ private fun AppScaffold(start: String) {
                 NavigationBar {
                     NavBarItem(navController, currentRoute, Destination.Home, Icons.Filled.Home, R.string.nav_home)
                     NavBarItem(navController, currentRoute, Destination.History, Icons.Filled.History, R.string.nav_history)
+                    NavBarItem(navController, currentRoute, Destination.EdenExport, Icons.Filled.Inventory2, R.string.nav_eden)
                     NavBarItem(navController, currentRoute, Destination.Settings, Icons.Filled.Settings, R.string.nav_settings)
                 }
             }
