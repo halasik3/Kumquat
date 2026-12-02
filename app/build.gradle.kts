@@ -18,6 +18,7 @@ val keystoreProps = Properties().apply {
 android {
     namespace = "com.nszconverter"
     compileSdk = 34
+    ndkVersion = "28.2.13676358"   // the NDK Peanuts Native builds its importer with
 
     defaultConfig {
         applicationId = "io.github.halasik3.nsztool"
