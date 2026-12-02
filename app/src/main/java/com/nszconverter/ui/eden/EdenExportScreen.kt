@@ -141,6 +141,17 @@ fun EdenExportScreen(
                             style = MaterialTheme.typography.bodySmall,
                         )
                         TextButton(onClick = { pickOutput.launch(null) }, enabled = !state.busy) { Text("Choose…") }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = state.compress, onCheckedChange = viewModel::setCompress, enabled = !state.busy)
+                            Column {
+                                Text("Compress to .nsz", style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    "Smallest files; Peanuts Native and Eden read them directly. Uses the level and verify settings.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -149,6 +160,9 @@ fun EdenExportScreen(
                 item {
                     Column {
                         Text(state.status, style = MaterialTheme.typography.bodyMedium)
+                        if (state.busy && state.phase.isNotEmpty()) {
+                            Text(state.phase.replaceFirstChar { it.uppercase() } + "…", style = MaterialTheme.typography.bodySmall)
+                        }
                         if (state.busy) {
                             Spacer(Modifier.height(6.dp))
                             if (state.progress > 0f) LinearProgressIndicator(progress = { state.progress }, modifier = Modifier.fillMaxWidth())
@@ -181,7 +195,7 @@ fun EdenExportScreen(
                         enabled = !state.busy && state.selected.isNotEmpty() && state.outputUri != null,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text(if (state.outputUri == null) "Choose an output folder first" else "Export ${state.selected.size} as .nsp")
+                        Text(if (state.outputUri == null) "Choose an output folder first" else "Export ${state.selected.size} as ${if (state.compress) ".nsz" else ".nsp"}")
                     }
                 }
             }

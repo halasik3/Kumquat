@@ -10,6 +10,9 @@ import com.chaquo.python.Python
 import com.nszconverter.data.eden.EdenProvider
 import com.nszconverter.data.eden.EdenSource
 import com.nszconverter.data.prefs.PreferencesRepository
+import com.nszconverter.data.repository.PythonBridge
+import android.os.ParcelFileDescriptor
+import java.io.File
 import com.nszconverter.util.FileManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -55,6 +58,9 @@ data class EdenUiState(
     val itemState: Map<String, ItemState> = emptyMap(),
     val log: List<String> = emptyList(),
     val extraTitleKeys: Boolean = false,
+    /** Compress each exported NSP to NSZ (what Peanuts Native and Eden read; smallest). */
+    val compress: Boolean = true,
+    val phase: String = "",
 )
 
 @HiltViewModel
@@ -63,6 +69,7 @@ class EdenExportViewModel @Inject constructor(
     private val source: EdenSource,
     private val fileManager: FileManager,
     private val prefs: PreferencesRepository,
+    private val python: PythonBridge,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(EdenUiState())
@@ -184,6 +191,8 @@ class EdenExportViewModel @Inject constructor(
         }
     }
 
+    fun setCompress(v: Boolean) = _state.update { it.copy(compress = v) }
+
     fun toggle(metaId: String) = _state.update {
         it.copy(selected = if (metaId in it.selected) it.selected - metaId else it.selected + metaId)
     }
@@ -213,20 +222,8 @@ class EdenExportViewModel @Inject constructor(
                 _state.update { s -> s.copy(itemState = s.itemState + (t.metaId to ItemState.RUNNING), status = "Exporting ${n + 1}/${todo.size}: ${t.name.ifEmpty { t.titleId }} ${t.type}", progress = 0f) }
                 val result = withContext(Dispatchers.IO) {
                     runCatching {
-                        val name = fileManager.sanitizeFileName(py.callAttr("suggested_name", t.metaId).toString())
-                        tree?.findFile(name)?.delete()
-                        val doc = tree?.createFile("application/octet-stream", name)
-                            ?: error("Can't create file in output folder")
-                        val pfd = context.contentResolver.openFileDescriptor(doc.uri, "w")
-                            ?: error("Can't open output file")
-                        val res = pfd.use { JSONObject(py.callAttr("export_title", t.metaId, it.fd).toString()) }
-                        if (!res.optBoolean("ok")) {
-                            doc.delete()
-                            error(res.optString("error"))
-                        }
-                        val w = res.optJSONArray("warnings")
-                        val warnings = if (w == null) emptyList() else (0 until w.length()).map { w.getString(it) }
-                        name to warnings
+                        val nspName = fileManager.sanitizeFileName(py.callAttr("suggested_name", t.metaId).toString())
+                        if (st.compress) exportCompressed(t, nspName, Uri.parse(out)) else exportPlain(t, nspName, tree)
                     }
                 }
                 result.onSuccess { (name, warnings) ->
@@ -244,11 +241,66 @@ class EdenExportViewModel @Inject constructor(
         // progress poller for the whole export run
         viewModelScope.launch {
             while (work?.isActive == true) {
-                val p = runCatching { JSONObject(py.callAttr("get_progress").toString()).optDouble("fraction", 0.0).toFloat() }.getOrDefault(0f)
-                _state.update { it.copy(progress = p) }
+                val (phase, frac) = python.compressProgress()
+                val p = if (phase != "idle") frac
+                else runCatching { JSONObject(py.callAttr("get_progress").toString()).optDouble("fraction", 0.0).toFloat() }.getOrDefault(0f)
+                _state.update { it.copy(progress = p, phase = if (phase != "idle") phase else "exporting") }
                 delay(300)
             }
         }
+    }
+
+    /** Write the NSP straight into the output folder. */
+    private fun exportPlain(t: EdenTitle, name: String, tree: DocumentFile?): Pair<String, List<String>> {
+        tree?.findFile(name)?.delete()
+        val doc = tree?.createFile("application/octet-stream", name) ?: error("Can't create file in output folder")
+        val pfd = context.contentResolver.openFileDescriptor(doc.uri, "w") ?: error("Can't open output file")
+        val res = pfd.use { JSONObject(py.callAttr("export_title", t.metaId, it.fd).toString()) }
+        if (!res.optBoolean("ok")) {
+            doc.delete()
+            error(res.optString("error"))
+        }
+        return name to res.warningList()
+    }
+
+    /**
+     * Write the NSP to a temp folder, compress it with nsz (block mode, level and
+     * verify from Settings) and move the .nsz into the output folder. The temp
+     * folder sits inside the output folder when that is a real path (so the move
+     * is a rename), else in the app's external cache.
+     */
+    private suspend fun exportCompressed(t: EdenTitle, nspName: String, treeUri: Uri): Pair<String, List<String>> {
+        val root = fileManager.resolveTreeToDir(treeUri) ?: fileManager.workingOutputDir()
+        val tmp = File(root, ".eden_tmp").apply { mkdirs() }
+        val nsp = File(tmp, nspName)
+        try {
+            val res = ParcelFileDescriptor.open(
+                nsp,
+                ParcelFileDescriptor.MODE_WRITE_ONLY or ParcelFileDescriptor.MODE_CREATE or ParcelFileDescriptor.MODE_TRUNCATE,
+            ).use { JSONObject(py.callAttr("export_title", t.metaId, it.fd).toString()) }
+            if (!res.optBoolean("ok")) error(res.optString("error"))
+            val warnings = res.warningList()
+
+            val p = prefs.preferences.first()
+            val threads = Runtime.getRuntime().availableProcessors().coerceIn(1, 8)
+            val c = python.compress(nsp.absolutePath, tmp.absolutePath, p.compressionLevel, threads, p.verifyIntegrity)
+            nsp.delete()
+            if (!c.success) error("NSZ compression failed: ${c.error}")
+            val nsz = File(c.outputPath)
+            val nszName = nspName.removeSuffix(".nsp") + ".nsz"
+            DocumentFile.fromTreeUri(context, treeUri)?.findFile(nszName)?.delete()
+            fileManager.moveOrCopyToTree(nsz, treeUri, nszName) ?: error("Couldn't move ${nsz.name} to the output folder")
+            nsz.delete()
+            return nszName to warnings
+        } finally {
+            nsp.delete()
+            runCatching { if (tmp.list().isNullOrEmpty()) tmp.delete() }
+        }
+    }
+
+    private fun JSONObject.warningList(): List<String> {
+        val w = optJSONArray("warnings") ?: return emptyList()
+        return (0 until w.length()).map { w.getString(it) }
     }
 
     override fun onCleared() {
