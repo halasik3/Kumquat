@@ -49,7 +49,25 @@ jobs:
       - name: Build
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon "$TASK"
+          set -o pipefail
+          ./gradlew --no-daemon "$TASK" 2>&1 | tee build.log
+
+      - name: Error summary of a failed build
+        if: failure()
+        run: |
+          { echo "Build of ${{ github.sha }} failed."; echo; echo '```';
+            grep -E "^e: |error:|ERROR|What went wrong|FAILED|Exception|> " build.log | grep -v "^> Task .* UP-TO-DATE" | head -150;
+            echo '```'; } > errors.md
+
+      - name: Publish error summary
+        if: failure()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-log
+          name: Last failed build (errors)
+          prerelease: true
+          make_latest: false
+          body_path: errors.md
 
       - name: Collect APK
         run: |
