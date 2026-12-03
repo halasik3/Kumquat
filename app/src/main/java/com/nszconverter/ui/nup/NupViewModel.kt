@@ -509,6 +509,10 @@ class NupViewModel @Inject constructor(
 
     fun pickToEdenOut(uri: Uri) { pathOf(uri, dir = true)?.let { p -> _state.update { it.copy(toEdenOut = p) } } ?: log("That folder can't be written as a path. Pick one on the phone storage or SD card.") }
 
+    // ------------------------------------------------------------ 4. edit a .nup
+
+    private val editor get() = Python.getInstance().getModule("nup_edit")
+
     fun pickEditNup(uri: Uri) {
         val p = pathOf(uri, dir = false) ?: run { log("That file can't be read as a path. Turn on All files access, and pick a file on the phone storage or SD card."); return }
         val ext = File(p).extension.lowercase()
