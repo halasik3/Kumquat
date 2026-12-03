@@ -83,7 +83,7 @@ depends on where you play that game:
 first, and that `.nup` is **uncompressed**. So by default you end up with two files: your `.nsz` and a
 full-size `.nup` next to it, until you delete the `.nsz` (Peanuts Native's *Free up space*). A Kumquat
 `.nup` skips that: one file, still compressed. (An uncompressed `.nsp` / `.xci` can also be played as
-it is with Peanuts Native's *Load NSP / XCI directly*, but then the game stays uncompressed.)
+it is with Peanuts Native's *Load NSP / XCI directly*, but then the game stays uncompressed, taking more space on disk.)
 
 This works best when you know where each game will be played. For a game you play in both, make both
 (**Game files → Both**), or keep one and convert it when you need the other (**Repack → Convert files**).
