@@ -5,6 +5,11 @@ on:
     branches: [main, eden-export]
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      release:
+        description: "Publish this build as a release (tag vX.Y.Z from versionName, notes from CHANGELOG.md)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -89,19 +94,25 @@ jobs:
 
       # A version tag (v1.12.1) makes a real release: its notes are that version's section of CHANGELOG.md
       - name: Release notes from CHANGELOG.md
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.release
         run: |
-          v="${GITHUB_REF_NAME#v}"
+          if [ "${{ inputs.release }}" = "true" ]; then
+            v=$(grep -oE 'versionName = "[^"]+"' app/build.gradle.kts | sed -E 's/.*"(.*)"/\1/')
+          else
+            v="${GITHUB_REF_NAME#v}"
+          fi
+          echo "RELEASE_TAG=v$v" >> "$GITHUB_ENV"
           awk -v v="$v" '/^## /{p = index($0, "[" v "]") > 0; next} p' CHANGELOG.md > notes.md
           [ -s notes.md ] || echo "Kumquat $v" > notes.md
           cat notes.md
 
       - name: Publish the version release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
-          name: Kumquat ${{ github.ref_name }}
+          tag_name: ${{ env.RELEASE_TAG }}
+          target_commitish: ${{ github.sha }}
+          name: Kumquat ${{ env.RELEASE_TAG }}
           body_path: notes.md
           prerelease: false
           make_latest: true
