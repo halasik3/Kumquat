@@ -66,7 +66,7 @@ Everything happens on your phone: no PC needed.
 ### Which file for which app
 
 - **`.nup`** → Peanuts Native, BananaNative (only games they have a game profile for), Lichii, Eglantine
-- **`.nsz`** → Eden and other yuzu forks
+- **`.nsz`** → Peanuts Native, BananaNative and the yuzu forks (Eden, Lichii, etc.)
 
 Eden can't read `.nup`. For a game you play in both, keep the `.nup` and turn it into an `.nsz` when you need one (**Queue → +**).
 
@@ -160,8 +160,6 @@ After that, Kumquat updates itself: it checks for a newer build once a day (or S
 Check for updates), downloads it, and Android installs it over the old one, keeping your settings.
 Builds are signed with the project's own key for that, so an APK from somewhere else won't update yours.
 
-> Coming from **NSZ Tool** (the name before Kumquat)? Kumquat is a new app ID with a fixed signing key:
-> install it next to NSZ Tool, set it up once, then uninstall NSZ Tool.
 
 ## Building
 
