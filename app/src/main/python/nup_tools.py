@@ -624,7 +624,7 @@ def unfinished(path) -> str:
 def nup_contents(path) -> str:
     """The packages of a .nup: {"ok", "packages": [{"kind": 0 base/1 update/2 dlc, "title_id", "version"}], "unfinished"}"""
     try:
-        if unfinished(path):
+        if unfinished(path) or os.path.exists(path + ".edit"):
             return json.dumps({"ok": True, "packages": [], "unfinished": True})
         from nup.read import NupReader
         r = NupReader(path)

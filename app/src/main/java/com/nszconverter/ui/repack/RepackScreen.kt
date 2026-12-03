@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Compress
 import androidx.compose.material.icons.outlined.FolderZip
 import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -67,12 +68,14 @@ fun RepackScreen(padding: PaddingValues, open: (String) -> Unit) {
                         "NSP / NSZ / XCI files of a Switch 1 game → Game files → .nup.",
                         "A Switch 2 dump folder → Dump folder → .nup.",
                         "A big .nup Peanuts made itself → Compress a .nup.",
+                        "A .nup that needs a newer update or another DLC → Edit a .nup.",
                     ),
                 )
             }
             item { MenuTile("From Eden", "Get installed updates & DLC out of Eden — as one .nup or as files", Icons.Outlined.Inventory2, red) { open(RepackRoutes.EDEN) } }
             item { MenuTile("Game files → .nup", "Switch 1 · Peanuts Native · NSP / NSZ / XCI / XCZ", Icons.Outlined.SportsEsports, red) { open(RepackRoutes.GAME) } }
             item { MenuTile("Dump folder → .nup", "Switch 2 · BananaNative · frees space as it packs", Icons.Outlined.FolderZip, blue) { open(RepackRoutes.FOLDER) } }
+            item { MenuTile("Edit a .nup", "Add an update or DLC, remove old updates — in place", Icons.Outlined.Layers, blue) { open(RepackRoutes.EDIT) } }
             item { MenuTile("Compress a .nup", "Shrink a raw .nup — works even with no free space", Icons.Outlined.Compress, amber) { open(RepackRoutes.COMPRESS) } }
         }
     }
@@ -84,6 +87,7 @@ object RepackRoutes {
     const val GAME = "repack/game"
     const val FOLDER = "repack/folder"
     const val COMPRESS = "repack/compress"
+    const val EDIT = "repack/edit"
 }
 
 @Composable

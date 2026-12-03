@@ -62,6 +62,11 @@ Native and BananaNative play it directly, with no import step and no second copy
   when there's room, else in place with a write-ahead log, so no free space is needed and a crash
   can always be resumed.
 
+- **Edit a .nup**: add an update (with the base game file) or DLC, remove packages such as an old
+  update — in place: the data moves up only when the table of contents outgrows its room (32 MB
+  are then reserved for later edits), the new packages are appended, removed ones compacted out.
+  Resumable after a crash. Test: `python3 tools/test_nup_edit.py`.
+
 Files over the size limit (default 64 MB) stay raw: the game's host decompresses a zstd file whole
 into RAM when it opens it. Needs All files access (Android 11+).
 

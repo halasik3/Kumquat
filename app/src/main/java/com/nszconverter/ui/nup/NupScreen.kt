@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Compress
 import androidx.compose.material.icons.outlined.FolderZip
+import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Button
@@ -79,6 +80,9 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
     val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let(vm::pickFolder) }
     val pickFolderOut = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let(vm::pickFolderOut) }
     val pickNup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(vm::pickNup) }
+    val pickEdit = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(vm::pickEditNup) }
+    val pickEditAdd = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { if (it.isNotEmpty()) vm.addEditFiles(it) }
+    val pickEditBase = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(vm::pickEditBase) }
 
     val red = MaterialTheme.colorScheme.primary
     val blue = MaterialTheme.colorScheme.secondary
@@ -90,7 +94,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        when (tool) { NupTool.GAME -> "Game files → .nup"; NupTool.FOLDER -> "Dump folder → .nup"; NupTool.COMPRESS -> "Compress a .nup" },
+                        when (tool) { NupTool.GAME -> "Game files → .nup"; NupTool.FOLDER -> "Dump folder → .nup"; NupTool.COMPRESS -> "Compress a .nup"; NupTool.EDIT -> "Edit a .nup" },
                         style = MaterialTheme.typography.titleLarge,
                     )
                 },
@@ -235,6 +239,87 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                     FilledTonalButton(onClick = { pickNup.launch(arrayOf("*/*")) }, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Pick .nup") }
                     Spacer(Modifier.height(6.dp))
                     BigButton(if (st.nupResume) "Continue compressing" else "Compress", amber, enabled = !st.busy && st.allFiles && st.nupFile != null, onClick = vm::startCompress)
+                }
+            }
+
+            // ---------------------------------------------------------------- 4
+            if (tool == NupTool.EDIT) item {
+                ToolTile("Edit a .nup", "Add an update or DLC · remove old updates", Icons.Outlined.Layers, blue) {
+                    GuideCard(
+                        title = "How to use",
+                        intro = "Changes what's inside a .nup without making it again and without needing free space for a second copy.",
+                        steps = listOf(
+                            "Pick the .nup. Its packages are listed: base, each update, each DLC.",
+                            "Untick what to remove (an old update, say). Add new update / DLC files with Add files.",
+                            "Adding an update also needs the base game's NSP / NSZ / XCI — updates are patches on it. DLC needs nothing else.",
+                            "Apply. The file is renamed to its new contents; add it in Peanuts Native again.",
+                        ),
+                        tips = listOf(
+                            "If it stops (battery, Stop), pick the same .nup and tap Continue: it carries on where it was.",
+                            "The first edit of a .nup reserves 32 MB at its start, so later edits don't have to move the game data.",
+                        ),
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    st.editFile?.let { Text("${File(it).name} · ${File(it).length().humanBytes()}", style = MaterialTheme.typography.titleSmall) }
+                    if (st.editResume) Text("An unfinished edit was found — Continue finishes it. The game won't open until then.", color = amber, style = MaterialTheme.typography.bodySmall)
+                    FilledTonalButton(onClick = { pickEdit.launch(arrayOf("*/*")) }, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text(if (st.editFile == null) "Pick .nup" else "Pick another") }
+                    if (st.editPkgs.isNotEmpty()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text("Inside — untick to remove", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        st.editPkgs.forEach { p ->
+                            val keep = p.index !in st.editRemove
+                            Row(
+                                Modifier.fillMaxWidth().handheldClickable(MaterialTheme.shapes.medium, !st.busy) { vm.toggleRemove(p.index) }.padding(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Switch(checked = keep, onCheckedChange = null, enabled = !st.busy)
+                                Spacer(Modifier.width(10.dp))
+                                Pill(when (p.kind) { 0 -> "Base"; 1 -> "Update"; else -> "DLC" }, when (p.kind) { 0 -> red; 1 -> blue; else -> amber })
+                                Spacer(Modifier.width(8.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(p.display.ifEmpty { "v${p.version}" } + if (p.kind == 2) " · ${p.titleId.uppercase()}" else "",
+                                        style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("${p.size.humanBytes()}${if (!keep) " · will be removed" else ""}", style = MaterialTheme.typography.bodySmall,
+                                        color = if (keep) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        if (st.editAdd.isNotEmpty()) {
+                            Text("To add", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            st.editAdd.forEach { t ->
+                                Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Pill(t.kindLabel, if (t.kind == 1) blue else amber)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("${t.displayVersion.ifEmpty { "v${t.version}" }} · ${File(t.file).name}", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilledTonalButton(onClick = { pickEditAdd.launch(arrayOf("*/*")) }, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Add files") }
+                            if (st.editAdd.isNotEmpty()) OutlinedButton(onClick = vm::clearEditAdds, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Clear") }
+                        }
+                        if (st.editAdd.any { it.kind == 1 }) {
+                            Spacer(Modifier.height(6.dp))
+                            Text("Base game file (needed for an update)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(st.editBase?.let { File(it).name } ?: "Not picked", style = MaterialTheme.typography.bodyMedium,
+                                color = if (st.editBase == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+                            OutlinedButton(onClick = { pickEditBase.launch(arrayOf("*/*")) }, enabled = !st.busy) { Text(if (st.editBase == null) "Pick base game" else "Change") }
+                        }
+                        vm.editWarning(st)?.let { VersionWarning(it) }
+                        vm.editNewName(st)?.let {
+                            Spacer(Modifier.height(4.dp))
+                            Text("Will be named", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(it, style = MaterialTheme.typography.titleSmall, color = blue)
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    BigButton(
+                        if (st.editResume) "Continue editing" else "Apply changes", blue,
+                        enabled = !st.busy && st.allFiles && st.editFile != null &&
+                            (st.editResume || ((st.editAdd.isNotEmpty() || st.editRemove.isNotEmpty()) && !vm.editNeedsBase(st))),
+                        onClick = vm::startEdit,
+                    )
                 }
             }
 

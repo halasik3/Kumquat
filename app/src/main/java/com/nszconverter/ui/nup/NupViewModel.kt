@@ -26,7 +26,10 @@ import org.json.JSONObject
 import java.io.File
 import javax.inject.Inject
 
-enum class NupTool { GAME, FOLDER, COMPRESS }
+enum class NupTool { GAME, FOLDER, COMPRESS, EDIT }
+
+/** A package inside a .nup (Edit a .nup). kind: 0 base, 1 update, 2 DLC. */
+data class NupPkg(val index: Int, val kind: Int, val titleId: String, val version: Long, val display: String, val name: String, val size: Long)
 
 data class GameTitle(val titleId: String, val appId: String, val kind: Int, val version: Long, val name: String, val size: Long, val file: String, val displayVersion: String = "") {
     val kindLabel get() = when (kind) { 0 -> "Base"; 1 -> "Update"; else -> "DLC" }
@@ -55,6 +58,14 @@ data class NupUiState(
     // 3. compress a .nup
     val nupFile: String? = null,
     val nupResume: Boolean = false,
+    // 4. edit a .nup
+    val editFile: String? = null,
+    val editPkgs: List<NupPkg> = emptyList(),
+    val editRemove: Set<Int> = emptySet(),
+    val editAdd: List<GameTitle> = emptyList(),
+    val editAddFiles: List<String> = emptyList(),
+    val editBase: String? = null,
+    val editResume: Boolean = false,
     // shared
     val capMb: Int = 64,
 )
@@ -265,6 +276,138 @@ class NupViewModel @Inject constructor(
         }
     }
 
+    // ------------------------------------------------------------ 4. edit a .nup
+
+    private val editor get() = Python.getInstance().getModule("nup_edit")
+
+    fun pickEditNup(uri: Uri) {
+        val p = pathOf(uri, dir = false) ?: run { log("That file can't be read as a path. Turn on All files access, and pick a .nup on the phone storage or SD card."); return }
+        if (!p.endsWith(".nup", true)) { log("Pick a .nup file."); return }
+        _state.update { it.copy(editFile = p, editPkgs = emptyList(), editRemove = emptySet(), editAdd = emptyList(), editAddFiles = emptyList(), editBase = null) }
+        loadEdit()
+    }
+
+    private fun loadEdit() {
+        val p = _state.value.editFile ?: return
+        viewModelScope.launch {
+            val resume = withContext(Dispatchers.IO) { runCatching { editor.callAttr("unfinished", p).toBoolean() }.getOrDefault(false) }
+            if (resume) { _state.update { it.copy(editResume = true, editPkgs = emptyList()) }; return@launch }
+            val r = withContext(Dispatchers.IO) { JSONObject(editor.callAttr("describe", p).toString()) }
+            if (!r.optBoolean("ok")) { log("${File(p).name}: ${r.optString("error")}"); return@launch }
+            val a = r.getJSONArray("packages")
+            val pk = (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
+                NupPkg(o.getInt("index"), o.getInt("kind"), o.getString("title_id"), o.getLong("version"), o.optString("display_version"), o.optString("name"), o.optLong("size"))
+            }
+            _state.update { it.copy(editPkgs = pk, editResume = false) }
+        }
+    }
+
+    fun toggleRemove(index: Int) = _state.update { it.copy(editRemove = if (index in it.editRemove) it.editRemove - index else it.editRemove + index) }
+
+    fun addEditFiles(uris: List<Uri>) {
+        val paths = uris.mapNotNull { pathOf(it, dir = false) }
+        if (paths.isEmpty()) return
+        viewModelScope.launch {
+            val titles = withContext(Dispatchers.IO) {
+                val err = NupNative.loadKeys(fileManager.keysFile().absolutePath)
+                if (err.isNotEmpty()) { log("Keys: $err"); return@withContext emptyList() }
+                paths.flatMap { p ->
+                    val r = NupNative.probe(p)
+                    if (r.trimStart().startsWith("{")) { log("${File(p).name}: ${JSONObject(r).optString("error")}"); emptyList() }
+                    else JSONArray(r).let { a -> (0 until a.length()).map { i -> a.getJSONObject(i) }.map { o ->
+                        GameTitle(o.getString("title_id"), o.getString("app_id"), o.getInt("kind"), o.getLong("version"), o.optString("name"), o.optLong("size"), p, o.optString("display_version"))
+                    } }
+                }
+            }
+            val bases = titles.filter { it.kind == 0 }
+            _state.update { s ->
+                s.copy(
+                    editAdd = (s.editAdd + titles.filter { it.kind != 0 }).distinctBy { it.titleId + "/" + it.version },
+                    editAddFiles = (s.editAddFiles + paths.filter { p -> titles.any { it.file == p && it.kind != 0 } }).distinct(),
+                    editBase = bases.firstOrNull()?.file ?: s.editBase,
+                )
+            }
+        }
+    }
+
+    fun pickEditBase(uri: Uri) { pathOf(uri, dir = false)?.let { p -> _state.update { it.copy(editBase = p) } } }
+    fun clearEditAdds() = _state.update { it.copy(editAdd = emptyList(), editAddFiles = emptyList(), editBase = null) }
+
+    /** The game this .nup is of (its base package, else an update's app id). */
+    private fun editAppId(st: NupUiState): String? {
+        val pk = st.editPkgs.firstOrNull { it.kind == 0 } ?: st.editPkgs.firstOrNull { it.kind == 1 }
+        return pk?.let { if (it.kind == 1) ((it.titleId.toULong(16) and 0x800uL.inv()).toString(16).padStart(16, '0')) else it.titleId }
+            ?: st.editAdd.firstOrNull()?.appId
+    }
+
+    fun editNeedsBase(st: NupUiState) = st.editAdd.any { it.kind == 1 } && st.editBase == null
+
+    /** "Title (Update x) + n DLCs.nup" after the edit. */
+    fun editNewName(st: NupUiState): String? {
+        if (st.editPkgs.isEmpty()) return null
+        val kept = st.editPkgs.filter { it.index !in st.editRemove }
+        val name = (kept + st.editPkgs).firstOrNull { it.name.isNotEmpty() }?.name
+            ?: st.editAdd.firstOrNull { it.name.isNotEmpty() }?.name ?: File(st.editFile ?: return null).nameWithoutExtension
+        data class U(val v: Long, val d: String)
+        val upd = (kept.filter { it.kind == 1 }.map { U(it.version, it.display) } + st.editAdd.filter { it.kind == 1 }.map { U(it.version, it.displayVersion) }).maxByOrNull { it.v }
+        val dlcs = (kept.filter { it.kind == 2 }.map { it.titleId.lowercase() } + st.editAdd.filter { it.kind == 2 }.map { it.titleId.lowercase() }).distinct().size
+        return com.nszconverter.nup.NupNaming.fileName(name.substringBefore(" (Update").substringBefore(" + "), upd?.d, upd?.v, dlcs)
+    }
+
+    fun editWarning(st: NupUiState): String? {
+        val app = editAppId(st) ?: return null
+        val kept = st.editPkgs.filter { it.index !in st.editRemove }
+        data class U(val v: Long, val d: String)
+        val upd = (kept.filter { it.kind == 1 }.map { U(it.version, it.display) } + st.editAdd.filter { it.kind == 1 }.map { U(it.version, it.displayVersion) }).maxByOrNull { it.v }
+        return com.nszconverter.nup.PeanutsSupport.warning(context, app, upd?.d ?: kept.firstOrNull { it.kind == 0 }?.display)
+    }
+
+    fun startEdit() {
+        val st = _state.value
+        val path = st.editFile ?: return
+        val f = File(path)
+        val tmp = File(f.parentFile, ".${f.nameWithoutExtension}.add.nup")
+        launchTool(NupTool.EDIT) {
+            if (!st.editResume) {
+                if (st.editAdd.isEmpty() && st.editRemove.isEmpty()) error("Nothing to change: add files or untick a package.")
+                if (st.editRemove.size == st.editPkgs.size && st.editAdd.isEmpty()) error("That would leave the .nup empty.")
+                if (editNeedsBase(st)) error("Adding an update needs the base game file.")
+                if (st.editAdd.isNotEmpty()) {
+                    val app = editAppId(st) ?: error("Can't tell which game this .nup is.")
+                    if (st.editAdd.any { !it.appId.equals(app, true) }) error("Some added files are of another game.")
+                    tmp.delete()
+                    val err = NupNative.loadKeys(fileManager.keysFile().absolutePath)
+                    if (err.isNotEmpty()) error("Keys: $err")
+                    val unpack = File(context.externalCacheDir ?: context.cacheDir, "nup-unpack").apply { mkdirs() }
+                    val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 6)
+                    val poll = viewModelScope.launch { while (isActive) { pollNative(); delay(400) } }
+                    val inputs = listOfNotNull(st.editBase) + st.editAddFiles
+                    val e = NupNative.writeNup(tmp.absolutePath, inputs.toTypedArray(), app, false, 3, st.capMb.toLong() shl 20, threads, unpack.absolutePath)
+                    poll.cancel()
+                    unpack.deleteRecursively()
+                    if (e.isNotEmpty()) { tmp.delete(); error(e) }
+                }
+            }
+            val removeList = org.json.JSONArray(st.editRemove.toList()).toString()
+            val r = pyPoll {
+                JSONObject(editor.callAttr("edit", path, if (tmp.exists()) tmp.absolutePath else "",
+                    Python.getInstance().getModule("json").callAttr("loads", removeList), 3, st.capMb.toLong() shl 20, 4).toString())
+            }
+            if (!r.optBoolean("ok")) error(r.optString("error"))
+            tmp.delete()
+            log("✓ ${f.name}: +${r.optInt("added")} / −${r.optInt("removed")} packages, ${human(r.optLong("before"))} → ${human(r.optLong("after"))}")
+            // rename to the new contents
+            val newName = editNewName(st)
+            var finalPath = path
+            if (newName != null && newName != f.name) {
+                val dst = File(f.parentFile, newName)
+                if (!dst.exists() && f.renameTo(dst)) { finalPath = dst.absolutePath; log("Renamed to $newName — in Peanuts Native, add this file as the game again.") }
+            }
+            _state.update { it.copy(editFile = finalPath, editRemove = emptySet(), editAdd = emptyList(), editAddFiles = emptyList(), editBase = null, editResume = false) }
+            loadEdit()
+        }
+    }
+
     // ------------------------------------------------------------ shared
 
     private suspend fun <T> pyPoll(block: () -> T): T = coroutineScopeIO {
@@ -272,7 +415,7 @@ class NupViewModel @Inject constructor(
             while (isActive) {
                 runCatching {
                     val o = JSONObject(tools.callAttr("get_progress").toString())
-                    val ph = when (o.optString("phase")) { "scan" -> "Reading the folder"; "pack" -> "Packing"; "compress" -> "Compressing"; "finish" -> "Finishing"; "verify" -> "Checking"; else -> "" }
+                    val ph = when (o.optString("phase")) { "scan" -> "Reading the folder"; "pack" -> "Packing"; "compress" -> "Compressing"; "finish" -> "Finishing"; "verify" -> "Checking"; "shift" -> "Making room"; "append" -> "Adding packages"; else -> "" }
                     _state.update { it.copy(phase = ph, detail = o.optString("detail"), progress = o.optDouble("fraction", 0.0).toFloat()) }
                 }
                 delay(400)
