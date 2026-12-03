@@ -194,5 +194,5 @@ the version check, setup, updates and the UI theme.
 
 ## License
 
-MIT; see [LICENSE](LICENSE). Copyright © 2026 ArticunoFruna (the original app) and halasik3 (Kumquat).
+MIT; see [LICENSE](LICENSE). Copyright © 2026 ArticunoFruna (the original app) and Kumquat contributors.
 Third-party code keeps its own license; see `app/src/main/cpp/NOTICE.md`.
