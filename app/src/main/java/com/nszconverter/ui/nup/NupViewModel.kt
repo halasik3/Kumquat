@@ -346,7 +346,22 @@ class NupViewModel @Inject constructor(
         }
     }
 
-    fun pickEditBase(uri: Uri) { pathOf(uri, dir = false)?.let { p -> _state.update { it.copy(editBase = p) } } }
+    fun pickEditBase(uri: Uri) {
+        val p = pathOf(uri, dir = false)
+            ?: run { log("That file can't be read as a path. Allow All files access, and pick a file on the phone storage or SD card (not a cloud or app folder)."); return }
+        viewModelScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                if (NupNative.loadKeys(fileManager.keysFile().absolutePath).isNotEmpty()) return@withContext null
+                val r = NupNative.probe(p)
+                if (r.trimStart().startsWith("{")) { log("${File(p).name}: ${JSONObject(r).optString("error")}"); return@withContext false }
+                JSONArray(r).let { a -> (0 until a.length()).any { a.getJSONObject(it).getInt("kind") == 0 } }
+            }
+            when (ok) {
+                false -> log("${File(p).name} has no base game in it — pick the game's own NSP / NSZ / XCI.")
+                else -> { _state.update { it.copy(editBase = p) }; log("Base game file: ${File(p).name}") }
+            }
+        }
+    }
     fun clearEditAdds() = _state.update { it.copy(editAdd = emptyList(), editAddFiles = emptyList(), editBase = null) }
 
     /** The game this .nup is of (its base package, else an update's app id). */

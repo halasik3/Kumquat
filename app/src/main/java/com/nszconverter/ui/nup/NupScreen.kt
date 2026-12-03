@@ -302,16 +302,18 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilledTonalButton(onClick = { pickEditAdd.launch(arrayOf("*/*")) }, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Add files") }
+                            FilledTonalButton(onClick = { pickEditAdd.launch(arrayOf("*/*")) }, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Add update / DLC files") }
                             if (st.editAdd.isNotEmpty()) OutlinedButton(onClick = vm::clearEditAdds, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Clear") }
                         }
-                        if (st.editAdd.any { it.kind == 1 }) {
-                            Spacer(Modifier.height(6.dp))
-                            Text("Base game file (needed for an update)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(st.editBase?.let { File(it).name } ?: "Not picked", style = MaterialTheme.typography.bodyMedium,
-                                color = if (st.editBase == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
-                            OutlinedButton(onClick = { pickEditBase.launch(arrayOf("*/*")) }, enabled = !st.busy) { Text(if (st.editBase == null) "Pick base game" else "Change") }
-                        }
+                        // always shown: adding an update needs it (picking it together with the update in Add works too)
+                        Spacer(Modifier.height(6.dp))
+                        val needBase = st.editAdd.any { it.kind == 1 }
+                        Text("Base game file (the original NSP / NSZ / XCI) — needed only to add an update",
+                            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(st.editBase?.let { File(it).name } ?: if (needBase) "Not picked — needed for the update above" else "Not picked",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (st.editBase == null && needBase) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+                        OutlinedButton(onClick = { pickEditBase.launch(arrayOf("*/*")) }, enabled = !st.busy) { Text(if (st.editBase == null) "Pick base game file" else "Change base game file") }
                         vm.editWarning(st)?.let { VersionWarning(it) }
                         vm.editNewName(st)?.let {
                             Spacer(Modifier.height(4.dp))
