@@ -205,7 +205,7 @@ class EdenExportViewModel @Inject constructor(
 
     private fun hasAllFiles() = android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R || android.os.Environment.isExternalStorageManager()
 
-    fun refreshAccess() = _state.update { it.copy(allFiles = hasAllFiles()) }
+    fun refreshAccess() = _state.update { it.copy(allFiles = hasAllFiles(), keysOk = fileManager.keysFile().exists()) }
 
     /** The base game's NSP/NSZ/XCI/XCZ (Eden keeps only updates and DLC installed). */
     fun pickBaseFile(uri: Uri) {

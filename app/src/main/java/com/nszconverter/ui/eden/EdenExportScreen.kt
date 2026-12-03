@@ -245,23 +245,30 @@ fun EdenExportScreen(
                         onToggle = { viewModel.toggle(t.metaId) },
                     )
                 }
-                item {
-                    Button(
-                        onClick = { if (state.asNup) viewModel.exportAsNup() else viewModel.exportSelected() },
-                        enabled = !state.busy && state.outputUri != null &&
-                            (if (state.asNup) state.baseFile != null && state.allFiles else state.selected.isNotEmpty()),
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                        shape = MaterialTheme.shapes.extraLarge,
-                    ) {
-                        Text(
-                            when {
-                                state.outputUri == null -> "Choose an output folder first"
-                                state.asNup && state.baseFile == null -> "Pick the base game file first"
-                                state.asNup -> "Create one .nup"
-                                else -> "Export ${state.selected.size} as ${if (state.compress) ".nsz" else ".nsp"}"
-                            },
-                        )
-                    }
+            }
+
+            // always visible: says what's still missing instead of hiding
+            item {
+                val reason = when {
+                    !state.keysOk -> "Add prod.keys in Settings first"
+                    state.sourceUri == null -> "Step 1: tap your Eden app above"
+                    state.busy && state.titles.isEmpty() -> "Reading Eden…"
+                    state.titles.isEmpty() -> "Nothing installed found in Eden — see the log below"
+                    state.outputUri == null -> "Step 2: choose an output folder"
+                    state.asNup && !state.allFiles -> "Turn on All files access (NUP tab)"
+                    state.asNup && state.baseFile == null -> "Pick the base game file"
+                    !state.asNup && state.selected.isEmpty() -> "Tick what to export"
+                    else -> null
+                }
+                Button(
+                    onClick = { if (state.asNup) viewModel.exportAsNup() else viewModel.exportSelected() },
+                    enabled = !state.busy && reason == null,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                    shape = MaterialTheme.shapes.extraLarge,
+                ) {
+                    Text(
+                        reason ?: if (state.asNup) "Create one .nup" else "Export ${state.selected.size} as ${if (state.compress) ".nsz" else ".nsp"}",
+                    )
                 }
             }
 
