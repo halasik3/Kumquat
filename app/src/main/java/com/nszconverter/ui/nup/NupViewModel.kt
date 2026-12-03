@@ -216,7 +216,7 @@ class NupViewModel @Inject constructor(
             val nupName = nupNameFor(titles)
             // a game off the .nup lists: .nsz only, unless the user asked for the .nup anyway
             val output = if (off(app) && app.lowercase() !in asNup.orEmpty()) "nsz" else st.gameOutput
-            if (output != st.gameOutput) log("${titles.firstOrNull { it.name.isNotEmpty() }?.name ?: app}: ${if (com.nszconverter.nup.GameLists.experimental(context, app)) "experimental as a .nup" else "not on the .nup game lists"} — building a .nsz for Eden.")
+            if (output != st.gameOutput) log("${titles.firstOrNull { it.name.isNotEmpty() }?.name ?: app}: ${if (com.nszconverter.nup.GameLists.experimental(context, app)) "experimental as a .nup" else "not supported (no game profile for native play)"} — building a .nsz for Eden.")
             val nszOnly = output == "nsz"
             // .nsz only: the .nup is a hidden step next to it, removed once the .nsz is made
             val out = File(outDir, if (nszOnly) ".$nupName.tmp" else nupName)

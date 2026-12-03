@@ -31,7 +31,7 @@ First release as **Kumquat** (formerly NSZ Tool, a fork of ArticunoFruna's nsz-t
   you no longer need, grouped by game: tick a whole game (half tick when only some are on) or open it. Risky ones are never pre-ticked; Eden DLC comes with a warning.
 - Before a `.nup` is built (Game files, From Eden, Make .nup), a popup checks the games: Switch 1
   games only BananaNative lists are marked **experimental** and built as `.nup` unless you untick them;
-  games on no list are built as `.nsz` for Eden unless you tick them. `.nsz` / `.nup` for all buttons.
+  games not supported (no game profile for native play) are built as `.nsz` for Eden unless you tick them. `.nsz` / `.nup` for all buttons.
 - **Setup**: All files access and your Switch 1 / Switch 2 game folders, used by every tool.
 - **Game list check** against Peanuts Native's and BananaNative's supported versions.
 - **Updates in the app** from signed builds (Settings → Updates).

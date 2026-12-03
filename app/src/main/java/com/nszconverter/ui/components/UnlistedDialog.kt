@@ -67,7 +67,7 @@ fun UnlistedDialog(
                     Text(g.name, style = MaterialTheme.typography.titleSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     Text(
                         if (g.experimental) "EXPERIMENTAL — only BananaNative lists it (Peanuts Native doesn't). As a .nup it may play in BananaNative, with glitches, or not start."
-                        else "On no list — neither Peanuts Native nor BananaNative lists it, so a .nup will most likely not play anywhere.",
+                        else "NOT SUPPORTED — no game profile for native play: neither Peanuts Native nor BananaNative has one for this game, so a .nup will most likely not play.",
                         style = MaterialTheme.typography.bodySmall,
                         color = if (g.experimental) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error,
                         modifier = Modifier.padding(top = 2.dp),
