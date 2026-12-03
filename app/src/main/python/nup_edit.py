@@ -318,7 +318,8 @@ def edit(path, add_path="", remove=(), level=3, cap=T.DEFAULT_CAP, threads=4):
         except FileNotFoundError:
             pass
     return {"output": path, "before": plan["before"], "after": os.path.getsize(path),
-            "added": plan["added"], "removed": plan["removed"]}
+            "added": plan["added"], "removed": plan["removed"],
+            "added_list": plan.get("added_list", []), "skipped_list": plan.get("skipped_list", [])}
 
 
 def _plan(path, add_path, remove):
@@ -331,6 +332,9 @@ def _plan(path, add_path, remove):
     if add_path:
         _s2, apk = _load(add_path)
         added = [p for p in apk if (p["kind"], p["title_id"], p["version"]) not in have]
+        skipped = [p for p in apk if (p["kind"], p["title_id"], p["version"]) in have]
+    else:
+        skipped = []
         # an update in the addition is useless without a base: the importer leaves the base package out,
         # so the target must have one, or the addition's updates are standalone (flagged by _serialize)
     result = kept + added
@@ -387,4 +391,11 @@ def _plan(path, add_path, remove):
     sb = F.pack_super(F.MAGIC, F.HEADER_SIZE, s["header_version"], F.HEADER_SIZE, len(toc), hashlib.sha256(toc).digest(),
                       blob, end, len(result), s["flags"], s["uuid"])
     return {"toc": toc, "sb": sb, "blob": blob, "end": end, "delta": delta, "old_blob": old_blob, "old_end": old_end,
-            "append": append, "add_path": add_path, "removed": len(remove), "added": len(added), "before": old_end}
+            "append": append, "add_path": add_path, "removed": len(remove), "added": len(added), "before": old_end,
+            "added_list": [_label(p) for p in added], "skipped_list": [_label(p) for p in skipped]}
+
+
+def _label(p):
+    kind = {0: "base", 1: "update", 2: "DLC"}.get(p["kind"], "package")
+    v = _meta_str(p, F.TLV_DISPLAY_VERSION) or (f"v{p['version']}" if p["version"] else "")
+    return f"{kind} {v}".strip() + (f" ({p['title_id']:016x})" if p["kind"] == 2 else "")

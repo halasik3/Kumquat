@@ -264,6 +264,11 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                     st.editFile?.let { Text("${File(it).name} · ${File(it).length().humanBytes()}", style = MaterialTheme.typography.titleSmall) }
                     if (st.editResume) Text("An unfinished edit was found — Continue finishes it. The game won't open until then.", color = amber, style = MaterialTheme.typography.bodySmall)
                     FilledTonalButton(onClick = { pickEdit.launch(arrayOf("*/*")) }, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text(if (st.editFile == null) "Pick .nup" else "Pick another") }
+                    vm.matchingName(st)?.let { m ->
+                        Spacer(Modifier.height(6.dp))
+                        Text("The file's name doesn't match what's inside it.", style = MaterialTheme.typography.bodySmall, color = amber)
+                        OutlinedButton(onClick = vm::renameToMatch, enabled = !st.busy) { Text("Rename to “$m”", maxLines = 2) }
+                    }
                     if (st.editPkgs.isNotEmpty()) {
                         Spacer(Modifier.height(8.dp))
                         Text("Inside — untick to remove", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -315,10 +320,21 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                         }
                     }
                     Spacer(Modifier.height(6.dp))
+                    // always says what's still missing instead of just staying grey
+                    val missing = when {
+                        st.busy -> null
+                        !st.allFiles -> "Allow All files access (top of this page)"
+                        st.editFile == null -> "Pick a .nup first"
+                        st.editResume -> null
+                        st.editPkgs.isEmpty() -> "Reading the .nup…"
+                        st.editAdd.isEmpty() && st.editRemove.isEmpty() -> "Add files or untick a package"
+                        vm.editNeedsBase(st) -> "Pick the base game file (needed for an update)"
+                        !st.keysOk && st.editAdd.isNotEmpty() -> "Add prod.keys in Settings"
+                        else -> null
+                    }
                     BigButton(
-                        if (st.editResume) "Continue editing" else "Apply changes", blue,
-                        enabled = !st.busy && st.allFiles && st.editFile != null &&
-                            (st.editResume || ((st.editAdd.isNotEmpty() || st.editRemove.isNotEmpty()) && !vm.editNeedsBase(st))),
+                        missing ?: if (st.editResume) "Continue editing" else "Apply changes", blue,
+                        enabled = !st.busy && missing == null,
                         onClick = vm::startEdit,
                     )
                 }

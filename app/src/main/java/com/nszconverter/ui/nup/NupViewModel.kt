@@ -358,7 +358,15 @@ class NupViewModel @Inject constructor(
 
     fun editNeedsBase(st: NupUiState) = st.editAdd.any { it.kind == 1 } && st.editBase == null
 
-    /** "Title (Update x) + n DLCs.nup" after the edit. */
+    /** "Title (Update x) + n DLCs.nup" for exactly these packages (a finished .nup's own list). */
+    private fun nameOf(pkgs: List<NupPkg>, fallback: String): String {
+        val name = pkgs.firstOrNull { it.name.isNotEmpty() }?.name ?: fallback.substringBefore(" (Update").substringBefore(" + ")
+        val upd = pkgs.filter { it.kind == 1 }.maxByOrNull { it.version }
+        val dlcs = pkgs.filter { it.kind == 2 }.map { it.titleId.lowercase() }.distinct().size
+        return com.nszconverter.nup.NupNaming.fileName(name, upd?.display, upd?.version, dlcs)
+    }
+
+    /** "Title (Update x) + n DLCs.nup" after the edit (preview). */
     fun editNewName(st: NupUiState): String? {
         if (st.editPkgs.isEmpty()) return null
         val kept = st.editPkgs.filter { it.index !in st.editRemove }
@@ -376,6 +384,26 @@ class NupViewModel @Inject constructor(
         data class U(val v: Long, val d: String)
         val upd = (kept.filter { it.kind == 1 }.map { U(it.version, it.display) } + st.editAdd.filter { it.kind == 1 }.map { U(it.version, it.displayVersion) }).maxByOrNull { it.v }
         return com.nszconverter.nup.GameLists.warning(context, app, upd?.v, upd?.d ?: kept.firstOrNull { it.kind == 0 }?.display)
+    }
+
+    /** The name the picked .nup should have for what it holds now, or null when it already has it. */
+    fun matchingName(st: NupUiState): String? {
+        val f = File(st.editFile ?: return null)
+        if (st.editPkgs.isEmpty() || st.editResume) return null
+        return nameOf(st.editPkgs, f.nameWithoutExtension).takeIf { it != f.name }
+    }
+
+    /** Only renames the file (nothing inside changes). */
+    fun renameToMatch() {
+        val st = _state.value
+        val f = File(st.editFile ?: return)
+        val newName = matchingName(st) ?: return
+        val dst = File(f.parentFile, newName)
+        when {
+            dst.exists() -> log("Not renamed: $newName already exists in that folder")
+            f.renameTo(dst) -> { _state.update { it.copy(editFile = dst.absolutePath) }; log("Renamed to $newName — in Peanuts Native, add this file as the game again.") }
+            else -> log("Not renamed: Android refused renaming to $newName")
+        }
     }
 
     fun startEdit() {
@@ -412,13 +440,25 @@ class NupViewModel @Inject constructor(
             if (!r.optBoolean("ok")) error(r.optString("error"))
             tmp.delete()
             log("✓ ${f.name}: +${r.optInt("added")} / −${r.optInt("removed")} packages, ${human(r.optLong("before"))} → ${human(r.optLong("after"))}")
-            // rename to the new contents
-            val newName = editNewName(st)
+            r.optJSONArray("added_list")?.let { a -> for (i in 0 until a.length()) log("  added ${a.getString(i)}") }
+            r.optJSONArray("skipped_list")?.let { a -> for (i in 0 until a.length()) log("  skipped ${a.getString(i)}: already inside") }
+            // rename to what the finished file holds (read back from it)
             var finalPath = path
-            if (newName != null && newName != f.name) {
+            val d = JSONObject(editor.callAttr("describe", path).toString())
+            if (d.optBoolean("ok")) {
+                val a = d.getJSONArray("packages")
+                val pk = (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
+                    NupPkg(o.getInt("index"), o.getInt("kind"), o.getString("title_id"), o.getLong("version"), o.optString("display_version"), o.optString("name"), o.optLong("size"))
+                }
+                val newName = nameOf(pk, f.nameWithoutExtension)
                 val dst = File(f.parentFile, newName)
-                if (!dst.exists() && f.renameTo(dst)) { finalPath = dst.absolutePath; log("Renamed to $newName — in Peanuts Native, add this file as the game again.") }
-            }
+                when {
+                    newName == f.name -> log("Name already matches: $newName")
+                    dst.exists() -> log("Not renamed: $newName already exists in that folder")
+                    f.renameTo(dst) -> { finalPath = dst.absolutePath; log("Renamed to $newName — in Peanuts Native, add this file as the game again.") }
+                    else -> log("Not renamed: Android refused renaming to $newName")
+                }
+            } else log("Couldn't read the finished .nup back to name it: ${d.optString("error")}")
             _state.update { it.copy(editFile = finalPath, editRemove = emptySet(), editAdd = emptyList(), editAddFiles = emptyList(), editBase = null, editResume = false) }
             loadEdit()
         }
