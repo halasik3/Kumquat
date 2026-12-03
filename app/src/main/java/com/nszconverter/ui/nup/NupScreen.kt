@@ -25,6 +25,11 @@ import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -82,7 +87,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
     val pickNup = rememberLauncherForActivityResult(com.nszconverter.util.OpenFilesIn(com.nszconverter.util.StartIn.SWITCH1)) { if (it.isNotEmpty()) vm.pickNups(it) }
     val pickEdit = rememberLauncherForActivityResult(com.nszconverter.util.OpenFileIn(com.nszconverter.util.StartIn.SWITCH1)) { it?.let(vm::pickEditNup) }
     val pickEditAdd = rememberLauncherForActivityResult(com.nszconverter.util.OpenFilesIn(com.nszconverter.util.StartIn.SWITCH1)) { if (it.isNotEmpty()) vm.addEditFiles(it) }
-    val pickToEden = rememberLauncherForActivityResult(com.nszconverter.util.OpenFileIn(com.nszconverter.util.StartIn.SWITCH1)) { it?.let(vm::pickToEden) }
+    val pickConv = rememberLauncherForActivityResult(com.nszconverter.util.OpenFilesIn(com.nszconverter.util.StartIn.SWITCH1)) { if (it.isNotEmpty()) vm.pickConvFiles(it) }
     val pickToEdenOut = rememberLauncherForActivityResult(com.nszconverter.util.OpenFolderIn(com.nszconverter.util.StartIn.SWITCH1)) { it?.let(vm::pickToEdenOut) }
     val pickEditBase = rememberLauncherForActivityResult(com.nszconverter.util.OpenFileIn(com.nszconverter.util.StartIn.SWITCH1)) { it?.let(vm::pickEditBase) }
 
@@ -92,6 +97,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
 
     if (st.unlisted.isNotEmpty()) com.nszconverter.ui.components.UnlistedDialog(
         st.unlisted,
+        nszNote = if (st.unlistedConv) "the file compressed for Eden instead (an .nsp / .xci becomes .nsz / .xcz; an .nsz / .xcz stays as it is)" else "a .nsz for Eden (game, update and DLC in one file)",
         onDone = vm::answerUnlisted, onCancel = vm::cancelUnlisted,
     )
 
@@ -101,7 +107,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        when (tool) { NupTool.GAME -> "Game files → .nup / .nsz"; NupTool.FOLDER -> "Dump folder → .nup"; NupTool.COMPRESS -> "Compress a .nup"; NupTool.EDIT -> "Edit a .nup / .nsz"; NupTool.TO_EDEN -> ".nup ⇄ .nsz" },
+                        when (tool) { NupTool.GAME -> "Game files → .nup / .nsz"; NupTool.FOLDER -> "Dump folder → .nup"; NupTool.COMPRESS -> "Compress a .nup"; NupTool.EDIT -> "Edit a .nup / .nsz"; NupTool.TO_EDEN -> "Convert files" },
                         style = MaterialTheme.typography.titleLarge,
                     )
                 },
@@ -277,30 +283,53 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
 
             // ---------------------------------------------------------------- 5
             if (tool == NupTool.TO_EDEN) item {
-                ToolTile(".nup ⇄ .nsz", "Pick either one, get the other", Icons.Outlined.Compress, red) {
+                ToolTile("Convert files", ".nup → .nsz · game file → .nup · compress / decompress", Icons.Outlined.Compress, red) {
                     GuideCard(
                         title = "How to use",
-                        intro = "A .nup plays in Peanuts Native and BananaNative, an .nsz in Eden. Pick either and you get the other; the file you pick isn't changed.",
+                        intro = "Pick as many files as you like; each becomes its own job in the Queue. The files you pick aren't changed.",
                         steps = listOf(
-                            "Pick a .nup (→ one .nsz: game with its update built in, DLC inside) or an .nsz / .nsp / .xci / .xcz of one game (→ .nup).",
-                            "Check the output folder (your Switch 1 games folder by default) and tap Convert.",
-                            "For Eden: start the game from the .nsz (the DLC shows in its Add-ons). For Peanuts: add the .nup as the game.",
+                            "A .nup → one .nsz for Eden: the game with its update built in, DLC inside.",
+                            "A game's .nsp / .nsz / .xci / .xcz → a .nup for Peanuts Native / BananaNative (Make .nup), or compressed / decompressed: .nsp ⇄ .nsz, .xci ⇄ .xcz.",
+                            "Check the output folder (your Switch 1 games folder by default) and tap Add to the queue.",
                         ),
                         tips = listOf(
-                            "The game file is the updated game as one title (version 0 with the update inside): Eden shows the update's version from the game's data. Don't install another update for it in Eden — make a new file from a newer .nup instead.",
-                            "Needs free space about the size of the .nup. Takes a while: everything is read twice (to hash, then to write) and compressed.",
-                            "Built fresh, not the original NCAs: the files are unsigned, which emulators don't check.",
+                            "Several files of one game (base, update, DLC) into one .nup or .nsz? Use Game files instead.",
+                            "The .nsz made from a .nup is the updated game as one title: don't install another update for it in Eden — make a new .nsz from a newer .nup.",
+                            "Needs free space about the size of each new file.",
                         ),
                     )
                     Spacer(Modifier.height(10.dp))
-                    st.toEdenFile?.let {
-                        Text("${File(it).name} · ${File(it).length().humanBytes()}", style = MaterialTheme.typography.titleSmall)
-                        if (st.toEdenInfo.isNotEmpty()) Text(st.toEdenInfo, style = MaterialTheme.typography.bodySmall, color = if (st.toEdenOk) MaterialTheme.colorScheme.onSurfaceVariant else amber)
+                    val games = st.convFiles.count { !it.isNup }
+                    if (games > 0) {
+                        Text("Game files (.nsp / .nsz / .xci / .xcz) become:", style = MaterialTheme.typography.labelLarge)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(selected = st.convMode == "nup", onClick = { vm.setConvMode("nup") }, label = { Text(".nup") }, enabled = !st.busy)
+                            FilterChip(selected = st.convMode == "zip", onClick = { vm.setConvMode("zip") }, label = { Text("Compress / decompress") }, enabled = !st.busy)
+                        }
                     }
-                    FilledTonalButton(onClick = { pickToEden.launch(arrayOf("*/*")) }, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Pick .nup or .nsz") }
+                    st.convFiles.forEach { f ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("${File(f.path).name} · ${File(f.path).length().humanBytes()}", style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                val what = when {
+                                    f.isNup -> f.info
+                                    st.convMode == "zip" -> "→ " + com.nszconverter.util.Formats.outputName(File(f.path).name).substringAfterLast('.').let { "." + it } + (if (f.ok) " · ${f.info}" else "")
+                                    else -> (if (f.game) "→ .nup · " else "") + f.info
+                                }
+                                Text(what, style = MaterialTheme.typography.bodySmall, color = if (f.ok) MaterialTheme.colorScheme.onSurfaceVariant else amber)
+                            }
+                            IconButton(onClick = { vm.removeConvFile(f.path) }, enabled = !st.busy) { Icon(Icons.Outlined.Close, "Remove") }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilledTonalButton(onClick = { pickConv.launch(arrayOf("*/*")) }, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text(if (st.convFiles.isEmpty()) "Pick files" else "Add more") }
+                        if (st.convFiles.isNotEmpty()) TextButton(onClick = vm::clearConvFiles, enabled = !st.busy) { Text("Clear") }
+                    }
                     OutputRow(st.toEdenOut, enabled = !st.busy) { pickToEdenOut.launch(null) }
                     Spacer(Modifier.height(6.dp))
-                    BigButton(if (st.toEdenTitles.isNotEmpty()) "Make .nup" else "Make .nsz", red, enabled = !st.busy && st.allFiles && st.keysOk && st.toEdenOk && st.toEdenOut != null, onClick = vm::startToEden)
+                    val n = st.convFiles.count { it.ok }
+                    BigButton(if (n > 1) "Add $n files to the queue" else "Add to the queue", red,
+                        enabled = !st.busy && st.allFiles && st.keysOk && n > 0 && st.toEdenOut != null, onClick = { vm.startConvert() })
                 }
             }
 

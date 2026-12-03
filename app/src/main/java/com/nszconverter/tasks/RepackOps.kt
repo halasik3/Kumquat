@@ -7,7 +7,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
-/** The conversions the Queue tab offers besides NSP ⇄ NSZ: a .nup into an Eden .nsz, and a game file into a .nup. Run inside a queued job. */
+/** Repack → Convert files: a .nup into an Eden .nsz, a game file into a .nup, and NSP ⇄ NSZ / XCI ⇄ XCZ. Run inside a queued job. */
 object RepackOps {
     private fun human(b: Long) = if (b >= 1L shl 30) "%.2f GB".format(b / (1L shl 30).toDouble()) else "%.0f MB".format(b / (1L shl 20).toDouble())
 
@@ -23,6 +23,34 @@ object RepackOps {
         if (!r.optBoolean("ok")) error(r.optString("error"))
         val outs = r.optJSONArray("outputs")
         if (outs != null) for (i in 0 until outs.length()) TaskQueue.log("✓ ${outs.getString(i)} · ${human(File(outDir, outs.getString(i)).length())}")
+    }
+
+    /** .nsp / .xci -> .nsz / .xcz (compress) or .nsz / .xcz -> .nsp / .xci (decompress), into outDir; the file picked stays. */
+    fun zip(file: File, outDir: String, keysPath: String, compress: Boolean, level: Int, verify: Boolean) {
+        val outName = com.nszconverter.util.Formats.outputName(file.name)
+        val dest = File(outDir, outName)
+        if (dest.exists()) error("$outName exists already in that folder.")
+        val need = if (compress) file.length() / 2 else file.length() * 2
+        val f = free(outDir)
+        if (f in 0 until need) error("Not enough free space in ${File(outDir).name}: about ${human(need)} needed, ${human(f)} free.")
+        val conv = Python.getInstance().getModule("converter")
+        conv.callAttr("setup_keys", keysPath)
+        val tmp = File(outDir, ".kumquat_tmp_${System.nanoTime()}").apply { mkdirs() }
+        try {
+            TaskQueue.log((if (compress) "Compressing " else "Decompressing ") + "${file.name} (${human(file.length())})")
+            val threads = Runtime.getRuntime().availableProcessors().coerceIn(1, 8)
+            val r = if (compress) conv.callAttr("compress_file", file.absolutePath, tmp.absolutePath, level, threads, verify)
+                else conv.callAttr("decompress_nsz", file.absolutePath, tmp.absolutePath)
+            fun get(k: String) = runCatching { r.callAttr("get", k)?.toString().orEmpty() }.getOrDefault("")
+            if (get("success") != "True") {
+                get("stderr").lines().filter { it.isNotBlank() }.takeLast(30).forEach { TaskQueue.log(it) }
+                error(get("error").ifEmpty { "nsz failed" })
+            }
+            val made = File(get("output_path"))
+            if (!made.isFile || made.length() == 0L) error("nsz didn't write an output file")
+            if (!made.renameTo(dest)) { made.copyTo(dest); made.delete() }
+            TaskQueue.log("✓ $outName · ${human(dest.length())}")
+        } finally { tmp.deleteRecursively() }
     }
 
     /** A game's NSZ / NSP / XCI / XCZ (one file of one game) -> a .nup in outDir. */

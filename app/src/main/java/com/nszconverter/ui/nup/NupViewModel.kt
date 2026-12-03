@@ -17,6 +17,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -34,6 +35,19 @@ data class NupPkg(val index: Int, val kind: Int, val titleId: String, val versio
 data class GameTitle(val titleId: String, val appId: String, val kind: Int, val version: Long, val name: String, val size: Long, val file: String, val displayVersion: String = "") {
     val kindLabel get() = when (kind) { 0 -> "Base"; 1 -> "Update"; else -> "DLC" }
 }
+
+/** A file in Convert files: what's in it, and whether it can be converted. */
+data class ConvFile(
+    val path: String,
+    val info: String,
+    val ok: Boolean,
+    val isNup: Boolean,
+    val appId: String? = null,
+    val name: String = "",
+    /** One game with its base or update: can become a .nup. */
+    val game: Boolean = false,
+    val mismatch: String? = null,
+)
 
 data class NupUiState(
     val allFiles: Boolean = false,
@@ -58,6 +72,11 @@ data class NupUiState(
     val gameOutput: String = "nup",
     /** Games not on the .nup game lists, waiting for the user's answer (built as .nsz unless ticked). */
     val unlisted: List<com.nszconverter.ui.components.Unlisted> = emptyList(),
+    /** The popup above was asked by Convert files (else by Game files). */
+    val unlistedConv: Boolean = false,
+    /** Convert files: the picked files, and what a game file becomes: "nup" (a .nup) or "zip" (compress / decompress). */
+    val convFiles: List<ConvFile> = emptyList(),
+    val convMode: String = "nup",
     // 2. folder -> .nup
     val folder: String? = null,
     val folders: List<String> = emptyList(),
@@ -94,6 +113,7 @@ data class NupUiState(
 class NupViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val fileManager: FileManager,
+    private val prefs: com.nszconverter.data.prefs.PreferencesRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(NupUiState())
@@ -189,7 +209,11 @@ class NupViewModel @Inject constructor(
         st.gameTitles.groupBy { it.appId.lowercase() }.values.filter { g -> g.any { it.kind == 0 } || g.any { it.kind == 1 } }.toList()
 
     fun cancelUnlisted() = _state.update { it.copy(unlisted = emptyList()) }
-    fun answerUnlisted(asNup: Set<String>) { _state.update { it.copy(unlisted = emptyList()) }; startGame(asNup) }
+    fun answerUnlisted(asNup: Set<String>) {
+        val conv = _state.value.unlistedConv
+        _state.update { it.copy(unlisted = emptyList(), unlistedConv = false) }
+        if (conv) startConvert(asNup) else startGame(asNup)
+    }
 
     /**
      * [asNup]: games off the .nup lists that the user still wants as .nup. Null: not asked yet — when the
@@ -207,6 +231,7 @@ class NupViewModel @Inject constructor(
         val mismOf = groups.associate { it.first().appId to mism(it) }
         fun off(app: String) = st.gameOutput != "nsz" && (!com.nszconverter.nup.GameLists.listed(context, app) || mismOf[app] != null)
         if (asNup == null) {
+            _state.update { it.copy(unlistedConv = false) }
             val ask = groups.filter { off(it.first().appId) }.map { g ->
                 com.nszconverter.ui.components.Unlisted(g.first().appId.lowercase(), g.firstOrNull { it.name.isNotEmpty() }?.name ?: g.first().appId.uppercase(),
                     com.nszconverter.nup.GameLists.experimental(context, g.first().appId), supported = com.nszconverter.nup.GameLists.listed(context, g.first().appId),
@@ -383,92 +408,106 @@ class NupViewModel @Inject constructor(
 
     // ------------------------------------------------------------ 5. .nup -> files for Eden
 
-    fun pickToEden(uri: Uri) {
-        val p = pathOf(uri, dir = false) ?: run { log("That file can't be read as a path. Turn on All files access, and pick a file on the phone storage or SD card."); return }
-        val ext = File(p).extension.lowercase()
-        if (ext !in setOf("nup", "nsz", "nsp", "xci", "xcz")) { log("Pick a .nup, or an .nsz / .nsp / .xci / .xcz."); return }
-        if (ext != "nup") { pickToNup(p); return }
+    fun pickConvFiles(uris: List<Uri>) {
+        val paths = uris.mapNotNull { pathOf(it, dir = false) }
+        if (paths.size < uris.size) log("Some files aren't on the phone storage or SD card, or All files access is off — skipped.")
+        val ok = paths.filter { File(it).extension.lowercase() in setOf("nup", "nsz", "nsp", "xci", "xcz") }
+        if (ok.size < paths.size) log("Only .nup, .nsz, .nsp, .xci and .xcz files can be converted — the others were skipped.")
+        if (ok.isEmpty()) return
         viewModelScope.launch {
-            val r = withContext(Dispatchers.IO) { JSONObject(Python.getInstance().getModule("nup_to_nsz").callAttr("describe", p).toString()) }
-            val info = when {
-                !r.optBoolean("ok") -> { log("${File(p).name}: ${r.optString("error")}"); "" }
-                !r.optBoolean("has_game") -> "Only DLC in it — Eden needs the game too"
-                else -> buildString {
-                    append(r.optString("title").ifEmpty { "Game" })
-                    r.optString("update").takeIf { it.isNotEmpty() }?.let { append(" · update $it built in") }
-                    val d = r.optInt("dlc"); if (d > 0) append(" · $d DLC")
-                }
-            }
-            _state.update { it.copy(toEdenFile = p, toEdenInfo = info, toEdenOk = r.optBoolean("ok") && r.optBoolean("has_game"), toEdenTitles = emptyList(),
-                toEdenOut = it.toEdenOut ?: com.nszconverter.util.GlobalFolders.switch1(context) ?: File(p).parent) }
+            val added = withContext(Dispatchers.IO) { ok.filter { p -> _state.value.convFiles.none { it.path == p } }.map { describeConv(it) } }
+            _state.update { it.copy(convFiles = it.convFiles + added, toEdenOut = it.toEdenOut ?: com.nszconverter.util.GlobalFolders.switch1(context) ?: File(ok.first()).parent) }
         }
     }
 
-    /** An NSZ / NSP / XCI / XCZ: read what's in it, to make a .nup of it. */
-    private fun pickToNup(p: String) {
-        viewModelScope.launch {
-            val titles = withContext(Dispatchers.IO) {
-                val err = NupNative.loadKeys(fileManager.keysFile().absolutePath)
-                if (err.isNotEmpty()) { log("Keys: $err"); return@withContext emptyList() }
-                val r = NupNative.probe(p)
-                if (r.trimStart().startsWith("{")) { log("${File(p).name}: ${JSONObject(r).optString("error")}"); emptyList() }
-                else JSONArray(r).let { a -> (0 until a.length()).map { i -> a.getJSONObject(i) }.map { o ->
-                    GameTitle(o.getString("title_id"), o.getString("app_id"), o.getInt("kind"), o.getLong("version"), o.optString("name"), o.optLong("size"), p, o.optString("display_version"))
-                } }
+    fun removeConvFile(path: String) = _state.update { it.copy(convFiles = it.convFiles.filter { f -> f.path != path }) }
+    fun clearConvFiles() = _state.update { it.copy(convFiles = emptyList()) }
+    fun setConvMode(m: String) = _state.update { it.copy(convMode = m) }
+
+    /** What a picked file holds (blocking). */
+    private fun describeConv(p: String): ConvFile {
+        val f = File(p)
+        if (f.extension.lowercase() == "nup") {
+            val r = JSONObject(Python.getInstance().getModule("nup_to_nsz").callAttr("describe", p).toString())
+            return when {
+                !r.optBoolean("ok") -> ConvFile(p, r.optString("error"), false, true)
+                !r.optBoolean("has_game") -> ConvFile(p, "Only DLC in it — Eden needs the game too", false, true)
+                else -> ConvFile(p, buildString {
+                    append("→ .nsz · ").append(r.optString("title").ifEmpty { "Game" })
+                    r.optString("update").takeIf { it.isNotEmpty() }?.let { append(" · update $it built in") }
+                    val d = r.optInt("dlc"); if (d > 0) append(" · $d DLC")
+                }, true, true)
             }
-            val apps = titles.map { it.appId }.distinct()
-            val ok = titles.any { it.kind == 0 } && apps.size == 1
-            val info = when {
-                titles.isEmpty() -> "No game found in it"
-                apps.size > 1 -> "More than one game in it — use Game files → .nup"
-                titles.none { it.kind == 0 } -> "No base game in it — a .nup needs the game (use Game files → .nup with the base file)"
-                else -> "→ ${nupNameFor(titles)}"
-            }
-            _state.update { it.copy(toEdenFile = p, toEdenInfo = info, toEdenOk = ok, toEdenTitles = titles,
-                toEdenOut = it.toEdenOut ?: com.nszconverter.util.GlobalFolders.switch1(context) ?: File(p).parent) }
         }
+        val err = NupNative.loadKeys(fileManager.keysFile().absolutePath)
+        if (err.isNotEmpty()) return ConvFile(p, "Keys: $err", false, false)
+        val r = NupNative.probe(p)
+        if (r.trimStart().startsWith("{")) return ConvFile(p, JSONObject(r).optString("error"), false, false)
+        val t = JSONArray(r).let { a -> (0 until a.length()).map { i -> a.getJSONObject(i) }.map { o ->
+            GameTitle(o.getString("title_id"), o.getString("app_id"), o.getInt("kind"), o.getLong("version"), o.optString("name"), o.optLong("size"), p, o.optString("display_version"))
+        } }
+        val apps = t.map { it.appId }.distinct()
+        val game = apps.size == 1 && t.any { it.kind == 0 || it.kind == 1 }
+        val upd = t.filter { it.kind == 1 }.maxByOrNull { it.version }
+        val name = t.firstOrNull { it.name.isNotEmpty() }?.name ?: apps.firstOrNull()?.uppercase().orEmpty()
+        val info = when {
+            t.isEmpty() -> "No game found in it"
+            apps.size > 1 -> "More than one game in it"
+            !game -> "Only DLC in it"
+            else -> name + (upd?.let { " · update ${it.displayVersion.ifEmpty { "v${it.version}" }}" } ?: "") + t.count { it.kind == 2 }.let { if (it > 0) " · $it DLC" else "" }
+        }
+        val mism = if (game) com.nszconverter.nup.GameLists.mismatch(context, apps.single(), upd?.version, upd?.displayVersion?.ifEmpty { null } ?: t.firstOrNull { it.kind == 0 }?.displayVersion) else null
+        return ConvFile(p, info, t.isNotEmpty(), false, apps.singleOrNull()?.lowercase(), name, game, mism)
+    }
+
+    /**
+     * Convert files: a .nup becomes one .nsz; a game file becomes a .nup ("nup") or is compressed / decompressed ("zip").
+     * [asNup]: as in [startGame] — games that may not play as .nup are asked about first; unticked ones are compressed
+     * (an .nsp / .xci) or left as they are (an .nsz / .xcz).
+     */
+    fun startConvert(asNup: Set<String>? = null) {
+        val st = _state.value
+        val out = st.toEdenOut ?: return
+        val files = st.convFiles.filter { it.ok }
+        if (files.isEmpty()) return
+        val toNup = st.convMode == "nup"
+        fun ask(f: ConvFile) = toNup && !f.isNup && f.game && f.appId != null && (!com.nszconverter.nup.GameLists.listed(context, f.appId) || f.mismatch != null)
+        if (asNup == null) {
+            val q = files.filter { ask(it) }.map { f ->
+                com.nszconverter.ui.components.Unlisted(f.path, "${f.name}\n${File(f.path).name}", com.nszconverter.nup.GameLists.experimental(context, f.appId!!),
+                    supported = com.nszconverter.nup.GameLists.listed(context, f.appId), profiles = com.nszconverter.nup.GameLists.profiles(context, f.appId), mismatch = f.mismatch)
+            }
+            if (q.isNotEmpty()) { _state.update { it.copy(unlisted = q, unlistedConv = true) }; return }
+        }
+        val keys = fileManager.keysFile().absolutePath
+        for (f in files) {
+            val file = File(f.path)
+            val ext = file.extension.lowercase()
+            when {
+                f.isNup -> launchTool(NupTool.TO_EDEN, "${file.name} → .nsz") {
+                    val need = file.length() + (256L shl 20)
+                    if (freeAt(out) in 0 until need) error("Not enough free space in ${File(out).name}: about ${human(need)} needed, ${human(freeAt(out))} free.")
+                    makeEdenNsz(file, out)
+                }
+                toNup && f.game && !(ask(f) && f.path !in asNup.orEmpty()) ->
+                    launchTool(NupTool.TO_EDEN, "${file.name} → .nup") {
+                        com.nszconverter.tasks.RepackOps.toNup(file, out, keys, context.externalCacheDir ?: context.cacheDir, st.capMb)
+                    }
+                toNup && !f.game -> log("${file.name}: ${f.info} — no .nup can be made of it; skipped.")
+                ext in setOf("nsp", "xci") || !toNup -> {
+                    val compress = ext in setOf("nsp", "xci")
+                    launchTool(NupTool.TO_EDEN, "${file.name} → .${com.nszconverter.util.Formats.extensionOf(com.nszconverter.util.Formats.outputName(file.name))}") {
+                        val p = prefs.preferences.first()
+                        com.nszconverter.tasks.RepackOps.zip(file, out, keys, compress, p.compressionLevel, p.verifyIntegrity)
+                    }
+                }
+                else -> log("${file.name}: kept as it is (already compressed for Eden).")
+            }
+        }
+        _state.update { it.copy(convFiles = emptyList()) }
     }
 
     fun pickToEdenOut(uri: Uri) { pathOf(uri, dir = true)?.let { p -> _state.update { it.copy(toEdenOut = p) } } ?: log("That folder can't be written as a path. Pick one on the phone storage or SD card.") }
-
-    fun startToEden() {
-        val st = _state.value
-        val p = st.toEdenFile ?: return
-        val out = st.toEdenOut ?: return
-        val f = File(p)
-        if (st.toEdenTitles.isNotEmpty()) { startToNup(); return }
-        launchTool(NupTool.TO_EDEN, "${f.name} → .nsz") {
-            val need = f.length() + (256L shl 20)
-            if (freeAt(out) < need) error("Not enough free space in ${File(out).name}: about ${human(need)} needed, ${human(freeAt(out))} free.")
-            makeEdenNsz(f, out)
-            log("In Eden: add this folder as a game folder and start the game from this file — its DLC is inside. If Eden also has an older update of this game installed, turn it off in Add-ons. The .nup stays as it is for Peanuts Native.")
-        }
-    }
-
-    /** NSZ / NSP / XCI / XCZ -> .nup with Peanuts' importer (as Game files -> .nup, one file). */
-    private fun startToNup() {
-        val st = _state.value
-        val p = st.toEdenFile ?: return
-        val outDir = st.toEdenOut ?: return
-        val titles = st.toEdenTitles
-        val app = titles.first { it.kind == 0 }.appId
-        val out = File(outDir, nupNameFor(titles))
-        if (out.exists()) { log("${out.name} exists already in that folder."); return }
-        launchTool(NupTool.TO_EDEN, "${File(p).name} → .nup") {
-            val tmp = File(context.externalCacheDir ?: context.cacheDir, "nup-unpack").apply { mkdirs() }
-            val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 6)
-            val poll = viewModelScope.launch { while (isActive) { pollNative(); delay(400) } }
-            val err = NupNative.writeNup(out.absolutePath, arrayOf(p), app, false, 3, st.capMb.toLong() shl 20, threads, tmp.absolutePath)
-            poll.cancel()
-            tmp.deleteRecursively()
-            if (err.isNotEmpty()) error(err)
-            log("✓ ${out.name}: ${human(out.length())} — for Peanuts Native / BananaNative. The ${File(p).extension} stays as it is for Eden.")
-        }
-    }
-
-    // ------------------------------------------------------------ 4. edit a .nup
-
-    private val editor get() = Python.getInstance().getModule("nup_edit")
 
     fun pickEditNup(uri: Uri) {
         val p = pathOf(uri, dir = false) ?: run { log("That file can't be read as a path. Turn on All files access, and pick a file on the phone storage or SD card."); return }
