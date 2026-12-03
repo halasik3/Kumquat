@@ -18,15 +18,17 @@ First release as **Kumquat** (formerly NSZ Tool, a fork of ArticunoFruna's nsz-t
 - **Repack → Dump folder → .nup** for BananaNative, freeing space as it packs.
 - **Repack → Edit a .nup / .nsz**: add an update or DLC, remove packages; a `.nup` in place, an
   `.nsz` through a work `.nup`. Renames the file to match what's inside.
-- **Queue**: every job — conversions and all Repack tools — runs one after another in the background
+- **Queue**: every job — conversions and all Repack tools — waits in one list and runs top to bottom in the background
   with a notification. Line up many at once: several games in Game files (sorted by game), several
   dump folders, several `.nup` files to compress, several Eden games. Jobs can be stopped, moved up
   and their log read.
+- **History**: finished, failed and stopped jobs with their logs to read, copy, share or save;
+  cleared when the app is closed.
 - Conversions in the Queue tab: `.nsp` ⇄ `.nsz`, `.xci` ⇄ `.xcz`, a `.nup` into one Eden `.nsz`
   (game with its update built in, DLC inside), or an `.nsz` / `.nsp` / `.xci` / `.xcz` into a `.nup`.
 - **Repack → Compress a .nup**: in place when there's no room for a copy; resumable.
 - **Clean up**: finds files already inside a `.nup`, older updates, duplicates, and Eden installs
-  you no longer need. Risky ones are never pre-ticked; Eden DLC comes with a warning.
+  you no longer need, grouped by game: tick a whole game (half tick when only some are on) or open it. Risky ones are never pre-ticked; Eden DLC comes with a warning.
 - **Setup**: All files access and your Switch 1 / Switch 2 game folders, used by every tool.
 - **Game list check** against Peanuts Native's and BananaNative's supported versions.
 - **Updates in the app** from signed builds (Settings → Updates).

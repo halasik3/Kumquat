@@ -69,13 +69,13 @@ Eden can't read `.nup`. For a game you play in both, keep the `.nup` and turn it
 
 | Tab | What it's for |
 |---|---|
-| **Queue** | Where every job runs: one after another, in the background, with a notification, so you can line up many games and put the phone down. Tap **+** to convert files here: `.nsp` ⇄ `.nsz`, `.xci` ⇄ `.xcz`, a `.nup` into an `.nsz` for Eden, or any of them into a `.nup`. Repack tools add their jobs here too. |
+| **Queue** | Where every job runs: one after another, in the background, with a notification, so you can line up many games and put the phone down. Tap **+** to convert files here: `.nsp` ⇄ `.nsz`, `.xci` ⇄ `.xcz`, a `.nup` into an `.nsz` for Eden, or any of them into a `.nup`. Repack tools add their jobs here too. Finished jobs move to **History**, where each log can be copied, shared or saved (handy for bug reports); History is cleared when the app closes. |
 | **Repack → From Eden** | Gets the updates and DLC you installed in Eden (stable, nightly, Duo, other yuzu forks) back out of it. Either only the updates and DLC, as `.nsz` or `.nsp`, one file per game or one file each; they can be removed from Eden as each file is written, so even big ones (several GB) don't need room twice. Or together with the game's base file as one `.nup`. |
 | **Repack → Game files → .nup / .nsz** | A game's NSP / NSZ / XCI / XCZ files (base, update, DLC) made into one `.nup`, one `.nsz`, or both. Add several games' files at once: they're sorted by game and each becomes its own job. |
 | **Repack → Dump folder → .nup** | A Switch 2 dump folder compressed into a `.nup` for BananaNative. Each source file is deleted as soon as it's safely packed, so you don't need room for two copies. |
 | **Repack → Edit a .nup / .nsz** | Adds a newer update or DLC to a `.nup` or `.nsz`, or takes packages out. See [How editing works](#how-editing-works). |
 | **Repack → Compress a .nup** | Makes an uncompressed `.nup` smaller. It works inside the file itself, so it needs no free space for a second copy. |
-| **Clean up** | Checks for redundant game dumps, and for updates and DLC still installed in Eden. Nothing is deleted until you confirm. |
+| **Clean up** | Checks for redundant game dumps, and for updates and DLC still installed in Eden. Results are grouped by game: tick a whole game, or open it to pick single items. Nothing is deleted until you confirm. |
 
 Packing, compressing and editing can be continued after a crash or a forced stop.
 
@@ -177,6 +177,7 @@ It also builds on:
   - The **supported-games lists** for the version warning come from Peanuts Native and Banana Native.
 - [nup](https://github.com/a55uka/nup) by a55uka: the specification and reference reader / writer of the `.nup` format (MIT), which the nxnative-based ports read. The desktop emulators Lichii and Eglantine open `.nup` files too.
 - [Eden](https://git.eden-emu.dev/eden-emu/eden) and the yuzu family: the NAND layout and file provider that From Eden reads.
+- Fonts: [Fredoka](https://github.com/hafontia/Fredoka-One) and [Nunito](https://github.com/googlefonts/nunito), SIL Open Font License 1.1 (see `licenses/`).
 - [zstd](https://github.com/facebook/zstd) (BSD), [stb](https://github.com/nothings/stb) (public domain / MIT), [Chaquopy](https://chaquo.com/chaquopy/), [PyCryptodome](https://www.pycryptodome.org/), [python-zstandard](https://github.com/indygreg/python-zstandard).
 
 Kumquat is not affiliated with Nintendo, Eden, nxnative, Banana Native or Peanuts Native.
