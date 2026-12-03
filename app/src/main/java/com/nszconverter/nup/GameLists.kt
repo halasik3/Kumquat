@@ -30,18 +30,23 @@ object GameLists {
             "https://raw.githubusercontent.com/halasik3/Banananative-FEFW/HEAD/.github/README.md",
         ),
         hasStatus = true,
-        titlePrefix = "04",   // Switch 2 only
     )
     val all = listOf(peanuts, banana)
 
-    /** Switch 2 titles (04…) are Banana Native's, the rest Peanuts Native's. */
+    /** Switch 2 titles (04…) are Banana Native's; Switch 1 titles are checked against Peanuts Native, then Banana Native (which runs both). */
     fun forTitle(titleId: String): GameList = if (titleId.trim().startsWith("04")) banana else peanuts
 
     fun refreshAll(ctx: Context, force: Boolean = false) = all.forEach { it.refresh(ctx, force) }
 
     /** A warning for a .nup of this game at this version (null: fine or can't tell). */
-    fun warning(ctx: Context, appId: String, ncmVersion: Long?, display: String?): String? =
-        forTitle(appId).warning(ctx, appId, ncmVersion, display)
+    fun warning(ctx: Context, appId: String, ncmVersion: Long?, display: String?): String? {
+        if (appId.trim().startsWith("04")) return banana.warning(ctx, appId, ncmVersion, display)
+        val p = peanuts.warning(ctx, appId, ncmVersion, display) ?: return null
+        // Banana Native runs Switch 1 games too: no warning when it lists this game at this version
+        return if (banana.listsAt(ctx, appId, ncmVersion, display))
+            "$p\nBanana Native lists it at this version, though — it should play there."
+        else p
+    }
 
     /**
      * Two version texts name the same version when their numbers agree, trailing zeros aside:
@@ -197,6 +202,13 @@ class GameList(
      * [ncmVersion]: the newest update's version number (0/null without one); [display]: its display
      * version. Null when it's listed at this version, or when the list gives nothing to compare with.
      */
+    /** Listed, at this version (or with no version to compare)? */
+    fun listsAt(ctx: Context, appId: String, ncmVersion: Long?, display: String?): Boolean {
+        if (appId.lowercase() !in load(ctx)) return false
+        val w = warning(ctx, appId, ncmVersion, display)
+        return w == null || w.contains(" as ")   // only the experimental note
+    }
+
     fun warning(ctx: Context, appId: String, ncmVersion: Long?, display: String?): String? {
         val g = load(ctx)[appId.lowercase()] ?: return "This game isn't in $label's game list (yet) — it may not play there."
         val ncm = g.ncm
