@@ -233,6 +233,14 @@ fun EdenExportScreen(
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                             OutlinedButton(onClick = { pickBase.launch(arrayOf("*/*")) }, enabled = !state.busy) { Text(if (base == null) "Pick base game" else "Change") }
+                            if (state.titles.isNotEmpty() && state.allFiles) {
+                                Spacer(Modifier.height(6.dp))
+                                Text("Several games: one .nup job each for every game in Eden whose base file is in your folders (Switch 1 games folder, Clean up's folders, Download).",
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                OutlinedButton(onClick = viewModel::queueAllGames, enabled = !state.busy && !state.finding) {
+                                    Text(if (state.finding) "Looking for base files…" else "Queue all games with a base file")
+                                }
+                            }
                             if (base != null) {
                                 Spacer(Modifier.height(8.dp))
                                 Text("Update / DLC files from outside Eden", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -336,7 +344,7 @@ fun EdenExportScreen(
                     shape = MaterialTheme.shapes.extraLarge,
                 ) {
                     Text(
-                        reason ?: if (state.asNup) "Create one .nup" else "Export ${state.selected.size} as ${if (state.compress) ".nsz" else ".nsp"}" + if (state.removeFromEden) " and remove from Eden" else "",
+                        reason ?: if (state.asNup) "Add this game to the queue" else "Export ${state.selected.size} as ${if (state.compress) ".nsz" else ".nsp"}" + if (state.removeFromEden) " and remove from Eden" else "",
                     )
                 }
             }

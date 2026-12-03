@@ -417,6 +417,14 @@ class EdenExportViewModel @Inject constructor(
         val name = nupName(st) ?: return
         val out = File(outDir, name)
         if (out.exists()) { log("$name exists already in that folder."); return }
+        queueNup(name, out, outDir, baseFile, base.appId, todo, extraFiles)
+        // ready for the next game: pick its base file and queue it too
+        _state.update { it.copy(baseFile = null, baseTitles = emptyList(), extraTitles = emptyList(), found = emptyList()) }
+        log("Added to the queue: $name")
+    }
+
+    /** One game's .nup as a queued job: its updates / DLC taken out of Eden, then packed with the base file. */
+    private fun queueNup(name: String, out: File, outDir: File, baseFile: String, appId: String, todo: List<EdenTitle>, extraFiles: List<String>) {
         com.nszconverter.tasks.TaskQueue.add(name, "EDEN") { kotlinx.coroutines.coroutineScope {
             _state.update { s -> s.copy(busy = true, itemState = s.itemState + todo.associate { it.metaId to ItemState.QUEUED }) }
             val tmp = File(outDir, ".eden_tmp").apply { mkdirs() }
@@ -451,7 +459,7 @@ class EdenExportViewModel @Inject constructor(
                     if (k.isNotEmpty()) return@withContext k
                     val unpack = File(context.externalCacheDir ?: context.cacheDir, "nup-unpack").apply { mkdirs() }
                     val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 6)
-                    NupNative.writeNup(out.absolutePath, (listOf(baseFile) + extraFiles + nsps.map { it.absolutePath }).toTypedArray(), base.appId, false, 3, 64L shl 20, threads, unpack.absolutePath)
+                    NupNative.writeNup(out.absolutePath, (listOf(baseFile) + extraFiles + nsps.map { it.absolutePath }).toTypedArray(), appId, false, 3, 64L shl 20, threads, unpack.absolutePath)
                         .also { unpack.deleteRecursively() }
                 }
                 poll.cancel()
@@ -469,6 +477,42 @@ class EdenExportViewModel @Inject constructor(
             }
         } }
         log("Added to the queue: $name")
+    }
+
+    /**
+     * Every game with updates / DLC in Eden whose base file is in your folders (Switch 1 games folder,
+     * Clean up's folders, Download): one .nup job each. Games without a base file found are listed.
+     */
+    fun queueAllGames() {
+        if (staleScan()) return
+        val st = _state.value
+        val outUri = st.outputUri
+        val outDir = (outUri?.let { fileManager.resolveTreeToDir(Uri.parse(it)) } ?: st.defaultDir?.let { File(it) }?.takeIf { outUri == null })
+            ?: run { log("Choose an output folder on the phone storage or SD card first."); return }
+        val byGame = st.titles.filter { it.type != "Base" && it.missingNcas == 0 }.groupBy { it.appId.lowercase() }
+        if (byGame.isEmpty()) { log("Eden has no updates or DLC installed."); return }
+        viewModelScope.launch {
+            _state.update { it.copy(finding = true) }
+            var n = 0
+            for ((app, todo) in byGame) {
+                val gameName = todo.firstOrNull { it.name.isNotEmpty() }?.name ?: app.uppercase()
+                val found = withContext(Dispatchers.IO) { runCatching { com.nszconverter.nup.FileFinder.find(context, fileManager.keysFile().absolutePath, app) }.getOrDefault(emptyList()) }
+                val base = found.firstOrNull { it.kind == 0 }
+                if (base == null) { log("$gameName: no base game file found in your folders — skipped (pick it above to do this game)."); continue }
+                val inFile = found.filter { it.file == base.file }
+                // the newest update: Eden's or one inside the base file
+                val upd = (todo.filter { it.type == "Update" }.map { it.version.toLong() to it.displayVersion } +
+                    inFile.filter { it.kind == 1 }.map { it.version to it.displayVersion }).maxByOrNull { it.first }
+                val dlcs = (todo.filter { it.type == "DLC" }.map { it.titleId.lowercase() } + inFile.filter { it.kind == 2 }.map { it.titleId.lowercase() }).distinct().size
+                val name = NupNaming.fileName(base.name.ifEmpty { gameName }, upd?.second, upd?.first, dlcs)
+                val out = File(outDir, name)
+                if (out.exists()) { log("$name exists already — skipped."); continue }
+                queueNup(name, out, outDir, base.file, base.appId, todo, emptyList())
+                n++
+            }
+            _state.update { it.copy(finding = false) }
+            log(if (n > 0) "$n game(s) added to the queue." else "No game added.")
+        }
     }
 
     private fun Long.humanSize(): String = when {
