@@ -17,6 +17,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Folder
@@ -52,7 +53,7 @@ fun OnboardingScreen(
 ) {
     val keys by viewModel.keys.collectAsStateWithLifecycle()
     val importing by viewModel.importing.collectAsStateWithLifecycle()
-    val pagerState = rememberPagerState(pageCount = { 3 })
+    val pagerState = rememberPagerState(pageCount = { 4 })
     val scope = rememberCoroutineScope()
 
     val pickKeys = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -102,10 +103,20 @@ fun OnboardingScreen(
                         KeysStatusLine(keys)
                     },
                 )
+                3 -> Column(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp).then(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())),
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text("Files and folders", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 8.dp))
+                    Text("Set these once — every tool then saves to and searches these folders, so you don't pick them each time. You can change them in Settings.",
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(12.dp))
+                    com.nszconverter.ui.components.SetupCard(title = "Setup")
+                }
             }
         }
 
-        PagerIndicator(pagerState.currentPage, 3)
+        PagerIndicator(pagerState.currentPage, 4)
         Spacer(Modifier.height(16.dp))
 
         Row(
@@ -120,14 +131,14 @@ fun OnboardingScreen(
                 Spacer(Modifier.width(1.dp))
             }
 
-            if (pagerState.currentPage < 2) {
+            if (pagerState.currentPage < 3) {
                 Button(onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } }) {
                     Text(stringResource(R.string.onboarding_next))
                 }
             } else {
                 Button(
                     onClick = { viewModel.finishOnboarding(onFinished) },
-                    enabled = keys is KeysStatus.Valid,
+                    enabled = keys is KeysStatus.Valid && com.nszconverter.util.GlobalFolders.allFilesAccess(),
                 ) {
                     Text(stringResource(R.string.onboarding_finish))
                 }

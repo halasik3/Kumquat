@@ -97,6 +97,7 @@ fun RepackScreen(padding: PaddingValues, open: (String) -> Unit) {
                     ),
                 )
             }
+            if (!com.nszconverter.ui.components.setupDone(ctx)) item { com.nszconverter.ui.components.SetupCard(title = "Finish setup") }
             item {
                 GameListStatus(listOf("Peanuts Native" to peanuts, "Banana Native" to banana)) {
                     scope.launch(kotlinx.coroutines.Dispatchers.IO) { com.nszconverter.nup.GameLists.refreshAll(ctx, force = true) }

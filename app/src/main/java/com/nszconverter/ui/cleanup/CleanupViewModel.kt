@@ -190,7 +190,9 @@ class CleanupViewModel @Inject constructor(
         val st = _state.value
         val out = mutableListOf<Holder>()
         val files = mutableListOf<File>()
-        st.folders.forEach { walk(File(it), 0, files) }
+        (com.nszconverter.util.GlobalFolders.all(context) + st.folders).distinct().forEach { walk(File(it), 0, files) }
+        files.sortBy { it.absolutePath }
+        val seen = HashSet<String>(); files.retainAll { seen.add(it.canonicalPath) }   // nested folders: each file once
         val tools = Python.getInstance().getModule("nup_tools")
         val keysErr = if (fileManager.keysFile().exists()) NupNative.loadKeys(fileManager.keysFile().absolutePath) else "prod.keys isn't set up"
         if (keysErr.isNotEmpty() && files.any { it.extension.lowercase() != "nup" }) log("Keys: $keysErr — game files can't be read")

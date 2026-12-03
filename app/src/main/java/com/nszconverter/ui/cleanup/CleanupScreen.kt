@@ -129,26 +129,25 @@ fun CleanupScreen(padding: PaddingValues, vm: CleanupViewModel = hiltViewModel()
                 )
             }
 
-            if (!st.allFiles) item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer), shape = MaterialTheme.shapes.large) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text("Allow All files access", style = MaterialTheme.typography.titleMedium)
-                        Text("Clean up reads and deletes game files where they are.", style = MaterialTheme.typography.bodyMedium)
-                        Spacer(Modifier.height(8.dp))
-                        Button(onClick = {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
-                                ctx.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${ctx.packageName}")))
-                        }) { Text("Open setting") }
-                    }
-                }
-            }
+            if (!com.nszconverter.ui.components.setupDone(ctx)) item { com.nszconverter.ui.components.SetupCard(title = "Finish setup") }
 
             item {
                 Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                     Column(Modifier.padding(16.dp)) {
                         Text("Where to look", style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.height(6.dp))
-                        if (st.folders.isEmpty()) Text("No folders yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        val globals = listOfNotNull(com.nszconverter.util.GlobalFolders.switch1(ctx)?.let { "Switch 1 games" to it }, com.nszconverter.util.GlobalFolders.switch2(ctx)?.let { "Switch 2 games" to it })
+                        globals.forEach { (what, f) ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Outlined.Folder, null, tint = MaterialTheme.colorScheme.primary)
+                                Spacer(Modifier.width(8.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(f.removePrefix("/storage/emulated/0"), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("$what — set in Settings", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                        if (st.folders.isEmpty() && globals.isEmpty()) Text("No folders yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         st.folders.forEach { f ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Outlined.Folder, null, tint = MaterialTheme.colorScheme.secondary)
@@ -165,7 +164,7 @@ fun CleanupScreen(padding: PaddingValues, vm: CleanupViewModel = hiltViewModel()
                         }
                         Spacer(Modifier.height(6.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilledTonalButton(onClick = { addFolder.launch(null) }, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Add folder") }
+                            FilledTonalButton(onClick = { addFolder.launch(null) }, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Add another folder") }
                             OutlinedButton(onClick = { pickEden.launch(st.providers.firstOrNull()?.rootUri) }, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) {
                                 Text(if (st.edenUri == null) "Include Eden" else "Change Eden")
                             }
@@ -178,7 +177,7 @@ fun CleanupScreen(padding: PaddingValues, vm: CleanupViewModel = hiltViewModel()
                         Spacer(Modifier.height(10.dp))
                         Button(
                             onClick = vm::scan,
-                            enabled = !st.busy && st.allFiles && (st.folders.isNotEmpty() || st.edenUri != null),
+                            enabled = !st.busy && st.allFiles && (st.folders.isNotEmpty() || st.edenUri != null || com.nszconverter.util.GlobalFolders.all(ctx).isNotEmpty()),
                             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                             shape = MaterialTheme.shapes.extraLarge,
                         ) { Text(if (st.scanned) "Scan again" else "Scan") }

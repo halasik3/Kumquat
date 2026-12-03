@@ -60,13 +60,13 @@ fun EdenExportScreen(
     val pickSource = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) viewModel.onSourcePicked(uri)
     }
-    val pickOutput = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+    val pickOutput = rememberLauncherForActivityResult(com.nszconverter.util.OpenFolderIn(com.nszconverter.util.StartIn.SWITCH1)) { uri ->
         if (uri != null) viewModel.onOutputPicked(uri)
     }
-    val pickBase = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    val pickBase = rememberLauncherForActivityResult(com.nszconverter.util.OpenFileIn(com.nszconverter.util.StartIn.SWITCH1)) { uri ->
         if (uri != null) viewModel.pickBaseFile(uri)
     }
-    val pickExtra = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+    val pickExtra = rememberLauncherForActivityResult(com.nszconverter.util.OpenFilesIn(com.nszconverter.util.StartIn.SWITCH1)) { uris ->
         if (uris.isNotEmpty()) viewModel.addExtraFiles(uris)
     }
     val owner = androidx.compose.ui.platform.LocalLifecycleOwner.current
@@ -175,7 +175,7 @@ fun EdenExportScreen(
                         Text("2. Output folder", style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            state.outputUri?.let { android.net.Uri.decode(it).substringAfterLast(':').ifEmpty { "/" } } ?: "Not set",
+                            state.outputUri?.let { android.net.Uri.decode(it).substringAfterLast(':').ifEmpty { "/" } } ?: state.defaultDir?.let { "${it.removePrefix("/storage/emulated/0")} (Switch 1 games folder)" } ?: "Not set",
                             style = MaterialTheme.typography.bodySmall,
                         )
                         TextButton(onClick = { pickOutput.launch(null) }, enabled = !state.busy) { Text("Choose…") }
@@ -303,7 +303,7 @@ fun EdenExportScreen(
                     state.sourceUri == null -> "Step 1: tap your Eden app above"
                     state.busy && state.titles.isEmpty() -> "Reading Eden…"
                     state.titles.isEmpty() && !(state.asNup && state.baseFile != null) -> "Nothing installed found in Eden — see the log below"
-                    state.outputUri == null -> "Step 2: choose an output folder"
+                    state.outputUri == null && !(state.asNup && state.defaultDir != null) -> "Step 2: choose an output folder"
                     state.asNup && !state.allFiles -> "Turn on All files access (Repack → Game files → .nup)"
                     state.asNup && state.baseFile == null -> "Pick the base game file"
                     !state.asNup && state.selected.none { id -> state.visibleTitles.any { it.metaId == id } } -> "Tick what to export"

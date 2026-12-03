@@ -84,6 +84,11 @@ fun SettingsScreen(
 
             Divider()
 
+            // -------- All files access + game folders
+            com.nszconverter.ui.components.SetupCard(title = "Files and game folders")
+
+            Divider()
+
             // -------- Output
             Section(stringResource(R.string.settings_section_output)) {
                 val label = state.prefs.defaultOutputUri ?: stringResource(R.string.settings_output_folder_none)

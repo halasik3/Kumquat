@@ -143,7 +143,7 @@ class NupViewModel @Inject constructor(
                 }
             }
             _state.update { it.copy(gameTitles = titles) }
-            if (_state.value.gameOutDir == null) _state.update { it.copy(gameOutDir = File(all.first()).parent) }
+            if (_state.value.gameOutDir == null) _state.update { it.copy(gameOutDir = com.nszconverter.util.GlobalFolders.switch1(context) ?: File(all.first()).parent) }
             findFor(NupTool.GAME)
         }
     }
@@ -223,7 +223,7 @@ class NupViewModel @Inject constructor(
 
     fun pickFolder(uri: Uri) {
         val p = pathOf(uri, dir = true) ?: run { log("That folder can't be read as a path. Turn on All files access, and pick a folder on the phone storage or SD card."); return }
-        _state.update { it.copy(folder = p, folderOutDir = it.folderOutDir ?: File(p).parent, folderWarning = null) }
+        _state.update { it.copy(folder = p, folderOutDir = it.folderOutDir ?: com.nszconverter.util.GlobalFolders.switch2(context) ?: File(p).parent, folderWarning = null) }
         checkFolderResume()
         viewModelScope.launch {
             val w = withContext(Dispatchers.IO) {

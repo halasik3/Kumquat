@@ -1,0 +1,103 @@
+package com.nszconverter.ui.components
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.nszconverter.util.GlobalFolders
+import com.nszconverter.util.OpenFolderIn
+import com.nszconverter.util.StartIn
+
+/** Setup state that other screens can check: All files access and the Switch 1 folder. */
+fun setupDone(ctx: android.content.Context) = GlobalFolders.allFilesAccess() && GlobalFolders.switch1(ctx) != null
+
+/**
+ * All files access + the Switch 1 and Switch 2 game folders, set once and used everywhere.
+ * Re-reads itself when the app comes back from Android's settings.
+ */
+@Composable
+fun SetupCard(modifier: Modifier = Modifier, title: String = "Setup") {
+    val ctx = LocalContext.current
+    var tick by remember { mutableIntStateOf(0) }
+    val owner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) tick++ }
+        owner.lifecycle.addObserver(obs)
+        onDispose { owner.lifecycle.removeObserver(obs) }
+    }
+    @Suppress("UNUSED_EXPRESSION") tick
+    val all = GlobalFolders.allFilesAccess()
+    val s1 = GlobalFolders.switch1(ctx)
+    val s2 = GlobalFolders.switch2(ctx)
+    var err by remember { mutableIntStateOf(0) }
+    val pick1 = rememberLauncherForActivityResult(OpenFolderIn(StartIn.SWITCH1)) { u ->
+        u?.let { GlobalFolders.treeToPath(it) }?.let { GlobalFolders.setSwitch1(ctx, it); tick++ } ?: run { if (u != null) err = 1 }
+    }
+    val pick2 = rememberLauncherForActivityResult(OpenFolderIn(StartIn.SWITCH2)) { u ->
+        u?.let { GlobalFolders.treeToPath(it) }?.let { GlobalFolders.setSwitch2(ctx, it); tick++ } ?: run { if (u != null) err = 2 }
+    }
+    Card(modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(8.dp))
+            Step(
+                done = all, n = 1, name = "All files access",
+                what = "Lets the app read and write game files where they are (.nup, compress in place, Clean up, the folders below).",
+                value = if (all) "Allowed" else "Not allowed",
+            ) { Button(onClick = { ctx.startActivity(GlobalFolders.allFilesIntent(ctx)) }) { Text("Allow") } }
+            Step(
+                done = s1 != null, n = 2, name = "Switch 1 games folder",
+                what = "Where your NSP / NSZ / XCI / .nup files are (Peanuts Native, Eden). New .nups are saved here; Clean up and the file pickers start here.",
+                value = s1 ?: "Not set",
+            ) { OutlinedButton(onClick = { pick1.launch(null) }, enabled = all) { Text(if (s1 == null) "Choose" else "Change") } }
+            Step(
+                done = s2 != null, n = 3, name = "Switch 2 games / dumps folder (optional)",
+                what = "Where BananaNative games and dump folders are. Dump folder → .nup saves here.",
+                value = s2 ?: "Not set",
+            ) {
+                Row {
+                    OutlinedButton(onClick = { pick2.launch(null) }, enabled = all) { Text(if (s2 == null) "Choose" else "Change") }
+                    if (s2 != null) TextButton(onClick = { GlobalFolders.setSwitch2(ctx, null); tick++ }) { Text("Clear") }
+                }
+            }
+            if (!all) Text("Allow All files access first — the folders need it.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (err != 0) Text("That folder isn't on the phone storage or SD card — pick another.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        }
+    }
+}
+
+@Composable
+private fun Step(done: Boolean, n: Int, name: String, what: String, value: String, action: @Composable () -> Unit) {
+    Column(Modifier.padding(vertical = 6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(if (done) "✓" else "$n", style = MaterialTheme.typography.titleSmall,
+                color = if (done) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(end = 10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(name, style = MaterialTheme.typography.titleSmall)
+                Text(value, style = MaterialTheme.typography.bodySmall, color = if (done) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            action()
+        }
+        Text(what, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 22.dp, top = 2.dp))
+    }
+}

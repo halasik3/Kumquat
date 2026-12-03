@@ -75,14 +75,14 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
     val view = LocalView.current
     DisposableEffect(st.busy) { view.keepScreenOn = st.busy; onDispose { view.keepScreenOn = false } }
 
-    val pickGame = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { if (it.isNotEmpty()) vm.pickGameFiles(it) }
-    val pickGameOut = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let(vm::pickGameOut) }
-    val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let(vm::pickFolder) }
-    val pickFolderOut = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let(vm::pickFolderOut) }
-    val pickNup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(vm::pickNup) }
-    val pickEdit = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(vm::pickEditNup) }
-    val pickEditAdd = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { if (it.isNotEmpty()) vm.addEditFiles(it) }
-    val pickEditBase = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(vm::pickEditBase) }
+    val pickGame = rememberLauncherForActivityResult(com.nszconverter.util.OpenFilesIn(com.nszconverter.util.StartIn.SWITCH1)) { if (it.isNotEmpty()) vm.pickGameFiles(it) }
+    val pickGameOut = rememberLauncherForActivityResult(com.nszconverter.util.OpenFolderIn(com.nszconverter.util.StartIn.SWITCH1)) { it?.let(vm::pickGameOut) }
+    val pickFolder = rememberLauncherForActivityResult(com.nszconverter.util.OpenFolderIn(com.nszconverter.util.StartIn.SWITCH2)) { it?.let(vm::pickFolder) }
+    val pickFolderOut = rememberLauncherForActivityResult(com.nszconverter.util.OpenFolderIn(com.nszconverter.util.StartIn.SWITCH2)) { it?.let(vm::pickFolderOut) }
+    val pickNup = rememberLauncherForActivityResult(com.nszconverter.util.OpenFileIn(com.nszconverter.util.StartIn.SWITCH1)) { it?.let(vm::pickNup) }
+    val pickEdit = rememberLauncherForActivityResult(com.nszconverter.util.OpenFileIn(com.nszconverter.util.StartIn.SWITCH1)) { it?.let(vm::pickEditNup) }
+    val pickEditAdd = rememberLauncherForActivityResult(com.nszconverter.util.OpenFilesIn(com.nszconverter.util.StartIn.SWITCH1)) { if (it.isNotEmpty()) vm.addEditFiles(it) }
+    val pickEditBase = rememberLauncherForActivityResult(com.nszconverter.util.OpenFileIn(com.nszconverter.util.StartIn.SWITCH1)) { it?.let(vm::pickEditBase) }
 
     val red = MaterialTheme.colorScheme.primary
     val blue = MaterialTheme.colorScheme.secondary

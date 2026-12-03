@@ -74,6 +74,8 @@ data class EdenUiState(
     val allFiles: Boolean = true,
     /** Update / DLC files from outside Eden (NSP / NSZ / XCI / XCZ) to put in the .nup too. */
     val extraTitles: List<GameTitle> = emptyList(),
+    /** The Switch 1 games folder from setup: where a .nup goes when no output folder was picked here. */
+    val defaultDir: String? = null,
     /** This game's files found in Download / ROM folders (suggestions). */
     val found: List<GameTitle> = emptyList(),
     val finding: Boolean = false,
@@ -266,7 +268,7 @@ class EdenExportViewModel @Inject constructor(
 
     private fun hasAllFiles() = android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R || android.os.Environment.isExternalStorageManager()
 
-    fun refreshAccess() = _state.update { it.copy(allFiles = hasAllFiles(), keysOk = fileManager.keysFile().exists()) }
+    fun refreshAccess() = _state.update { it.copy(allFiles = hasAllFiles(), keysOk = fileManager.keysFile().exists(), defaultDir = com.nszconverter.util.GlobalFolders.switch1(context)) }
 
     /** The base game's NSP/NSZ/XCI/XCZ (Eden keeps only updates and DLC installed). */
     fun pickBaseFile(uri: Uri) {
@@ -383,7 +385,7 @@ class EdenExportViewModel @Inject constructor(
     fun exportAsNup() {
         if (staleScan()) return
         val st = _state.value
-        val outUri = st.outputUri ?: return
+        val outUri = st.outputUri
         val baseFile = st.baseFile ?: run { log("Pick the base game file first."); return }
         val base = st.baseTitles.firstOrNull { it.kind == 0 } ?: return
         val pk = st.chosenPackages
@@ -393,7 +395,7 @@ class EdenExportViewModel @Inject constructor(
         val extraFiles = pk.mapNotNull { p -> p.from.takeIf { p.metaId == null && it != baseFile } }.distinct()
         val other = todo.filter { !it.appId.equals(base.appId, true) }
         if (other.isNotEmpty()) { log("Selected items of another game (${other.first().name.ifEmpty { other.first().appId }}) — untick them; a .nup holds one game."); return }
-        val outDir = fileManager.resolveTreeToDir(Uri.parse(outUri))
+        val outDir = (outUri?.let { fileManager.resolveTreeToDir(Uri.parse(it)) } ?: st.defaultDir?.let { File(it) }?.takeIf { outUri == null })
             ?: run { log("For a .nup, choose an output folder on the phone storage or SD card."); return }
         val name = nupName(st) ?: return
         val out = File(outDir, name)

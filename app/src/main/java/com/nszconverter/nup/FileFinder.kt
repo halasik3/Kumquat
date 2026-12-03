@@ -25,7 +25,7 @@ object FileFinder {
 
     fun folders(ctx: Context): List<File> {
         val rom = ctx.getSharedPreferences("cleanup", Context.MODE_PRIVATE).getStringSet("folders", emptySet()).orEmpty()
-        return (listOf(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).absolutePath) + rom + extraFolders(ctx))
+        return (com.nszconverter.util.GlobalFolders.all(ctx) + listOf(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).absolutePath) + rom + extraFolders(ctx))
             .map { File(it) }.distinctBy { it.absolutePath }.filter { it.isDirectory }
     }
 
