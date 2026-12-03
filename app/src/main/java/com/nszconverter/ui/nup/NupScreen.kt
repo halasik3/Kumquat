@@ -82,6 +82,8 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
     val pickNup = rememberLauncherForActivityResult(com.nszconverter.util.OpenFileIn(com.nszconverter.util.StartIn.SWITCH1)) { it?.let(vm::pickNup) }
     val pickEdit = rememberLauncherForActivityResult(com.nszconverter.util.OpenFileIn(com.nszconverter.util.StartIn.SWITCH1)) { it?.let(vm::pickEditNup) }
     val pickEditAdd = rememberLauncherForActivityResult(com.nszconverter.util.OpenFilesIn(com.nszconverter.util.StartIn.SWITCH1)) { if (it.isNotEmpty()) vm.addEditFiles(it) }
+    val pickToEden = rememberLauncherForActivityResult(com.nszconverter.util.OpenFileIn(com.nszconverter.util.StartIn.SWITCH1)) { it?.let(vm::pickToEden) }
+    val pickToEdenOut = rememberLauncherForActivityResult(com.nszconverter.util.OpenFolderIn(com.nszconverter.util.StartIn.SWITCH1)) { it?.let(vm::pickToEdenOut) }
     val pickEditBase = rememberLauncherForActivityResult(com.nszconverter.util.OpenFileIn(com.nszconverter.util.StartIn.SWITCH1)) { it?.let(vm::pickEditBase) }
 
     val red = MaterialTheme.colorScheme.primary
@@ -94,7 +96,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        when (tool) { NupTool.GAME -> "Game files → .nup"; NupTool.FOLDER -> "Dump folder → .nup"; NupTool.COMPRESS -> "Compress a .nup"; NupTool.EDIT -> "Edit a .nup" },
+                        when (tool) { NupTool.GAME -> "Game files → .nup"; NupTool.FOLDER -> "Dump folder → .nup"; NupTool.COMPRESS -> "Compress a .nup"; NupTool.EDIT -> "Edit a .nup"; NupTool.TO_EDEN -> ".nup → Eden" },
                         style = MaterialTheme.typography.titleLarge,
                     )
                 },
@@ -242,6 +244,35 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                     FilledTonalButton(onClick = { pickNup.launch(arrayOf("*/*")) }, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Pick .nup") }
                     Spacer(Modifier.height(6.dp))
                     BigButton(if (st.nupResume) "Continue compressing" else "Compress", amber, enabled = !st.busy && st.allFiles && st.nupFile != null, onClick = vm::startCompress)
+                }
+            }
+
+            // ---------------------------------------------------------------- 5
+            if (tool == NupTool.TO_EDEN) item {
+                ToolTile(".nup → Eden", "Make NSZ files Eden can play from a .nup", Icons.Outlined.Compress, red) {
+                    GuideCard(
+                        title = "How to use",
+                        intro = "Eden can't read .nup files. This builds NSZ files from one — the game with its update built in, and one file per DLC — so the same game plays in Eden too. The .nup isn't changed.",
+                        steps = listOf(
+                            "Pick the .nup.",
+                            "Check the output folder (your Switch 1 games folder by default) and tap Convert.",
+                            "In Eden, add that folder as a game folder; for the DLC, also as an external content folder.",
+                        ),
+                        tips = listOf(
+                            "The game file is the updated game as one title (version 0 with the update inside): Eden shows the update's version from the game's data. Don't install another update for it in Eden — make a new file from a newer .nup instead.",
+                            "Needs free space about the size of the .nup. Takes a while: everything is read twice (to hash, then to write) and compressed.",
+                            "Built fresh, not the original NCAs: the files are unsigned, which emulators don't check.",
+                        ),
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    st.toEdenFile?.let {
+                        Text("${File(it).name} · ${File(it).length().humanBytes()}", style = MaterialTheme.typography.titleSmall)
+                        if (st.toEdenInfo.isNotEmpty()) Text(st.toEdenInfo, style = MaterialTheme.typography.bodySmall, color = if (st.toEdenOk) MaterialTheme.colorScheme.onSurfaceVariant else amber)
+                    }
+                    FilledTonalButton(onClick = { pickToEden.launch(arrayOf("*/*")) }, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Pick .nup") }
+                    OutputRow(st.toEdenOut, enabled = !st.busy) { pickToEdenOut.launch(null) }
+                    Spacer(Modifier.height(6.dp))
+                    BigButton("Convert", red, enabled = !st.busy && st.allFiles && st.keysOk && st.toEdenOk && st.toEdenOut != null, onClick = vm::startToEden)
                 }
             }
 

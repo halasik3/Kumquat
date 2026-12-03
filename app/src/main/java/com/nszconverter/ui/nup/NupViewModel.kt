@@ -26,7 +26,7 @@ import org.json.JSONObject
 import java.io.File
 import javax.inject.Inject
 
-enum class NupTool { GAME, FOLDER, COMPRESS, EDIT }
+enum class NupTool { GAME, FOLDER, COMPRESS, EDIT, TO_EDEN }
 
 /** A package inside a .nup (Edit a .nup). kind: 0 base, 1 update, 2 DLC. */
 data class NupPkg(val index: Int, val kind: Int, val titleId: String, val version: Long, val display: String, val name: String, val size: Long)
@@ -63,6 +63,11 @@ data class NupUiState(
     // 3. compress a .nup
     val nupFile: String? = null,
     val nupResume: Boolean = false,
+    // 5. .nup -> Eden files
+    val toEdenFile: String? = null,
+    val toEdenOut: String? = null,
+    val toEdenInfo: String = "",
+    val toEdenOk: Boolean = false,
     // 4. edit a .nup
     val editFile: String? = null,
     val editPkgs: List<NupPkg> = emptyList(),
@@ -300,6 +305,47 @@ class NupViewModel @Inject constructor(
             if (!r.optBoolean("ok")) error(r.optString("error"))
             log("✓ ${f.name}: ${human(r.optLong("before"))} → ${human(r.optLong("after"))}")
             _state.update { it.copy(nupResume = false) }
+        }
+    }
+
+    // ------------------------------------------------------------ 5. .nup -> files for Eden
+
+    fun pickToEden(uri: Uri) {
+        val p = pathOf(uri, dir = false) ?: run { log("That file can't be read as a path. Turn on All files access, and pick a .nup on the phone storage or SD card."); return }
+        if (!p.endsWith(".nup", true)) { log("Pick a .nup file."); return }
+        viewModelScope.launch {
+            val r = withContext(Dispatchers.IO) { JSONObject(Python.getInstance().getModule("nup_to_nsz").callAttr("describe", p).toString()) }
+            val info = when {
+                !r.optBoolean("ok") -> { log("${File(p).name}: ${r.optString("error")}"); "" }
+                !r.optBoolean("has_game") -> "Only DLC in it — Eden needs the game too"
+                else -> buildString {
+                    append(r.optString("title").ifEmpty { "Game" })
+                    r.optString("update").takeIf { it.isNotEmpty() }?.let { append(" · update $it built in") }
+                    val d = r.optInt("dlc"); if (d > 0) append(" · $d DLC")
+                }
+            }
+            _state.update { it.copy(toEdenFile = p, toEdenInfo = info, toEdenOk = r.optBoolean("ok") && r.optBoolean("has_game"),
+                toEdenOut = it.toEdenOut ?: com.nszconverter.util.GlobalFolders.switch1(context) ?: File(p).parent) }
+        }
+    }
+
+    fun pickToEdenOut(uri: Uri) { pathOf(uri, dir = true)?.let { p -> _state.update { it.copy(toEdenOut = p) } } ?: log("That folder can't be written as a path. Pick one on the phone storage or SD card.") }
+
+    fun startToEden() {
+        val st = _state.value
+        val p = st.toEdenFile ?: return
+        val out = st.toEdenOut ?: return
+        val f = File(p)
+        launchTool(NupTool.TO_EDEN) {
+            val need = f.length() + (256L shl 20)
+            if (freeAt(out) < need) error("Not enough free space in ${File(out).name}: about ${human(need)} needed, ${human(freeAt(out))} free.")
+            log("Building NSZ files for Eden from ${f.name}…")
+            val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 8)
+            val r = pyPoll { JSONObject(Python.getInstance().getModule("nup_to_nsz").callAttr("convert", p, out, 18, threads, fileManager.keysFile().absolutePath).toString()) }
+            if (!r.optBoolean("ok")) error(r.optString("error"))
+            val outs = r.optJSONArray("outputs")
+            if (outs != null) for (i in 0 until outs.length()) log("✓ ${outs.getString(i)} · ${human(File(out, outs.getString(i)).length())}")
+            log("In Eden: add this folder as a game folder (the game) and as an external content folder (the DLC). The .nup stays as it is for Peanuts Native.")
         }
     }
 

@@ -55,6 +55,7 @@ fun NavGraph(
         composable(RepackRoutes.GAME) { NupScreen(padding = padding, tool = NupTool.GAME, onBack = { navController.popBackStack() }) }
         composable(RepackRoutes.FOLDER) { NupScreen(padding = padding, tool = NupTool.FOLDER, onBack = { navController.popBackStack() }) }
         composable(RepackRoutes.EDIT) { NupScreen(padding = padding, tool = NupTool.EDIT, onBack = { navController.popBackStack() }) }
+        composable(RepackRoutes.TO_EDEN) { NupScreen(padding = padding, tool = NupTool.TO_EDEN, onBack = { navController.popBackStack() }) }
         composable(RepackRoutes.COMPRESS) { NupScreen(padding = padding, tool = NupTool.COMPRESS, onBack = { navController.popBackStack() }) }
         composable(Destination.Cleanup.route) {
             CleanupScreen(padding = padding)
