@@ -62,8 +62,9 @@ Everything happens on your phone: no PC needed.
    - **You have the game as files** (NSP, NSZ, XCI or XCZ: base, update, DLC)? **Repack → Game files**
      packs them into one `.nup` for Peanuts Native, one `.nsz` for Eden, or both.
    - **You want to convert a single file**: **Queue tab → +**. A `.nup` becomes one `.nsz` for Eden
-     (game, update and DLC inside); `.nsp` ⇄ `.nsz` and `.xci` ⇄ `.xcz` compress or decompress; with
-     *Make .nup*, one game file becomes a `.nup`.
+     (game, update and DLC inside); `.nsp` ⇄ `.nsz` and `.xci` ⇄ `.xcz` compress or decompress; *Make .nup*
+     packs a game that's in one file (an `.nsp` / `.nsz` / `.xci` / `.xcz`, e.g. one with its update and
+     DLC already inside) into a `.nup` for Peanuts Native, without going through Game files.
 4. **Check the popup.** Before a `.nup` is built, Kumquat checks each game against the ports' game
    lists and asks about anything that may not play (see [Which games play as .nup](#which-games-play-as-nup)).
 5. **Play**: add the file in your emulator or port (see below). Jobs run in the **Queue** tab; you can
