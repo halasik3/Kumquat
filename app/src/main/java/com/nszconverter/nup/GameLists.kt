@@ -30,10 +30,12 @@ object GameLists {
             "https://raw.githubusercontent.com/halasik3/Banananative-FEFW/HEAD/.github/README.md",
         ),
         hasStatus = true,
+        // Switch 2 games only: its Switch 1 profiles come from an older Peanuts Native; Peanuts Native's list decides Switch 1
+        titlePrefix = "04",
     )
     val all = listOf(peanuts, banana)
 
-    /** Switch 2 titles (04…) are Banana Native's; Switch 1 titles are checked against Peanuts Native, then Banana Native (which runs both). */
+    /** Switch 2 titles (04…) are Banana Native's; Switch 1 titles are Peanuts Native's. */
     fun forTitle(titleId: String): GameList = if (titleId.trim().startsWith("04")) banana else peanuts
 
     /** BananaNative marks it verified: status "Supported" on its game list (its profile index has no status). */
@@ -41,13 +43,13 @@ object GameLists {
         banana.load(ctx)[appId.trim().lowercase()]?.status?.let { it.equals("Supported", true) || it.equals("Yes", true) } == true
 
     /**
-     * Supported — safe to build as .nup by default (any version): a Switch 1 game on Peanuts Native's list,
-     * and/or a game BananaNative has verified. Everything else is asked about first: [experimental] games
-     * default to .nup, games with no profile anywhere to .nsz.
+     * Supported — safe to build as .nup by default (any version): a Switch 1 game on Peanuts Native's list, or
+     * a Switch 2 game BananaNative has verified. Everything else is asked about first: [experimental] games
+     * (Switch 2, profile not verified) default to .nup, games with no profile to .nsz.
      */
     fun listed(ctx: Context, appId: String): Boolean {
         val id = appId.trim().lowercase()
-        return (!id.startsWith("04") && id in peanuts.load(ctx)) || bananaVerified(ctx, id)
+        return if (id.startsWith("04")) bananaVerified(ctx, id) else id in peanuts.load(ctx)
     }
 
     /** Which native ports have a game profile for it, with the versions they list: "Peanuts Native (13.0.5) and BananaNative (13.0.5)". */
@@ -67,7 +69,7 @@ object GameLists {
         return parts.takeIf { it.isNotEmpty() }?.joinToString(" and ")
     }
 
-    /** Experimental: BananaNative has a game profile for it but hasn't verified it, and Peanuts Native has none. */
+    /** Experimental: a Switch 2 game BananaNative has a game profile for but hasn't verified. */
     fun experimental(ctx: Context, appId: String): Boolean {
         val id = appId.trim().lowercase()
         return !listed(ctx, id) && id in banana.load(ctx)
@@ -79,13 +81,8 @@ object GameLists {
     fun warning(ctx: Context, appId: String, ncmVersion: Long?, display: String?): String? {
         if (appId.trim().startsWith("04")) return banana.warning(ctx, appId, ncmVersion, display)
             ?: if (experimental(ctx, appId)) "Experimental: BananaNative has a game profile for it but hasn't verified it — it may not be fully playable yet." else null
-        val p = peanuts.warning(ctx, appId, ncmVersion, display) ?: return null
-        // Banana Native runs Switch 1 games too: no warning when it lists this game at this version
-        return if (banana.listsAt(ctx, appId, ncmVersion, display))
-            if (appId.trim().lowercase() !in peanuts.load(ctx))
-                "Experimental: BananaNative has a game profile for this Switch 1 game but hasn't verified it, and Peanuts Native has none. It may play in BananaNative, with glitches or not at all."
-            else "$p\nBanana Native lists it at this version, though — it should play there."
-        else p
+        // Switch 1: Peanuts Native's list only
+        return peanuts.warning(ctx, appId, ncmVersion, display)
     }
 
     /**
@@ -177,7 +174,7 @@ class GameList(
     private fun parseTsv(text: String): Map<String, Game> = text.lineSequence()
         .filter { it.isNotBlank() && !it.startsWith("#") }
         .map { it.split('\t') }
-        .filter { it.size >= 3 }
+        .filter { it.size >= 3 && it[0].lowercase().startsWith(titlePrefix) }
         .associate { c -> c[0].lowercase() to Game(c[1], c[2], c.getOrElse(3) { "" }) }
 
     fun load(ctx: Context): Map<String, Game> {

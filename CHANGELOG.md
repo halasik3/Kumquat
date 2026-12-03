@@ -30,10 +30,10 @@ First release as **Kumquat** (formerly NSZ Tool, a fork of ArticunoFruna's nsz-t
 - **Clean up**: finds files already inside a `.nup`, older updates, duplicates, and Eden installs
   you no longer need, grouped by game: tick a whole game (half tick when only some are on) or open it. Risky ones are never pre-ticked; Eden DLC comes with a warning.
 - Before a `.nup` is built (Game files, From Eden, Make .nup), a popup checks the games. **Supported**:
-  on Peanuts Native's list and/or verified by BananaNative. **Experimental**: BananaNative has a game
-  profile but hasn't verified it — built as `.nup` unless you switch it. **Not supported**: no game
-  profile for native play — built as `.nsz` for Eden unless you switch it. "Queue all games" lists every
-  game for a yes first.
+  a Switch 1 game on Peanuts Native's list, or a Switch 2 game BananaNative has verified.
+  **Experimental**: a Switch 2 game BananaNative has a profile for but hasn't verified — built as `.nup`
+  unless you switch it. **Not supported**: no game profile for native play — built as `.nsz` for Eden
+  unless you switch it. "Queue all games" lists every game for a yes first.
 - **Setup**: All files access and your Switch 1 / Switch 2 game folders, used by every tool.
 - **Game list check** against Peanuts Native's and BananaNative's supported versions.
 - **Updates in the app** from signed builds (Settings → Updates).
