@@ -849,7 +849,7 @@ fail:
 // ---------------------------------------------------------------- titles
 static void hexid(char out[33], const uint8_t *id) { for (int i = 0; i < 16; i++) sprintf(out + 2 * i, "%02x", id[i]); }
 
-static int nacp_strings(NxNca *ctl, char name[256], char publisher[256]) {
+static int nacp_strings(NxNca *ctl, char name[256], char publisher[256], char display_version[17]) {
     int s = nx_nca_find_section(ctl, NX_FS_ROMFS); if (s < 0) return -1;
     NxNode *root = nx_romfs_tree(ctl, s); if (!root) return -1;
     NxNode *f = nx_node_find(root, "control.nacp"); uint8_t *b = NULL; int rc = -1;
@@ -867,6 +867,7 @@ static int nacp_strings(NxNca *ctl, char name[256], char publisher[256]) {
             if (tb == b) { nx_err("control.nacp: its deflated titles could not be read"); free(tl); free(b); nx_node_free(root); return -1; }
         }
         for (int i = 0; i < nt; i++) { const uint8_t *e = tb + 0x300 * i; if (e[0]) { snprintf(name, 256, "%.255s", (const char *)e); snprintf(publisher, 256, "%.255s", (const char *)e + 0x200); break; } }   // entry 0 is AmericanEnglish
+        if (f->size >= 0x3070) snprintf(display_version, 17, "%.16s", (const char *)b + 0x3060);   // NSZ Tool: DisplayVersion
         rc = 0;   // read: a control.nacp with no title entry leaves name and publisher as they were
         free(tl);
     }
@@ -908,7 +909,7 @@ int nx_container_titles(NxContainer *c, NxTitle **out, int *count) {
         }
         free(b); nx_node_free(root); nx_nca_close(&m);
         if (t.kind < 0) continue;   // system/delta metas are not titles of the library
-        { NxNca ctl; if (!nx_title_control(&t, &ctl)) { nacp_strings(&ctl, t.name, t.publisher); nx_nca_close(&ctl); } }
+        { NxNca ctl; if (!nx_title_control(&t, &ctl)) { nacp_strings(&ctl, t.name, t.publisher, t.display_version); nx_nca_close(&ctl); } }
         NxTitle *nt = realloc(ts, sizeof *nt * (size_t)(n + 1)); if (!nt) { nx_err("out of memory"); goto fail; } ts = nt; ts[n++] = t;
     }
     if (!n) { nx_err("%s: no title metadata (.cnmt.nca) found", c->path); goto fail; }

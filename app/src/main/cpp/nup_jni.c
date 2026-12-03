@@ -56,9 +56,9 @@ JNIEXPORT jstring JNICALL Java_com_nszconverter_nup_NupNative_probe(JNIEnv *env,
     if (!o) return js(env, "{\"error\":\"out of memory\"}");
     at += (size_t)snprintf(o + at, cap - at, "[");
     for (int i = 0; i < n && i < 64; i++) {
-        char nm[600], pub[600]; jesc(nm, sizeof nm, info[i].name); jesc(pub, sizeof pub, info[i].publisher);
-        at += (size_t)snprintf(o + at, cap - at, "%s{\"title_id\":\"%s\",\"app_id\":\"%s\",\"kind\":%d,\"version\":%u,\"name\":\"%s\",\"publisher\":\"%s\",\"size\":%llu,\"unpack\":%llu}",
-                               i ? "," : "", info[i].title_id, info[i].app_id, info[i].kind, info[i].version, nm, pub, info[i].size, info[i].unpack);
+        char nm[600], pub[600], dv[40]; jesc(nm, sizeof nm, info[i].name); jesc(pub, sizeof pub, info[i].publisher); jesc(dv, sizeof dv, info[i].display_version);
+        at += (size_t)snprintf(o + at, cap - at, "%s{\"title_id\":\"%s\",\"app_id\":\"%s\",\"kind\":%d,\"version\":%u,\"name\":\"%s\",\"publisher\":\"%s\",\"size\":%llu,\"unpack\":%llu,\"display_version\":\"%s\"}",
+                               i ? "," : "", info[i].title_id, info[i].app_id, info[i].kind, info[i].version, nm, pub, info[i].size, info[i].unpack, dv);
     }
     snprintf(o + at, cap - at, "]");
     jstring r = js(env, o); free(o); return r;

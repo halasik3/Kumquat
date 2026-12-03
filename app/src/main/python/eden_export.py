@@ -323,11 +323,21 @@ def _parse_cnmt(data):
 
 def _nacp_info(nacp):
     name = publisher = ""
-    for lang in range(16):
-        n = nacp[lang * 0x300: lang * 0x300 + 0x200].split(b"\0", 1)[0].decode("utf-8", "replace")
+    titles, count = nacp, 16
+    # system 20.0.0+: the title entries may be deflated (byte 0x3215 == 1; u16 length, then a raw deflate stream)
+    if len(nacp) >= 0x3216 and nacp[0x3215] == 1:
+        import zlib
+        clen = nacp[0] | nacp[1] << 8
+        try:
+            titles = zlib.decompressobj(-15).decompress(nacp[2:2 + clen])
+            count = len(titles) // 0x300
+        except zlib.error:
+            titles, count = b"", 0
+    for lang in range(count):
+        n = titles[lang * 0x300: lang * 0x300 + 0x200].split(b"\0", 1)[0].decode("utf-8", "replace")
         if n:
             name = n
-            publisher = nacp[lang * 0x300 + 0x200: lang * 0x300 + 0x300].split(b"\0", 1)[0].decode("utf-8", "replace")
+            publisher = titles[lang * 0x300 + 0x200: lang * 0x300 + 0x300].split(b"\0", 1)[0].decode("utf-8", "replace")
             break
     disp = nacp[0x3060:0x3070].split(b"\0", 1)[0].decode("utf-8", "replace")
     return name, publisher, disp

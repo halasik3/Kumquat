@@ -51,7 +51,7 @@ static void fill_info(NxImportInfo *o, const NxTitle *t) {
     snprintf(o->title_id, sizeof o->title_id, "%016llx", (unsigned long long)t->title_id);
     snprintf(o->app_id, sizeof o->app_id, "%016llx", (unsigned long long)t->app_id);
     o->kind = t->kind; o->version = t->version;
-    snprintf(o->name, sizeof o->name, "%s", t->name); snprintf(o->publisher, sizeof o->publisher, "%s", t->publisher);
+    snprintf(o->name, sizeof o->name, "%s", t->name); snprintf(o->publisher, sizeof o->publisher, "%s", t->publisher); snprintf(o->display_version, sizeof o->display_version, "%s", t->display_version);
 }
 
 int nximport_probe(const char *path, NxImportInfo *out, int max, int *count) {

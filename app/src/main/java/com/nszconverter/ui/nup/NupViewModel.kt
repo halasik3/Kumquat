@@ -28,7 +28,7 @@ import javax.inject.Inject
 
 enum class NupTool { GAME, FOLDER, COMPRESS }
 
-data class GameTitle(val titleId: String, val appId: String, val kind: Int, val version: Long, val name: String, val size: Long, val file: String) {
+data class GameTitle(val titleId: String, val appId: String, val kind: Int, val version: Long, val name: String, val size: Long, val file: String, val displayVersion: String = "") {
     val kindLabel get() = when (kind) { 0 -> "Base"; 1 -> "Update"; else -> "DLC" }
 }
 
@@ -113,7 +113,7 @@ class NupViewModel @Inject constructor(
                     val r = NupNative.probe(p)
                     if (r.trimStart().startsWith("{")) { log("${File(p).name}: ${JSONObject(r).optString("error")}"); emptyList() }
                     else JSONArray(r).let { a -> (0 until a.length()).map { i -> a.getJSONObject(i) }.map { o ->
-                        GameTitle(o.getString("title_id"), o.getString("app_id"), o.getInt("kind"), o.getLong("version"), o.optString("name"), o.optLong("size"), p)
+                        GameTitle(o.getString("title_id"), o.getString("app_id"), o.getInt("kind"), o.getLong("version"), o.optString("name"), o.optLong("size"), p, o.optString("display_version"))
                     } }
                 }
             }
@@ -132,9 +132,8 @@ class NupViewModel @Inject constructor(
         val apps = st.gameTitles.map { it.appId }.distinct()
         if (apps.size != 1) { log(if (apps.isEmpty()) "No game found in those files." else "Those files hold more than one game (${apps.joinToString()}). Pick one game's files."); return }
         val app = apps.single()
-        val name = st.gameTitles.firstOrNull { it.name.isNotEmpty() }?.name ?: app
         val outDir = st.gameOutDir ?: return
-        val out = File(outDir, fileManager.sanitizeFileName("$name [${app.uppercase()}].nup"))
+        val out = File(outDir, nupNameFor(st.gameTitles))
         if (out.exists()) { log("${out.name} exists already in that folder."); return }
         val need = st.gameTitles.sumOf { it.size } / 2
         val free = freeAt(outDir)
@@ -153,6 +152,18 @@ class NupViewModel @Inject constructor(
                 _state.update { it.copy(gameInputs = emptyList(), gameTitles = emptyList()) }
             }
         }
+    }
+
+    fun previewName(st: NupUiState): String? =
+        if (st.gameTitles.isEmpty() || st.gameTitles.map { it.appId }.distinct().size != 1) null else nupNameFor(st.gameTitles)
+
+    /** "Title (Update 1.5.0) + 3 DLCs.nup" from the probed titles. */
+    private fun nupNameFor(titles: List<GameTitle>): String {
+        val name = titles.firstOrNull { it.kind == 0 && it.name.isNotEmpty() }?.name
+            ?: titles.firstOrNull { it.name.isNotEmpty() }?.name ?: titles.first().appId.uppercase()
+        val upd = titles.filter { it.kind == 1 }.maxByOrNull { it.version }
+        val dlcs = titles.filter { it.kind == 2 }.map { it.titleId.lowercase() }.distinct().size
+        return com.nszconverter.nup.NupNaming.fileName(name, upd?.displayVersion, upd?.version, dlcs)
     }
 
     private fun pollNative() {

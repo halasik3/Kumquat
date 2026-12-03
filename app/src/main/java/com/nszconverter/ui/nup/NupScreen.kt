@@ -161,6 +161,11 @@ fun NupScreen(padding: PaddingValues, vm: NupViewModel = hiltViewModel()) {
                         FilledTonalButton(onClick = { pickGame.launch(arrayOf("*/*")) }, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Add files") }
                         if (st.gameInputs.isNotEmpty()) OutlinedButton(onClick = vm::clearGame, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Clear") }
                     }
+                    vm.previewName(st)?.let {
+                        Spacer(Modifier.height(6.dp))
+                        Text("Will be saved as", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(it, style = MaterialTheme.typography.titleSmall, color = blue)
+                    }
                     OutputRow(st.gameOutDir, enabled = !st.busy) { pickGameOut.launch(null) }
                     SwitchRow("Keep the base package", "Only to also play version 1.0 from the .nup", st.keepBase, !st.busy, vm::setKeepBase)
                     SwitchRow("Delete inputs when done", "Removes the NSP/NSZ/XCI files after a finished .nup", st.deleteInputs, !st.busy, vm::setDeleteInputs)

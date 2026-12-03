@@ -13,6 +13,9 @@ import com.nszconverter.data.prefs.PreferencesRepository
 import com.nszconverter.data.repository.PythonBridge
 import android.os.ParcelFileDescriptor
 import java.io.File
+import com.nszconverter.nup.NupNaming
+import com.nszconverter.nup.NupNative
+import com.nszconverter.ui.nup.GameTitle
 import com.nszconverter.util.FileManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -61,6 +64,11 @@ data class EdenUiState(
     /** Compress each exported NSP to NSZ (what Peanuts Native and Eden read; smallest). */
     val compress: Boolean = true,
     val phase: String = "",
+    /** One .nup: the base game file + the selected update/DLC, everything inside (for Peanuts Native). */
+    val asNup: Boolean = true,
+    val baseFile: String? = null,
+    val baseTitles: List<GameTitle> = emptyList(),
+    val allFiles: Boolean = true,
 )
 
 @HiltViewModel
@@ -192,6 +200,118 @@ class EdenExportViewModel @Inject constructor(
     }
 
     fun setCompress(v: Boolean) = _state.update { it.copy(compress = v) }
+
+    fun setAsNup(v: Boolean) = _state.update { it.copy(asNup = v, allFiles = hasAllFiles()) }
+
+    private fun hasAllFiles() = android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R || android.os.Environment.isExternalStorageManager()
+
+    fun refreshAccess() = _state.update { it.copy(allFiles = hasAllFiles()) }
+
+    /** The base game's NSP/NSZ/XCI/XCZ (Eden keeps only updates and DLC installed). */
+    fun pickBaseFile(uri: Uri) {
+        val f = fileManager.resolveDocumentToPath(uri, requireExists = false)
+        if (f == null || !f.isFile) { log("That file can't be read as a path. Turn on All files access, and pick a file on the phone storage or SD card."); return }
+        viewModelScope.launch {
+            val titles = withContext(Dispatchers.IO) {
+                val err = NupNative.loadKeys(fileManager.keysFile().absolutePath)
+                if (err.isNotEmpty()) { log("Keys: $err"); return@withContext emptyList() }
+                val r = NupNative.probe(f.absolutePath)
+                if (r.trimStart().startsWith("{")) { log("${f.name}: ${JSONObject(r).optString("error")}"); emptyList() }
+                else org.json.JSONArray(r).let { a -> (0 until a.length()).map { i -> a.getJSONObject(i) }.map { o ->
+                    GameTitle(o.getString("title_id"), o.getString("app_id"), o.getInt("kind"), o.getLong("version"), o.optString("name"), o.optLong("size"), f.absolutePath, o.optString("display_version"))
+                } }
+            }
+            if (titles.none { it.kind == 0 }) { log("${f.name} has no base game in it."); return@launch }
+            _state.update { it.copy(baseFile = f.absolutePath, baseTitles = titles) }
+            // tick this game's updates and DLC
+            val app = titles.first { it.kind == 0 }.appId
+            _state.update { s -> s.copy(selected = s.titles.filter { t -> t.appId.equals(app, true) && t.type != "Base" && t.missingNcas == 0 }.map { t -> t.metaId }.toSet()) }
+        }
+    }
+
+    /** The .nup's name for the current choice, or null when it can't be made yet. */
+    fun nupName(st: EdenUiState = _state.value): String? {
+        val base = st.baseTitles.firstOrNull { it.kind == 0 } ?: return null
+        val chosen = st.titles.filter { it.metaId in st.selected && it.appId.equals(base.appId, true) }
+        val title = base.name.ifEmpty { chosen.firstOrNull { it.name.isNotEmpty() }?.name ?: base.appId.uppercase() }
+        data class U(val v: Long, val d: String)
+        val upd = (chosen.filter { it.type == "Update" }.map { U(it.version.toLong(), it.displayVersion) } +
+            st.baseTitles.filter { it.kind == 1 }.map { U(it.version, it.displayVersion) }).maxByOrNull { it.v }
+        val dlcs = (chosen.filter { it.type == "DLC" }.map { it.titleId.lowercase() } +
+            st.baseTitles.filter { it.kind == 2 }.map { it.titleId.lowercase() }).distinct().size
+        return NupNaming.fileName(title, upd?.d, upd?.v, dlcs)
+    }
+
+    /** Export the selected update/DLC as plain NSPs next to the output, then build one .nup with the base file; the NSPs are removed after. */
+    fun exportAsNup() {
+        val st = _state.value
+        val outUri = st.outputUri ?: return
+        val baseFile = st.baseFile ?: run { log("Pick the base game file first."); return }
+        val base = st.baseTitles.firstOrNull { it.kind == 0 } ?: return
+        val todo = st.titles.filter { it.metaId in st.selected }
+        val other = todo.filter { !it.appId.equals(base.appId, true) }
+        if (other.isNotEmpty()) { log("Selected items of another game (${other.first().name.ifEmpty { other.first().appId }}) — untick them; a .nup holds one game."); return }
+        val outDir = fileManager.resolveTreeToDir(Uri.parse(outUri))
+            ?: run { log("For a .nup, choose an output folder on the phone storage or SD card."); return }
+        val name = nupName(st) ?: return
+        val out = File(outDir, name)
+        if (out.exists()) { log("$name exists already in that folder."); return }
+        work = viewModelScope.launch {
+            _state.update { s -> s.copy(busy = true, itemState = s.itemState + todo.associate { it.metaId to ItemState.QUEUED }) }
+            val tmp = File(outDir, ".eden_tmp").apply { mkdirs() }
+            val nsps = mutableListOf<File>()
+            try {
+                for ((n, t) in todo.withIndex()) {
+                    _state.update { s -> s.copy(itemState = s.itemState + (t.metaId to ItemState.RUNNING), status = "Step 1/2 · taking ${n + 1}/${todo.size} out of Eden: ${t.type} ${t.displayVersion.ifEmpty { "v${t.version}" }}", progress = 0f, phase = "exporting") }
+                    val poll = launch { pollProgress() }
+                    val f = File(tmp, fileManager.sanitizeFileName(py.callAttr("suggested_name", t.metaId).toString()))
+                    val res = withContext(Dispatchers.IO) {
+                        ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_WRITE_ONLY or ParcelFileDescriptor.MODE_CREATE or ParcelFileDescriptor.MODE_TRUNCATE)
+                            .use { JSONObject(py.callAttr("export_title", t.metaId, it.fd).toString()) }
+                    }
+                    poll.cancel()
+                    if (!res.optBoolean("ok")) { _state.update { s -> s.copy(itemState = s.itemState + (t.metaId to ItemState.FAILED)) }; error("${t.type} ${t.titleId}: ${res.optString("error")}") }
+                    res.warningList().forEach { log("⚠ $it") }
+                    nsps += f
+                }
+                _state.update { it.copy(status = "Step 2/2 · building $name", progress = 0f, phase = "packing") }
+                val poll = launch {
+                    while (isActive) {
+                        val p = NupNative.progress().split('\t')
+                        if (p.size == 3) {
+                            val d = p[1].toLongOrNull() ?: 0; val t = p[2].toLongOrNull() ?: 0
+                            _state.update { it.copy(progress = if (t > 0) d.toFloat() / t else 0f) }
+                        }
+                        delay(400)
+                    }
+                }
+                val err = withContext(Dispatchers.IO) {
+                    val k = NupNative.loadKeys(fileManager.keysFile().absolutePath)
+                    if (k.isNotEmpty()) return@withContext k
+                    val unpack = File(context.externalCacheDir ?: context.cacheDir, "nup-unpack").apply { mkdirs() }
+                    val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 6)
+                    NupNative.writeNup(out.absolutePath, (listOf(baseFile) + nsps.map { it.absolutePath }).toTypedArray(), base.appId, false, 3, 64L shl 20, threads, unpack.absolutePath)
+                        .also { unpack.deleteRecursively() }
+                }
+                poll.cancel()
+                if (err.isNotEmpty()) error(err)
+                _state.update { s -> s.copy(itemState = s.itemState + todo.associate { it.metaId to ItemState.DONE }) }
+                log("✓ $name · ${out.length().humanSize()}")
+                _state.update { it.copy(status = "Done: $name") }
+            } catch (e: Exception) {
+                log("✗ ${e.message}")
+                _state.update { it.copy(status = "Failed") }
+            } finally {
+                withContext(Dispatchers.IO) { nsps.forEach { it.delete() }; if (tmp.list().isNullOrEmpty()) tmp.delete() }
+                _state.update { it.copy(busy = false, progress = 0f, phase = "") }
+            }
+        }
+    }
+
+    private fun Long.humanSize(): String = when {
+        this >= 1L shl 30 -> "%.2f GB".format(this / (1L shl 30).toDouble())
+        else -> "%.0f MB".format(this / (1L shl 20).toDouble())
+    }
 
     fun toggle(metaId: String) = _state.update {
         it.copy(selected = if (metaId in it.selected) it.selected - metaId else it.selected + metaId)

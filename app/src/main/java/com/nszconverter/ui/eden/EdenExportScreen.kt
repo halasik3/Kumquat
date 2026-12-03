@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -61,6 +62,15 @@ fun EdenExportScreen(
     val pickOutput = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) viewModel.onOutputPicked(uri)
     }
+    val pickBase = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) viewModel.pickBaseFile(uri)
+    }
+    val owner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) viewModel.refreshAccess() }
+        owner.lifecycle.addObserver(obs)
+        onDispose { owner.lifecycle.removeObserver(obs) }
+    }
     val pickTitleKeys = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.onTitleKeysPicked(uri)
     }
@@ -96,8 +106,8 @@ fun EdenExportScreen(
                         "or to keep them after uninstalling Eden.",
                     steps = listOf(
                         "Tap your Eden app below and choose \"Use this folder\" at its top level.",
-                        "Pick a folder to save to; keep \"Compress to .nsz\" on for the smallest files.",
-                        "Tick what you want and export. For one file per game, take the results to the NUP tab.",
+                        "Pick a folder to save to, and how: one .nup (base game + update + DLC in one file), or separate .nsz / .nsp files.",
+                        "For one .nup, also pick the base game file — Eden doesn't keep it installed. Then tick what goes in and create.",
                     ),
                     tips = listOf(
                         "Works with any Eden build (stable, nightly, Eden Duo, forks).",
@@ -158,15 +168,44 @@ fun EdenExportScreen(
                             style = MaterialTheme.typography.bodySmall,
                         )
                         TextButton(onClick = { pickOutput.launch(null) }, enabled = !state.busy) { Text("Choose…") }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = state.compress, onCheckedChange = viewModel::setCompress, enabled = !state.busy)
-                            Column {
-                                Text("Compress to .nsz", style = MaterialTheme.typography.bodyMedium)
-                                Text(
-                                    "Smallest files; Peanuts Native and Eden read them directly. Uses the level and verify settings.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+                        Spacer(Modifier.height(6.dp))
+                        Text("Save as", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 4.dp)) {
+                            val mode = if (state.asNup) 2 else if (state.compress) 0 else 1
+                            listOf("One .nup", ".nsz files", ".nsp files").forEachIndexed { i, label ->
+                                val m = listOf(2, 0, 1)[i]
+                                val on = mode == m
+                                val click = { viewModel.setAsNup(m == 2); if (m != 2) viewModel.setCompress(m == 0) }
+                                if (on) Button(onClick = click, enabled = !state.busy) { Text(label) }
+                                else OutlinedButton(onClick = click, enabled = !state.busy) { Text(label) }
+                            }
+                        }
+                        Text(
+                            when {
+                                state.asNup -> "Everything in one file: your base game + the update + DLC. Peanuts Native plays it straight away."
+                                state.compress -> "One small file per update / DLC. Peanuts Native and Eden read them directly."
+                                else -> "One uncompressed file per update / DLC."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        if (state.asNup) {
+                            Spacer(Modifier.height(8.dp))
+                            if (!state.allFiles) {
+                                Text("Needs All files access (NUP tab → Open setting).", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                            }
+                            Text("Base game file", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            val base = state.baseTitles.firstOrNull { it.kind == 0 }
+                            Text(
+                                base?.let { "${it.name.ifEmpty { it.appId.uppercase() }} · ${java.io.File(state.baseFile ?: "").name}" }
+                                    ?: "Eden keeps only updates and DLC — pick the game's NSP / NSZ / XCI / XCZ.",
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                            OutlinedButton(onClick = { pickBase.launch(arrayOf("*/*")) }, enabled = !state.busy) { Text(if (base == null) "Pick base game" else "Change") }
+                            viewModel.nupName(state)?.let {
+                                Spacer(Modifier.height(4.dp))
+                                Text("Will be saved as", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(it, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.secondary)
                             }
                         }
                     }
@@ -208,11 +247,20 @@ fun EdenExportScreen(
                 }
                 item {
                     Button(
-                        onClick = { viewModel.exportSelected() },
-                        enabled = !state.busy && state.selected.isNotEmpty() && state.outputUri != null,
-                        modifier = Modifier.fillMaxWidth(),
+                        onClick = { if (state.asNup) viewModel.exportAsNup() else viewModel.exportSelected() },
+                        enabled = !state.busy && state.outputUri != null &&
+                            (if (state.asNup) state.baseFile != null && state.allFiles else state.selected.isNotEmpty()),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                        shape = MaterialTheme.shapes.extraLarge,
                     ) {
-                        Text(if (state.outputUri == null) "Choose an output folder first" else "Export ${state.selected.size} as ${if (state.compress) ".nsz" else ".nsp"}")
+                        Text(
+                            when {
+                                state.outputUri == null -> "Choose an output folder first"
+                                state.asNup && state.baseFile == null -> "Pick the base game file first"
+                                state.asNup -> "Create one .nup"
+                                else -> "Export ${state.selected.size} as ${if (state.compress) ".nsz" else ".nsp"}"
+                            },
+                        )
                     }
                 }
             }

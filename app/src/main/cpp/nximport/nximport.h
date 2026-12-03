@@ -30,6 +30,7 @@ typedef struct NxImportInfo {
     unsigned long long size;     // the title's content as the .nup will hold it, about: its program and data NCAs' sizes (from the CNMT: the uncompressed size)
     unsigned long long unpack;   // of that, the bytes of solid NCZs (an .nsz's): unpacked into a temporary file of this size while it imports
     unsigned long long check;    // and the bytes of block NCZs (an .xcz's mostly): read once more to check them, nothing written
+    char display_version[17];    // NSZ Tool: the control NACP's display version ("1.5.0"); "" without a control
 } NxImportInfo;
 
 // Loads header_key, key_area_key_{application,ocean,system}_NN and titlekek_NN from a prod.keys; a title.keys beside it (rights id = key) is read too when present.
