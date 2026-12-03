@@ -166,6 +166,11 @@ class CleanupViewModel @Inject constructor(
             try {
                 val holders = withContext(Dispatchers.IO) { collect() }
                 val cands = decide(holders)
+                if (cands.isEmpty()) {
+                    // say what was looked at, so a miss can be told apart from "really nothing"
+                    holders.take(30).forEach { h -> log("Checked ${h.label}: " + h.titles.joinToString(", ") { t -> "${when (t.kind) { 0 -> "base"; 1 -> "update"; else -> "DLC" }} ${t.titleId.uppercase()} v${t.version}" }) }
+                    if (_state.value.edenUri == null) log("Eden isn't included — pick it above to also find updates / DLC still installed there.")
+                }
                 _state.update {
                     it.copy(
                         candidates = cands, selected = cands.filter { c -> c.preticked }.map { c -> c.id }.toSet(), scanned = true,
@@ -236,7 +241,12 @@ class CleanupViewModel @Inject constructor(
         val out = mutableListOf<Candidate>()
         val nups = all.filter { it.format == "nup" }
         val files = all.filter { it.isFile && it.format != "nup" }
-        fun nupWith(t: Held) = nups.firstOrNull { n -> n.titles.any { it.titleId.equals(t.titleId, true) && it.version >= t.version } }
+        // a .nup normally leaves the base package out (its update holds the full game), so a base game counts as
+        // covered by a .nup holding that game's update too
+        fun nupWith(t: Held) = nups.firstOrNull { n -> n.titles.any {
+            (it.titleId.equals(t.titleId, true) && it.version >= t.version) ||
+                (t.kind == 0 && it.kind == 1 && it.appId.equals(t.titleId, true))
+        } }
         fun fileWith(t: Held, except: Holder) = files.firstOrNull { f -> f !== except && f.titles.any { it.titleId.equals(t.titleId, true) && it.version >= t.version } }
         fun newer(t: Held, except: Holder) = (files + nups).filter { it !== except }.flatMap { h -> h.titles.map { h to it } }
             .filter { (_, o) -> o.titleId.equals(t.titleId, true) && o.version > t.version }.maxByOrNull { it.second.version }

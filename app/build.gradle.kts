@@ -24,8 +24,8 @@ android {
         applicationId = "io.github.halasik3.nsztool"
         minSdk = 26
         targetSdk = 34
-        versionCode = 25
-        versionName = "1.8.0-edit"
+        versionCode = 26
+        versionName = "1.8.1-edit"
 
         ndk {
             abiFilters += listOf("arm64-v8a")
