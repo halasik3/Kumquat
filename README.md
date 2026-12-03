@@ -75,7 +75,7 @@ Eden can't read `.nup`. For a game you play in both, keep the `.nup` and turn it
 | **Repack → Dump folder → .nup** | A Switch 2 dump folder compressed into a `.nup` for BananaNative. Each source file is deleted as soon as it's safely packed, so you don't need room for two copies. |
 | **Repack → Edit a .nup** | Adds a newer update or DLC to a `.nup`, or takes packages out, without rebuilding it. See [How editing a .nup works](#how-editing-a-nup-works). |
 | **Repack → .nup ⇄ .nsz** | Pick a `.nup` and get an `.nsz`, or pick an `.nsz` / `.nsp` / `.xci` / `.xcz` and get a `.nup`. |
-| **Repack → Compress a .nup** | Peanuts Native saves the `.nup` files it makes uncompressed. This makes such a file smaller. It works inside the file itself, so it needs no free space for a second copy. |
+| **Repack → Compress a .nup** | Makes an uncompressed `.nup` smaller. It works inside the file itself, so it needs no free space for a second copy. |
 | **Clean up** | Checks for redundant game dumps, and for updates and DLC still installed in Eden. Nothing is deleted until you confirm. |
 
 Packing, compressing and editing can be continued after a crash or a forced stop.
