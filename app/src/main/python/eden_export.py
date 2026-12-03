@@ -511,27 +511,34 @@ def suggested_name(meta_id: str) -> str:
 
 
 def export_title(meta_id: str, out_fd: int) -> str:
+    return export_titles(json.dumps([meta_id]), out_fd)
+
+
+def export_titles(meta_ids_json: str, out_fd: int) -> str:
+    """One NSP holding every given title (e.g. a game's update and all its DLC): their NCAs, CNMTs and tickets."""
     try:
         st = _state
-        meta = st["titles"].get(meta_id)
-        if meta is None:
-            return json.dumps({"ok": False, "error": "title not found — scan again"})
         ncas, parsed, titlekeys = st["ncas"], st["parsed"], st["titlekeys"]
-
         entries = []   # (name, size, source or bytes)
         rights = {}
-        for c in meta["contents"]:
-            if c["type"] == "DeltaFragment":
-                continue
-            src = ncas.get(c["nca_id"])
-            if src is None:
-                return json.dumps({"ok": False, "error": f"missing NCA {c['nca_id']}"})
-            entries.append((f"{c['nca_id']}.nca", src.size, src))
-            p = parsed.get(c["nca_id"])
-            if p and p.has_rights:
-                rights[p.rights_id.hex()] = p
-        msrc = ncas[meta_id]
-        entries.append((f"{meta_id}.cnmt.nca", msrc.size, msrc))
+        seen = set()
+        for meta_id in json.loads(meta_ids_json):
+            meta = st["titles"].get(meta_id)
+            if meta is None:
+                return json.dumps({"ok": False, "error": "title not found — scan again"})
+            for c in meta["contents"]:
+                if c["type"] == "DeltaFragment" or c["nca_id"] in seen:
+                    continue
+                src = ncas.get(c["nca_id"])
+                if src is None:
+                    return json.dumps({"ok": False, "error": f"missing NCA {c['nca_id']}"})
+                seen.add(c["nca_id"])
+                entries.append((f"{c['nca_id']}.nca", src.size, src))
+                p = parsed.get(c["nca_id"])
+                if p and p.has_rights:
+                    rights[p.rights_id.hex()] = p
+            msrc = ncas[meta_id]
+            entries.append((f"{meta_id}.cnmt.nca", msrc.size, msrc))
 
         warnings = []
         for rid, p in rights.items():

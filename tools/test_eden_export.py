@@ -185,6 +185,15 @@ def main():
             # ticket scanning path
             found = {}; ee._scan_tickets(b"junk" * 100 + tik + b"junk", found)
             assert found[rights.hex()] == tik
+    # a game's update and DLC in one file
+    both = tmp / "both.nsp"
+    fd = os.open(both, os.O_WRONLY | os.O_CREAT | os.O_TRUNC)
+    r = json.loads(ee.export_titles(json.dumps([titles["Update"]["meta_id"], titles["DLC"]["meta_id"]]), fd)); os.close(fd)
+    assert r["ok"], r
+    files = ee._parse_pfs0(both.read_bytes())
+    assert files[f"{meta_id}.cnmt.nca"] == meta and files[f"{dlc_meta_id}.cnmt.nca"] == dlc_meta and files[f"{prog_id}.nca"] == prog
+    assert len(both.read_bytes()) == r["bytes"] and len([n for n in files if n.endswith(".cnmt.nca")]) == 2
+    print("combined:", sorted(files))
     for fd in fds:
         os.close(fd)
     print("ALL OK")

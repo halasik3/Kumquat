@@ -302,6 +302,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                             "Apply. The file is renamed to its new contents; add it in Peanuts Native again.",
                         ),
                         tips = listOf(
+                            "Keep the game's original NSP / NSZ / XCI. Every time you add an update you need it again: an update only holds what changed, the rest comes from that file, and a .nup doesn't keep it.",
                             "If it stops (battery, Stop), pick the same .nup and tap Continue: it carries on where it was.",
                             "The first edit of a .nup reserves 32 MB at its start, so later edits don't have to move the game data.",
                         ),
