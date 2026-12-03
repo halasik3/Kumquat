@@ -24,8 +24,8 @@ android {
         applicationId = "io.github.halasik3.kumquat"
         minSdk = 26
         targetSdk = 34
-        versionCode = 41
-        versionName = "1.14.0"
+        versionCode = 42
+        versionName = "1.0.0"
 
         ndk {
             abiFilters += listOf("arm64-v8a")

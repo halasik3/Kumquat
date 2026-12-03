@@ -136,7 +136,7 @@ After that, Kumquat updates itself: it checks for a newer build once a day (or S
 Check for updates), downloads it, and Android installs it over the old one, keeping your settings.
 Builds are signed with the project's own key for that, so an APK from somewhere else won't update yours.
 
-> Coming from **NSZ Tool** (the name before 1.11)? Kumquat is a new app ID with a fixed signing key:
+> Coming from **NSZ Tool** (the name before Kumquat)? Kumquat is a new app ID with a fixed signing key:
 > install it next to NSZ Tool, set it up once, then uninstall NSZ Tool.
 
 ## Building

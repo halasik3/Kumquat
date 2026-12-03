@@ -1,10 +1,10 @@
 # Changelog
 
-A release is published from GitHub → Actions → Build APK → Run workflow (on `main`, with "Publish this build as a release" ticked), or by pushing a version tag (`v1.14.0`). Its notes are that version's section below.
+A release is published from GitHub → Actions → Build APK → Run workflow (on `main`, with "Publish this build as a release" ticked), or by pushing a version tag (`v1.0.1`). Its notes are that version's section below.
 Every push to the development branch also updates the rolling `latest` pre-release, which the
 in-app updater follows.
 
-## [1.14.0] — 2026-12-03
+## [1.0.0] — 2026-12-03
 
 First release as **Kumquat** (formerly NSZ Tool, a fork of ArticunoFruna's nsz-to-nsp-android).
 
