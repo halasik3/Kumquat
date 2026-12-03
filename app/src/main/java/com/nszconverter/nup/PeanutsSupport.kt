@@ -51,6 +51,27 @@ object PeanutsSupport {
     }
 
     /**
+     * Two version texts name the same version when their numbers agree, trailing zeros aside:
+     * "1.17" = "1.17.0" = "1.17.00", "4.0.0a" = "4.0a"; "1.17.1" is another version. Text that
+     * isn't dotted numbers (with an optional letter suffix) is compared as text.
+     */
+    fun same(a: String, b: String): Boolean {
+        if (a.trim().equals(b.trim(), true)) return true
+        val ka = key(a) ?: return false
+        val kb = key(b) ?: return false
+        return ka == kb
+    }
+
+    private val ver = Regex("""^v?(\d+(?:\.\d+)*)([a-z]*)$""", RegexOption.IGNORE_CASE)
+
+    private fun key(s: String): Pair<List<Long>, String>? {
+        val m = ver.matchEntire(s.trim()) ?: return null
+        val nums = m.groupValues[1].split('.').map { it.toLongOrNull() ?: return null }.toMutableList()
+        while (nums.size > 1 && nums.last() == 0L) nums.removeAt(nums.size - 1)
+        return nums to m.groupValues[2].lowercase()
+    }
+
+    /**
      * A warning for a .nup of this game at this version, or null when Peanuts lists it.
      * [version] is the display version of the newest update (or of the base game without one).
      */
@@ -59,7 +80,7 @@ object PeanutsSupport {
             ?: return "This game isn't in Peanuts Native's game list (yet) — it may not play there."
         val v = version?.trim().orEmpty()
         if (v.isEmpty() || g.versions.isEmpty()) return null
-        if (g.versions.any { it.equals(v, true) }) return null
+        if (g.versions.any { same(it, v) }) return null
         return "Peanuts Native plays ${g.name} only at version ${g.versions.joinToString(" / ")} — this .nup would be $v. " +
             "Add the ${g.versions.last()} update, or the game will draw wrongly or not start."
     }
