@@ -24,10 +24,13 @@ object GameLists {
         // newest first: its own repository (android branch), the copy Peanuts Native keeps, the FEFW fork
         urls = listOf(
             "https://git.eden-emu.dev/Wick3dPhant0m/BananaNative/raw/branch/android/README.md",
+            // every game it has a profile for, with its build (no status): fills in games the front page doesn't list
+            "https://git.eden-emu.dev/Wick3dPhant0m/BananaNative/raw/branch/android/dm/games/README.md",
             "https://raw.githubusercontent.com/igawa6/peanuts-native/HEAD/docs/banana-native-README.github.md",
             "https://raw.githubusercontent.com/halasik3/Banananative-FEFW/HEAD/.github/README.md",
         ),
         hasStatus = true,
+        titlePrefix = "04",   // Switch 2 only
     )
     val all = listOf(peanuts, banana)
 
@@ -68,6 +71,7 @@ class GameList(
     private val minRows: Int,
     private val urls: List<String>,
     private val hasStatus: Boolean,
+    private val titlePrefix: String = "",
 ) {
     /**
      * One table row → [id, name, versions, status], or null. Takes both layouts:
@@ -81,10 +85,13 @@ class GameList(
         val at = cells.indexOfFirst { idRx.containsMatchIn(it) }
         if (at < 0) return null
         val id = idRx.find(cells[at])!!.groupValues[1].lowercase()
+        if (!id.startsWith(titlePrefix)) return null
         val alone = cells[at].replace(idRx, "").trim().isEmpty()
-        val name = if (alone) cells.getOrNull(at - 1).orEmpty() else cells[at].replace(Regex("""\(?\s*`[0-9A-Fa-f]{16}`\s*\)?"""), "").trim()
+        val rawName = if (alone) cells.getOrNull(at - 1).orEmpty() else cells[at].replace(Regex("""\(?\s*`[0-9A-Fa-f]{16}`\s*\)?"""), "").trim()
+        val name = rawName.replace(Regex("""\[([^\]]+)]\([^)]*\)"""), "$1").replace(Regex("""<!--.*?-->"""), "").trim()   // [Name](link) → Name
         val versions = cells.getOrNull(at + 1).orEmpty()
-        val status = if (hasStatus) cells.getOrNull(at + 2).orEmpty() else ""
+        // a status is a word (Supported, Experimental…); the profile index has the SDK version there instead
+        val status = if (hasStatus) cells.getOrNull(at + 2).orEmpty().takeIf { it.firstOrNull()?.isLetter() == true }.orEmpty() else ""
         if (name.isEmpty()) return null
         return listOf(id, name.replace("\t", " "), versions.replace("\t", " "), status.replace("\t", " "))
     }
@@ -94,8 +101,8 @@ class GameList(
      * "update 458752", "1.8.0", "update 327680 (1.1.1)" (Banana).
      */
     data class Game(val name: String, val versions: String, val status: String) {
-        /** NCM version numbers ("update 458752") and display versions ("1.8.0", "(1.1.1)") it names. */
-        val ncm: Set<Long> get() = Regex("""update\s+(\d+)""", RegexOption.IGNORE_CASE).findAll(versions).mapNotNull { it.groupValues[1].toLongOrNull() }.toSet()
+        /** NCM version numbers ("update 458752", "v262144") and display versions ("1.8.0", "(1.1.1)") it names. */
+        val ncm: Set<Long> get() = Regex("""(?:update\s+|\bv)(\d{5,})""", RegexOption.IGNORE_CASE).findAll(versions).mapNotNull { it.groupValues[1].toLongOrNull() }.toSet()
         val display: List<String> get() {
             val inParens = Regex("""\(([^)]*)\)""").findAll(versions).map { it.groupValues[1] }.toList()
             val plain = versions.replace(Regex("""\([^)]*\)"""), "").split(',', ';', '/')

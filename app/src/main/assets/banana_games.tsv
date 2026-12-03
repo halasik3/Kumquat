@@ -1,4 +1,4 @@
-# Banana Native's game list (its README, as kept in igawa6/peanuts-native docs/): title id, name, versions, status. Refreshed by the app.
+# Banana Native's game list: its README, then its profile index (dm/games/README.md), as kept in igawa6/peanuts-native. Refreshed by the app.
 040074a01bf12000	Donkey Kong Bananza	update 458752	Supported
 04007ef01f8ae000	Fire Emblem Fortune's Weave	update 131072	Supported
 0400c3f00006e000	Mario Kart World	1.8.0	Supported
@@ -8,3 +8,13 @@
 0400d4201c6ea000	Mario Tennis Fever	update 327680 (1.1.1)	Experimental
 040015100b514001	Super Mario Bros. Wonder - Nintendo Switch 2 Edition	update 327680 (1.2.1), program 1	Experimental
 0400380020056000	Splatoon Raiders	update 65536	Experimental
+040041e0212ae000	Fast Fusion	v262144 (Switch 2)	
+04003f40232de000	Hyrule Warriors: Age of Imprisonment	v196608 (Switch 2)	
+040077201be50000	Kirby Air Riders	v458752 (Switch 2)	
+04004d300c5ae001	Kirby and the Forgotten Land - Nintendo Switch 2 Edition	1.1.0 (program 1)	
+04008e001f098000	Nintendo Switch Sports Resort	v65536 (Switch 2)	
+040032b023ca4000	Orbitals	1.1.2.0 (Switch 2)	
+0400c76024710000	PRAGMATA	v196608 (Switch 2)	
+0400569027bf4000	Resident Evil 4	v131072 (Switch 2)	
+0400921025b32000	Sonic Frontiers Definitive Edition	v65536 (Switch 2)	
+0400245021d2c000	Yoshi and the Mysterious Book	1.0.2 (Switch 2)	
