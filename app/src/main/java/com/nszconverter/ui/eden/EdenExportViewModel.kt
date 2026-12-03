@@ -432,7 +432,7 @@ class EdenExportViewModel @Inject constructor(
         val name = nupName(st) ?: return
         val app = base.appId.lowercase()
         if (asNup == null && !listed(app)) {
-            _state.update { it.copy(unlisted = listOf(com.nszconverter.ui.components.Unlisted(app, base.name.ifEmpty { app.uppercase() }, com.nszconverter.nup.GameLists.experimental(context, app))), unlistedAll = false) }
+            _state.update { it.copy(unlisted = listOf(com.nszconverter.ui.components.Unlisted(app, base.name.ifEmpty { app.uppercase() }, com.nszconverter.nup.GameLists.experimental(context, app), profiles = com.nszconverter.nup.GameLists.profiles(context, app))), unlistedAll = false) }
             return
         }
         val nsz = !listed(app) && app !in asNup.orEmpty()
@@ -557,7 +557,7 @@ class EdenExportViewModel @Inject constructor(
             // every game found is listed for a yes before anything is queued, with .nup / .nsz per game
             val ask = plans.map { p ->
                 com.nszconverter.ui.components.Unlisted(p.app, p.base.name.ifEmpty { p.name.removeSuffix(".nup") },
-                    experimental = com.nszconverter.nup.GameLists.experimental(context, p.app), supported = listed(p.app))
+                    experimental = com.nszconverter.nup.GameLists.experimental(context, p.app), supported = listed(p.app), profiles = com.nszconverter.nup.GameLists.profiles(context, p.app))
             }
             _state.update { it.copy(unlisted = ask, unlistedAll = true,
                 allSkipped = if (skipped.isEmpty()) null else "Skipped — Eden has updates / DLC but no base game file is in your folders: ${skipped.joinToString(", ")}") }

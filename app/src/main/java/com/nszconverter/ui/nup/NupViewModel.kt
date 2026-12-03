@@ -204,7 +204,7 @@ class NupViewModel @Inject constructor(
         if (asNup == null) {
             val ask = groups.filter { off(it.first().appId) }.map { g ->
                 com.nszconverter.ui.components.Unlisted(g.first().appId.lowercase(), g.firstOrNull { it.name.isNotEmpty() }?.name ?: g.first().appId.uppercase(),
-                    com.nszconverter.nup.GameLists.experimental(context, g.first().appId))
+                    com.nszconverter.nup.GameLists.experimental(context, g.first().appId), profiles = com.nszconverter.nup.GameLists.profiles(context, g.first().appId.lowercase()))
             }
             if (ask.isNotEmpty()) { _state.update { it.copy(unlisted = ask) }; return }
         }

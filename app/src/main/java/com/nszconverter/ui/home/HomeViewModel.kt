@@ -136,6 +136,7 @@ class HomeViewModel @Inject constructor(
             // "Make .nup": a game off the .nup game lists becomes an .nsz / .xcz instead, unless the user says otherwise
             val offList = HashMap<String, String>()   // file path -> game name
             val expList = HashSet<String>()           // of those: experimental (only BananaNative lists it)
+            val appOf = HashMap<String, String>()     // file path -> app id
             if (current.toNup) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 for (uri in repack) {
                     if (Formats.extensionOf(fileManager.queryDisplayName(uri) ?: "") == "nup") continue
@@ -143,12 +144,13 @@ class HomeViewModel @Inject constructor(
                     val (app, game) = gameIn(f) ?: continue
                     if (!com.nszconverter.nup.GameLists.listed(context, app)) {
                         offList[f.absolutePath] = game
+                        appOf[f.absolutePath] = app
                         if (com.nszconverter.nup.GameLists.experimental(context, app)) expList += f.absolutePath
                     }
                 }
             }
             if (asNup == null && offList.isNotEmpty()) {
-                _unlisted.value = offList.map { (path, game) -> com.nszconverter.ui.components.Unlisted(path, "$game\n${java.io.File(path).name}", path in expList) }
+                _unlisted.value = offList.map { (path, game) -> com.nszconverter.ui.components.Unlisted(path, "$game\n${java.io.File(path).name}", path in expList, profiles = com.nszconverter.nup.GameLists.profiles(context, appOf[path] ?: "")) }
                 return@launch
             }
             val skipped = mutableListOf<String>()

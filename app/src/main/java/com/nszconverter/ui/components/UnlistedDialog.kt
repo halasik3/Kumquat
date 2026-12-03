@@ -30,7 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /** A game asked about in [UnlistedDialog]: its id (app id or file), the name shown, and whether only BananaNative lists it. */
-data class Unlisted(val key: String, val name: String, val experimental: Boolean = false, val supported: Boolean = false)
+data class Unlisted(val key: String, val name: String, val experimental: Boolean = false, val supported: Boolean = false, val profiles: String? = null)
 
 /**
  * Before a .nup is built: games that may not play from one. Each game is named, says why it's asked about,
@@ -69,10 +69,10 @@ fun UnlistedDialog(
                     val nup = g.key in asNup
                     Text(g.name, style = MaterialTheme.typography.titleSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     if (g.supported) Text(
-                        "Supported — Peanuts Native / BananaNative has a game profile for it.",
+                        "Supported — game profile in ${g.profiles ?: "Peanuts Native / BananaNative"}.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary, modifier = Modifier.padding(top = 2.dp),
                     ) else Text(
-                        if (g.experimental) "EXPERIMENTAL — only BananaNative lists it (Peanuts Native doesn't). As a .nup it may play in BananaNative, with glitches, or not start."
+                        if (g.experimental) "EXPERIMENTAL — game profile only in ${g.profiles ?: "BananaNative"}, none in Peanuts Native. As a .nup it may play in BananaNative, with glitches, or not start."
                         else "NOT SUPPORTED — no game profile for native play: neither Peanuts Native nor BananaNative has one for this game, so a .nup will most likely not play.",
                         style = MaterialTheme.typography.bodySmall,
                         color = if (g.experimental) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error,

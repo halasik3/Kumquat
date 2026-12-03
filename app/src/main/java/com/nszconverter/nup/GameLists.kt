@@ -46,6 +46,16 @@ object GameLists {
         return if (id.startsWith("04")) id in banana.load(ctx) else id in peanuts.load(ctx)
     }
 
+    /** Which native ports have a game profile for it, with the versions they list: "Peanuts Native (13.0.5) and BananaNative (13.0.5)". */
+    fun profiles(ctx: Context, appId: String): String? {
+        val id = appId.trim().lowercase()
+        val parts = listOfNotNull(
+            peanuts.load(ctx)[id]?.takeIf { !id.startsWith("04") }?.let { "Peanuts Native" + it.versions.takeIf { v -> v.isNotBlank() }?.let { v -> " ($v)" }.orEmpty() },
+            banana.load(ctx)[id]?.let { "BananaNative" + it.versions.takeIf { v -> v.isNotBlank() }?.let { v -> " ($v)" }.orEmpty() },
+        )
+        return parts.takeIf { it.isNotEmpty() }?.joinToString(" and ")
+    }
+
     /** A Switch 1 game only BananaNative lists (Peanuts Native doesn't): experimental as a .nup. */
     fun experimental(ctx: Context, appId: String): Boolean {
         val id = appId.trim().lowercase()
