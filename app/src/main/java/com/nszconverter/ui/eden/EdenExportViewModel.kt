@@ -431,11 +431,15 @@ class EdenExportViewModel @Inject constructor(
             ?: run { log("For a .nup, choose an output folder on the phone storage or SD card."); return }
         val name = nupName(st) ?: return
         val app = base.appId.lowercase()
-        if (asNup == null && !listed(app)) {
-            _state.update { it.copy(unlisted = listOf(com.nszconverter.ui.components.Unlisted(app, base.name.ifEmpty { app.uppercase() }, com.nszconverter.nup.GameLists.experimental(context, app), profiles = com.nszconverter.nup.GameLists.profiles(context, app))), unlistedAll = false) }
+        val updPk = pk.firstOrNull { it.kind == 1 }
+        val mism = com.nszconverter.nup.GameLists.mismatch(context, app, updPk?.version, updPk?.displayVersion ?: base.displayVersion)
+        val ask = !listed(app) || mism != null
+        if (asNup == null && ask) {
+            _state.update { it.copy(unlisted = listOf(com.nszconverter.ui.components.Unlisted(app, base.name.ifEmpty { app.uppercase() }, com.nszconverter.nup.GameLists.experimental(context, app),
+                supported = listed(app), profiles = com.nszconverter.nup.GameLists.profiles(context, app), mismatch = mism)), unlistedAll = false) }
             return
         }
-        val nsz = !listed(app) && app !in asNup.orEmpty()
+        val nsz = ask && app !in asNup.orEmpty()
         val out = File(outDir, if (nsz) ".$name.tmp" else name)
         if (!nsz && out.exists()) { log("$name exists already in that folder."); return }
         queueNup(name, out, outDir, baseFile, base.appId, todo, extraFiles, nsz)
@@ -512,7 +516,7 @@ class EdenExportViewModel @Inject constructor(
      * Clean up's folders, Download): one .nup job each. Games without a base file found are listed.
      */
     /** A game "Queue all games" found a base file for: what its job will be. */
-    private data class AllPlan(val app: String, val name: String, val base: GameTitle, val todo: List<EdenTitle>)
+    private data class AllPlan(val app: String, val name: String, val base: GameTitle, val todo: List<EdenTitle>, val ver: Long?, val display: String?)
     private var allPlans: List<AllPlan> = emptyList()
     private var allOutDir: File? = null
 
@@ -549,7 +553,7 @@ class EdenExportViewModel @Inject constructor(
                 val upd = (todo.filter { it.type == "Update" }.map { it.version.toLong() to it.displayVersion } +
                     inFile.filter { it.kind == 1 }.map { it.version to it.displayVersion }).maxByOrNull { it.first }
                 val dlcs = (todo.filter { it.type == "DLC" }.map { it.titleId.lowercase() } + inFile.filter { it.kind == 2 }.map { it.titleId.lowercase() }).distinct().size
-                plans += AllPlan(app, NupNaming.fileName(base.name.ifEmpty { gameName }, upd?.second, upd?.first, dlcs), base, todo)
+                plans += AllPlan(app, NupNaming.fileName(base.name.ifEmpty { gameName }, upd?.second, upd?.first, dlcs), base, todo, upd?.first, upd?.second?.ifEmpty { null } ?: base.displayVersion)
             }
             _state.update { it.copy(finding = false) }
             allPlans = plans; allOutDir = outDir
@@ -557,7 +561,7 @@ class EdenExportViewModel @Inject constructor(
             // every game found is listed for a yes before anything is queued, with .nup / .nsz per game
             val ask = plans.map { p ->
                 com.nszconverter.ui.components.Unlisted(p.app, p.base.name.ifEmpty { p.name.removeSuffix(".nup") },
-                    experimental = com.nszconverter.nup.GameLists.experimental(context, p.app), supported = listed(p.app), profiles = com.nszconverter.nup.GameLists.profiles(context, p.app))
+                    experimental = com.nszconverter.nup.GameLists.experimental(context, p.app), supported = listed(p.app), profiles = com.nszconverter.nup.GameLists.profiles(context, p.app), mismatch = com.nszconverter.nup.GameLists.mismatch(context, p.app, p.ver, p.display))
             }
             _state.update { it.copy(unlisted = ask, unlistedAll = true,
                 allSkipped = if (skipped.isEmpty()) null else "Skipped — Eden has updates / DLC but no base game file is in your folders: ${skipped.joinToString(", ")}") }

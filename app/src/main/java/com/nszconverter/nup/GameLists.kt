@@ -69,6 +69,10 @@ object GameLists {
         return parts.takeIf { it.isNotEmpty() }?.joinToString(" and ")
     }
 
+    /** The game is supported or experimental, but its profile is for other versions than [display] / [ncmVersion]. */
+    fun mismatch(ctx: Context, appId: String, ncmVersion: Long?, display: String?): String? =
+        forTitle(appId).mismatch(ctx, appId.trim().lowercase(), ncmVersion, display)
+
     /** Experimental: a Switch 2 game BananaNative has a game profile for but hasn't verified. */
     fun experimental(ctx: Context, appId: String): Boolean {
         val id = appId.trim().lowercase()
@@ -248,6 +252,15 @@ class GameList(
 
     fun warning(ctx: Context, appId: String, ncmVersion: Long?, display: String?): String? {
         val g = load(ctx)[appId.lowercase()] ?: return "This game isn't in $label's game list (yet) — it may not play there."
+        mismatch(ctx, appId, ncmVersion, display)?.let { return it }
+        if (g.status.isNotEmpty() && !g.status.equals("Supported", true) && !g.status.equals("Yes", true))
+            return "$label lists ${g.name} as ${g.status.lowercase()} — it may not be fully playable yet."
+        return null
+    }
+
+    /** Listed, but at other versions than this one: what to say; null when it matches or can't be compared. */
+    fun mismatch(ctx: Context, appId: String, ncmVersion: Long?, display: String?): String? {
+        val g = load(ctx)[appId.lowercase()] ?: return null
         val ncm = g.ncm
         val disp = g.display
         val d = display?.trim().orEmpty()
@@ -262,10 +275,8 @@ class GameList(
         }
         if (!matches) {
             val have = listOfNotNull(d.ifEmpty { null }, ncmVersion?.takeIf { it > 0 }?.let { "v$it" }).joinToString(" / ").ifEmpty { "the base version" }
-            return "$label plays ${g.name} only at ${g.versions} — this .nup would be $have. Add that update, or the game may draw wrongly or not start."
+            return "$label plays ${g.name} only at ${g.versions} — this .nup would be $have, so the game may draw wrongly or not start. You can patch it later in the app: Repack → Edit a .nup / .nsz → add that update."
         }
-        if (g.status.isNotEmpty() && !g.status.equals("Supported", true) && !g.status.equals("Yes", true))
-            return "$label lists ${g.name} as ${g.status.lowercase()} — it may not be fully playable yet."
         return null
     }
 }

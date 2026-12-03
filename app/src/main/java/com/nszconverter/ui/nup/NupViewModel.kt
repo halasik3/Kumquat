@@ -200,11 +200,17 @@ class NupViewModel @Inject constructor(
         val outDir = st.gameOutDir ?: return
         val groups = gameGroups(st)
         if (groups.isEmpty()) { log("No game found in those files (an update or DLC alone isn't a game — add the base game file too)."); return }
-        fun off(app: String) = st.gameOutput != "nsz" && !com.nszconverter.nup.GameLists.listed(context, app)
+        fun mism(g: List<GameTitle>): String? {
+            val upd = g.filter { it.kind == 1 }.maxByOrNull { it.version }
+            return com.nszconverter.nup.GameLists.mismatch(context, g.first().appId, upd?.version, upd?.displayVersion?.ifEmpty { null } ?: g.firstOrNull { it.kind == 0 }?.displayVersion)
+        }
+        val mismOf = groups.associate { it.first().appId to mism(it) }
+        fun off(app: String) = st.gameOutput != "nsz" && (!com.nszconverter.nup.GameLists.listed(context, app) || mismOf[app] != null)
         if (asNup == null) {
             val ask = groups.filter { off(it.first().appId) }.map { g ->
                 com.nszconverter.ui.components.Unlisted(g.first().appId.lowercase(), g.firstOrNull { it.name.isNotEmpty() }?.name ?: g.first().appId.uppercase(),
-                    com.nszconverter.nup.GameLists.experimental(context, g.first().appId), profiles = com.nszconverter.nup.GameLists.profiles(context, g.first().appId.lowercase()))
+                    com.nszconverter.nup.GameLists.experimental(context, g.first().appId), supported = com.nszconverter.nup.GameLists.listed(context, g.first().appId),
+                    profiles = com.nszconverter.nup.GameLists.profiles(context, g.first().appId.lowercase()), mismatch = mismOf[g.first().appId])
             }
             if (ask.isNotEmpty()) { _state.update { it.copy(unlisted = ask) }; return }
         }
@@ -216,7 +222,7 @@ class NupViewModel @Inject constructor(
             val nupName = nupNameFor(titles)
             // a game off the .nup lists: .nsz only, unless the user asked for the .nup anyway
             val output = if (off(app) && app.lowercase() !in asNup.orEmpty()) "nsz" else st.gameOutput
-            if (output != st.gameOutput) log("${titles.firstOrNull { it.name.isNotEmpty() }?.name ?: app}: ${if (com.nszconverter.nup.GameLists.experimental(context, app)) "experimental as a .nup" else "not supported (no game profile for native play)"} — building a .nsz for Eden.")
+            if (output != st.gameOutput) log("${titles.firstOrNull { it.name.isNotEmpty() }?.name ?: app}: ${if (com.nszconverter.nup.GameLists.experimental(context, app)) "experimental as a .nup" else if (mismOf[app] != null) "other version than its game profile" else "not supported (no game profile for native play)"} — building a .nsz for Eden.")
             val nszOnly = output == "nsz"
             // .nsz only: the .nup is a hidden step next to it, removed once the .nsz is made
             val out = File(outDir, if (nszOnly) ".$nupName.tmp" else nupName)

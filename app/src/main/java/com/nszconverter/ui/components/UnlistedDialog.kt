@@ -30,7 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /** A game asked about in [UnlistedDialog]: its id (app id or file), the name shown, and its status (supported / experimental / not supported). */
-data class Unlisted(val key: String, val name: String, val experimental: Boolean = false, val supported: Boolean = false, val profiles: String? = null)
+data class Unlisted(val key: String, val name: String, val experimental: Boolean = false, val supported: Boolean = false, val profiles: String? = null, val mismatch: String? = null)
 
 /**
  * Before a .nup is built: games that may not play from one. Each game is named, says why it's asked about,
@@ -47,6 +47,7 @@ fun UnlistedDialog(
     onDone: (Set<String>) -> Unit,
     onCancel: () -> Unit,
 ) {
+    // a profile for another version still starts on .nup: the right update can be added later (Edit a .nup)
     var asNup by remember(games) { mutableStateOf(games.filter { it.experimental || it.supported }.map { it.key }.toSet()) }
     AlertDialog(
         onDismissRequest = onCancel,
@@ -68,6 +69,9 @@ fun UnlistedDialog(
                     if (i > 0 || games.size == 1) HorizontalDivider(Modifier.padding(vertical = 10.dp))
                     val nup = g.key in asNup
                     Text(g.name, style = MaterialTheme.typography.titleSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    g.mismatch?.let {
+                        Text("OTHER VERSION — $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 2.dp))
+                    }
                     if (g.supported) Text(
                         "Supported — game profile in ${g.profiles ?: "Peanuts Native / BananaNative"}.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary, modifier = Modifier.padding(top = 2.dp),

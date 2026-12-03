@@ -110,13 +110,16 @@ class HomeViewModel @Inject constructor(
     fun answerUnlisted(asNup: Set<String>) { _unlisted.value = emptyList(); startConversions(asNup) }
 
     /** The game (app id, name) in a file, or null when it can't be read. Blocking. */
-    private fun gameIn(f: java.io.File): Pair<String, String>? = runCatching {
+    private fun gameIn(f: java.io.File): Triple<String, String, String?>? = runCatching {
         if (com.nszconverter.nup.NupNative.loadKeys(fileManager.keysFile().absolutePath).isNotEmpty()) return null
         val r = com.nszconverter.nup.NupNative.probe(f.absolutePath)
         if (r.trimStart().startsWith("{")) return null
         val a = org.json.JSONArray(r).let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
         val app = a.map { it.getString("app_id") }.distinct().singleOrNull() ?: return null
-        app.lowercase() to (a.firstOrNull { it.optString("name").isNotEmpty() }?.optString("name") ?: app.uppercase())
+        val upd = a.filter { it.getInt("kind") == 1 }.maxByOrNull { it.getLong("version") }
+        val disp = upd?.optString("display_version")?.ifEmpty { null } ?: a.firstOrNull { it.getInt("kind") == 0 }?.optString("display_version")
+        Triple(app.lowercase(), a.firstOrNull { it.optString("name").isNotEmpty() }?.optString("name") ?: app.uppercase(),
+            com.nszconverter.nup.GameLists.mismatch(context, app, upd?.getLong("version"), disp))
     }.getOrNull()
 
     /** [asNup]: "Make .nup" files off the .nup game lists the user still wants as .nup (null: ask first). */
@@ -137,12 +140,14 @@ class HomeViewModel @Inject constructor(
             val offList = HashMap<String, String>()   // file path -> game name
             val expList = HashSet<String>()           // of those: experimental (BananaNative profile, not verified)
             val appOf = HashMap<String, String>()     // file path -> app id
+            val mismOf = HashMap<String, String>()    // file path -> its profile is for another version
             if (current.toNup) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 for (uri in repack) {
                     if (Formats.extensionOf(fileManager.queryDisplayName(uri) ?: "") == "nup") continue
                     val f = fileManager.resolveDocumentToPath(uri, requireExists = true) ?: continue
-                    val (app, game) = gameIn(f) ?: continue
-                    if (!com.nszconverter.nup.GameLists.listed(context, app)) {
+                    val (app, game, mism) = gameIn(f) ?: continue
+                    if (mism != null) mismOf[f.absolutePath] = mism
+                    if (!com.nszconverter.nup.GameLists.listed(context, app) || mism != null) {
                         offList[f.absolutePath] = game
                         appOf[f.absolutePath] = app
                         if (com.nszconverter.nup.GameLists.experimental(context, app)) expList += f.absolutePath
@@ -150,7 +155,8 @@ class HomeViewModel @Inject constructor(
                 }
             }
             if (asNup == null && offList.isNotEmpty()) {
-                _unlisted.value = offList.map { (path, game) -> com.nszconverter.ui.components.Unlisted(path, "$game\n${java.io.File(path).name}", path in expList, profiles = com.nszconverter.nup.GameLists.profiles(context, appOf[path] ?: "")) }
+                _unlisted.value = offList.map { (path, game) -> com.nszconverter.ui.components.Unlisted(path, "$game\n${java.io.File(path).name}", path in expList, supported = com.nszconverter.nup.GameLists.listed(context, appOf[path] ?: ""),
+                    profiles = com.nszconverter.nup.GameLists.profiles(context, appOf[path] ?: ""), mismatch = mismOf[path]) }
                 return@launch
             }
             val skipped = mutableListOf<String>()
