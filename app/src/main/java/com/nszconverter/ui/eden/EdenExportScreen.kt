@@ -210,6 +210,7 @@ fun EdenExportScreen(
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                             OutlinedButton(onClick = { pickBase.launch(arrayOf("*/*")) }, enabled = !state.busy) { Text(if (base == null) "Pick base game" else "Change") }
+                            viewModel.peanutsWarning(state)?.let { w -> com.nszconverter.ui.nup.VersionWarning(w) }
                             viewModel.nupName(state)?.let {
                                 Spacer(Modifier.height(4.dp))
                                 Text("Will be saved as", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

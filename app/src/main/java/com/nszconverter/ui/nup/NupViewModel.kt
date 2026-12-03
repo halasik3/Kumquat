@@ -70,7 +70,10 @@ class NupViewModel @Inject constructor(
     private var work: Job? = null
     private val tools get() = Python.getInstance().getModule("nup_tools")
 
-    init { refresh() }
+    init {
+        refresh()
+        viewModelScope.launch(Dispatchers.IO) { com.nszconverter.nup.PeanutsSupport.refresh(context) }
+    }
 
     fun refresh() = _state.update {
         it.copy(allFiles = hasAllFiles(), keysOk = fileManager.keysFile().exists())
@@ -152,6 +155,15 @@ class NupViewModel @Inject constructor(
                 _state.update { it.copy(gameInputs = emptyList(), gameTitles = emptyList()) }
             }
         }
+    }
+
+    /** Peanuts Native's game list says this game/version won't play (null: fine, or not a single game). */
+    fun peanutsWarning(st: NupUiState): String? {
+        val apps = st.gameTitles.map { it.appId }.distinct()
+        if (apps.size != 1) return null
+        val upd = st.gameTitles.filter { it.kind == 1 }.maxByOrNull { it.version }
+        val ver = upd?.displayVersion ?: st.gameTitles.firstOrNull { it.kind == 0 }?.displayVersion
+        return com.nszconverter.nup.PeanutsSupport.warning(context, apps.single(), ver)
     }
 
     fun previewName(st: NupUiState): String? =
