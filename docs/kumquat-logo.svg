@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="peel" cx="38%" cy="34%" r="70%">
+      <stop offset="0" stop-color="#FFC24A"/>
+      <stop offset="0.55" stop-color="#FF8F1F"/>
+      <stop offset="1" stop-color="#E5600B"/>
+    </radialGradient>
+    <clipPath id="fruit"><ellipse cx="256" cy="300" rx="132" ry="158" transform="rotate(-14 256 300)"/></clipPath>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#1A1C22"/>
+  <!-- Joy-Con leaves -->
+  <path d="M262 150 C 222 96, 150 92, 112 122 C 150 156, 214 170, 262 150 Z" fill="#00C3E3"/>
+  <path d="M262 150 C 290 92, 360 70, 404 92 C 376 136, 314 162, 262 150 Z" fill="#FF4554"/>
+  <path d="M262 152 C 258 136, 256 124, 258 112" stroke="#3A2A18" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <!-- the fruit -->
+  <ellipse cx="256" cy="300" rx="132" ry="158" transform="rotate(-14 256 300)" fill="url(#peel)"/>
+  <!-- three packed layers: base, update, DLC -->
+  <g clip-path="url(#fruit)" fill="none" stroke="#FFE3A3" stroke-opacity="0.55" stroke-width="10" stroke-linecap="round">
+    <path d="M110 262 C 190 236, 320 214, 400 220"/>
+    <path d="M112 318 C 196 292, 326 270, 404 276"/>
+    <path d="M122 374 C 204 348, 330 328, 400 334"/>
+  </g>
+  <ellipse cx="206" cy="218" rx="30" ry="18" transform="rotate(-34 206 218)" fill="#FFF4D6" fill-opacity="0.75"/>
+</svg>

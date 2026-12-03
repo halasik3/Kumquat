@@ -73,20 +73,27 @@ jobs:
         run: |
           mkdir -p out
           apk=$(find app/build/outputs/apk -name '*.apk' | head -n1)
-          cp "$apk" out/NSZ-Tool.apk
+          cp "$apk" out/Kumquat.apk
+          # what the app's updater compares with its own versionCode
+          vc=$(grep -oE 'versionCode = [0-9]+' app/build.gradle.kts | grep -oE '[0-9]+')
+          vn=$(grep -oE 'versionName = "[^"]+"' app/build.gradle.kts | sed -E 's/.*"(.*)"/\1/')
+          printf '{"versionCode": %s, "versionName": "%s", "commit": "%s", "signed": %s}\n' "$vc" "$vn" "${{ github.sha }}" "$([ "$TASK" = assembleRelease ] && echo true || echo false)" > out/version.json
+          cat out/version.json
           ls -la out
 
       - uses: actions/upload-artifact@v4
         with:
-          name: nsz-tool-apk
-          path: out/*.apk
+          name: kumquat-apk
+          path: out/*
 
       - name: Publish to "latest" release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: NSZ Tool (latest build)
+          name: Kumquat (latest build)
           prerelease: true
           make_latest: false
-          body: Automated build of ${{ github.sha }}. Install NSZ-Tool.apk.
-          files: out/*.apk
+          body: Automated build of ${{ github.sha }}. Install Kumquat.apk (NSZ-Tool.apk is an older build, before the rename).
+          files: |
+            out/Kumquat.apk
+            out/version.json

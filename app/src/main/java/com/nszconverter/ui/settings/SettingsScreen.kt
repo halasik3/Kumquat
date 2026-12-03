@@ -84,6 +84,10 @@ fun SettingsScreen(
 
             Divider()
 
+            com.nszconverter.update.UpdateCard()
+
+            Divider()
+
             // -------- All files access + game folders
             com.nszconverter.ui.components.SetupCard(title = "Files and game folders")
 

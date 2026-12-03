@@ -21,11 +21,11 @@ android {
     ndkVersion = "28.2.13676358"   // the NDK Peanuts Native builds its importer with
 
     defaultConfig {
-        applicationId = "io.github.halasik3.nsztool"
+        applicationId = "io.github.halasik3.kumquat"
         minSdk = 26
         targetSdk = 34
-        versionCode = 33
-        versionName = "1.10.3-edit"
+        versionCode = 34
+        versionName = "1.11.0"
 
         ndk {
             abiFilters += listOf("arm64-v8a")

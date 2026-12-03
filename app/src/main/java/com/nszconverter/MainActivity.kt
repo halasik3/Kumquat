@@ -84,6 +84,7 @@ private fun AppScaffold(start: String) {
         },
     ) { padding ->
         NavGraph(navController = navController, startDestination = start, padding = padding)
+        com.nszconverter.update.UpdatePrompt()
     }
 }
 
