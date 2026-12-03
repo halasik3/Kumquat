@@ -70,6 +70,21 @@ Everything happens on your phone: no PC needed.
 5. **Play**: add the file in your emulator or port (see below). Jobs run in the **Queue** tab; you can
    leave the app.
 
+### Why `.nup`?
+
+- **Native play.** Peanuts Native and BananaNative don't emulate a Switch; they run the game's own
+  code with fixes made for it. For the games they support, that's usually much smoother than an
+  emulator on the same phone. `.nup` is the format they read.
+- **One file per game.** Base game, update and DLC in one file: nothing to install or match up
+  separately, nothing left over when you delete it.
+- **Small, and no second copy.** It's compressed like an `.nsz`, and the port plays from it
+  directly after building its pack once, so the game isn't stored twice.
+- **Kept up to date in place.** A new update or DLC is added to the existing `.nup` with
+  **Edit a .nup / .nsz**, no repacking from scratch.
+
+Kumquat makes it on the phone from whatever you have: game files, or updates and DLC that are only
+inside Eden (which the ports can't read).
+
 ### Which file for which app
 
 - **`.nup`** → Peanuts Native, BananaNative (only games they have a game profile for), Lichii, Eglantine
