@@ -59,7 +59,7 @@ fun HomeScreen(
     val unlisted by viewModel.unlisted.collectAsStateWithLifecycle()
     if (unlisted.isNotEmpty()) com.nszconverter.ui.components.UnlistedDialog(
         unlisted,
-        nszNote = "Instead, an .nsp / .xci is compressed to .nsz / .xcz for Eden; an .nsz / .xcz is left as it is.",
+        nszNote = "the file compressed for Eden instead (an .nsp / .xci becomes .nsz / .xcz; an .nsz / .xcz stays as it is)",
         onDone = viewModel::answerUnlisted, onCancel = viewModel::cancelUnlisted,
     )
 
@@ -100,17 +100,17 @@ fun HomeScreen(
     ) { inner ->
         Column(modifier = Modifier.padding(inner).fillMaxSize()) {
             com.nszconverter.ui.components.GuideCard(
-                title = "What's this for?",
-                intro = "Everything that takes a while waits here and runs in order, top to bottom, in the background — files you add with +, and the jobs you add in Repack. " +
-                    "Line up as many as you like and leave the phone; a notification shows how far it is. Finished jobs move to History with their logs.",
+                title = "How the queue works",
+                intro = "Every job — from Repack (From Eden, Game files, Edit…) or from + here — waits in this list and runs one at a time, top to bottom. " +
+                    "It keeps going in the background with the screen off; the notification shows how far it is.",
                 steps = listOf(
-                    "Tap + and pick files: .nsp ⇄ .nsz and .xci ⇄ .xcz convert to each other; a .nup becomes an .nsz for Eden.",
-                    "Or choose \"Make .nup\" to turn NSP / NSZ / XCI / XCZ files into .nup files instead.",
-                    "Tap Add to the queue. Repack tools (From Eden, Game files, Edit…) add their jobs here too.",
+                    "Add jobs: use a Repack tool, or tap + here for a quick conversion of single files.",
+                    "Reorder with Move up, or Cancel a job that hasn't started. Stop ends the running one.",
+                    "When a job ends — done, failed or stopped — it moves to History. Its log is kept in History → Logs, even after you close the app.",
                 ),
                 tips = listOf(
-                    "Eden, Peanuts Native and most tools read .nsz / .xcz directly, so you rarely need to restore them.",
-                    "To merge a game's base, update and DLC into one file, use Repack → Game files.",
+                    "+ converts: .nsp ⇄ .nsz, .xci ⇄ .xcz, a .nup into one .nsz for Eden, or (Make .nup) a single game file into a .nup.",
+                    "Something failed? History → Logs → Share, and send that file with your report.",
                 ),
                 startOpen = state.jobs.isEmpty() && state.pendingPick.isEmpty() && tasks.isEmpty(),
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),

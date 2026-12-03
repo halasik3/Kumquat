@@ -92,7 +92,6 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
 
     if (st.unlisted.isNotEmpty()) com.nszconverter.ui.components.UnlistedDialog(
         st.unlisted,
-        nszNote = if (st.gameOutput == "both") "They'll get only the .nsz for Eden." else "They'll be built as .nsz for Eden instead.",
         onDone = vm::answerUnlisted, onCancel = vm::cancelUnlisted,
     )
 

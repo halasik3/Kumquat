@@ -7,10 +7,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -19,71 +24,81 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.nszconverter.ui.theme.handheldClickable
 
-/** A game asked about in [UnlistedDialog]: its id (app id or file) and the name shown. */
+/** A game asked about in [UnlistedDialog]: its id (app id or file), the name shown, and whether only BananaNative lists it. */
 data class Unlisted(val key: String, val name: String, val experimental: Boolean = false)
 
 /**
- * Games to check before a .nup is built: experimental ones (Switch 1 games only BananaNative lists; ticked,
- * so .nup unless unticked) and ones on no list (a .nup likely plays nowhere; .nsz unless ticked).
- * OK: as ticked; ".nsz for all" / ".nup for all": every one the same way.
- * [onDone] gets the keys to build as .nup anyway.
+ * Before a .nup is built: games that may not play from one. Each game is named, says why it's asked about,
+ * and has two choices — .nup or .nsz — with what each means. Experimental games (Switch 1 games only
+ * BananaNative lists) start on .nup; games on no list start on .nsz. [onDone] gets the keys to build as .nup.
  */
 @Composable
-fun UnlistedDialog(games: List<Unlisted>, nszNote: String = "They'll be built as .nsz for Eden instead.", onDone: (Set<String>) -> Unit, onCancel: () -> Unit) {
-    // experimental games (only BananaNative lists them) start ticked: .nup unless unticked; games on no list start as .nsz
+fun UnlistedDialog(
+    games: List<Unlisted>,
+    nszNote: String = "a .nsz for Eden (game, update and DLC in one file)",
+    onDone: (Set<String>) -> Unit,
+    onCancel: () -> Unit,
+) {
     var asNup by remember(games) { mutableStateOf(games.filter { it.experimental }.map { it.key }.toSet()) }
-    val exp = games.count { it.experimental }
-    val none = games.size - exp
     AlertDialog(
         onDismissRequest = onCancel,
-        title = { Text(when {
-            none == 0 -> if (exp == 1) "Experimental game" else "$exp experimental games"
-            exp == 0 -> if (none == 1) "Not on the .nup game lists" else "$none games aren't on the .nup game lists"
-            else -> "Check these games before building"
-        }) },
+        title = { Text(if (games.size == 1) "Build this game as .nup?" else "Build these ${games.size} games as .nup?") },
         text = {
-            Column {
-                if (exp > 0) Text(
-                    "EXPERIMENTAL: only BananaNative lists ${if (exp == 1) "one" else "these"} Switch 1 game${if (exp == 1) "" else "s"} — Peanuts Native doesn't. " +
-                        "As a .nup it may play in BananaNative, with glitches or not at all. Ticked games are built as .nup; untick to get a .nsz for Eden instead.",
+            Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
+                Text(
+                    "A .nup only plays in the native ports, and only for games they support. Choose for each game:",
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                if (exp > 0 && none > 0) Spacer(Modifier.height(6.dp))
-                if (none > 0) Text(
-                    "Peanuts Native and BananaNative don't list ${if (none == 1) "one game" else "$none games"}, so a .nup probably won't play there. $nszNote " +
-                        "Tick a game to build it as .nup anyway.",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Spacer(Modifier.height(8.dp))
-                if (games.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = { onDone(emptySet()) }) { Text(".nsz for all") }
-                    TextButton(onClick = { onDone(games.map { it.key }.toSet()) }) { Text(".nup for all") }
+                Spacer(Modifier.height(6.dp))
+                Text("• .nup — for BananaNative / Peanuts Native", style = MaterialTheme.typography.bodySmall)
+                Text("• .nsz — $nszNote; plays in Eden", style = MaterialTheme.typography.bodySmall)
+                if (games.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 4.dp)) {
+                    TextButton(onClick = { asNup = games.map { it.key }.toSet() }) { Text("All .nup") }
+                    TextButton(onClick = { asNup = emptySet() }) { Text("All .nsz") }
                 }
-                LazyColumn(Modifier.heightIn(max = 300.dp)) {
-                    items(games, key = { it.key }) { g ->
-                        val on = g.key in asNup
-                        Row(
-                            Modifier.fillMaxWidth().handheldClickable(MaterialTheme.shapes.small) { asNup = if (on) asNup - g.key else asNup + g.key },
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Checkbox(checked = on, onCheckedChange = null, modifier = Modifier.heightIn(min = 44.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(g.name, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Text((if (g.experimental) "Experimental · " else "Not listed · ") + if (on) "as .nup" else "as .nsz", style = MaterialTheme.typography.labelSmall,
-                                    color = if (g.experimental) MaterialTheme.colorScheme.tertiary else if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
+                games.forEachIndexed { i, g ->
+                    if (i > 0 || games.size == 1) HorizontalDivider(Modifier.padding(vertical = 10.dp))
+                    val nup = g.key in asNup
+                    Text(g.name, style = MaterialTheme.typography.titleSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        if (g.experimental) "EXPERIMENTAL — only BananaNative lists it (Peanuts Native doesn't). As a .nup it may play in BananaNative, with glitches, or not start."
+                        else "On no list — neither Peanuts Native nor BananaNative lists it, so a .nup will most likely not play anywhere.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (g.experimental) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                        FilterChip(
+                            selected = nup, onClick = { asNup = asNup + g.key },
+                            label = { Text(if (g.experimental) ".nup (try it)" else ".nup anyway") },
+                            leadingIcon = if (nup) { { Icon(Icons.Outlined.Check, null) } } else null,
+                        )
+                        FilterChip(
+                            selected = !nup, onClick = { asNup = asNup - g.key },
+                            label = { Text(".nsz for Eden") },
+                            leadingIcon = if (!nup) { { Icon(Icons.Outlined.Check, null) } } else null,
+                        )
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onDone(asNup) }) { Text("OK") } },
+        confirmButton = {
+            val n = asNup.size
+            TextButton(onClick = { onDone(asNup) }) {
+                Text(
+                    when {
+                        games.size == 1 -> if (n == 1) "Build .nup" else "Build .nsz"
+                        else -> "Add to the queue"
+                    },
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        },
         dismissButton = { TextButton(onClick = onCancel) { Text("Cancel") } },
     )
 }
