@@ -8,7 +8,8 @@ Nothing of the original NCAs is left, so new ones are built, the way hacbrewpack
   RomFS with its IVFC hash tree), a Control NCA (control.nacp + icon), and a Meta NCA with the CNMT.
   It is an Application, version 0, of the newest package (the update when there is one), so the
   game plays updated; Eden shows the update's version from its NACP.
-* each DLC: a PublicData NCA (its RomFS) and a Meta NCA (AddOnContent CNMT).
+* each DLC: a PublicData NCA (its RomFS) and a Meta NCA (AddOnContent CNMT), in the same NSZ as the
+  game: one merged file per game, which Eden loads with its DLC (also when a frontend starts it).
 
 Sections are unencrypted (crypto type 1) and no NCA has a rights id, so no title key or ticket is
 needed; only the NCA header is encrypted (AES-XTS with header_key from prod.keys), as the format
@@ -633,7 +634,8 @@ def convert(path, out_dir, level=18, threads=4, keys_path=""):
         cimg = _romfs(ctl_root)
         cs, cfsh = _section_romfs(cimg, lambda n: None)
         ctl = NcaPlan(NCA_CONTROL, app_id, [(cs, cfsh)], hk)
-        name = f"{title} [{app_id:016X}][v0]{tag}.nsz"
+        ndlc = len(dlcs)
+        name = f"{title} [{app_id:016X}][v0]{tag}" + (f" + {ndlc} DLC{'s' if ndlc > 1 else ''}" if ndlc else "") + ".nsz"
         dst = os.path.join(out_dir, name)
         got = {}
 
@@ -662,27 +664,26 @@ def convert(path, out_dir, level=18, threads=4, keys_path=""):
             sha = _write_nca(mp, out, lambda n: None)
             return sha[:16].hex() + ".cnmt.nca", out.tell() - at
 
-        _write_container(dst, [("0" * 32 + ".ncz", w_prog), ("0" * 32 + ".nca", w_ctl), ("0" * 32 + ".cnmt.nca", w_meta)])
-        outputs.append(name)
+        files = [("0" * 32 + ".ncz", w_prog), ("0" * 32 + ".nca", w_ctl), ("0" * 32 + ".cnmt.nca", w_meta)]
 
-        # ---- each DLC
+        # ---- each DLC goes into the same file: one NSZ per game is what Eden (and frontends
+        # that start Eden with one file) load most reliably, as with merged dumps
         for p, img in zip(dlcs, imgs_dlc):
             tid = p["title_id"]
-            label[0] = f"Hashing DLC {tid:016X}"
-            sec, fsh = _section_romfs(img, progress)
-            data = NcaPlan(NCA_PUBLICDATA, tid, [(sec, fsh)], hk)
-            dname = f"{title} DLC [{tid:016X}][v{p['version']}].nsz"
-            got = {}
+            dg = {}
 
-            def w_data(out, data=data, tid=tid):
+            def w_data(out, p=p, img=img, tid=tid, dg=dg):
+                label[0] = f"Hashing DLC {tid:016X}"
+                sec, fsh = _section_romfs(img, progress)
+                data = NcaPlan(NCA_PUBLICDATA, tid, [(sec, fsh)], hk)
                 label[0] = f"Writing DLC {tid:016X}"
                 sha, n = _write_ncz(data, out, level, threads, progress)
-                got["data"] = (sha, data.size)
+                dg["data"] = (sha, data.size)
                 return sha[:16].hex() + ".ncz", n
 
-            def w_dmeta(out, tid=tid, ver=p["version"]):
+            def w_dmeta(out, tid=tid, ver=p["version"], dg=dg):
                 ext = struct.pack("<QIB3x", app_id, 0, 0)
-                cn = _cnmt(tid, ver, 0x82, ext, [(got["data"][0], got["data"][0][:16], got["data"][1], CNMT_DATA)])
+                cn = _cnmt(tid, ver, 0x82, ext, [(dg["data"][0], dg["data"][0][:16], dg["data"][1], CNMT_DATA)])
                 body, mfsh = _section_pfs0(_pfs0([(f"AddOnContent_{tid:016x}.cnmt", cn)]))
                 s = Src()
                 s.add_bytes(body)
@@ -691,8 +692,10 @@ def convert(path, out_dir, level=18, threads=4, keys_path=""):
                 sha = _write_nca(mp, out, lambda n: None)
                 return sha[:16].hex() + ".cnmt.nca", out.tell() - at
 
-            _write_container(os.path.join(out_dir, dname), [("0" * 32 + ".ncz", w_data), ("0" * 32 + ".cnmt.nca", w_dmeta)])
-            outputs.append(dname)
+            files += [("0" * 32 + ".ncz", w_data), ("0" * 32 + ".cnmt.nca", w_dmeta)]
+
+        _write_container(dst, files)
+        outputs.append(name)
     except BaseException:
         for n in os.listdir(out_dir):
             if n.endswith(".nsz.part"):

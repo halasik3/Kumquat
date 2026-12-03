@@ -345,7 +345,7 @@ class NupViewModel @Inject constructor(
             if (!r.optBoolean("ok")) error(r.optString("error"))
             val outs = r.optJSONArray("outputs")
             if (outs != null) for (i in 0 until outs.length()) log("✓ ${outs.getString(i)} · ${human(File(out, outs.getString(i)).length())}")
-            log("In Eden: add this folder as a game folder (the game) and as an external content folder (the DLC). The .nup stays as it is for Peanuts Native.")
+            log("In Eden: add this folder as a game folder and start the game from this file — its DLC is inside. If Eden also has an older update of this game installed, turn it off in Add-ons. The .nup stays as it is for Peanuts Native.")
         }
     }
 

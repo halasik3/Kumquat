@@ -109,7 +109,7 @@ fun RepackScreen(padding: PaddingValues, open: (String) -> Unit) {
             item { MenuTile("Dump folder → .nup", "Switch 2 · BananaNative · frees space as it packs", Icons.Outlined.FolderZip, blue) { open(RepackRoutes.FOLDER) } }
             item { MenuTile("Edit a .nup", "Add an update or DLC, remove old updates — in place", Icons.Outlined.Layers, blue) { open(RepackRoutes.EDIT) } }
             item { MenuTile("Compress a .nup", "Shrink a raw .nup — works even with no free space", Icons.Outlined.Compress, amber) { open(RepackRoutes.COMPRESS) } }
-            item { MenuTile(".nup → Eden", "NSZ files of a .nup's game and DLC, so Eden can play it too", Icons.Outlined.Inventory2, red) { open(RepackRoutes.TO_EDEN) } }
+            item { MenuTile(".nup → Eden", "One NSZ with the game, update and DLC, so Eden can play it too", Icons.Outlined.Inventory2, red) { open(RepackRoutes.TO_EDEN) } }
         }
     }
 }

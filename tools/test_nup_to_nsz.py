@@ -180,51 +180,56 @@ def open_nca(b, keys):
     return ee.Nca(Mem(b), keys)
 
 
-def check_nsz(path, keys, want_exefs, want_romfs, kind):
+def check_nsz(path, keys, want_exefs, want_romfs, want_dlc):
+    """want_dlc: {title id: {path: bytes}}"""
     blob = Path(path).read_bytes()
     files = pfs0(blob)
-    cn = [n for n in files if n.endswith(".cnmt.nca")]
-    assert len(cn) == 1, files.keys()
-    meta = open_nca(files[cn[0]], keys)
-    assert meta.content_type == 1
-    check_pfs_hash(meta, 0)
-    cnmt_files = meta.pfs0_files(0, {})
-    (cname, cnmt), = cnmt_files.items()
-    info = ee._parse_cnmt(cnmt)
-    ncas = {}
+    ncas, metas = {}, []
     for n, b in files.items():
         if n.endswith(".ncz"):
             b = ncz_to_nca(b)
+        nid = n.split(".")[0]
+        assert hashlib.sha256(b).hexdigest()[:32] == nid, f"{n}: name isn't the NCA's hash"
+        (metas if n.endswith(".cnmt.nca") else []).append(b)
         if not n.endswith(".cnmt.nca"):
-            nid = n.split(".")[0]
-            assert hashlib.sha256(b).hexdigest()[:32] == nid, f"{n}: name isn't the NCA's hash"
             ncas[nid] = b
-    recs = {c["nca_id"]: c for c in info["contents"]}
-    assert set(recs) == set(ncas), (recs.keys(), ncas.keys())
-    base = 0x20 + struct.unpack_from("<H", cnmt, 0xE)[0]
-    for k in range(len(recs)):
-        r = cnmt[base + k * 0x38: base + (k + 1) * 0x38]
-        assert hashlib.sha256(ncas[r[0x20:0x30].hex()]).digest() == r[:0x20], "CNMT hash"
-        assert int.from_bytes(r[0x30:0x36], "little") == len(ncas[r[0x20:0x30].hex()]), "CNMT size"
-    if kind == "game":
-        assert info["type"] == 0x80 and cname.startswith("Application_")
-        prog = [open_nca(b, keys) for b in ncas.values() if open_nca(b, keys).content_type == 0][0]
-        ctl = [open_nca(b, keys) for b in ncas.values() if open_nca(b, keys).content_type == 2][0]
-        check_pfs_hash(prog, 0)
-        ex = prog.pfs0_files(0, {})
-        assert ex == want_exefs, "ExeFS differs"
-        check_ivfc(prog, 1)
-        assert romfs_tree(prog, 1) == want_romfs, "RomFS differs"
-        check_ivfc(ctl, 0)
-        assert "control.nacp" in romfs_tree(ctl, 0)
-        assert prog.program_id == info["title_id"]
-    else:
-        assert info["type"] == 0x82 and cname.startswith("AddOnContent_")
-        data = [open_nca(b, keys) for b in ncas.values()][0]
-        assert data.content_type == 5
-        check_ivfc(data, 0)
-        assert romfs_tree(data, 0) == want_romfs, "DLC RomFS differs"
-    return info
+    assert len(metas) == 1 + len(want_dlc), (len(metas), len(want_dlc))
+    seen_dlc = set()
+    used = set()
+    for mb in metas:
+        meta = open_nca(mb, keys)
+        assert meta.content_type == 1
+        check_pfs_hash(meta, 0)
+        (cname, cnmt), = meta.pfs0_files(0, {}).items()
+        info = ee._parse_cnmt(cnmt)
+        base = 0x20 + struct.unpack_from("<H", cnmt, 0xE)[0]
+        mine = {}
+        for k in range(len(info["contents"])):
+            r = cnmt[base + k * 0x38: base + (k + 1) * 0x38]
+            nid = r[0x20:0x30].hex()
+            assert hashlib.sha256(ncas[nid]).digest() == r[:0x20], "CNMT hash"
+            assert int.from_bytes(r[0x30:0x36], "little") == len(ncas[nid]), "CNMT size"
+            mine[nid] = open_nca(ncas[nid], keys)
+            used.add(nid)
+        if info["type"] == 0x80:
+            assert cname.startswith("Application_") and info["title_id"] == 0x0100A12011CC8000
+            prog = [n for n in mine.values() if n.content_type == 0][0]
+            ctl = [n for n in mine.values() if n.content_type == 2][0]
+            check_pfs_hash(prog, 0)
+            assert prog.pfs0_files(0, {}) == want_exefs, "ExeFS differs"
+            check_ivfc(prog, 1)
+            assert romfs_tree(prog, 1) == want_romfs, "RomFS differs"
+            check_ivfc(ctl, 0)
+            assert "control.nacp" in romfs_tree(ctl, 0)
+            assert prog.program_id == info["title_id"]
+        else:
+            assert info["type"] == 0x82 and cname.startswith("AddOnContent_") and info["app_id"] == 0x0100A12011CC8000
+            (data,) = mine.values()
+            assert data.content_type == 5
+            check_ivfc(data, 0)
+            assert romfs_tree(data, 0) == want_dlc[info["title_id"]], "DLC RomFS differs"
+            seen_dlc.add(info["title_id"])
+    assert seen_dlc == set(want_dlc) and used == set(ncas)
 
 
 def main():
@@ -272,16 +277,11 @@ def main():
             game = max((p for p in pkgs if p["kind"] in (F.KIND_BASE, F.KIND_UPDATE)), key=lambda p: (p["kind"] == F.KIND_UPDATE, p["version"]))
             want_ex = files_of(game["exefs"])
             want_rom = files_of(game["romfs"])
-            info = check_nsz(out / res["outputs"][0], keys, want_ex, want_rom, "game")
-            assert info["title_id"] == 0x0100A12011CC8000, hex(info["title_id"])
-            assert "Test Game" in res["outputs"][0] and "(Update 2.0.0)" in res["outputs"][0], res["outputs"][0]
-            print("  game: NCZ decompresses with nsz's reader, hashes, ExeFS, RomFS, IVFC, CNMT ok")
             dl = [p for p in pkgs if p["kind"] == F.KIND_ADDON]
-            assert len(res["outputs"]) == 1 + len(dl)
-            for p, name in zip(sorted(dl, key=lambda p: p["title_id"]), res["outputs"][1:]):
-                info = check_nsz(out / name, keys, None, files_of(p["romfs"]), "dlc")
-                assert info["title_id"] == p["title_id"] and info["app_id"] == 0x0100A12011CC8000
-            print(f"  {len(dl)} DLC: ok")
+            assert len(res["outputs"]) == 1
+            check_nsz(out / res["outputs"][0], keys, want_ex, want_rom, {p["title_id"]: files_of(p["romfs"]) for p in dl})
+            assert "Test Game" in res["outputs"][0] and "(Update 2.0.0) + 1 DLC.nsz" in res["outputs"][0], res["outputs"][0]
+            print(f"  one NSZ (game + {len(dl)} DLC): NCZ decompresses with nsz's reader; hashes, ExeFS, RomFS, IVFC, CNMTs ok")
             assert not [n for n in os.listdir(out) if n.endswith(".part")]
         # an NCA whose body is a whole number of NCZ blocks
         print("ALL OK")

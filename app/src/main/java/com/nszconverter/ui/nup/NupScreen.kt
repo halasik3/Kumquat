@@ -249,14 +249,14 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
 
             // ---------------------------------------------------------------- 5
             if (tool == NupTool.TO_EDEN) item {
-                ToolTile(".nup → Eden", "Make NSZ files Eden can play from a .nup", Icons.Outlined.Compress, red) {
+                ToolTile(".nup → Eden", "One NSZ Eden can play: game, update and DLC", Icons.Outlined.Compress, red) {
                     GuideCard(
                         title = "How to use",
-                        intro = "Eden can't read .nup files. This builds NSZ files from one — the game with its update built in, and one file per DLC — so the same game plays in Eden too. The .nup isn't changed.",
+                        intro = "Eden can't read .nup files. This builds one NSZ from it — the game with its update built in and its DLC inside — so the same game plays in Eden too. The .nup isn't changed.",
                         steps = listOf(
                             "Pick the .nup.",
                             "Check the output folder (your Switch 1 games folder by default) and tap Convert.",
-                            "In Eden, add that folder as a game folder; for the DLC, also as an external content folder.",
+                            "In Eden, add that folder as a game folder (if it isn't already) and start the game from that file. The DLC shows in its Add-ons.",
                         ),
                         tips = listOf(
                             "The game file is the updated game as one title (version 0 with the update inside): Eden shows the update's version from the game's data. Don't install another update for it in Eden — make a new file from a newer .nup instead.",

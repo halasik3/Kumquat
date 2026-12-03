@@ -299,10 +299,18 @@ class CleanupViewModel @Inject constructor(
             val file = fileWith(t, e)
             val nup = nupWith(t)
             when {
+                file != null && t.kind == 2 && file.titles.none { it.kind != 2 } -> out += Candidate(e.key, e, Action.DELETE, "Installed in Eden — also in ${file.label}",
+                    "DLC: after removing it, Eden only finds this DLC if that file's folder is added as an External Content folder — and a game started from a frontend (Cocoon, Beacon…) skips that folder, so the DLC disappears there. A game .nsz with the DLC inside (.nup → Eden makes one) avoids this. Close Eden before deleting.",
+                    false, gameOf(e), e.size)
+                file != null && t.kind == 2 -> out += Candidate(e.key, e, Action.DELETE, "Installed in Eden — also in ${file.label}",
+                    "DLC: that file holds the game too, so Eden loads this DLC from it once that file is the one you start. Check the DLC shows in the game's Add-ons before deleting. Close Eden first.",
+                    false, gameOf(e), e.size)
                 file != null -> out += Candidate(e.key, e, Action.DELETE, "Installed in Eden — also in ${file.label}",
                     "Eden can play it from that file instead: add its folder in Eden (external content / game folders). Close Eden before deleting.", true, gameOf(e), e.size)
                 nup != null -> out += Candidate(e.key, e, Action.DELETE, "Installed in Eden — inside ${nup.label}",
-                    "Eden can't read .nup files: after removing this, Eden plays the game without this ${kindName(t)}. Close Eden before deleting.", false, gameOf(e), e.size)
+                    "Eden can't read .nup files: after removing this, Eden plays the game without this ${kindName(t)}" +
+                        (if (t.kind == 2) " — the DLC disappears in Eden. Make a game .nsz with the DLC inside first (Repack → .nup → Eden)." else ".") + " Close Eden before deleting.",
+                    false, gameOf(e), e.size)
             }
         }
         return out.sortedWith(compareBy({ it.game.lowercase() }, { it.holder.label }))
