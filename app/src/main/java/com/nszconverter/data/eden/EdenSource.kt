@@ -69,11 +69,16 @@ class EdenSource @Inject constructor(
         }.distinctBy { it.authority }.sortedBy { it.label.lowercase() }
     }
 
+    /**
+     * Where the folder picker should open. A root URI, not a document URI: the system picker opens a root
+     * directly, but for a document it first asks the provider for the path to it, which Eden's provider
+     * doesn't answer — and then the picker falls back to the phone's storage.
+     */
     private fun rootUriOf(authority: String): Uri? = runCatching {
         context.contentResolver.query(
             DocumentsContract.buildRootsUri(authority),
-            arrayOf(DocumentsContract.Root.COLUMN_DOCUMENT_ID), null, null, null,
-        )?.use { c -> if (c.moveToFirst()) DocumentsContract.buildDocumentUri(authority, c.getString(0)) else null }
+            arrayOf(DocumentsContract.Root.COLUMN_ROOT_ID), null, null, null,
+        )?.use { c -> if (c.moveToFirst()) DocumentsContract.buildRootUri(authority, c.getString(0)) else null }
     }.getOrNull()
 
     /** An Eden folder this app already has lasting access to (picked before), so it can be used without the picker. */

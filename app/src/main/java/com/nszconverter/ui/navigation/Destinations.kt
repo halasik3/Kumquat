@@ -4,6 +4,7 @@ sealed class Destination(val route: String) {
     data object Onboarding : Destination("onboarding")
     data object Home : Destination("home")
     data object History : Destination("history")
+    data object Logs : Destination("logs")
     data object Repack : Destination("repack")
     data object Cleanup : Destination("cleanup")
     data object Settings : Destination("settings")

@@ -154,7 +154,7 @@ private fun duration(ms: Long): String {
 
 /** A file name for a job's log: kumquat-log-<time>-<title>.txt */
 fun logFileName(t: TaskQueue.Task): String {
-    val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(t.finished ?: t.added)
+    val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(t.finished ?: t.added)
     val name = t.title.replace(Regex("[^A-Za-z0-9 ._-]"), "").trim().replace(' ', '_').take(40)
     return "kumquat-log-$stamp-$name.txt"
 }
@@ -167,10 +167,16 @@ private fun copyLog(ctx: Context, t: TaskQueue.Task) {
 private fun shareLog(ctx: Context, t: TaskQueue.Task) {
     runCatching {
         val dir = File(ctx.cacheDir, "logs").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
-        val f = File(dir, logFileName(t)).apply { writeText(TaskQueue.report(t)) }
+        shareLogFile(ctx, File(dir, logFileName(t)).apply { writeText(TaskQueue.report(t)) })
+    }.onFailure { Toast.makeText(ctx, "Couldn't share: ${it.message}", Toast.LENGTH_LONG).show() }
+}
+
+/** Opens the share sheet for a log file (app cache or the saved logs folder). */
+fun shareLogFile(ctx: Context, f: File) {
+    runCatching {
         val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".updates", f)
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri)
-            .putExtra(Intent.EXTRA_SUBJECT, "Kumquat log: ${t.title}").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            .putExtra(Intent.EXTRA_SUBJECT, "Kumquat log: ${f.name}").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         ctx.startActivity(Intent.createChooser(send, "Share log").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }.onFailure { Toast.makeText(ctx, "Couldn't share: ${it.message}", Toast.LENGTH_LONG).show() }
 }

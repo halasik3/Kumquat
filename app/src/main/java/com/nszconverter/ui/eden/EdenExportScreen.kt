@@ -126,8 +126,8 @@ fun EdenExportScreen(
                         Text("1. Eden folder", style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            "Tap your Eden app below. The first time, Android's picker opens inside Eden's folder: tap \"Use this folder\" there. " +
-                                "After that, a tap is enough.",
+                            "Tap your Eden app below. The first time, Android's picker opens on Eden: tap \"Use this folder\" there. " +
+                                "If it shows your phone storage instead, tap ☰ (top left), choose Eden, then \"Use this folder\". After that, a tap is enough.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

@@ -187,6 +187,7 @@ object TaskQueue {
                 }
                 runningId = null
                 current = null
+                if (::app.isInitialized) _tasks.value.firstOrNull { it.id == next.id }?.let { LogStore.save(app, it) }
             }
             if (::app.isInitialized) app.stopService(Intent(app, TaskService::class.java))
         }

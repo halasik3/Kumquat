@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -47,7 +48,7 @@ import com.nszconverter.tasks.logFileName
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HistoryScreen(padding: PaddingValues) {
+fun HistoryScreen(padding: PaddingValues, onOpenLogs: () -> Unit = {}) {
     val ctx = LocalContext.current
     val tasks by TaskQueue.tasks.collectAsStateWithLifecycle()
     var failedOnly by rememberSaveable { mutableStateOf(false) }
@@ -71,7 +72,12 @@ fun HistoryScreen(padding: PaddingValues) {
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text("History", style = MaterialTheme.typography.titleLarge) },
-                actions = { if (finished.isNotEmpty()) TextButton(onClick = TaskQueue::clearFinished) { Text("Clear") } },
+                navigationIcon = { if (finished.isNotEmpty()) TextButton(onClick = TaskQueue::clearFinished) { Text("Clear") } },
+                actions = {
+                    TextButton(onClick = onOpenLogs) {
+                        Icon(Icons.Outlined.Description, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)); Text("Logs")
+                    }
+                },
             )
         },
     ) { inner ->
@@ -87,7 +93,7 @@ fun HistoryScreen(padding: PaddingValues) {
                 Spacer(Modifier.height(4.dp))
                 Text(
                     "Jobs move here from the Queue when they're done, fail or are stopped — with their logs, to read, copy, share or save. " +
-                        "History is cleared when you close the app.",
+                        "This list is cleared when you close the app; the logs stay under Logs (top right).",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
                 )
             }
@@ -104,7 +110,7 @@ fun HistoryScreen(padding: PaddingValues) {
                     TextButton(onClick = { toSave = shown; save.launch("kumquat-logs.txt") }) { Text("Save all logs") }
                 }
                 Text(
-                    "Cleared when you close the app. Something went wrong? Save or share the log and attach it to a bug report.",
+                    "This list is cleared when you close the app; every log is also kept under Logs (top right). Something went wrong? Share or save the log and attach it to a bug report.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )

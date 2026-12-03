@@ -49,7 +49,10 @@ fun NavGraph(
             )
         }
         composable(Destination.History.route) {
-            HistoryScreen(padding = padding)
+            HistoryScreen(padding = padding, onOpenLogs = { navController.navigate(Destination.Logs.route) })
+        }
+        composable(Destination.Logs.route) {
+            com.nszconverter.ui.history.LogsScreen(padding = padding, onBack = { navController.popBackStack() })
         }
         composable(Destination.Repack.route) {
             RepackScreen(padding = padding, open = { navController.navigate(it) })
