@@ -430,7 +430,7 @@ class EdenExportViewModel @Inject constructor(
         val name = nupName(st) ?: return
         val app = base.appId.lowercase()
         if (asNup == null && !listed(app)) {
-            _state.update { it.copy(unlisted = listOf(com.nszconverter.ui.components.Unlisted(app, base.name.ifEmpty { app.uppercase() })), unlistedAll = false) }
+            _state.update { it.copy(unlisted = listOf(com.nszconverter.ui.components.Unlisted(app, base.name.ifEmpty { app.uppercase() }, com.nszconverter.nup.GameLists.experimental(context, app))), unlistedAll = false) }
             return
         }
         val nsz = !listed(app) && app !in asNup.orEmpty()
@@ -485,7 +485,7 @@ class EdenExportViewModel @Inject constructor(
                 poll.cancel()
                 if (err.isNotEmpty()) error(err)
                 if (nsz) {
-                    log("Not on the .nup game lists — making a .nsz for Eden")
+                    log("Building a .nsz for Eden instead of the .nup (game not on the .nup lists, or experimental and unticked)")
                     _state.update { it.copy(status = "Building the .nsz", progress = 0f, phase = "converting") }
                     try { withContext(Dispatchers.IO) { com.nszconverter.tasks.RepackOps.nupToNsz(out, outDir.absolutePath, fileManager.keysFile().absolutePath) } }
                     finally { out.delete() }
@@ -518,7 +518,7 @@ class EdenExportViewModel @Inject constructor(
         val byGame = st.titles.filter { it.type != "Base" && it.missingNcas == 0 }.groupBy { it.appId.lowercase() }
         if (byGame.isEmpty()) { log("Eden has no updates or DLC installed."); return }
         if (asNup == null) {
-            val ask = byGame.filterKeys { !listed(it) }.map { (app, l) -> com.nszconverter.ui.components.Unlisted(app, l.firstOrNull { it.name.isNotEmpty() }?.name ?: app.uppercase()) }
+            val ask = byGame.filterKeys { !listed(it) }.map { (app, l) -> com.nszconverter.ui.components.Unlisted(app, l.firstOrNull { it.name.isNotEmpty() }?.name ?: app.uppercase(), com.nszconverter.nup.GameLists.experimental(context, app)) }
             if (ask.isNotEmpty()) { _state.update { it.copy(unlisted = ask, unlistedAll = true) }; return }
         }
         viewModelScope.launch {

@@ -203,7 +203,8 @@ class NupViewModel @Inject constructor(
         fun off(app: String) = st.gameOutput != "nsz" && !com.nszconverter.nup.GameLists.listed(context, app)
         if (asNup == null) {
             val ask = groups.filter { off(it.first().appId) }.map { g ->
-                com.nszconverter.ui.components.Unlisted(g.first().appId.lowercase(), g.firstOrNull { it.name.isNotEmpty() }?.name ?: g.first().appId.uppercase())
+                com.nszconverter.ui.components.Unlisted(g.first().appId.lowercase(), g.firstOrNull { it.name.isNotEmpty() }?.name ?: g.first().appId.uppercase(),
+                    com.nszconverter.nup.GameLists.experimental(context, g.first().appId))
             }
             if (ask.isNotEmpty()) { _state.update { it.copy(unlisted = ask) }; return }
         }
@@ -215,7 +216,7 @@ class NupViewModel @Inject constructor(
             val nupName = nupNameFor(titles)
             // a game off the .nup lists: .nsz only, unless the user asked for the .nup anyway
             val output = if (off(app) && app.lowercase() !in asNup.orEmpty()) "nsz" else st.gameOutput
-            if (output != st.gameOutput) log("${titles.firstOrNull { it.name.isNotEmpty() }?.name ?: app}: not on the .nup game lists — building a .nsz for Eden.")
+            if (output != st.gameOutput) log("${titles.firstOrNull { it.name.isNotEmpty() }?.name ?: app}: ${if (com.nszconverter.nup.GameLists.experimental(context, app)) "experimental as a .nup" else "not on the .nup game lists"} — building a .nsz for Eden.")
             val nszOnly = output == "nsz"
             // .nsz only: the .nup is a hidden step next to it, removed once the .nsz is made
             val out = File(outDir, if (nszOnly) ".$nupName.tmp" else nupName)

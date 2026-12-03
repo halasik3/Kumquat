@@ -37,12 +37,19 @@ object GameLists {
     fun forTitle(titleId: String): GameList = if (titleId.trim().startsWith("04")) banana else peanuts
 
     /**
-     * On a .nup-playing app's list at all (any version): Switch 2 games on BananaNative's, Switch 1 games on
-     * Peanuts Native's or BananaNative's. Games that aren't are built as .nsz unless the user asks for .nup.
+     * Safe to build as .nup by default (any version): Switch 2 games on BananaNative's list, Switch 1 games on
+     * Peanuts Native's. Anything else is asked about first: [experimental] games default to .nup, games on
+     * no list to .nsz.
      */
     fun listed(ctx: Context, appId: String): Boolean {
         val id = appId.trim().lowercase()
-        return if (id.startsWith("04")) id in banana.load(ctx) else id in peanuts.load(ctx) || id in banana.load(ctx)
+        return if (id.startsWith("04")) id in banana.load(ctx) else id in peanuts.load(ctx)
+    }
+
+    /** A Switch 1 game only BananaNative lists (Peanuts Native doesn't): experimental as a .nup. */
+    fun experimental(ctx: Context, appId: String): Boolean {
+        val id = appId.trim().lowercase()
+        return !id.startsWith("04") && id !in peanuts.load(ctx) && id in banana.load(ctx)
     }
 
     fun refreshAll(ctx: Context, force: Boolean = false) = all.forEach { it.refresh(ctx, force) }
@@ -53,7 +60,9 @@ object GameLists {
         val p = peanuts.warning(ctx, appId, ncmVersion, display) ?: return null
         // Banana Native runs Switch 1 games too: no warning when it lists this game at this version
         return if (banana.listsAt(ctx, appId, ncmVersion, display))
-            "$p\nBanana Native lists it at this version, though — it should play there."
+            if (appId.trim().lowercase() !in peanuts.load(ctx))
+                "Experimental: only BananaNative lists this Switch 1 game (Peanuts Native doesn't). It may play in BananaNative, with glitches or not at all."
+            else "$p\nBanana Native lists it at this version, though — it should play there."
         else p
     }
 
