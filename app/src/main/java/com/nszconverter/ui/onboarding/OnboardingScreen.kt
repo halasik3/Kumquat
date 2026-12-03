@@ -31,6 +31,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +56,14 @@ fun OnboardingScreen(
     val importing by viewModel.importing.collectAsStateWithLifecycle()
     val pagerState = rememberPagerState(pageCount = { 4 })
     val scope = rememberCoroutineScope()
+    // re-read on return from Android's settings, so Get started lights up once access is given
+    var allFiles by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.nszconverter.util.GlobalFolders.allFilesAccess()) }
+    val owner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(owner) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) allFiles = com.nszconverter.util.GlobalFolders.allFilesAccess() }
+        owner.lifecycle.addObserver(obs)
+        onDispose { owner.lifecycle.removeObserver(obs) }
+    }
 
     val pickKeys = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.onKeysSelected(uri)
@@ -138,9 +147,13 @@ fun OnboardingScreen(
             } else {
                 Button(
                     onClick = { viewModel.finishOnboarding(onFinished) },
-                    enabled = keys is KeysStatus.Valid && com.nszconverter.util.GlobalFolders.allFilesAccess(),
+                    enabled = keys is KeysStatus.Valid && allFiles,
                 ) {
-                    Text(stringResource(R.string.onboarding_finish))
+                    Text(when {
+                        keys !is KeysStatus.Valid -> "Add prod.keys first (page 3)"
+                        !allFiles -> "Allow All files access first"
+                        else -> stringResource(R.string.onboarding_finish)
+                    })
                 }
             }
         }
