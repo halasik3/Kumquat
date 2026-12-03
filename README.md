@@ -69,30 +69,28 @@ Everything happens on your phone: no PC needed.
 5. **Play**: add the file in your emulator or port (see below). Jobs run in the **Queue** tab; you can
    leave the app.
 
-### Why `.nup`?
+### Choose by where you'll play it
 
-**One file per game — base, update and DLC — compressed.** That's the point of a Kumquat `.nup`.
+Kumquat makes **one merged, compressed file per game** — base, update and DLC together. Which type
+depends on where you play that game:
 
-Peanuts Native and BananaNative run games from a `.nup`. Give them an `.nsz` / `.xcz` and they always
-import it into a `.nup` of their own, **uncompressed**: the game comes out at full size, next to the
-original. (An uncompressed `.nsp` / `.xci` can also be played as it is, with Peanuts Native's
-*Load NSP / XCI directly*, but then it stays uncompressed.) Kumquat's `.nup` is compressed (zstd, like an `.nsz`) and needs no import, so the game sits
-on your phone once, small, in a single file. New updates and DLC go into that same file
-(**Edit a .nup / .nsz**).
+| You play it in | Make | Why |
+|---|---|---|
+| **Eden** (and other yuzu forks) | `.nsz` | Eden reads it as it is. It can't read `.nup`. |
+| **Peanuts Native / BananaNative** | `.nup` | The ports play a `.nup` as it is. |
 
-The catch: only the native ports (and Lichii / Eglantine) read `.nup`. Eden doesn't, so for a game
-you also play in Eden, keep an `.nsz` too, or make one later (**Repack → Convert files**).
+**An `.nsz` doesn't play in the native ports as it is.** They convert it into a `.nup` of their own
+first, and that `.nup` is **uncompressed**. So by default you end up with two files: your `.nsz` and a
+full-size `.nup` next to it, until you delete the `.nsz` (Peanuts Native's *Free up space*). A Kumquat
+`.nup` skips that: one file, still compressed. (An uncompressed `.nsp` / `.xci` can also be played as
+it is with Peanuts Native's *Load NSP / XCI directly*, but then the game stays uncompressed.)
 
-### Which file for which app
+This works best when you know where each game will be played. For a game you play in both, make both
+(**Game files → Both**), or keep one and convert it when you need the other (**Repack → Convert files**).
+New updates and DLC can be added to either file later (**Edit a .nup / .nsz**).
 
-- **`.nup`** → Peanuts Native, BananaNative, Lichii, Eglantine
-- **`.nsz`** → the yuzu forks (Eden, Lichii, etc.), and Peanuts Native / BananaNative, which import it
-  into a full-size `.nup` first
-
-Either way, Peanuts Native and BananaNative only play games they have a game profile for
-(see [Which games play as .nup](#which-games-play-as-nup)).
-
-Eden can't read `.nup`. For a game you play in both, keep the `.nup` and turn it into an `.nsz` when you need one (**Repack → Convert files**).
+Lichii and Eglantine read `.nup` too. Either way, the native ports only play games they have a game
+profile for — next section.
 
 ### Which games play as .nup
 
