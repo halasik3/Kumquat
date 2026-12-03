@@ -159,6 +159,9 @@ class EdenExportViewModel @Inject constructor(
 
     private fun log(msg: String) = _state.update { it.copy(log = (it.log + msg).takeLast(200)) }
 
+    /** Tapping an Eden app: its folder straight away if picked before, else null (open the picker in it). */
+    fun useGranted(p: EdenProvider): Boolean = source.grantedTree(p.authority)?.let { onSourcePicked(it); true } ?: false
+
     fun onSourcePicked(uri: Uri) {
         runCatching {
             context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
