@@ -118,7 +118,7 @@ fun CleanupScreen(padding: PaddingValues, vm: CleanupViewModel = hiltViewModel()
                 GuideCard(
                     title = "What's this for?",
                     intro = "Finds copies you no longer need after repacking: files already inside a .nup, older updates, the same game stored twice, " +
-                        "and updates/DLC still installed in Eden. You see every suggestion and why — nothing is removed until you confirm.",
+                        "updates/DLC still installed in Eden, and Eden updates/DLC of games you no longer have. You see every suggestion and why — nothing is removed until you confirm.",
                     steps = listOf(
                         "Add the folders where your games are (and your Eden app, to include what's installed there).",
                         "Tap Scan. Suggestions are grouped by game: tick a game to take all of it, or open it (the arrow) to pick single items. Safe ones come pre-ticked; risky ones have a yellow note and stay unticked.",

@@ -299,12 +299,20 @@ class CleanupViewModel @Inject constructor(
                 done += f.key
             }
         }
+        // is the game itself anywhere: its base (in a file or installed in Eden), or a .nup of it
+        fun gamePresent(app: String) = all.any { h -> h.titles.any { it.kind == 0 && it.titleId.equals(app, true) } } ||
+            nups.any { n -> n.titles.any { it.appId.equals(app, true) } }
+
         // 2. Eden installs
         for (e in all.filter { it.format == "eden" }) {
             val t = e.titles.first()
             val file = fileWith(t, e)
             val nup = nupWith(t)
             when {
+                t.kind != 0 && file == null && nup == null && !gamePresent(t.appId) -> out += Candidate(e.key, e, Action.DELETE,
+                    "Leftover ${kindName(t)} — the game itself is no longer here (not installed in Eden, not in your folders)",
+                    "If the game's file is in a folder Clean up doesn't look in, add that folder above first. Close Eden before deleting.",
+                    true, gameOf(e), e.size)
                 file != null && t.kind == 2 && file.titles.none { it.kind != 2 } -> out += Candidate(e.key, e, Action.DELETE, "Installed in Eden — also in ${file.label}",
                     "DLC: after removing it, Eden only finds this DLC if that file's folder is added as an External Content folder — and a game started from a frontend (Cocoon, Beacon…) skips that folder, so the DLC disappears there. A game .nsz with the DLC inside (.nup → Eden makes one) avoids this. Close Eden before deleting.",
                     false, gameOf(e), e.size)

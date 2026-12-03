@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.verticalScroll
+import com.nszconverter.ui.theme.handheldClickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -85,6 +87,7 @@ fun EdenExportScreen(
         onDispose { view.keepScreenOn = false }
     }
 
+    if (state.unlisted.isEmpty() && state.orphans.isNotEmpty()) OrphansDialog(state.orphans, onRemove = viewModel::removeOrphans, onKeep = viewModel::keepOrphans)
     if (state.unlisted.isNotEmpty()) com.nszconverter.ui.components.UnlistedDialog(
         state.unlisted,
         title = if (state.unlistedAll) (if (state.unlisted.size == 1) "Queue this game?" else "Queue these ${state.unlisted.size} games?") else null,
@@ -405,4 +408,50 @@ private fun TitleRow(
             }
         }
     }
+}
+
+/** Eden still holds updates / DLC of games that are gone: offer to remove them (all ticked). */
+@Composable
+private fun OrphansDialog(orphans: List<Pair<String, List<EdenTitle>>>, onRemove: (Set<String>) -> Unit, onKeep: () -> Unit) {
+    var chosen by androidx.compose.runtime.remember(orphans) { androidx.compose.runtime.mutableStateOf(orphans.map { it.first }.toSet()) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onKeep,
+        title = { Text("Remove leftovers from Eden?") },
+        text = {
+            Column(Modifier.heightIn(max = 420.dp).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                Text(
+                    "Eden still has updates / DLC for ${if (orphans.size == 1) "this game" else "these games"}, but the game itself is gone — " +
+                        "not installed in Eden and not in your folders. Close Eden before removing.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                orphans.forEach { (game, titles) ->
+                    val on = game in chosen
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 8.dp).handheldClickable(MaterialTheme.shapes.small) { chosen = if (on) chosen - game else chosen + game },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        androidx.compose.material3.Checkbox(checked = on, onCheckedChange = null)
+                        Column(Modifier.weight(1f).padding(start = 4.dp)) {
+                            Text(game, style = MaterialTheme.typography.titleSmall)
+                            val upd = titles.filter { it.type == "Update" }
+                            val dlc = titles.count { it.type == "DLC" }
+                            Text(
+                                listOfNotNull(
+                                    upd.maxByOrNull { it.version }?.let { "update ${it.displayVersion.ifEmpty { "v${it.version}" }}" },
+                                    dlc.takeIf { it > 0 }?.let { "$it DLC" },
+                                ).joinToString(" · ") + " · " + titles.sumOf { it.size }.let { b -> if (b >= 1L shl 30) "%.2f GB".format(b / (1L shl 30).toDouble()) else "%.0f MB".format(b / (1L shl 20).toDouble()) },
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+                Text(
+                    "If a game's file is in a folder Kumquat doesn't search, untick it — or add that folder in Settings first.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { onRemove(chosen) }, enabled = chosen.isNotEmpty()) { Text("Remove ${chosen.size}") } },
+        dismissButton = { TextButton(onClick = onKeep) { Text("Keep") } },
+    )
 }

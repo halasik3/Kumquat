@@ -58,6 +58,8 @@ data class EdenUiState(
     val unlistedAll: Boolean = false,
     /** "Queue all games": the games skipped (no base file), shown under the list. */
     val allSkipped: String? = null,
+    /** Games whose updates / DLC are in Eden while the game itself is gone (not in Eden, not in the folders): offered for removal. */
+    val orphans: List<Pair<String, List<EdenTitle>>> = emptyList(),
     val providers: List<EdenProvider> = emptyList(),
     val sourceUri: Uri? = null,
     val sourceLabel: String? = null,
@@ -537,6 +539,7 @@ class EdenExportViewModel @Inject constructor(
             _state.update { it.copy(finding = true) }
             val plans = mutableListOf<AllPlan>()
             val skipped = mutableListOf<String>()
+            val orphans = mutableListOf<Pair<String, List<EdenTitle>>>()
             for ((app, todo) in byGame) {
                 val gameName = todo.firstOrNull { it.name.isNotEmpty() }?.name ?: app.uppercase()
                 val found = withContext(Dispatchers.IO) { runCatching { com.nszconverter.nup.FileFinder.find(context, fileManager.keysFile().absolutePath, app) }.getOrDefault(emptyList()) }
@@ -544,6 +547,9 @@ class EdenExportViewModel @Inject constructor(
                 val base = found.filter { it.kind == 0 && it.version == 0L }.minByOrNull { File(it.file).length() }
                 if (base == null) {
                     skipped += gameName
+                    // the game itself is gone: no file of it in the folders and no base installed in Eden
+                    if (found.none { it.kind == 0 } && st.titles.none { it.type == "Base" && it.appId.equals(app, true) })
+                        orphans += gameName to st.titles.filter { it.type != "Base" && it.appId.equals(app, true) }
                     log(if (found.any { it.kind == 0 }) "$gameName: only a file with an update already built in (a Kumquat .nsz) found — skipped; the original NSP / NSZ / XCI is needed."
                         else "$gameName: Eden has its update / DLC, but no base game file is in your folders — skipped.")
                     continue
@@ -557,6 +563,7 @@ class EdenExportViewModel @Inject constructor(
             }
             _state.update { it.copy(finding = false) }
             allPlans = plans; allOutDir = outDir
+            _state.update { it.copy(orphans = orphans) }   // asked after the queue question (or right away when nothing is to be built)
             if (plans.isEmpty()) { log("No game added: none of Eden's games has its base file in your folders."); return@launch }
             // every game found is listed for a yes before anything is queued, with .nup / .nsz per game
             val ask = plans.map { p ->
@@ -565,6 +572,24 @@ class EdenExportViewModel @Inject constructor(
             }
             _state.update { it.copy(unlisted = ask, unlistedAll = true,
                 allSkipped = if (skipped.isEmpty()) null else "Skipped — Eden has updates / DLC but no base game file is in your folders: ${skipped.joinToString(", ")}") }
+        }
+    }
+
+    fun keepOrphans() = _state.update { it.copy(orphans = emptyList()) }
+
+    /** Remove the chosen leftover games' updates / DLC from Eden — as a queue job, after the builds before it. */
+    fun removeOrphans(games: Set<String>) {
+        val chosen = _state.value.orphans.filter { it.first in games }.flatMap { it.second }
+        _state.update { it.copy(orphans = emptyList()) }
+        if (chosen.isEmpty()) return
+        com.nszconverter.tasks.TaskQueue.add("Remove leftovers of ${games.size} game(s) from Eden", "EDEN") {
+            val keep = _state.value.titles.filter { t -> chosen.none { it.metaId == t.metaId } }.flatMap { it.ncas }.map { it.lowercase() }.toSet()
+            val ids = chosen.flatMap { it.ncas }.map { it.lowercase() }.filter { it !in keep }.distinct()
+            val n = withContext(Dispatchers.IO) { source.deleteNcasKeepOpen(ids) }
+            chosen.groupBy { it.name.ifEmpty { it.appId } }.forEach { (g, l) -> log("$g: ${l.joinToString(", ") { "${it.type} ${it.displayVersion.ifEmpty { "v${it.version}" }}" }}") }
+            if (n == ids.size) log("✓ Removed from Eden — freed about ${chosen.sumOf { it.size }.humanSize()}")
+            else error("Removed $n of ${ids.size} files from Eden — is Eden closed?")
+            _state.update { s -> s.copy(titles = s.titles.filter { t -> chosen.none { it.metaId == t.metaId } }) }
         }
     }
 
