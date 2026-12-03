@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """.nup -> .nsz (nup_to_nsz) -> .nup again with Peanuts Native's importer (the C library the app
 uses for Game files -> .nup, built for the host), then compares the game and DLC files of both .nups.
-    gcc ... -shared -o /tmp/nxhost/libnx.so (see the command in the commit that added this) ; python3 tools/test_roundtrip_importer.py
+Build the library first (from the repo root):
+    C=app/src/main/cpp; mkdir -p /tmp/nxhost; gcc -O2 -shared -fPIC -o /tmp/nxhost/libnx.so $C/nximport/*.c \
+      $C/third_party/zstd/common/*.c $C/third_party/zstd/compress/*.c $C/third_party/zstd/decompress/*.c \
+      -I$C/nximport -I$C/third_party/zstd -DZSTD_MULTITHREAD -DZSTD_DISABLE_ASM -D_FILE_OFFSET_BITS=64 -w -lz -lpthread -lm
+    python3 tools/test_roundtrip_importer.py        (NXLIB=path overrides the library's location)
 """
 import ctypes, hashlib, json, os, shutil, sys, tempfile
 from pathlib import Path

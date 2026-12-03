@@ -12,6 +12,13 @@ Game files, updates and DLC go in — one compressed file comes out.
 </h4>
 
 <p align="center">
+  <a href="../../actions/workflows/build.yml"><img src="https://github.com/halasik3/nsp-to-nsz-android/actions/workflows/build.yml/badge.svg" alt="Build"></a>
+  <a href="../../releases"><img src="https://img.shields.io/github/v/release/halasik3/nsp-to-nsz-android?include_prereleases&label=release" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/halasik3/nsp-to-nsz-android" alt="License: MIT"></a>
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> •
   <a href="#what-it-does">What it does</a> •
   <a href="#status">Status</a> •
   <a href="#download">Download</a> •
@@ -33,6 +40,39 @@ Everything runs on the device, with buttons only: no PC, no Termux, no typing co
 > [!IMPORTANT]
 > Kumquat is not an emulator and contains no Nintendo keys, firmware or games. It works only on
 > files and `prod.keys` dumped from **your own** console and games.
+
+<!-- Screenshots: put the PNGs in docs/screenshots/ with these names -->
+<p align="center">
+  <img src="docs/screenshots/repack.png" width="22%" alt="Repack">
+  <img src="docs/screenshots/from-eden.png" width="22%" alt="From Eden">
+  <img src="docs/screenshots/nup-nsz.png" width="22%" alt=".nup ⇄ .nsz">
+  <img src="docs/screenshots/cleanup.png" width="22%" alt="Clean up">
+</p>
+
+## Quick start
+
+1. **Install** `Kumquat.apk` from the [latest release](../../releases) (Android 8.0+, arm64).
+2. **Set up** on first start:
+   - pick your `prod.keys`, dumped from your own Switch;
+   - allow **All files access**;
+   - choose your **Switch 1 games folder** and, optionally, your **Switch 2 games / dumps folder**.
+
+   Every tool saves to these folders and searches them. You can change them later in Settings.
+3. **Make your first file** under **Repack**:
+   - Game in Eden (update and DLC installed there) → **From Eden**: pick the base game file, and you get one `.nup`.
+   - Game as files (NSP / NSZ / XCI / XCZ) → **Game files → .nup / .nsz**.
+   - Have one format, need the other → **.nup ⇄ .nsz**.
+4. **Play**: add the file in your emulator or port (see the table below).
+
+### Which file for which app
+
+| File | Plays in | Holds |
+|---|---|---|
+| `.nup` | Peanuts Native, BananaNative, Lichii, Eglantine | the whole game: base (or the update holding the full game), update and DLC, zstd-compressed per file |
+| `.nsz` from Kumquat | Eden and other yuzu forks | the same game as one title with its update built in, plus its DLC, in one file |
+| `.nsz` / `.nsp` per title (From Eden) | Eden and other emulators | one update or DLC per file, as Eden had it installed |
+
+Eden doesn't read `.nup`. If you play a game in both, keep the `.nup` and make an `.nsz` from it whenever you need one.
 
 ## What it does
 
@@ -58,29 +98,38 @@ Also built in:
 
 This is early software. Here's how much of it has been tested, and how:
 
-**✅ Tested on a device** (AYN Thor, Peanuts Native 0.1.11, Mario Kart 8 Deluxe)
+**✅ Tested on a device** (AYN Thor, Peanuts Native 0.1.11, Eden Nightly, Mario Kart 8 Deluxe)
 - **From Eden → One .nup**: the update and DLC were read from Eden Nightly and packed with the base NSP. Peanuts Native loads the `.nup`, with 6,113 compressed files read on the fly.
 - **Edit a .nup → add an update**: a 3.0.5 `.nup` was moved to update 4.0.1 (v1507328) in place, then renamed to match. Peanuts Native reads it as 4.0.1 with the DLC.
-- Picking an Eden flavour, the base game file and the output folder; game naming; the version warning.
 - **.nup → .nsz**: the MK8D `.nup` converted to one NSZ (game + update 4.0.1 + DLC) plays in Eden, including a Booster Course Pass track (Tour Madrid Drive), which needs the DLC.
+- **Setup** (keys, All files access, game folders), **signed builds** and **updates in the app**.
+- **Clean up** after its fixes (a base game counts as covered by a `.nup`; Eden updates are matched to the game).
+- Picking an Eden flavour, the base game file and the output folder; game naming; the version warning.
 
 **🟡 Should work: same code path as the tested features, not yet tried on a device**
 - **From Eden → .nsp / .nsz**: the same `export_title` step that the `.nup` export runs first.
 - **Game files → .nup**: the same Peanuts Native importer call that From Eden uses.
+- **Game files → .nsz / both** and **.nsz → .nup**: the tested importer and `.nup → .nsz` steps, chained. Host test: .nup → .nsz → .nup through Peanuts Native's own importer (built for the host) gives back the same game and DLC files.
 - **Edit a .nup → add DLC / remove packages**: the same in-place edit engine. Host tests kill and resume it at dozens of points and compare the result package by package.
 - **Compress a .nup** and **Dump folder → .nup**: host-tested the same way, including forced kills.
 - **Update / DLC files from outside Eden** and **Found in your folders**: the same file reader and `.nup` writer as above.
 
-**🧪 New, not yet confirmed**
-- **.nsz → .nup** and **Game files → .nsz / both**: host-tested round trip, .nup → .nsz → .nup through Peanuts Native's own importer (built for the host) gives back the same game and DLC files.
-- **Updates in the app** (Settings → Updates).
-- **Clean up**: its matching rules were fixed after the first device test.
-- **Setup** (game folders, pickers that open in them).
-
 **Good to know**
 - After a `.nup` gets a different update (with Edit a .nup), delete that game's pack in Peanuts Native and let it build again. A pack made for the old update left Mario Kart 8 Deluxe with a black screen; after a rebuild it renders.
 
+- A `.nsz` made by Kumquat holds the game with its update built in, as a single title. Don't install an update over it in Eden: edit the `.nup` and make a new `.nsz` instead.
+
 Please report what works and what doesn't in the issues, with the app's log.
+
+## Permissions
+
+| Permission | Why |
+|---|---|
+| All files access | to read and write game files where they are: `.nup` files are written and edited in place, Clean up deletes duplicates, and the game folders are searched |
+| Install apps | only for updates: Android asks you to confirm each one |
+| Internet | to refresh the Peanuts Native / BananaNative game lists and to check for updates. Nothing is uploaded |
+
+Eden's files are read through Eden's own file provider (the folder you pick in the system picker), not through All files access.
 
 ## Download
 
@@ -104,7 +153,21 @@ cd nsp-to-nsz-android
 
 Needs JDK 17, Android SDK 34, NDK 28.2.13676358 and CMake 3.22.1.
 
-Host tests (no device): `python3 tools/test_eden_export.py`, `tools/test_nup_tools.py`, `tools/test_nup_edit.py`.
+**Signed builds.** CI signs release builds when the repository has four Actions secrets:
+`SIGNING_KEYSTORE_B64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS` and `SIGNING_KEY_PASSWORD`.
+Without them it makes a debug build with a throwaway key, which can't update an installed copy and
+is never offered by the in-app updater. A fork needs its own key, with its own app ID if it's
+published, so its builds don't collide with these.
+
+**Host tests** (no device; `pip install zstandard pycryptodome nsz`):
+
+| Test | Checks |
+|---|---|
+| `tools/test_eden_export.py` | From Eden's NCA reading and NSP export, on synthetic encrypted NCAs |
+| `tools/test_nup_tools.py` | folder → `.nup` and in-place compression, killed and resumed at many points |
+| `tools/test_nup_edit.py` | Edit a `.nup` (add / remove), killed and resumed, compared with a fresh pack |
+| `tools/test_nup_to_nsz.py` | `.nup → .nsz`: the NCZ read back with nsz's own block reader, every hash, ExeFS, RomFS and CNMT |
+| `tools/test_roundtrip_importer.py` | `.nup → .nsz → .nup` through Peanuts Native's importer, built as a host library (see the file) |
 
 ## Credits
 
@@ -134,5 +197,5 @@ list check, setup and the UI theme.
 
 ## License
 
-MIT; see [LICENSE](LICENSE). Copyright © 2026 ArticunoFruna and contributors.
+MIT; see [LICENSE](LICENSE). Copyright © 2026 ArticunoFruna (the original app) and halasik3 (Kumquat).
 Third-party code keeps its own license; see `app/src/main/cpp/NOTICE.md`.
