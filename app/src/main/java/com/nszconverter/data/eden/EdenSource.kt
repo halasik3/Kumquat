@@ -54,7 +54,9 @@ class EdenSource @Inject constructor(
         return infos.mapNotNull { ri ->
             val p = ri.providerInfo ?: return@mapNotNull null
             val label = runCatching { p.applicationInfo.loadLabel(pm).toString() }.getOrDefault(p.packageName)
-            if (!nameRx.containsMatchIn(p.packageName) && !nameRx.containsMatchIn(label)) return@mapNotNull null
+            // yuzu-family apps name their provider "<package>.user"; some builds (nightlies, forks) carry other names
+            val yuzuLike = p.authority.orEmpty().endsWith(".user") && Regex("emu|emulator", RegexOption.IGNORE_CASE).containsMatchIn(p.packageName)
+            if (!nameRx.containsMatchIn(p.packageName) && !nameRx.containsMatchIn(label) && !yuzuLike) return@mapNotNull null
             EdenProvider(label, p.packageName, p.authority, rootUriOf(p.authority))
         }.distinctBy { it.authority }.sortedBy { it.label.lowercase() }
     }

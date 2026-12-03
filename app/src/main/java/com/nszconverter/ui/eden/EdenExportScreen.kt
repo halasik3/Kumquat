@@ -134,6 +134,9 @@ fun EdenExportScreen(
                         if (state.providers.isEmpty()) {
                             Text("No Eden app detected — use \"Other folder\".", style = MaterialTheme.typography.bodySmall)
                         }
+                        if (state.providers.isNotEmpty()) {
+                            Text("Found on this device — tap yours:", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                         state.providers.forEach { p ->
                             OutlinedButton(
                                 onClick = { pickSource.launch(p.rootUri) },
@@ -142,7 +145,10 @@ fun EdenExportScreen(
                             ) {
                                 Icon(Icons.Outlined.FolderOpen, null)
                                 Spacer(Modifier.width(8.dp))
-                                Text("${p.label}  ·  ${p.packageName}", maxLines = 1)
+                                Column(Modifier.weight(1f)) {
+                                    Text("Open ${p.label}", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                                    Text(p.packageName, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                                }
                             }
                         }
                         Row {
@@ -228,15 +234,30 @@ fun EdenExportScreen(
                 }
             }
 
-            if (state.titles.isNotEmpty()) {
+            if (state.asNup && state.titles.isNotEmpty() && state.baseAppId == null) {
+                item {
+                    Text(
+                        "3. Pick the base game file above — this game's update and DLC from Eden then show here, ticked.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            if (state.asNup && state.baseAppId != null && state.visibleTitles.isEmpty() && state.titles.isNotEmpty()) {
+                item {
+                    Text("Eden has no update or DLC installed for this game — the .nup will hold the base game only.",
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            if (state.visibleTitles.isNotEmpty()) {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("3. Titles", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        Text(if (state.asNup) "3. What goes in" else "3. Titles", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                         TextButton(onClick = { viewModel.selectAll(true) }, enabled = !state.busy) { Text("All") }
                         TextButton(onClick = { viewModel.selectAll(false) }, enabled = !state.busy) { Text("None") }
                     }
                 }
-                items(state.titles, key = { it.metaId }) { t ->
+                items(state.visibleTitles, key = { it.metaId }) { t ->
                     TitleRow(
                         t = t,
                         checked = t.metaId in state.selected,
@@ -257,7 +278,7 @@ fun EdenExportScreen(
                     state.outputUri == null -> "Step 2: choose an output folder"
                     state.asNup && !state.allFiles -> "Turn on All files access (NUP tab)"
                     state.asNup && state.baseFile == null -> "Pick the base game file"
-                    !state.asNup && state.selected.isEmpty() -> "Tick what to export"
+                    !state.asNup && state.selected.none { id -> state.visibleTitles.any { it.metaId == id } } -> "Tick what to export"
                     else -> null
                 }
                 Button(

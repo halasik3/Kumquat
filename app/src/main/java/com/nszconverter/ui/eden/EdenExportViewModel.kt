@@ -69,7 +69,17 @@ data class EdenUiState(
     val baseFile: String? = null,
     val baseTitles: List<GameTitle> = emptyList(),
     val allFiles: Boolean = true,
-)
+) {
+    /** The picked base game's title id, in One .nup mode. */
+    val baseAppId: String? get() = baseTitles.firstOrNull { it.kind == 0 }?.appId
+
+    /** What the list shows: everything installed, or in One .nup mode only the picked game's update and DLC (nothing before a game is picked). */
+    val visibleTitles: List<EdenTitle> get() = when {
+        !asNup -> titles
+        baseAppId == null -> emptyList()
+        else -> titles.filter { it.appId.equals(baseAppId, true) && it.type != "Base" }
+    }
+}
 
 @HiltViewModel
 class EdenExportViewModel @Inject constructor(
@@ -182,7 +192,8 @@ class EdenExportViewModel @Inject constructor(
                 }
                 val warn = res.optJSONArray("warnings")
                 if (warn != null) for (i in 0 until warn.length()) log("⚠ ${warn.getString(i)}")
-                val defaultSel = titles.filter { it.type != "Base" && it.missingNcas == 0 }.map { it.metaId }.toSet()
+                val st0 = _state.value.copy(titles = titles)
+                val defaultSel = st0.visibleTitles.filter { it.type != "Base" && it.missingNcas == 0 }.map { it.metaId }.toSet()
                 _state.update {
                     it.copy(
                         titles = titles,
@@ -201,7 +212,11 @@ class EdenExportViewModel @Inject constructor(
 
     fun setCompress(v: Boolean) = _state.update { it.copy(compress = v) }
 
-    fun setAsNup(v: Boolean) = _state.update { it.copy(asNup = v, allFiles = hasAllFiles()) }
+    fun setAsNup(v: Boolean) = _state.update {
+        val n = it.copy(asNup = v, allFiles = hasAllFiles())
+        // keep only what the new mode shows
+        n.copy(selected = n.selected.intersect(n.visibleTitles.map { t -> t.metaId }.toSet()))
+    }
 
     private fun hasAllFiles() = android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R || android.os.Environment.isExternalStorageManager()
 
@@ -232,7 +247,7 @@ class EdenExportViewModel @Inject constructor(
     /** The .nup's name for the current choice, or null when it can't be made yet. */
     fun nupName(st: EdenUiState = _state.value): String? {
         val base = st.baseTitles.firstOrNull { it.kind == 0 } ?: return null
-        val chosen = st.titles.filter { it.metaId in st.selected && it.appId.equals(base.appId, true) }
+        val chosen = st.visibleTitles.filter { it.metaId in st.selected }
         val title = base.name.ifEmpty { chosen.firstOrNull { it.name.isNotEmpty() }?.name ?: base.appId.uppercase() }
         data class U(val v: Long, val d: String)
         val upd = (chosen.filter { it.type == "Update" }.map { U(it.version.toLong(), it.displayVersion) } +
@@ -248,7 +263,7 @@ class EdenExportViewModel @Inject constructor(
         val outUri = st.outputUri ?: return
         val baseFile = st.baseFile ?: run { log("Pick the base game file first."); return }
         val base = st.baseTitles.firstOrNull { it.kind == 0 } ?: return
-        val todo = st.titles.filter { it.metaId in st.selected }
+        val todo = st.visibleTitles.filter { it.metaId in st.selected }
         val other = todo.filter { !it.appId.equals(base.appId, true) }
         if (other.isNotEmpty()) { log("Selected items of another game (${other.first().name.ifEmpty { other.first().appId }}) — untick them; a .nup holds one game."); return }
         val outDir = fileManager.resolveTreeToDir(Uri.parse(outUri))
@@ -318,7 +333,7 @@ class EdenExportViewModel @Inject constructor(
     }
 
     fun selectAll(all: Boolean) = _state.update {
-        it.copy(selected = if (all) it.titles.filter { t -> t.missingNcas == 0 }.map { t -> t.metaId }.toSet() else emptySet())
+        it.copy(selected = if (all) it.visibleTitles.filter { t -> t.missingNcas == 0 }.map { t -> t.metaId }.toSet() else emptySet())
     }
 
     private suspend fun pollProgress() {
