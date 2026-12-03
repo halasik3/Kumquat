@@ -80,7 +80,8 @@ depends on where you play that game:
 | **Peanuts Native / BananaNative** | `.nup` | The ports play a `.nup` as it is. |
 
 **An `.nsz` doesn't play in the native ports as it is.** They convert it into a `.nup` of their own
-first, and that `.nup` is **uncompressed**. So by default you end up with two files: your `.nsz` and a
+first, and their importer stores the game's files **uncompressed** in it (the format allows
+compression; the importer doesn't use it, and on a PC the `.nup` format's own tool can). So by default you end up with two files: your `.nsz` and a
 full-size `.nup` next to it, until you delete the `.nsz` (Peanuts Native's *Free up space*). A Kumquat
 `.nup` skips that: one file, still compressed. (An uncompressed `.nsp` / `.xci` can also be played as
 it is with Peanuts Native's *Load NSP / XCI directly*, but then the game stays uncompressed, taking more space on disk.)
