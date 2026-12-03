@@ -243,13 +243,16 @@ class CleanupViewModel @Inject constructor(
         val files = all.filter { it.isFile && it.format != "nup" }
         // a .nup normally leaves the base package out (its update holds the full game), so a base game counts as
         // covered by a .nup holding that game's update too
+        // the same title: updates by their game (a .nup may key its update by the game's id, not the update's …800),
+        // base and DLC by their own id
+        fun same(a: Held, b: Held) = a.kind == b.kind && if (a.kind == 1) a.appId.equals(b.appId, true) else a.titleId.equals(b.titleId, true)
         fun nupWith(t: Held) = nups.firstOrNull { n -> n.titles.any {
-            (it.titleId.equals(t.titleId, true) && it.version >= t.version) ||
+            (same(it, t) && it.version >= t.version) ||
                 (t.kind == 0 && it.kind == 1 && it.appId.equals(t.titleId, true))
         } }
-        fun fileWith(t: Held, except: Holder) = files.firstOrNull { f -> f !== except && f.titles.any { it.titleId.equals(t.titleId, true) && it.version >= t.version } }
+        fun fileWith(t: Held, except: Holder) = files.firstOrNull { f -> f !== except && f.titles.any { same(it, t) && it.version >= t.version } }
         fun newer(t: Held, except: Holder) = (files + nups).filter { it !== except }.flatMap { h -> h.titles.map { h to it } }
-            .filter { (_, o) -> o.titleId.equals(t.titleId, true) && o.version > t.version }.maxByOrNull { it.second.version }
+            .filter { (_, o) -> same(o, t) && o.version > t.version }.maxByOrNull { it.second.version }
         val names = all.flatMap { it.titles }.filter { it.name.isNotEmpty() }.associate { it.appId.lowercase() to it.name }
         fun gameOf(h: Holder) = h.titles.firstOrNull()?.let { names[it.appId.lowercase()] ?: it.appId.uppercase() } ?: h.label
         fun ver(t: Held) = t.display.ifEmpty { if (t.version == 0L) "v0" else "v${t.version}" }
@@ -267,7 +270,7 @@ class CleanupViewModel @Inject constructor(
             }
             // b) the same titles and versions in another file: keep the compressed one, else the first
             val twin = files.firstOrNull { o -> o !== o.takeIf { it === f } && o !== f && o.key !in done &&
-                o.titles.map { it.titleId.lowercase() to it.version }.toSet() == f.titles.map { it.titleId.lowercase() to it.version }.toSet() }
+                o.titles.map { Triple(it.kind, (if (it.kind == 1) it.appId else it.titleId).lowercase(), it.version) }.toSet() == f.titles.map { Triple(it.kind, (if (it.kind == 1) it.appId else it.titleId).lowercase(), it.version) }.toSet() }
             if (twin != null && (!f.compressed || twin.compressed)) {
                 out += Candidate(f.key, f, Action.DELETE,
                     if (twin.compressed && !f.compressed) "Same content as ${twin.label} (compressed)" else "Exact duplicate of ${twin.label}", null, true, gameOf(f), f.size)

@@ -647,12 +647,11 @@ def nup_contents(path) -> str:
     try:
         if unfinished(path) or os.path.exists(path + ".edit"):
             return json.dumps({"ok": True, "packages": [], "unfinished": True})
-        from nup.read import NupReader
-        r = NupReader(path)
-        try:
-            pk = [{"kind": int(p.kind), "title_id": f"{p.title_id:016x}", "version": int(p.version)} for p in r.packages]
-        finally:
-            r.close()
+        # the same lenient table reader Edit a .nup uses: the strict reference reader turns down
+        # .nups it didn't write itself (made by the Peanuts importer, or edited in place)
+        import nup_edit
+        _s, pkgs = nup_edit._load(path)
+        pk = [{"kind": int(p["kind"]), "title_id": f"{p['title_id']:016x}", "version": int(p["version"])} for p in pkgs]
         return json.dumps({"ok": True, "packages": pk, "unfinished": False})
     except Exception as ex:  # noqa
         return json.dumps({"ok": False, "error": str(ex)})
