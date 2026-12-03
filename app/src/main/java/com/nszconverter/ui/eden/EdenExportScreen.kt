@@ -126,8 +126,8 @@ fun EdenExportScreen(
                         Text("1. Eden folder", style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            "Rebuilds .nsp files from updates and DLC installed in Eden. Pick the Eden app below; " +
-                                "in the picker, stay at the top level of its folder and tap \"Use this folder\".",
+                            "Tap your Eden app below. The first time, Android's picker opens inside Eden's folder: tap \"Use this folder\" there. " +
+                                "After that, a tap is enough.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -144,7 +144,7 @@ fun EdenExportScreen(
                         }
                         state.providers.forEach { p ->
                             OutlinedButton(
-                                onClick = { pickSource.launch(p.rootUri) },
+                                onClick = { if (!viewModel.useGranted(p)) pickSource.launch(p.rootUri) },
                                 enabled = !state.busy,
                                 modifier = Modifier.fillMaxWidth(),
                             ) {

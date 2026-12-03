@@ -165,13 +165,13 @@ fun CleanupScreen(padding: PaddingValues, vm: CleanupViewModel = hiltViewModel()
                         Spacer(Modifier.height(6.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             FilledTonalButton(onClick = { addFolder.launch(null) }, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Add another folder") }
-                            OutlinedButton(onClick = { pickEden.launch(st.providers.firstOrNull()?.rootUri) }, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                            OutlinedButton(onClick = { val p = st.providers.firstOrNull(); if (p == null || !vm.useGranted(p)) pickEden.launch(p?.rootUri) }, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) {
                                 Text(if (st.edenUri == null) "Include Eden" else "Change Eden")
                             }
                         }
                         if (st.edenUri == null && st.providers.size > 1) {
                             st.providers.forEach { p ->
-                                TextButton(onClick = { pickEden.launch(p.rootUri) }, enabled = !st.busy) { Text("Use ${p.label}") }
+                                TextButton(onClick = { if (!vm.useGranted(p)) pickEden.launch(p.rootUri) }, enabled = !st.busy) { Text("Use ${p.label}") }
                             }
                         }
                         Spacer(Modifier.height(10.dp))

@@ -74,6 +74,10 @@ class EdenSource @Inject constructor(
         )?.use { c -> if (c.moveToFirst()) DocumentsContract.buildDocumentUri(authority, c.getString(0)) else null }
     }.getOrNull()
 
+    /** An Eden folder this app already has lasting access to (picked before), so it can be used without the picker. */
+    fun grantedTree(authority: String): Uri? = context.contentResolver.persistedUriPermissions
+        .firstOrNull { it.uri.authority == authority && it.isReadPermission }?.uri
+
     fun providerLabelFor(treeUri: Uri): String? =
         detectProviders().firstOrNull { it.authority == treeUri.authority }?.label
 
