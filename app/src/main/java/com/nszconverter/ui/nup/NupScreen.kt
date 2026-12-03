@@ -298,14 +298,26 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                         steps = listOf(
                             "Pick the .nup. Its packages are listed: base, each update, each DLC.",
                             "Untick what to remove (an old update, say). Add new update / DLC files with Add files.",
-                            "Adding an update also needs the base game's NSP / NSZ / XCI — updates are patches on it. DLC needs nothing else.",
+                            "Adding an update also needs the base game's NSP / NSZ / XCI. DLC needs nothing else.",
                             "Apply. The file is renamed to its new contents; add it in Peanuts Native again.",
                         ),
-                        tips = listOf(
-                            "Keep the game's original NSP / NSZ / XCI. Every time you add an update you need it again: an update only holds what changed, the rest comes from that file, and a .nup doesn't keep it.",
-                            "If it stops (battery, Stop), pick the same .nup and tap Continue: it carries on where it was.",
-                            "The first edit of a .nup reserves 32 MB at its start, so later edits don't have to move the game data.",
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    GuideCard(
+                        title = "How editing works — read before you start",
+                        intro = "Editing changes the .nup itself, in place. There's no copy of the old file unless you make one.",
+                        steps = listOf(
+                            "Adding: the new update or DLC is built from your files into a temporary .nup next to it, then its data is appended to the end of your .nup and the .nup's table of contents is rewritten to include it.",
+                            "An update holds only what changed since the base game, so it's applied to the base game's files on the way in. That's why adding an update needs the original NSP / NSZ / XCI — every time, because a .nup doesn't keep the base game.",
+                            "Removing: the package is taken out of the table of contents, then the space it used is closed up by moving the data after it.",
+                            "The first edit makes room at the start of the file (32 MB) by moving the game data once; later edits only write into that room and at the end.",
+                            "Every step is written to a journal (.edit / .editlog next to the .nup) before it happens. If it stops — battery, Stop, a crash — pick the same .nup and tap Continue; nothing is lost. Don't open the game while an edit is unfinished.",
                         ),
+                        tips = listOf(
+                            "After the update changes, delete the game's pack in Peanuts Native so it builds again for the new version.",
+                            "For a file you can't easily make again, keep a backup until you've checked the edited one plays.",
+                        ),
+                        startOpen = false,
                     )
                     Spacer(Modifier.height(10.dp))
                     st.editFile?.let { Text("${File(it).name} · ${File(it).length().humanBytes()}", style = MaterialTheme.typography.titleSmall) }
