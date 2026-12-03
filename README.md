@@ -73,12 +73,28 @@ Eden can't read `.nup`. For a game you play in both, keep the `.nup` and turn it
 | **Repack → From Eden** | Gets the updates and DLC you installed in Eden (stable, nightly, Duo, other yuzu forks) back out of it. Either only the updates and DLC, as `.nsz` or `.nsp`, one file per game or one file each; they can be removed from Eden as each file is written, so even big ones (several GB) don't need room twice. Or together with the game's base file as one `.nup`. |
 | **Repack → Game files → .nup / .nsz** | One game's NSP / NSZ / XCI / XCZ files (base, update, DLC) made into one `.nup`, one `.nsz`, or both. |
 | **Repack → Dump folder → .nup** | A Switch 2 dump folder compressed into a `.nup` for BananaNative. Each source file is deleted as soon as it's safely packed, so you don't need room for two copies. |
-| **Repack → Edit a .nup** | Adds a newer update or DLC to a `.nup`, or takes packages out, without rebuilding it. Adding an update needs the game's original NSP / NSZ / XCI every time, because an update only holds what changed, so keep that file. |
+| **Repack → Edit a .nup** | Adds a newer update or DLC to a `.nup`, or takes packages out, without rebuilding it. See [How editing a .nup works](#how-editing-a-nup-works). |
 | **Repack → .nup ⇄ .nsz** | Pick a `.nup` and get an `.nsz`, or pick an `.nsz` / `.nsp` / `.xci` / `.xcz` and get a `.nup`. |
 | **Repack → Compress a .nup** | Peanuts Native saves the `.nup` files it makes uncompressed. This makes such a file smaller. It works inside the file itself, so it needs no free space for a second copy. |
 | **Clean up** | Checks for redundant game dumps, and for updates and DLC still installed in Eden. Nothing is deleted until you confirm. |
 
 Packing, compressing and editing can be continued after a crash or a forced stop.
+
+### How editing a `.nup` works
+
+Editing changes the `.nup` itself, in place; there's no copy of the old file unless you make one.
+
+- **Adding** builds the new update or DLC from your files into a temporary `.nup` next to it, appends
+  its data to the end of your `.nup`, and rewrites the table of contents to include it.
+- **An update needs the game's original NSP / NSZ / XCI, every time.** An update only holds what
+  changed since the base game, so it's applied to the base game's files on the way in, and a `.nup`
+  doesn't keep the base game. Keep that file. DLC doesn't need it.
+- **Removing** takes the package out of the table of contents, then closes up the space it used.
+- The first edit makes room at the start of the file (32 MB) by moving the game data once; later
+  edits only write into that room and at the end.
+- Every step is written to a journal (`.edit` / `.editlog` next to the `.nup`) before it happens.
+  If an edit stops, pick the same `.nup` and continue. Don't open the game while an edit is unfinished.
+- After the update changes, delete the game's pack in Peanuts Native so it builds again.
 
 ## Status
 
