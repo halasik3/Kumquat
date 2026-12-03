@@ -32,21 +32,75 @@ object PeanutsSupport {
         return parseTsv(text).also { games = it }
     }
 
-    /** Fetch the current list (network; call off the main thread). Quietly keeps the old list on any failure. */
-    fun refresh(ctx: Context) {
+    /** What the Repack menu shows about the list. */
+    data class Status(
+        val updating: Boolean = false,
+        val games: Int = 0,
+        val source: String = "built-in",   // built-in | downloaded
+        val listDate: Long = 0,            // when the copy in use was made (downloaded, or the app's build)
+        val checked: Long = 0,             // last successful check, 0 = never
+        val failed: String? = null,        // why the last check failed
+        val changes: String? = null,       // what the last update brought, for a pop-up (null = nothing new)
+        val changeSerial: Int = 0,
+    )
+
+    private val _status = kotlinx.coroutines.flow.MutableStateFlow(Status())
+    val status: kotlinx.coroutines.flow.StateFlow<Status> = _status
+
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences("peanuts_list", Context.MODE_PRIVATE)
+
+    private fun publish(ctx: Context, extra: (Status) -> Status = { it }) {
         val f = cache(ctx)
-        if (f.isFile && System.currentTimeMillis() - f.lastModified() < 24L * 3600 * 1000) return
-        runCatching {
+        val n = load(ctx).size
+        _status.value = extra(_status.value.copy(
+            games = n,
+            source = if (f.isFile) "downloaded" else "built-in",
+            listDate = if (f.isFile) f.lastModified() else runCatching {
+                ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime
+            }.getOrDefault(0L),
+            checked = prefs(ctx).getLong("checked", 0L),
+        ))
+    }
+
+    /**
+     * Fetch the current list (network; call off the main thread). At most once a day unless
+     * [force]. Keeps the old list on any failure and says why in [status].
+     */
+    fun refresh(ctx: Context, force: Boolean = false) {
+        val checked = prefs(ctx).getLong("checked", 0L)
+        if (!force && System.currentTimeMillis() - checked < 24L * 3600 * 1000) { publish(ctx); return }
+        if (_status.value.updating) return
+        publish(ctx) { it.copy(updating = true, failed = null) }
+        val before = load(ctx)
+        val result = runCatching {
             val c = URL(README).openConnection() as HttpURLConnection
             c.connectTimeout = 8000; c.readTimeout = 8000
             val md = c.inputStream.bufferedReader().use { it.readText() }
             val rows = md.lineSequence().mapNotNull { row.find(it) }.map { m ->
                 "${m.groupValues[2].lowercase()}\t${m.groupValues[1].trim()}\t${m.groupValues[3].trim()}"
             }.toList()
-            if (rows.size > 20) {   // a real table, not an error page
-                f.writeText("# Peanuts Native's game list, fetched from GitHub\n" + rows.joinToString("\n") + "\n")
+            if (rows.size <= 20) error("the page didn't hold the game table")   // not the real table
+            val text = "# Peanuts Native's game list, fetched from GitHub\n" + rows.joinToString("\n") + "\n"
+            val after = parseTsv(text)
+            if (after != before || !cache(ctx).isFile) {
+                cache(ctx).writeText(text)
                 games = null
             }
+            prefs(ctx).edit().putLong("checked", System.currentTimeMillis()).apply()
+            val added = after.keys - before.keys
+            val newer = after.filter { (id, g) -> id in before && g.versions.toSet() != before[id]?.versions?.toSet() }.size
+            when {
+                added.isEmpty() && newer == 0 -> null
+                else -> listOfNotNull(
+                    if (added.isNotEmpty()) "${added.size} new game${if (added.size == 1) "" else "s"}" + added.take(3).joinToString(", ", " (", if (added.size > 3) ", …)" else ")") { after[it]!!.name } else null,
+                    if (newer > 0) "$newer game${if (newer == 1) "" else "s"} with other versions" else null,
+                ).joinToString(" · ")
+            }
+        }
+        result.onSuccess { ch ->
+            publish(ctx) { it.copy(updating = false, failed = null, changes = ch, changeSerial = if (ch != null) it.changeSerial + 1 else it.changeSerial) }
+        }.onFailure { e ->
+            publish(ctx) { it.copy(updating = false, failed = e.message ?: e.javaClass.simpleName) }
         }
     }
 

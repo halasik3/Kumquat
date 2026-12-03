@@ -33,6 +33,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,12 +50,27 @@ import com.nszconverter.ui.theme.handheldClickable
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RepackScreen(padding: PaddingValues, open: (String) -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val list by com.nszconverter.nup.PeanutsSupport.status.collectAsState()
+    val snack = androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.nszconverter.nup.PeanutsSupport.refresh(ctx) }
+    }
+    var shown by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
+    androidx.compose.runtime.LaunchedEffect(list.changeSerial) {
+        if (list.changeSerial > shown && list.changes != null) {
+            shown = list.changeSerial
+            snack.showSnackbar("Peanuts game list updated: ${list.changes}")
+        }
+    }
     val red = MaterialTheme.colorScheme.primary
     val blue = MaterialTheme.colorScheme.secondary
     val amber = MaterialTheme.colorScheme.tertiary
     Scaffold(
         modifier = Modifier.padding(padding),
         topBar = { CenterAlignedTopAppBar(title = { Text("Repack", style = MaterialTheme.typography.titleLarge) }) },
+        snackbarHost = { androidx.compose.material3.SnackbarHost(snack) },
     ) { inner ->
         LazyColumn(
             Modifier.padding(inner).fillMaxSize(),
@@ -71,6 +90,11 @@ fun RepackScreen(padding: PaddingValues, open: (String) -> Unit) {
                         "A .nup that needs a newer update or another DLC → Edit a .nup.",
                     ),
                 )
+            }
+            item {
+                GameListStatus(list) {
+                    scope.launch(kotlinx.coroutines.Dispatchers.IO) { com.nszconverter.nup.PeanutsSupport.refresh(ctx, force = true) }
+                }
             }
             item { MenuTile("From Eden", "Get installed updates & DLC out of Eden — as one .nup or as files", Icons.Outlined.Inventory2, red) { open(RepackRoutes.EDEN) } }
             item { MenuTile("Game files → .nup", "Switch 1 · Peanuts Native · NSP / NSZ / XCI / XCZ", Icons.Outlined.SportsEsports, red) { open(RepackRoutes.GAME) } }
@@ -108,6 +132,43 @@ private fun MenuTile(title: String, subtitle: String, icon: ImageVector, accent:
             }
             Icon(Icons.Outlined.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+    }
+}
+
+/** "Peanuts Native game list · 153 games · checked 2 h ago" with Update now. */
+@Composable
+private fun GameListStatus(s: com.nszconverter.nup.PeanutsSupport.Status, onUpdate: () -> Unit) {
+    Card(
+        Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Row(Modifier.padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Peanuts Native game list · ${s.games} games", style = MaterialTheme.typography.labelLarge)
+                val line = when {
+                    s.updating -> "Updating…"
+                    s.failed != null -> "Couldn't update (${s.failed}) — using the copy from ${ago(s.listDate)}"
+                    s.checked > 0 -> "Up to date · checked ${ago(s.checked)}" + if (s.source == "downloaded") " · list from ${ago(s.listDate)}" else ""
+                    else -> "Built-in copy from ${ago(s.listDate)} · not checked yet"
+                }
+                Text(line, style = MaterialTheme.typography.bodySmall,
+                    color = if (s.failed != null) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (s.updating) androidx.compose.material3.CircularProgressIndicator(Modifier.padding(12.dp).size(20.dp), strokeWidth = 2.dp)
+            else androidx.compose.material3.TextButton(onClick = onUpdate) { Text("Update now") }
+        }
+    }
+}
+
+private fun ago(t: Long): String {
+    if (t <= 0) return "unknown"
+    val m = (System.currentTimeMillis() - t) / 60000
+    return when {
+        m < 1 -> "just now"
+        m < 60 -> "$m min ago"
+        m < 48 * 60 -> "${m / 60} h ago"
+        else -> "${m / 1440} days ago"
     }
 }
 
