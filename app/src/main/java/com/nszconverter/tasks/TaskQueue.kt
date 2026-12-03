@@ -134,7 +134,8 @@ object TaskQueue {
         runner = scope.launch {
             while (true) {
                 val next = _tasks.value.firstOrNull { it.state == State.WAITING } ?: break
-                val block = synchronized(blocks) { blocks.remove(next.id) } ?: run { edit(next.id) { it.copy(state = State.STOPPED) }; continue }
+                val block = synchronized(blocks) { blocks.remove(next.id) }
+                if (block == null) { edit(next.id) { it.copy(state = State.STOPPED) }; continue }
                 runningId = next.id
                 edit(next.id) { it.copy(state = State.RUNNING, phase = "Starting") }
                 val poll = launch { pollProgress() }
