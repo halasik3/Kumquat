@@ -121,7 +121,7 @@ fun CleanupScreen(padding: PaddingValues, vm: CleanupViewModel = hiltViewModel()
                         "Check the list, then Clean up… and confirm.",
                     ),
                     tips = listOf(
-                        "A .nup leaves the base game's own data out, so a base game file is never pre-ticked: deleting it means only Peanuts Native can play the game. \"Compress instead\" keeps it working in Eden at a fraction of the size.",
+                        "A .nup leaves the base game's own data out, so a base game file is never pre-ticked: deleting it means only Peanuts Native can play the game. To keep it for Eden but smaller, compress it to .nsz in the Queue tab instead.",
                         "Eden reads .nsz files directly and can load updates/DLC from a folder, so a copy installed in Eden is safe to remove when the same file is in your folders.",
                         "Close Eden before removing anything from it.",
                     ),
@@ -225,7 +225,7 @@ fun CleanupScreen(padding: PaddingValues, vm: CleanupViewModel = hiltViewModel()
                         Spacer(Modifier.height(6.dp))
                     }
                     items(chosen) { c ->
-                        Text("${if (c.action == Action.COMPRESS) "Compress" else "Delete"} · ${c.holder.label}",
+                        Text("Delete · ${c.holder.label}",
                             style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                     item {
@@ -253,7 +253,7 @@ private fun CandidateRow(c: Candidate, checked: Boolean, enabled: Boolean, onTog
             Checkbox(checked = checked, onCheckedChange = null, enabled = enabled, modifier = Modifier.padding(top = 10.dp, start = 4.dp, end = 4.dp))
             Column(Modifier.weight(1f).padding(top = 6.dp, end = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    val (label, color) = if (c.action == Action.COMPRESS) "COMPRESS" to MaterialTheme.colorScheme.secondary else "DELETE" to MaterialTheme.colorScheme.primary
+                    val (label, color) = "DELETE" to MaterialTheme.colorScheme.primary
                     Text(label, style = MaterialTheme.typography.labelSmall, color = color)
                     Spacer(Modifier.width(8.dp))
                     Text(if (c.holder.format == "eden") "Eden" else c.holder.format.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -43,7 +43,7 @@ data class Holder(
     val isFile get() = format != "eden"
 }
 
-enum class Action { DELETE, COMPRESS }
+enum class Action { DELETE }
 
 data class Candidate(
     val id: String,
@@ -289,11 +289,6 @@ class CleanupViewModel @Inject constructor(
                     out += Candidate(f.key, f, Action.DELETE, "Base game — the game is inside ${nup.label}",
                         "A .nup leaves the base game's own data out (the update holds the full game). After deleting this, only Peanuts Native can play it — Eden and other emulators can't.",
                         false, gameOf(f), f.size)
-                    if (!f.compressed) {
-                        val est = f.size / 3
-                        out += Candidate(f.key + "#z", f, Action.COMPRESS, "Compress to .${if (f.format == "xci") "xcz" else "nsz"} instead — Eden keeps working",
-                            "Takes a while; the original is removed only after the compressed file checks out.", false, gameOf(f), f.size - est)
-                    }
                 }
                 done += f.key
             }
@@ -331,19 +326,6 @@ class CleanupViewModel @Inject constructor(
             var freed = 0L
             try {
                 withContext(Dispatchers.IO) {
-                    // compress first (a file chosen for both compress and delete is only deleted)
-                    val deleting = chosen.filter { it.action == Action.DELETE }.map { it.holder.key }.toSet()
-                    for (c in chosen.filter { it.action == Action.COMPRESS && it.holder.key !in deleting }) {
-                        val src = File(c.holder.path ?: continue)
-                        _state.update { it.copy(status = "Compressing ${src.name}…") }
-                        val p = prefs.preferences.first()
-                        val threads = Runtime.getRuntime().availableProcessors().coerceIn(1, 8)
-                        val r = python.compress(src.absolutePath, src.parent ?: continue, p.compressionLevel, threads, true)
-                        if (r.success && File(r.outputPath).length() > 0) {
-                            val before = src.length()
-                            if (src.delete()) { freed += before - File(r.outputPath).length(); log("✓ ${src.name} → ${File(r.outputPath).name}") }
-                        } else log("✗ ${src.name}: ${r.error}")
-                    }
                     for (c in chosen.filter { it.action == Action.DELETE && it.holder.isFile }) {
                         val f = File(c.holder.path ?: continue)
                         val sz = f.length()
