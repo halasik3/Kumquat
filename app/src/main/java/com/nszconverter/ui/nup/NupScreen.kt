@@ -96,7 +96,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        when (tool) { NupTool.GAME -> "Game files → .nup"; NupTool.FOLDER -> "Dump folder → .nup"; NupTool.COMPRESS -> "Compress a .nup"; NupTool.EDIT -> "Edit a .nup"; NupTool.TO_EDEN -> ".nup → Eden" },
+                        when (tool) { NupTool.GAME -> "Game files → .nup"; NupTool.FOLDER -> "Dump folder → .nup"; NupTool.COMPRESS -> "Compress a .nup"; NupTool.EDIT -> "Edit a .nup"; NupTool.TO_EDEN -> ".nup ⇄ .nsz" },
                         style = MaterialTheme.typography.titleLarge,
                     )
                 },
@@ -188,6 +188,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                     }
                     OutputRow(st.gameOutDir, enabled = !st.busy) { pickGameOut.launch(null) }
                     SwitchRow("Keep the base package", "Only to also play version 1.0 from the .nup", st.keepBase, !st.busy, vm::setKeepBase)
+                    SwitchRow("Also make an .nsz for Eden", "One file with the game, update and DLC, next to the .nup (about the same size again)", st.gameAlsoNsz, !st.busy, vm::setGameAlsoNsz)
                     SwitchRow("Delete inputs when done", "Removes the NSP/NSZ/XCI files after a finished .nup", st.deleteInputs, !st.busy, vm::setDeleteInputs)
                     Spacer(Modifier.height(6.dp))
                     BigButton("Create .nup", red, enabled = !st.busy && st.keysOk && st.allFiles && st.gameTitles.isNotEmpty() && st.gameOutDir != null, onClick = vm::startGame)
@@ -249,14 +250,14 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
 
             // ---------------------------------------------------------------- 5
             if (tool == NupTool.TO_EDEN) item {
-                ToolTile(".nup → Eden", "One NSZ Eden can play: game, update and DLC", Icons.Outlined.Compress, red) {
+                ToolTile(".nup ⇄ .nsz", "Pick either one, get the other", Icons.Outlined.Compress, red) {
                     GuideCard(
                         title = "How to use",
-                        intro = "Eden can't read .nup files. This builds one NSZ from it — the game with its update built in and its DLC inside — so the same game plays in Eden too. The .nup isn't changed.",
+                        intro = "A .nup plays in Peanuts Native and BananaNative, an .nsz in Eden. Pick either and you get the other; the file you pick isn't changed.",
                         steps = listOf(
-                            "Pick the .nup.",
+                            "Pick a .nup (→ one .nsz: game with its update built in, DLC inside) or an .nsz / .nsp / .xci / .xcz of one game (→ .nup).",
                             "Check the output folder (your Switch 1 games folder by default) and tap Convert.",
-                            "In Eden, add that folder as a game folder (if it isn't already) and start the game from that file. The DLC shows in its Add-ons.",
+                            "For Eden: start the game from the .nsz (the DLC shows in its Add-ons). For Peanuts: add the .nup as the game.",
                         ),
                         tips = listOf(
                             "The game file is the updated game as one title (version 0 with the update inside): Eden shows the update's version from the game's data. Don't install another update for it in Eden — make a new file from a newer .nup instead.",
@@ -269,10 +270,10 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                         Text("${File(it).name} · ${File(it).length().humanBytes()}", style = MaterialTheme.typography.titleSmall)
                         if (st.toEdenInfo.isNotEmpty()) Text(st.toEdenInfo, style = MaterialTheme.typography.bodySmall, color = if (st.toEdenOk) MaterialTheme.colorScheme.onSurfaceVariant else amber)
                     }
-                    FilledTonalButton(onClick = { pickToEden.launch(arrayOf("*/*")) }, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Pick .nup") }
+                    FilledTonalButton(onClick = { pickToEden.launch(arrayOf("*/*")) }, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Pick .nup or .nsz") }
                     OutputRow(st.toEdenOut, enabled = !st.busy) { pickToEdenOut.launch(null) }
                     Spacer(Modifier.height(6.dp))
-                    BigButton("Convert", red, enabled = !st.busy && st.allFiles && st.keysOk && st.toEdenOk && st.toEdenOut != null, onClick = vm::startToEden)
+                    BigButton(if (st.toEdenTitles.isNotEmpty()) "Make .nup" else "Make .nsz", red, enabled = !st.busy && st.allFiles && st.keysOk && st.toEdenOk && st.toEdenOut != null, onClick = vm::startToEden)
                 }
             }
 

@@ -6,8 +6,8 @@ Nothing of the original NCAs is left, so new ones are built, the way hacbrewpack
 
 * the game: a Program NCA (section 0 the ExeFS as a PFS0 with a SHA-256 hash table, section 1 the
   RomFS with its IVFC hash tree), a Control NCA (control.nacp + icon), and a Meta NCA with the CNMT.
-  It is an Application, version 0, of the newest package (the update when there is one), so the
-  game plays updated; Eden shows the update's version from its NACP.
+  It is an Application of the newest package (the update when there is one), carrying that package's
+  version, so the game plays updated; Eden shows the update's version from its NACP.
 * each DLC: a PublicData NCA (its RomFS) and a Meta NCA (AddOnContent CNMT), in the same NSZ as the
   game: one merged file per game, which Eden loads with its DLC (also when a frontend starts it).
 
@@ -611,6 +611,9 @@ def convert(path, out_dir, level=18, threads=4, keys_path=""):
     meta = _meta(game)
     title = _clean(_title(nacp, meta) or f"{app_id:016X}")
     disp = _display(nacp)
+    # the title's version: the update's when it's built in, so a .nup made back from this file (and Peanuts'
+    # version check) sees the version the code really is
+    gver = game["version"]
     tag = f" (Update {disp})" if game["kind"] == F.KIND_UPDATE and disp else ""
     os.makedirs(out_dir, exist_ok=True)
 
@@ -635,7 +638,7 @@ def convert(path, out_dir, level=18, threads=4, keys_path=""):
         cs, cfsh = _section_romfs(cimg, lambda n: None)
         ctl = NcaPlan(NCA_CONTROL, app_id, [(cs, cfsh)], hk)
         ndlc = len(dlcs)
-        name = f"{title} [{app_id:016X}][v0]{tag}" + (f" + {ndlc} DLC{'s' if ndlc > 1 else ''}" if ndlc else "") + ".nsz"
+        name = f"{title} [{app_id:016X}][v{gver}]{tag}" + (f" + {ndlc} DLC{'s' if ndlc > 1 else ''}" if ndlc else "") + ".nsz"
         dst = os.path.join(out_dir, name)
         got = {}
 
@@ -653,7 +656,7 @@ def convert(path, out_dir, level=18, threads=4, keys_path=""):
 
         def w_meta(out):
             ext = struct.pack("<QII", app_id | 0x800, 0, 0)
-            cn = _cnmt(app_id, 0, 0x80, ext, [
+            cn = _cnmt(app_id, gver, 0x80, ext, [
                 (got["prog"][0], got["prog"][0][:16], got["prog"][1], CNMT_PROGRAM),
                 (got["ctl"][0], got["ctl"][0][:16], got["ctl"][1], CNMT_CONTROL)])
             body, fsh = _section_pfs0(_pfs0([(f"Application_{app_id:016x}.cnmt", cn)]))

@@ -94,7 +94,7 @@ fun RepackScreen(padding: PaddingValues, open: (String) -> Unit) {
                         "A Switch 2 dump folder → Dump folder → .nup.",
                         "A big .nup Peanuts made itself → Compress a .nup.",
                         "A .nup that needs a newer update or another DLC → Edit a .nup.",
-                        "A .nup you also want to play in Eden → .nup → Eden.",
+                        "A .nup you also want in Eden, or an .nsz you want in Peanuts → .nup ⇄ .nsz.",
                     ),
                 )
             }
@@ -109,7 +109,7 @@ fun RepackScreen(padding: PaddingValues, open: (String) -> Unit) {
             item { MenuTile("Dump folder → .nup", "Switch 2 · BananaNative · frees space as it packs", Icons.Outlined.FolderZip, blue) { open(RepackRoutes.FOLDER) } }
             item { MenuTile("Edit a .nup", "Add an update or DLC, remove old updates — in place", Icons.Outlined.Layers, blue) { open(RepackRoutes.EDIT) } }
             item { MenuTile("Compress a .nup", "Shrink a raw .nup — works even with no free space", Icons.Outlined.Compress, amber) { open(RepackRoutes.COMPRESS) } }
-            item { MenuTile(".nup → Eden", "One NSZ with the game, update and DLC, so Eden can play it too", Icons.Outlined.Inventory2, red) { open(RepackRoutes.TO_EDEN) } }
+            item { MenuTile(".nup ⇄ .nsz", "Turn a .nup into an Eden .nsz, or an .nsz into a .nup", Icons.Outlined.Inventory2, red) { open(RepackRoutes.TO_EDEN) } }
         }
     }
 }

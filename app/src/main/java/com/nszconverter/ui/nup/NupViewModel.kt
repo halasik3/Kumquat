@@ -54,6 +54,8 @@ data class NupUiState(
     val finding: Boolean = false,
     val keepBase: Boolean = false,
     val deleteInputs: Boolean = false,
+    /** Also make an .nsz of the finished .nup, for Eden (game + update + DLC in one file). */
+    val gameAlsoNsz: Boolean = true,
     // 2. folder -> .nup
     val folder: String? = null,
     val folderOutDir: String? = null,
@@ -68,6 +70,8 @@ data class NupUiState(
     val toEdenOut: String? = null,
     val toEdenInfo: String = "",
     val toEdenOk: Boolean = false,
+    /** The picked file's titles when it's an NSP/NSZ/XCI/XCZ (made into a .nup); empty for a .nup. */
+    val toEdenTitles: List<GameTitle> = emptyList(),
     // 4. edit a .nup
     val editFile: String? = null,
     val editPkgs: List<NupPkg> = emptyList(),
@@ -157,6 +161,19 @@ class NupViewModel @Inject constructor(
     fun pickGameOut(uri: Uri) { pathOf(uri, dir = true)?.let { p -> _state.update { it.copy(gameOutDir = p) } } ?: log("That folder can't be written as a path. Pick one on the phone storage or SD card.") }
     fun setKeepBase(v: Boolean) = _state.update { it.copy(keepBase = v) }
     fun setDeleteInputs(v: Boolean) = _state.update { it.copy(deleteInputs = v) }
+    fun setGameAlsoNsz(v: Boolean) = _state.update { it.copy(gameAlsoNsz = v) }
+
+    /** A .nup's game as one Eden .nsz next to it (nup_to_nsz). Blocking; run inside launchTool. */
+    private suspend fun makeEdenNsz(nup: File, outDir: String) {
+        val need = nup.length() + (256L shl 20)
+        if (freeAt(outDir) < need) { log("⚠ No .nsz for Eden: about ${human(need)} free space needed, ${human(freeAt(outDir))} free."); return }
+        log("Making the .nsz for Eden from ${nup.name}…")
+        val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 8)
+        val r = pyPoll { JSONObject(Python.getInstance().getModule("nup_to_nsz").callAttr("convert", nup.absolutePath, outDir, 18, threads, fileManager.keysFile().absolutePath).toString()) }
+        if (!r.optBoolean("ok")) error(r.optString("error"))
+        val outs = r.optJSONArray("outputs")
+        if (outs != null) for (i in 0 until outs.length()) log("✓ ${outs.getString(i)} · ${human(File(outDir, outs.getString(i)).length())} — for Eden: game, update and DLC in one file")
+    }
 
     fun startGame() {
         val st = _state.value
@@ -178,6 +195,7 @@ class NupViewModel @Inject constructor(
             tmp.deleteRecursively()
             if (err.isNotEmpty()) error(err)
             log("✓ ${out.name}: ${human(out.length())} (inputs ${human(st.gameInputs.sumOf { File(it).length() })})")
+            if (st.gameAlsoNsz) makeEdenNsz(out, outDir)
             if (st.deleteInputs) {
                 st.gameInputs.forEach { p -> if (File(p).delete()) log("Deleted ${File(p).name}") }
                 _state.update { it.copy(gameInputs = emptyList(), gameTitles = emptyList()) }
@@ -201,7 +219,8 @@ class NupViewModel @Inject constructor(
     private fun nupNameFor(titles: List<GameTitle>): String {
         val name = titles.firstOrNull { it.kind == 0 && it.name.isNotEmpty() }?.name
             ?: titles.firstOrNull { it.name.isNotEmpty() }?.name ?: titles.first().appId.uppercase()
-        val upd = titles.filter { it.kind == 1 }.maxByOrNull { it.version }
+        // an update, else a base that carries one (an .nsz made from a .nup has the update built in)
+        val upd = titles.filter { it.kind == 1 }.maxByOrNull { it.version } ?: titles.firstOrNull { it.kind == 0 && it.version > 0 }
         val dlcs = titles.filter { it.kind == 2 }.map { it.titleId.lowercase() }.distinct().size
         return com.nszconverter.nup.NupNaming.fileName(name, upd?.displayVersion, upd?.version, dlcs)
     }
@@ -311,8 +330,10 @@ class NupViewModel @Inject constructor(
     // ------------------------------------------------------------ 5. .nup -> files for Eden
 
     fun pickToEden(uri: Uri) {
-        val p = pathOf(uri, dir = false) ?: run { log("That file can't be read as a path. Turn on All files access, and pick a .nup on the phone storage or SD card."); return }
-        if (!p.endsWith(".nup", true)) { log("Pick a .nup file."); return }
+        val p = pathOf(uri, dir = false) ?: run { log("That file can't be read as a path. Turn on All files access, and pick a file on the phone storage or SD card."); return }
+        val ext = File(p).extension.lowercase()
+        if (ext !in setOf("nup", "nsz", "nsp", "xci", "xcz")) { log("Pick a .nup, or an .nsz / .nsp / .xci / .xcz."); return }
+        if (ext != "nup") { pickToNup(p); return }
         viewModelScope.launch {
             val r = withContext(Dispatchers.IO) { JSONObject(Python.getInstance().getModule("nup_to_nsz").callAttr("describe", p).toString()) }
             val info = when {
@@ -324,7 +345,32 @@ class NupViewModel @Inject constructor(
                     val d = r.optInt("dlc"); if (d > 0) append(" · $d DLC")
                 }
             }
-            _state.update { it.copy(toEdenFile = p, toEdenInfo = info, toEdenOk = r.optBoolean("ok") && r.optBoolean("has_game"),
+            _state.update { it.copy(toEdenFile = p, toEdenInfo = info, toEdenOk = r.optBoolean("ok") && r.optBoolean("has_game"), toEdenTitles = emptyList(),
+                toEdenOut = it.toEdenOut ?: com.nszconverter.util.GlobalFolders.switch1(context) ?: File(p).parent) }
+        }
+    }
+
+    /** An NSZ / NSP / XCI / XCZ: read what's in it, to make a .nup of it. */
+    private fun pickToNup(p: String) {
+        viewModelScope.launch {
+            val titles = withContext(Dispatchers.IO) {
+                val err = NupNative.loadKeys(fileManager.keysFile().absolutePath)
+                if (err.isNotEmpty()) { log("Keys: $err"); return@withContext emptyList() }
+                val r = NupNative.probe(p)
+                if (r.trimStart().startsWith("{")) { log("${File(p).name}: ${JSONObject(r).optString("error")}"); emptyList() }
+                else JSONArray(r).let { a -> (0 until a.length()).map { i -> a.getJSONObject(i) }.map { o ->
+                    GameTitle(o.getString("title_id"), o.getString("app_id"), o.getInt("kind"), o.getLong("version"), o.optString("name"), o.optLong("size"), p, o.optString("display_version"))
+                } }
+            }
+            val apps = titles.map { it.appId }.distinct()
+            val ok = titles.any { it.kind == 0 } && apps.size == 1
+            val info = when {
+                titles.isEmpty() -> "No game found in it"
+                apps.size > 1 -> "More than one game in it — use Game files → .nup"
+                titles.none { it.kind == 0 } -> "No base game in it — a .nup needs the game (use Game files → .nup with the base file)"
+                else -> "→ ${nupNameFor(titles)}"
+            }
+            _state.update { it.copy(toEdenFile = p, toEdenInfo = info, toEdenOk = ok, toEdenTitles = titles,
                 toEdenOut = it.toEdenOut ?: com.nszconverter.util.GlobalFolders.switch1(context) ?: File(p).parent) }
         }
     }
@@ -336,16 +382,33 @@ class NupViewModel @Inject constructor(
         val p = st.toEdenFile ?: return
         val out = st.toEdenOut ?: return
         val f = File(p)
+        if (st.toEdenTitles.isNotEmpty()) { startToNup(); return }
         launchTool(NupTool.TO_EDEN) {
             val need = f.length() + (256L shl 20)
             if (freeAt(out) < need) error("Not enough free space in ${File(out).name}: about ${human(need)} needed, ${human(freeAt(out))} free.")
-            log("Building NSZ files for Eden from ${f.name}…")
-            val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 8)
-            val r = pyPoll { JSONObject(Python.getInstance().getModule("nup_to_nsz").callAttr("convert", p, out, 18, threads, fileManager.keysFile().absolutePath).toString()) }
-            if (!r.optBoolean("ok")) error(r.optString("error"))
-            val outs = r.optJSONArray("outputs")
-            if (outs != null) for (i in 0 until outs.length()) log("✓ ${outs.getString(i)} · ${human(File(out, outs.getString(i)).length())}")
+            makeEdenNsz(f, out)
             log("In Eden: add this folder as a game folder and start the game from this file — its DLC is inside. If Eden also has an older update of this game installed, turn it off in Add-ons. The .nup stays as it is for Peanuts Native.")
+        }
+    }
+
+    /** NSZ / NSP / XCI / XCZ -> .nup with Peanuts' importer (as Game files -> .nup, one file). */
+    private fun startToNup() {
+        val st = _state.value
+        val p = st.toEdenFile ?: return
+        val outDir = st.toEdenOut ?: return
+        val titles = st.toEdenTitles
+        val app = titles.first { it.kind == 0 }.appId
+        val out = File(outDir, nupNameFor(titles))
+        if (out.exists()) { log("${out.name} exists already in that folder."); return }
+        launchTool(NupTool.TO_EDEN) {
+            val tmp = File(context.externalCacheDir ?: context.cacheDir, "nup-unpack").apply { mkdirs() }
+            val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 6)
+            val poll = viewModelScope.launch { while (isActive) { pollNative(); delay(400) } }
+            val err = NupNative.writeNup(out.absolutePath, arrayOf(p), app, false, 3, st.capMb.toLong() shl 20, threads, tmp.absolutePath)
+            poll.cancel()
+            tmp.deleteRecursively()
+            if (err.isNotEmpty()) error(err)
+            log("✓ ${out.name}: ${human(out.length())} — for Peanuts Native / BananaNative. The ${File(p).extension} stays as it is for Eden.")
         }
     }
 
