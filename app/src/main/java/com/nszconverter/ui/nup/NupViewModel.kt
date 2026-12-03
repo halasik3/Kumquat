@@ -581,6 +581,11 @@ class NupViewModel @Inject constructor(
                 val pk = (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
                     NupPkg(o.getInt("index"), o.getInt("kind"), o.getString("title_id"), o.getLong("version"), o.optString("display_version"), o.optString("name"), o.optLong("size"))
                 }
+                // a different update means different game code and shaders: Peanuts' pack for this game is stale
+                val before = st.editPkgs.filter { it.kind == 1 }.maxOfOrNull { it.version }
+                val after = pk.filter { it.kind == 1 }.maxOfOrNull { it.version }
+                if ((st.editPkgs.isNotEmpty() || st.editResume) && before != after)
+                    log("⚠ Update changed${after?.let { v -> " to " + (pk.first { it.kind == 1 && it.version == v }.display.ifEmpty { "v$v" }) } ?: ""} — in Peanuts Native, delete this game's pack so it builds again for the new version (an old pack can show a black screen).")
                 val newName = nameOf(pk, f.nameWithoutExtension)
                 val dst = File(f.parentFile, newName)
                 when {
