@@ -35,7 +35,7 @@ base game, update and DLC in one `.nup` that Peanuts Native and BananaNative pla
 no import step and no second copy. It also gets updates and DLC back out of Eden (and other yuzu
 forks), converts between NSP and NSZ, and clears out the duplicates left behind.
 
-Everything runs on the device, with buttons only: no PC, no Termux, no typing commands.
+Everything happens on your phone: no PC needed.
 
 > [!IMPORTANT]
 > Kumquat is not an emulator and contains no Nintendo keys, firmware or games. It works only on
@@ -50,10 +50,12 @@ Everything runs on the device, with buttons only: no PC, no Termux, no typing co
    - choose your **Switch 1 games folder** and, optionally, your **Switch 2 games / dumps folder**.
 
    Every tool saves to these folders and searches them. You can change them later in Settings.
-3. **Make your first file** under **Repack**:
-   - Game in Eden (update and DLC installed there) → **From Eden**: pick the base game file, and you get one `.nup`.
-   - Game as files (NSP / NSZ / XCI / XCZ) → **Game files → .nup / .nsz**.
-   - Have one format, need the other → **.nup ⇄ .nsz**.
+3. **Pick what you want to do** in the **Repack** tab:
+   - **Play a game in Peanuts Native that you set up in Eden?** Open **From Eden**, choose the game's
+     base file, and Kumquat packs it with the update and DLC from Eden into one `.nup`.
+   - **Have the game as files** (NSP, NSZ, XCI or XCZ)? Open **Game files → .nup / .nsz**, add them, and
+     choose `.nup` for Peanuts Native, `.nsz` for Eden, or both.
+   - **Have a `.nup` and want the game in Eden too**, or the other way round? Open **.nup ⇄ .nsz**.
 4. **Play**: add the file in your emulator or port (see the table below).
 
 ### Which file for which app
@@ -67,14 +69,14 @@ Eden can't read `.nup`. For a game you play in both, keep the `.nup` and turn it
 
 | Tab | What it's for |
 |---|---|
-| **Queue** | Shrinks `.nsp` to `.nsz` and `.xci` to `.xcz` to save space, or turns them back. Add several files; they're done one after another in the background. |
-| **Repack → From Eden** | Gets the updates and DLC you installed in Eden (stable, nightly, Duo, other yuzu forks) back out: as one `.nsp` or `.nsz` per update or DLC, or together with the base game as one `.nup`. Update and DLC files you have outside Eden can go into the `.nup` too. |
+| **Queue** | Converts `.nsp` ⇄ `.nsz` and `.xci` ⇄ `.xcz`. |
+| **Repack → From Eden** | Gets the updates and DLC you installed in Eden (stable, nightly, Duo, other yuzu forks) back out of it. Either only the updates and DLC, as `.nsz` or `.nsp`, one file per game or one file each; they can be removed from Eden as each file is written, so even big ones (several GB) don't need room twice. Or together with the game's base file as one `.nup`. |
 | **Repack → Game files → .nup / .nsz** | One game's NSP / NSZ / XCI / XCZ files (base, update, DLC) made into one `.nup`, one `.nsz`, or both. |
 | **Repack → Dump folder → .nup** | A Switch 2 dump folder compressed into a `.nup` for BananaNative. Each source file is deleted as soon as it's safely packed, so you don't need room for two copies. |
-| **Repack → Edit a .nup** | Adds a newer update or DLC to a `.nup`, or takes packages out, without rebuilding it. |
+| **Repack → Edit a .nup** | Adds a newer update or DLC to a `.nup`, or takes packages out, without rebuilding it. Adding an update needs the game's original NSP / NSZ / XCI every time, because an update only holds what changed, so keep that file. |
 | **Repack → .nup ⇄ .nsz** | Pick a `.nup` and get an `.nsz`, or pick an `.nsz` / `.nsp` / `.xci` / `.xcz` and get a `.nup`. |
 | **Repack → Compress a .nup** | Peanuts Native saves the `.nup` files it makes uncompressed. This makes such a file smaller. It works inside the file itself, so it needs no free space for a second copy. |
-| **Clean up** | Finds what a `.nup` made unnecessary: game files and Eden installs it already contains. Also finds older updates and duplicate files. Nothing is deleted until you confirm. |
+| **Clean up** | Checks for redundant game dumps, and for updates and DLC still installed in Eden. Nothing is deleted until you confirm. |
 
 Packing, compressing and editing can be continued after a crash or a forced stop.
 
@@ -91,7 +93,7 @@ This is early software. Here's how much of it has been tested, and how:
 - Picking an Eden flavour, the base game file and the output folder; game naming; the version warning.
 
 **🟡 Should work: same code path as the tested features, not yet tried on a device**
-- **From Eden → .nsp / .nsz**: the same `export_title` step that the `.nup` export runs first.
+- **From Eden → updates and DLC only** (one file per game or each, remove from Eden as it goes): the same export step that the `.nup` export runs first. Host test: a game's update and DLC written into one file.
 - **Game files → .nup**: the same Peanuts Native importer call that From Eden uses.
 - **Game files → .nsz / both** and **.nsz → .nup**: the tested importer and `.nup → .nsz` steps, chained. Host test: .nup → .nsz → .nup through Peanuts Native's own importer (built for the host) gives back the same game and DLC files.
 - **Edit a .nup → add DLC / remove packages**: the same in-place edit engine. Host tests kill and resume it at dozens of points and compare the result package by package.
