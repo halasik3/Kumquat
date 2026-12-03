@@ -80,6 +80,8 @@ data class NupUiState(
     val editAddFiles: List<String> = emptyList(),
     val editBase: String? = null,
     val editResume: Boolean = false,
+    /** Editing an .nsz (or .nsp / .xci): it goes through a .nup on the way and comes back as an .nsz. */
+    val editIsNsz: Boolean = false,
     // shared
     val capMb: Int = 64,
 )
@@ -425,10 +427,94 @@ class NupViewModel @Inject constructor(
     private val editor get() = Python.getInstance().getModule("nup_edit")
 
     fun pickEditNup(uri: Uri) {
-        val p = pathOf(uri, dir = false) ?: run { log("That file can't be read as a path. Turn on All files access, and pick a .nup on the phone storage or SD card."); return }
-        if (!p.endsWith(".nup", true)) { log("Pick a .nup file."); return }
-        _state.update { it.copy(editFile = p, editPkgs = emptyList(), editRemove = emptySet(), editAdd = emptyList(), editAddFiles = emptyList(), editBase = null) }
-        loadEdit()
+        val p = pathOf(uri, dir = false) ?: run { log("That file can't be read as a path. Turn on All files access, and pick a file on the phone storage or SD card."); return }
+        val ext = File(p).extension.lowercase()
+        if (ext !in setOf("nup", "nsz", "nsp", "xci", "xcz")) { log("Pick a .nup or an .nsz."); return }
+        _state.update { it.copy(editFile = p, editPkgs = emptyList(), editRemove = emptySet(), editAdd = emptyList(), editAddFiles = emptyList(), editBase = null, editIsNsz = ext != "nup", editResume = false) }
+        if (ext == "nup") loadEdit() else loadEditNsz(p)
+    }
+
+    /** An .nsz's titles, listed like a .nup's packages. */
+    private fun loadEditNsz(p: String) {
+        viewModelScope.launch {
+            val titles = withContext(Dispatchers.IO) {
+                val err = NupNative.loadKeys(fileManager.keysFile().absolutePath)
+                if (err.isNotEmpty()) { log("Keys: $err"); return@withContext emptyList() }
+                val r = NupNative.probe(p)
+                if (r.trimStart().startsWith("{")) { log("${File(p).name}: ${JSONObject(r).optString("error")}"); emptyList() }
+                else JSONArray(r).let { a -> (0 until a.length()).map { i -> a.getJSONObject(i) } }
+            }
+            if (titles.map { it.getString("app_id") }.distinct().size > 1) { log("${File(p).name} holds more than one game — pick a file of one game."); return@launch }
+            val pk = titles.mapIndexed { i, o -> NupPkg(i, o.getInt("kind"), o.getString("title_id"), o.getLong("version"), o.optString("display_version"), o.optString("name"), o.optLong("size")) }
+            _state.update { it.copy(editPkgs = pk) }
+            findFor(NupTool.EDIT)
+        }
+    }
+
+    /** .nsz -> a .nup in a work folder -> the edit -> a new .nsz in place of the old one. */
+    private fun startEditNsz() {
+        val st = _state.value
+        val path = st.editFile ?: return
+        val f = File(path)
+        val work = File(f.parentFile, ".kumquat-edit")
+        launchTool(NupTool.EDIT) {
+            if (st.editAdd.isEmpty() && st.editRemove.isEmpty()) error("Nothing to change: add files or untick a package.")
+            if (st.editRemove.size == st.editPkgs.size && st.editAdd.isEmpty()) error("That would leave the file empty.")
+            if (editNeedsBase(st)) error("Adding an update needs the base game file.")
+            val app = editAppId(st) ?: error("Can't tell which game this file is.")
+            if (st.editAdd.any { !it.appId.equals(app, true) }) error("Some added files are of another game.")
+            val need = 2 * f.length() + st.editAddFiles.sumOf { File(it).length() } + (256L shl 20)
+            if (freeAt(f.parent ?: path) < need) error("Not enough free space: about ${human(need)} needed for the work copies, ${human(freeAt(f.parent ?: path))} free.")
+            work.deleteRecursively(); work.mkdirs()
+            try {
+                val err = NupNative.loadKeys(fileManager.keysFile().absolutePath)
+                if (err.isNotEmpty()) error("Keys: $err")
+                val unpack = File(context.externalCacheDir ?: context.cacheDir, "nup-unpack").apply { mkdirs() }
+                val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 6)
+                val poll = viewModelScope.launch { while (isActive) { pollNative(); delay(400) } }
+                log("Step 1/3 · reading ${f.name}…")
+                val nup = File(work, "edit.nup")
+                var e = NupNative.writeNup(nup.absolutePath, arrayOf(path), app, true, 3, st.capMb.toLong() shl 20, threads, unpack.absolutePath)
+                val add = File(work, "add.nup")
+                if (e.isEmpty() && st.editAdd.isNotEmpty())
+                    e = NupNative.writeNup(add.absolutePath, (listOfNotNull(st.editBase) + st.editAddFiles).toTypedArray(), app, false, 3, st.capMb.toLong() shl 20, threads, unpack.absolutePath)
+                poll.cancel()
+                unpack.deleteRecursively()
+                if (e.isNotEmpty()) error(e)
+                // the unticked titles, found again among the work .nup's packages
+                val gone = st.editPkgs.filter { it.index in st.editRemove }
+                val d0 = JSONObject(editor.callAttr("describe", nup.absolutePath).toString())
+                if (!d0.optBoolean("ok")) error(d0.optString("error"))
+                val a0 = d0.getJSONArray("packages")
+                val removeIdx = (0 until a0.length()).map { a0.getJSONObject(it) }.filter { o ->
+                    gone.any { g -> g.kind == o.getInt("kind") && g.titleId.equals(o.getString("title_id"), true) && g.version == o.getLong("version") }
+                }.map { it.getInt("index") }
+                log("Step 2/3 · changing it…")
+                val r = pyPoll {
+                    JSONObject(editor.callAttr("edit", nup.absolutePath, if (add.exists()) add.absolutePath else "",
+                        Python.getInstance().getModule("json").callAttr("loads", org.json.JSONArray(removeIdx).toString()), 3, st.capMb.toLong() shl 20, 4).toString())
+                }
+                if (!r.optBoolean("ok")) error(r.optString("error"))
+                r.optJSONArray("added_list")?.let { a -> for (i in 0 until a.length()) log("  added ${a.getString(i)}") }
+                add.delete()
+                log("Step 3/3 · writing the new .nsz…")
+                val c = pyPoll { JSONObject(Python.getInstance().getModule("nup_to_nsz").callAttr("convert", nup.absolutePath, work.absolutePath, 18, Runtime.getRuntime().availableProcessors().coerceIn(2, 8), fileManager.keysFile().absolutePath).toString()) }
+                if (!c.optBoolean("ok")) error(c.optString("error"))
+                val outName = c.getJSONArray("outputs").getString(0)
+                val dst = File(f.parentFile, outName)
+                if (dst.exists() && dst.canonicalPath != f.canonicalPath) error("$outName already exists next to it — the new file is left in ${work.name}.")
+                if (!f.delete()) error("Couldn't replace ${f.name} — the new file is left in ${work.name}.")
+                if (!File(work, outName).renameTo(dst)) error("Couldn't move the new file out of ${work.name}.")
+                log("✓ ${dst.name} · ${human(dst.length())} (replaced ${f.name})")
+                work.deleteRecursively()
+                _state.update { it.copy(editFile = dst.absolutePath, editRemove = emptySet(), editAdd = emptyList(), editAddFiles = emptyList(), editBase = null) }
+                loadEditNsz(dst.absolutePath)
+            } catch (ex: Exception) {
+                // the original is only deleted once the new .nsz is complete: drop the work files unless they hold that new file
+                if (work.listFiles()?.none { it.name.endsWith(".nsz") } != false) work.deleteRecursively()
+                throw ex
+            }
+        }
     }
 
     private fun loadEdit() {
@@ -609,6 +695,7 @@ class NupViewModel @Inject constructor(
     }
 
     fun startEdit() {
+        if (_state.value.editIsNsz) { startEditNsz(); return }
         val st = _state.value
         val path = st.editFile ?: return
         val f = File(path)
@@ -652,11 +739,6 @@ class NupViewModel @Inject constructor(
                 val pk = (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
                     NupPkg(o.getInt("index"), o.getInt("kind"), o.getString("title_id"), o.getLong("version"), o.optString("display_version"), o.optString("name"), o.optLong("size"))
                 }
-                // a different update means different game code and shaders: Peanuts' pack for this game is stale
-                val before = st.editPkgs.filter { it.kind == 1 }.maxOfOrNull { it.version }
-                val after = pk.filter { it.kind == 1 }.maxOfOrNull { it.version }
-                if ((st.editPkgs.isNotEmpty() || st.editResume) && before != after)
-                    log("⚠ Update changed${after?.let { v -> " to " + (pk.first { it.kind == 1 && it.version == v }.display.ifEmpty { "v$v" }) } ?: ""} — in Peanuts Native, delete this game's pack so it builds again for the new version (an old pack can show a black screen).")
                 val newName = nameOf(pk, f.nameWithoutExtension)
                 val dst = File(f.parentFile, newName)
                 when {

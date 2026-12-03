@@ -96,7 +96,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        when (tool) { NupTool.GAME -> "Game files → .nup / .nsz"; NupTool.FOLDER -> "Dump folder → .nup"; NupTool.COMPRESS -> "Compress a .nup"; NupTool.EDIT -> "Edit a .nup"; NupTool.TO_EDEN -> ".nup ⇄ .nsz" },
+                        when (tool) { NupTool.GAME -> "Game files → .nup / .nsz"; NupTool.FOLDER -> "Dump folder → .nup"; NupTool.COMPRESS -> "Compress a .nup"; NupTool.EDIT -> "Edit a .nup / .nsz"; NupTool.TO_EDEN -> ".nup ⇄ .nsz" },
                         style = MaterialTheme.typography.titleLarge,
                     )
                 },
@@ -291,7 +291,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
 
             // ---------------------------------------------------------------- 4
             if (tool == NupTool.EDIT) item {
-                ToolTile("Edit a .nup", "Add an update or DLC · remove old updates", Icons.Outlined.Layers, blue) {
+                ToolTile("Edit a .nup / .nsz", "Add an update or DLC · remove old updates", Icons.Outlined.Layers, blue) {
                     GuideCard(
                         title = "How to use",
                         intro = "Changes what's inside a .nup without making it again and without needing free space for a second copy.",
@@ -314,7 +314,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                             "Every step is written to a journal (.edit / .editlog next to the .nup) before it happens. If it stops — battery, Stop, a crash — pick the same .nup and tap Continue; nothing is lost. Don't open the game while an edit is unfinished.",
                         ),
                         tips = listOf(
-                            "After the update changes, delete the game's pack in Peanuts Native so it builds again for the new version.",
+                            "An .nsz made by Kumquat can be edited too: it's turned into a .nup, changed, and written back as a new .nsz in its place (needs about twice its size free while it works).",
                             "For a file you can't easily make again, keep a backup until you've checked the edited one plays.",
                         ),
                         startOpen = false,
@@ -322,7 +322,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                     Spacer(Modifier.height(10.dp))
                     st.editFile?.let { Text("${File(it).name} · ${File(it).length().humanBytes()}", style = MaterialTheme.typography.titleSmall) }
                     if (st.editResume) Text("An unfinished edit was found — Continue finishes it. The game won't open until then.", color = amber, style = MaterialTheme.typography.bodySmall)
-                    FilledTonalButton(onClick = { pickEdit.launch(arrayOf("*/*")) }, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text(if (st.editFile == null) "Pick .nup" else "Pick another") }
+                    FilledTonalButton(onClick = { pickEdit.launch(arrayOf("*/*")) }, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text(if (st.editFile == null) "Pick .nup or .nsz" else "Pick another") }
                     vm.matchingName(st)?.let { m ->
                         Spacer(Modifier.height(6.dp))
                         Text("The file's name doesn't match what's inside it.", style = MaterialTheme.typography.bodySmall, color = amber)
