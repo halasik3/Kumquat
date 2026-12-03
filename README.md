@@ -70,20 +70,25 @@ Everything happens on your phone: no PC needed.
 5. **Play**: add the file in your emulator or port (see below). Jobs run in the **Queue** tab; you can
    leave the app.
 
-### Why `.nup`?
+### Why `.nup`, when `.nsz` works almost everywhere?
 
-- **Native play.** Peanuts Native and BananaNative don't emulate a Switch; they run the game's own
-  code with fixes made for it. For the games they support, that's usually much smoother than an
-  emulator on the same phone. `.nup` is the format they read.
-- **One file per game.** Base game, update and DLC in one file: nothing to install or match up
-  separately, nothing left over when you delete it.
-- **Small, and no second copy.** It's compressed like an `.nsz`, and the port plays from it
-  directly after building its pack once, so the game isn't stored twice.
-- **Kept up to date in place.** A new update or DLC is added to the existing `.nup` with
-  **Edit a .nup / .nsz**, no repacking from scratch.
+`.nsz` is the safe choice if you play a game in Eden: keep it as `.nsz`. A `.nup` is worth it for
+games you play in **Peanuts Native** or **BananaNative**, because a `.nup` is what they really run:
 
-Kumquat makes it on the phone from whatever you have: game files, or updates and DLC that are only
-inside Eden (which the ports can't read).
+- **Hand them an NSP / NSZ / XCI and they import it first:** their importer writes the game into a new
+  `.nup` in their game folder, **uncompressed** (an `.nsz` comes out at full size), and you keep the
+  original next to it until you delete it (*Free up space*). That's the game twice, once at full size.
+- **Hand them Kumquat's `.nup` and there's nothing to import:** the port builds its pack and plays from
+  that file. One copy, **compressed** (zstd, like an `.nsz`), so it's usually far smaller than the
+  `.nup` the port would make itself.
+- **One file per game:** base, update and DLC together, and a new update or DLC is added to it in place
+  (**Edit a .nup / .nsz**).
+- **Updates and DLC that are only inside Eden** can't be handed to the ports at all; Kumquat takes
+  them out and packs them in.
+
+The cost: only the native ports (and Lichii / Eglantine) read `.nup`, and only games with a game
+profile play. Eden can't read it; for a game you play in both, make the `.nsz` too, or convert later
+(**Queue → +**).
 
 ### Which file for which app
 
