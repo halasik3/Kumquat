@@ -106,7 +106,7 @@ class GameList(
         val versions = cells.getOrNull(at + 1).orEmpty()
         // a status is a word (Supported, Experimental…); the profile index has the SDK version there instead
         val status = if (hasStatus) cells.getOrNull(at + 2).orEmpty().takeIf { it.firstOrNull()?.isLetter() == true }.orEmpty() else ""
-        if (name.isEmpty()) return null
+        if (name.isEmpty() || name.length > 150 || '`' in name) return null   // other tables with hex ids (shader keys) aren't games
         return listOf(id, name.replace("\t", " "), versions.replace("\t", " "), status.replace("\t", " "))
     }
 

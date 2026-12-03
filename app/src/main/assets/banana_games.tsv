@@ -172,4 +172,3 @@
 0100c2901153c000	Yoru, Tomosu	v0 (base, Japanese release)	
 0400245021d2c000	Yoshi and the Mysterious Book	1.0.2 (Switch 2)	
 01006000040c2000	Yoshi's Crafted World	1.0.1	
-35d12d6f98fa05e2	A workaround for Qualcomm's own driver, Android: one row per shader key (16 hex digits, at most 16). On Qualcomm's driver (`VK_DRIVER_ID_QUALCOMM_PROPRIETARY`, every version) that shader's subgroup operations run as subgroups of one invocation (`vka_shader.c` `single_lane`, the rewrite stages without them already take) even where the device has them at the library's size; other drivers, Turnip among them, run it as built. Fire Emblem Fortune's Weave's light grid (compute, warp OR-reductions as constant-lane shuffles) lost the device at its first dispatch on the Adreno 830's stock driver. `DM_VK_ONE_LANE=1` applies the profile's keys on any driver, `DM_VK_ONE_LANE=0` turns them off, `DM_VK_ONE_LANE=<key>[,<key>...]` adds keys on any driver (`1,<key>...` both)		
