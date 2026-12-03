@@ -232,6 +232,8 @@ fun EdenExportScreen(
                                     }
                                 }
                                 OutlinedButton(onClick = { pickExtra.launch(arrayOf("*/*")) }, enabled = !state.busy) { Text("Add update / DLC files") }
+                                if (state.allFiles) com.nszconverter.ui.components.FoundFiles(state.suggestions, state.finding, viewModel.finderFolders(), !state.busy,
+                                    viewModel::addFound, viewModel::addFinderFolder, viewModel::findFiles)
                             }
                             viewModel.peanutsWarning(state)?.let { w -> com.nszconverter.ui.nup.VersionWarning(w) }
                             viewModel.nupName(state)?.let {

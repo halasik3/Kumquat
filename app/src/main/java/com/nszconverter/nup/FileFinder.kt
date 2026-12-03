@@ -1,0 +1,72 @@
+package com.nszconverter.nup
+
+import android.content.Context
+import android.os.Environment
+import com.nszconverter.ui.nup.GameTitle
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * Finds a game's base / update / DLC files lying around: Download, the ROM folders set in
+ * Clean up, and any extra folders added here. Only suggests — nothing is added until tapped.
+ */
+object FileFinder {
+    private val exts = setOf("nsp", "nsz", "xci", "xcz")
+    private val idRe = Regex("0[0-9a-fA-F]{15}")
+    /** path|size|mtime → titles in it (probing reads only headers, but skip re-reading anyway) */
+    private val cache = ConcurrentHashMap<String, List<GameTitle>>()
+
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences("finder", Context.MODE_PRIVATE)
+    fun extraFolders(ctx: Context): List<String> = prefs(ctx).getStringSet("folders", emptySet()).orEmpty().sorted()
+    fun addFolder(ctx: Context, path: String) = prefs(ctx).edit().putStringSet("folders", (extraFolders(ctx) + path).toSet()).apply()
+    fun removeFolder(ctx: Context, path: String) = prefs(ctx).edit().putStringSet("folders", (extraFolders(ctx) - path).toSet()).apply()
+
+    fun folders(ctx: Context): List<File> {
+        val rom = ctx.getSharedPreferences("cleanup", Context.MODE_PRIVATE).getStringSet("folders", emptySet()).orEmpty()
+        return (listOf(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).absolutePath) + rom + extraFolders(ctx))
+            .map { File(it) }.distinctBy { it.absolutePath }.filter { it.isDirectory }
+    }
+
+    /** Short "Download, Switch, +2" for the card. */
+    fun summary(ctx: Context): String = folders(ctx).map { it.name }.let { n -> if (n.size <= 3) n.joinToString(", ") else n.take(3).joinToString(", ") + " +${n.size - 3}" }
+
+    private fun walk(d: File, depth: Int, out: MutableList<File>) {
+        if (depth > 4) return
+        (d.listFiles() ?: return).forEach { f ->
+            if (f.name.startsWith(".")) return@forEach
+            if (f.isDirectory) { if (!(depth == 0 && f.name == "Android")) walk(f, depth + 1, out) }
+            else if (f.extension.lowercase() in exts) out += f
+        }
+    }
+
+    /** All titles of this game (base, updates, DLC) in the searched folders. Blocking — call off the main thread. */
+    fun find(ctx: Context, keysPath: String, appId: String): List<GameTitle> {
+        val app = appId.lowercase()
+        val dlcPre = ((app.toULong(16) and 0xFFFuL.inv()) + 0x1000uL).toString(16).padStart(16, '0').take(12)
+        val pre = setOf(app.take(12), dlcPre)
+        val files = mutableListOf<File>()
+        folders(ctx).forEach { walk(it, 0, files) }
+        if (files.isEmpty()) return emptyList()
+        if (NupNative.loadKeys(keysPath).isNotEmpty()) return emptyList()
+        val out = mutableListOf<GameTitle>()
+        for (f in files.distinctBy { it.absolutePath }) {
+            // a title id in the name that isn't this game's → skip without opening
+            val ids = idRe.findAll(f.name).map { it.value.lowercase() }.toList()
+            if (ids.isNotEmpty() && ids.none { it.take(12) in pre }) continue
+            val key = "${f.absolutePath}|${f.length()}|${f.lastModified()}"
+            val titles = cache.getOrPut(key) {
+                runCatching {
+                    val r = NupNative.probe(f.absolutePath)
+                    if (r.trimStart().startsWith("{")) emptyList()
+                    else JSONArray(r).let { a -> (0 until a.length()).map { i -> a.getJSONObject(i) }.map { o: JSONObject ->
+                        GameTitle(o.getString("title_id"), o.getString("app_id"), o.getInt("kind"), o.getLong("version"), o.optString("name"), o.optLong("size"), f.absolutePath, o.optString("display_version"))
+                    } }
+                }.getOrDefault(emptyList())
+            }
+            out += titles.filter { it.appId.equals(app, true) }
+        }
+        return out
+    }
+}

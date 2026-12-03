@@ -48,6 +48,10 @@ data class NupUiState(
     val gameInputs: List<String> = emptyList(),
     val gameTitles: List<GameTitle> = emptyList(),
     val gameOutDir: String? = null,
+    /** This game's files found in Download / ROM folders: for Game files → .nup and for Edit a .nup. */
+    val gameFound: List<GameTitle> = emptyList(),
+    val editFound: List<GameTitle> = emptyList(),
+    val finding: Boolean = false,
     val keepBase: Boolean = false,
     val deleteInputs: Boolean = false,
     // 2. folder -> .nup
@@ -117,6 +121,12 @@ class NupViewModel @Inject constructor(
     fun pickGameFiles(uris: List<Uri>) {
         val paths = uris.mapNotNull { pathOf(it, dir = false) }
         if (paths.size < uris.size) log("Some files aren't on the phone storage or SD card, or All files access is off — skipped.")
+        addGamePaths(paths)
+    }
+
+    fun addGameFound(file: String) = addGamePaths(listOf(file))
+
+    private fun addGamePaths(paths: List<String>) {
         if (paths.isEmpty()) return
         val all = (_state.value.gameInputs + paths).distinct()
         _state.update { it.copy(gameInputs = all, gameTitles = emptyList()) }
@@ -134,6 +144,7 @@ class NupViewModel @Inject constructor(
             }
             _state.update { it.copy(gameTitles = titles) }
             if (_state.value.gameOutDir == null) _state.update { it.copy(gameOutDir = File(all.first()).parent) }
+            findFor(NupTool.GAME)
         }
     }
 
@@ -315,6 +326,7 @@ class NupViewModel @Inject constructor(
                 NupPkg(o.getInt("index"), o.getInt("kind"), o.getString("title_id"), o.getLong("version"), o.optString("display_version"), o.optString("name"), o.optLong("size"))
             }
             _state.update { it.copy(editPkgs = pk, editResume = false) }
+            findFor(NupTool.EDIT)
         }
     }
 
@@ -327,6 +339,12 @@ class NupViewModel @Inject constructor(
                 null
             }
         }
+        addEditPaths(paths)
+    }
+
+    fun addEditFound(file: String) = addEditPaths(listOf(file))
+
+    private fun addEditPaths(paths: List<String>) {
         if (paths.isEmpty()) return
         viewModelScope.launch {
             val titles = withContext(Dispatchers.IO) {
@@ -372,6 +390,48 @@ class NupViewModel @Inject constructor(
             }
         }
     }
+    fun finderFolders() = com.nszconverter.nup.FileFinder.summary(context)
+
+    fun addFinderFolder(uri: Uri, tool: NupTool) {
+        val p = pathOf(uri, dir = true) ?: run { log("That folder can't be searched — pick one on the phone storage or SD card."); return }
+        com.nszconverter.nup.FileFinder.addFolder(context, p)
+        findFor(tool)
+    }
+
+    /** Look through Download / ROM folders for this game's files (suggestions only). */
+    fun findFor(tool: NupTool) {
+        val st = _state.value
+        val app = when (tool) {
+            NupTool.GAME -> st.gameTitles.firstOrNull { it.kind == 0 }?.appId ?: st.gameTitles.firstOrNull()?.appId
+            NupTool.EDIT -> editAppId(st)
+            else -> null
+        } ?: return
+        if (!hasAllFiles()) return
+        viewModelScope.launch {
+            _state.update { it.copy(finding = true) }
+            val f = withContext(Dispatchers.IO) { runCatching { com.nszconverter.nup.FileFinder.find(context, fileManager.keysFile().absolutePath, app) }.getOrDefault(emptyList()) }
+            _state.update { if (tool == NupTool.GAME) it.copy(gameFound = f, finding = false) else it.copy(editFound = f, finding = false) }
+        }
+    }
+
+    /** Found files worth offering for Game files → .nup: not picked yet, newer than what's picked. */
+    fun gameSuggestions(st: NupUiState): List<GameTitle> = st.gameFound.filter { f ->
+        f.file !in st.gameInputs && when (f.kind) {
+            0 -> st.gameTitles.none { it.kind == 0 }
+            1 -> f.version > (st.gameTitles.filter { it.kind == 1 }.maxOfOrNull { it.version } ?: -1)
+            else -> f.version > (st.gameTitles.filter { it.titleId.equals(f.titleId, true) }.maxOfOrNull { it.version } ?: -1)
+        }
+    }
+
+    /** Found files worth offering for Edit a .nup: newer than the .nup's own and what's queued; the base only when an update needs it. */
+    fun editSuggestions(st: NupUiState): List<GameTitle> = st.editFound.filter { f ->
+        f.file !in st.editAddFiles && f.file != st.editBase && when (f.kind) {
+            0 -> st.editBase == null && st.editPkgs.none { it.kind == 0 }
+            1 -> f.version > ((st.editPkgs.filter { it.kind == 1 && it.index !in st.editRemove }.map { it.version } + st.editAdd.filter { it.kind == 1 }.map { it.version }).maxOrNull() ?: -1)
+            else -> f.version > ((st.editPkgs.filter { it.titleId.equals(f.titleId, true) && it.index !in st.editRemove }.map { it.version } + st.editAdd.filter { it.titleId.equals(f.titleId, true) }.map { it.version }).maxOrNull() ?: -1)
+        }
+    }
+
     fun clearEditAdds() = _state.update { it.copy(editAdd = emptyList(), editAddFiles = emptyList(), editBase = null) }
 
     /** The game this .nup is of (its base package, else an update's app id). */

@@ -74,7 +74,22 @@ data class EdenUiState(
     val allFiles: Boolean = true,
     /** Update / DLC files from outside Eden (NSP / NSZ / XCI / XCZ) to put in the .nup too. */
     val extraTitles: List<GameTitle> = emptyList(),
+    /** This game's files found in Download / ROM folders (suggestions). */
+    val found: List<GameTitle> = emptyList(),
+    val finding: Boolean = false,
 ) {
+    /** Found files worth offering: update / DLC not added yet and newer than what's chosen. */
+    val suggestions: List<GameTitle> get() {
+        val pk = chosenPackages
+        val added = extraTitles.map { it.file }.toSet() + listOfNotNull(baseFile)
+        return found.filter { f ->
+            f.kind != 0 && f.file !in added && when (f.kind) {
+                1 -> f.version > (pk.firstOrNull { it.kind == 1 }?.version ?: -1)
+                else -> f.version > (pk.firstOrNull { it.titleId == f.titleId.lowercase() }?.version ?: -1)
+            }
+        }
+    }
+
     /** Updates and DLC that will go in: Eden's ticked ones + outside files + what the base file holds; for each title the newest wins. */
     val chosenPackages: List<Pkg> get() {
         val app = baseAppId ?: return emptyList()
@@ -269,7 +284,8 @@ class EdenExportViewModel @Inject constructor(
             }
             if (titles.none { it.kind == 0 }) { log("${f.name} has no base game in it."); return@launch }
             val newApp = titles.first { it.kind == 0 }.appId
-            _state.update { it.copy(baseFile = f.absolutePath, baseTitles = titles, extraTitles = it.extraTitles.filter { e -> e.appId.equals(newApp, true) }) }
+            _state.update { it.copy(baseFile = f.absolutePath, baseTitles = titles, extraTitles = it.extraTitles.filter { e -> e.appId.equals(newApp, true) }, found = emptyList()) }
+            findFiles()
             // tick this game's updates and DLC
             val app = titles.first { it.kind == 0 }.appId
             _state.update { s -> s.copy(selected = s.titles.filter { t -> t.appId.equals(app, true) && t.type != "Base" && t.missingNcas == 0 }.map { t -> t.metaId }.toSet()) }
@@ -288,13 +304,42 @@ class EdenExportViewModel @Inject constructor(
 
     /** Update / DLC files from outside Eden (a newer update, DLC Eden doesn't have) to go in the .nup too. */
     fun addExtraFiles(uris: List<Uri>) {
+        val files = uris.mapNotNull { u ->
+            val f = fileManager.resolveDocumentToPath(u, requireExists = false)
+            if (f == null || !f.isFile) { log("Skipped ${f?.name ?: fileManager.queryDisplayName(u) ?: "a file"}: can't be read where it is — pick it from the phone storage / SD card in the picker (not Downloads or Recent)${if (!hasAllFiles()) ", and allow All files access" else ""}."); null } else f
+        }
+        addExtraPaths(files)
+    }
+
+    fun addFound(file: String) = addExtraPaths(listOf(File(file)))
+
+    fun addFinderFolder(uri: Uri) {
+        val d = fileManager.resolveTreeToDir(uri) ?: run { log("That folder can't be searched — pick one on the phone storage or SD card."); return }
+        com.nszconverter.nup.FileFinder.addFolder(context, d.absolutePath)
+        findFiles()
+    }
+
+    fun finderFolders() = com.nszconverter.nup.FileFinder.summary(context)
+
+    /** Look through Download / ROM folders for this game's files (suggestions only). */
+    fun findFiles() {
+        val app = _state.value.baseAppId ?: return
+        if (!hasAllFiles()) return
+        viewModelScope.launch {
+            _state.update { it.copy(finding = true) }
+            val f = withContext(Dispatchers.IO) { runCatching { com.nszconverter.nup.FileFinder.find(context, fileManager.keysFile().absolutePath, app) }.getOrDefault(emptyList()) }
+            _state.update { it.copy(found = f, finding = false) }
+            val n = _state.value.suggestions.map { it.file }.distinct().size
+            if (n > 0) log("Found $n file(s) for this game in your folders — tap Add to put them in.")
+        }
+    }
+
+    private fun addExtraPaths(files: List<File>) {
         val app = _state.value.baseAppId ?: run { log("Pick the base game file first."); return }
         viewModelScope.launch {
             val add = mutableListOf<GameTitle>()
-            for (u in uris) {
-                val f = fileManager.resolveDocumentToPath(u, requireExists = false)
-                val label = f?.name ?: fileManager.queryDisplayName(u) ?: "a file"
-                if (f == null || !f.isFile) { log("Skipped $label: can't be read where it is — pick it from the phone storage / SD card in the picker (not Downloads or Recent)${if (!hasAllFiles()) ", and allow All files access" else ""}."); continue }
+            for (f in files) {
+                val label = f.name
                 val ts = probeFile(f)
                 if (ts.isEmpty()) { log("$label: no game found in it"); continue }
                 val mine = ts.filter { it.appId.equals(app, true) && it.kind != 0 }

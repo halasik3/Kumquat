@@ -176,6 +176,8 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                         FilledTonalButton(onClick = { pickGame.launch(arrayOf("*/*")) }, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Add files") }
                         if (st.gameInputs.isNotEmpty()) OutlinedButton(onClick = vm::clearGame, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Clear") }
                     }
+                    if (st.gameTitles.isNotEmpty() && st.allFiles) com.nszconverter.ui.components.FoundFiles(vm.gameSuggestions(st), st.finding, vm.finderFolders(), !st.busy,
+                        vm::addGameFound, { vm.addFinderFolder(it, NupTool.GAME) }, { vm.findFor(NupTool.GAME) })
                     if (st.gameTitles.isNotEmpty()) vm.peanutsWarning(st)?.let { w -> VersionWarning(w) }
                     vm.previewName(st)?.let {
                         Spacer(Modifier.height(6.dp))
@@ -305,6 +307,8 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                             FilledTonalButton(onClick = { pickEditAdd.launch(arrayOf("*/*")) }, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Add update / DLC files") }
                             if (st.editAdd.isNotEmpty()) OutlinedButton(onClick = vm::clearEditAdds, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Clear") }
                         }
+                        if (st.allFiles) com.nszconverter.ui.components.FoundFiles(vm.editSuggestions(st), st.finding, vm.finderFolders(), !st.busy,
+                            vm::addEditFound, { vm.addFinderFolder(it, NupTool.EDIT) }, { vm.findFor(NupTool.EDIT) })
                         // always shown: adding an update needs it (picking it together with the update in Add works too)
                         Spacer(Modifier.height(6.dp))
                         val needBase = st.editAdd.any { it.kind == 1 }
