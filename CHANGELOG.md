@@ -4,19 +4,20 @@ Version tags (`v1.12.1`) are published as releases with their section below as t
 Every push to the development branch also updates the rolling `latest` pre-release, which the
 in-app updater follows.
 
-## [1.12.1] — unreleased
+## [1.14.0] — 2026-12-03
 
 First release as **Kumquat** (formerly NSZ Tool, a fork of ArticunoFruna's nsz-to-nsp-android).
 
 ### Added
 - **Repack → From Eden**: updates and DLC installed in Eden (any flavour or yuzu-family fork) back
-  to NSP / NSZ, or packed with the base game into one `.nup`. Update / DLC files from outside Eden
-  can go in too, and the game's files found in your folders are offered.
+  out: only the updates and DLC as NSZ / NSP (one file per game or one each, optionally removed
+  from Eden as each file is written), or packed with the base game into one `.nup`. Update / DLC
+  files from outside Eden can go in too, and the game's files found in your folders are offered.
 - **Repack → Game files → .nup / .nsz**: one game's NSP / NSZ / XCI / XCZ into a compressed `.nup`
   (Peanuts Native's own importer), an Eden `.nsz` with game, update and DLC in one file, or both.
 - **Repack → Dump folder → .nup** for BananaNative, freeing space as it packs.
-- **Repack → Edit a .nup**: add an update or DLC, remove packages, in place; renames the file to
-  match what's inside and reminds you to rebuild the Peanuts pack when the update changes.
+- **Repack → Edit a .nup / .nsz**: add an update or DLC, remove packages; a `.nup` in place, an
+  `.nsz` through a work `.nup`. Renames the file to match what's inside.
 - **Repack → .nup ⇄ .nsz**: a `.nup` into one Eden `.nsz`, or an `.nsz` / `.nsp` / `.xci` / `.xcz`
   into a `.nup`.
 - **Repack → Compress a .nup**: in place when there's no room for a copy; resumable.

@@ -12,9 +12,9 @@ Game, updates and DLC go in — one compressed file comes out.
 </h4>
 
 <p align="center">
-  <a href="../../actions/workflows/build.yml"><img src="https://github.com/halasik3/nsp-to-nsz-android/actions/workflows/build.yml/badge.svg" alt="Build"></a>
-  <a href="../../releases"><img src="https://img.shields.io/github/v/release/halasik3/nsp-to-nsz-android?include_prereleases&label=release" alt="Release"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/halasik3/nsp-to-nsz-android" alt="License: MIT"></a>
+  <a href="../../actions/workflows/build.yml"><img src="https://github.com/halasik3/Kumquat/actions/workflows/build.yml/badge.svg" alt="Build"></a>
+  <a href="../../releases"><img src="https://img.shields.io/github/v/release/halasik3/Kumquat?include_prereleases&label=release" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/halasik3/Kumquat" alt="License: MIT"></a>
 </p>
 
 <p align="center">
@@ -142,8 +142,8 @@ Builds are signed with the project's own key for that, so an APK from somewhere 
 ## Building
 
 ```bash
-git clone https://github.com/halasik3/nsp-to-nsz-android
-cd nsp-to-nsz-android
+git clone https://github.com/halasik3/Kumquat
+cd Kumquat
 ./gradlew assembleDebug      # app/build/outputs/apk/debug/app-debug.apk
 ```
 
