@@ -497,8 +497,13 @@ class EdenExportViewModel @Inject constructor(
             for ((app, todo) in byGame) {
                 val gameName = todo.firstOrNull { it.name.isNotEmpty() }?.name ?: app.uppercase()
                 val found = withContext(Dispatchers.IO) { runCatching { com.nszconverter.nup.FileFinder.find(context, fileManager.keysFile().absolutePath, app) }.getOrDefault(emptyList()) }
-                val base = found.firstOrNull { it.kind == 0 }
-                if (base == null) { log("$gameName: no base game file found in your folders — skipped (pick it above to do this game)."); continue }
+                // the original game (version 0); a base with a version is a Kumquat .nsz with an update built in — Eden's updates don't patch onto that
+                val base = found.filter { it.kind == 0 && it.version == 0L }.minByOrNull { File(it.file).length() }
+                if (base == null) {
+                    log(if (found.any { it.kind == 0 }) "$gameName: only a file with an update already built in (a Kumquat .nsz) found — skipped; the original NSP / NSZ / XCI is needed."
+                        else "$gameName: no base game file found in your folders — skipped (pick it above to do this game).")
+                    continue
+                }
                 val inFile = found.filter { it.file == base.file }
                 // the newest update: Eden's or one inside the base file
                 val upd = (todo.filter { it.type == "Update" }.map { it.version.toLong() to it.displayVersion } +
