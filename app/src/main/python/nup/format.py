@@ -52,7 +52,9 @@ KIND_NAMES: Final = {
 
 # Meta TLV types (SPEC §5)
 class TVL(IntEnum):
-    NPDM = 0
+    # NSZ Tool: numbered from 1 as SPEC §5 says (0x0001 NPDM … 0x000A localized icons) and as
+    # Peanuts Native's importer writes them; the reference code this was copied from started at 0.
+    NPDM = 1
     NACP = auto()
     ICON = auto()
     DISPLAY_VERSION = auto()

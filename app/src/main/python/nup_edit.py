@@ -184,7 +184,10 @@ def _pkg_size(p):
 def _meta_str(p, tlv):
     try:
         v = M.parse_block(p["meta"]).get(int(tlv))
-        return v.decode("utf-8", "replace").strip("\0") if v else ""
+        if not v or len(v) > 512:
+            return ""
+        t = v.decode("utf-8", "strict").strip("\0").strip()
+        return t if t.isprintable() else ""     # never show bytes that aren't text (an icon read as a string)
     except Exception:  # noqa
         return ""
 
