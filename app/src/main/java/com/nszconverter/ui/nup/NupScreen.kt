@@ -240,9 +240,9 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                 ToolTile("Compress a .nup", "Shrink a raw .nup in place", Icons.Outlined.Compress, amber) {
                     GuideCard(
                         title = "How to use",
-                        intro = "Peanuts Native's own importer writes its .nup uncompressed. This compresses one you already have.",
+                        intro = "Some .nup files are stored uncompressed — for example ones written by an importer without compression. This compresses one you have, so it takes less space.",
                         steps = listOf(
-                            "Pick the .nup (in Peanuts' game folder or build folder).",
+                            "Pick the .nup.",
                             "Tap Compress. With enough free space it writes a copy, then swaps it in; without, it compresses inside the file itself.",
                             "Open the game in Peanuts Native as before.",
                         ),
