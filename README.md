@@ -73,16 +73,18 @@ Eden can't read `.nup`. For a game you play in both, keep the `.nup` and turn it
 | **Repack → From Eden** | Gets the updates and DLC you installed in Eden (stable, nightly, Duo, other yuzu forks) back out of it. Either only the updates and DLC, as `.nsz` or `.nsp`, one file per game or one file each; they can be removed from Eden as each file is written, so even big ones (several GB) don't need room twice. Or together with the game's base file as one `.nup`. |
 | **Repack → Game files → .nup / .nsz** | One game's NSP / NSZ / XCI / XCZ files (base, update, DLC) made into one `.nup`, one `.nsz`, or both. |
 | **Repack → Dump folder → .nup** | A Switch 2 dump folder compressed into a `.nup` for BananaNative. Each source file is deleted as soon as it's safely packed, so you don't need room for two copies. |
-| **Repack → Edit a .nup** | Adds a newer update or DLC to a `.nup`, or takes packages out, without rebuilding it. See [How editing a .nup works](#how-editing-a-nup-works). |
+| **Repack → Edit a .nup / .nsz** | Adds a newer update or DLC to a `.nup` or `.nsz`, or takes packages out. See [How editing works](#how-editing-works). |
 | **Repack → .nup ⇄ .nsz** | Pick a `.nup` and get an `.nsz`, or pick an `.nsz` / `.nsp` / `.xci` / `.xcz` and get a `.nup`. |
 | **Repack → Compress a .nup** | Makes an uncompressed `.nup` smaller. It works inside the file itself, so it needs no free space for a second copy. |
 | **Clean up** | Checks for redundant game dumps, and for updates and DLC still installed in Eden. Nothing is deleted until you confirm. |
 
 Packing, compressing and editing can be continued after a crash or a forced stop.
 
-### How editing a `.nup` works
+### How editing works
 
-Editing changes the `.nup` itself, in place; there's no copy of the old file unless you make one.
+A `.nup` is changed in place; there's no copy of the old file unless you make one. An `.nsz` is
+turned into a `.nup` in a work folder next to it, changed there, and written back as a new `.nsz`
+that replaces the old one once it's complete (needs about twice its size free while it works).
 
 - **Adding** builds the new update or DLC from your files into a temporary `.nup` next to it, appends
   its data to the end of your `.nup`, and rewrites the table of contents to include it.
@@ -94,7 +96,6 @@ Editing changes the `.nup` itself, in place; there's no copy of the old file unl
   edits only write into that room and at the end.
 - Every step is written to a journal (`.edit` / `.editlog` next to the `.nup`) before it happens.
   If an edit stops, pick the same `.nup` and continue. Don't open the game while an edit is unfinished.
-- After the update changes, delete the game's pack in Peanuts Native so it builds again.
 
 ## Status
 
@@ -112,14 +113,9 @@ This is early software. Here's how much of it has been tested, and how:
 - **From Eden → updates and DLC only** (one file per game or each, remove from Eden as it goes): the same export step that the `.nup` export runs first. Host test: a game's update and DLC written into one file.
 - **Game files → .nup**: the same Peanuts Native importer call that From Eden uses.
 - **Game files → .nsz / both** and **.nsz → .nup**: the tested importer and `.nup → .nsz` steps, chained. Host test: .nup → .nsz → .nup through Peanuts Native's own importer (built for the host) gives back the same game and DLC files.
-- **Edit a .nup → add DLC / remove packages**: the same in-place edit engine. Host tests kill and resume it at dozens of points and compare the result package by package.
+- **Edit a .nup → add DLC / remove packages**, and **editing an .nsz** (through the same engine and the tested `.nsz` steps): the same in-place edit engine. Host tests kill and resume it at dozens of points and compare the result package by package.
 - **Compress a .nup** and **Dump folder → .nup**: host-tested the same way, including forced kills.
 - **Update / DLC files from outside Eden** and **Found in your folders**: the same file reader and `.nup` writer as above.
-
-**Good to know**
-- After a `.nup` gets a different update (with Edit a .nup), delete that game's pack in Peanuts Native and let it build again. A pack made for the old update left Mario Kart 8 Deluxe with a black screen; after a rebuild it renders.
-
-- In an `.nsz` made from a `.nup`, the update is already applied to the game. To move it to a newer update, don't install that update in Eden: add it to the `.nup` with **Edit a .nup**, then make the `.nsz` again.
 
 Please report what works and what doesn't in the issues, with the app's log.
 
