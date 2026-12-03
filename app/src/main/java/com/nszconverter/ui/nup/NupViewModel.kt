@@ -54,8 +54,8 @@ data class NupUiState(
     val finding: Boolean = false,
     val keepBase: Boolean = false,
     val deleteInputs: Boolean = false,
-    /** Also make an .nsz of the finished .nup, for Eden (game + update + DLC in one file). */
-    val gameAlsoNsz: Boolean = true,
+    /** What Game files makes: "nup" (Peanuts / BananaNative), "nsz" (Eden: game + update + DLC in one file) or "both". */
+    val gameOutput: String = "nup",
     // 2. folder -> .nup
     val folder: String? = null,
     val folderOutDir: String? = null,
@@ -161,7 +161,7 @@ class NupViewModel @Inject constructor(
     fun pickGameOut(uri: Uri) { pathOf(uri, dir = true)?.let { p -> _state.update { it.copy(gameOutDir = p) } } ?: log("That folder can't be written as a path. Pick one on the phone storage or SD card.") }
     fun setKeepBase(v: Boolean) = _state.update { it.copy(keepBase = v) }
     fun setDeleteInputs(v: Boolean) = _state.update { it.copy(deleteInputs = v) }
-    fun setGameAlsoNsz(v: Boolean) = _state.update { it.copy(gameAlsoNsz = v) }
+    fun setGameOutput(v: String) = _state.update { it.copy(gameOutput = v) }
 
     /** A .nup's game as one Eden .nsz next to it (nup_to_nsz). Blocking; run inside launchTool. */
     private suspend fun makeEdenNsz(nup: File, outDir: String) {
@@ -181,8 +181,12 @@ class NupViewModel @Inject constructor(
         if (apps.size != 1) { log(if (apps.isEmpty()) "No game found in those files." else "Those files hold more than one game (${apps.joinToString()}). Pick one game's files."); return }
         val app = apps.single()
         val outDir = st.gameOutDir ?: return
-        val out = File(outDir, nupNameFor(st.gameTitles))
-        if (out.exists()) { log("${out.name} exists already in that folder."); return }
+        val nupName = nupNameFor(st.gameTitles)
+        val nszOnly = st.gameOutput == "nsz"
+        // .nsz only: the .nup is a hidden step next to it, removed once the .nsz is made
+        val out = File(outDir, if (nszOnly) ".$nupName.tmp" else nupName)
+        if (!nszOnly && out.exists()) { log("${out.name} exists already in that folder."); return }
+        out.takeIf { nszOnly }?.delete()
         val need = st.gameTitles.sumOf { it.size } / 2
         val free = freeAt(outDir)
         if (free in 0 until need) log("⚠ ${human(free)} free; the .nup could need up to ${human(need)}. It stops cleanly if space runs out.")
@@ -194,8 +198,12 @@ class NupViewModel @Inject constructor(
             poll.cancel()
             tmp.deleteRecursively()
             if (err.isNotEmpty()) error(err)
-            log("✓ ${out.name}: ${human(out.length())} (inputs ${human(st.gameInputs.sumOf { File(it).length() })})")
-            if (st.gameAlsoNsz) makeEdenNsz(out, outDir)
+            if (!nszOnly) log("✓ ${out.name}: ${human(out.length())} (inputs ${human(st.gameInputs.sumOf { File(it).length() })})")
+            try {
+                if (st.gameOutput != "nup") makeEdenNsz(out, outDir)
+            } finally {
+                if (nszOnly) out.delete()
+            }
             if (st.deleteInputs) {
                 st.gameInputs.forEach { p -> if (File(p).delete()) log("Deleted ${File(p).name}") }
                 _state.update { it.copy(gameInputs = emptyList(), gameTitles = emptyList()) }

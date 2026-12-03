@@ -105,7 +105,7 @@ fun RepackScreen(padding: PaddingValues, open: (String) -> Unit) {
                 }
             }
             item { MenuTile("From Eden", "Get installed updates & DLC out of Eden — as one .nup or as files", Icons.Outlined.Inventory2, red) { open(RepackRoutes.EDEN) } }
-            item { MenuTile("Game files → .nup", "Switch 1 · Peanuts Native · NSP / NSZ / XCI / XCZ", Icons.Outlined.SportsEsports, red) { open(RepackRoutes.GAME) } }
+            item { MenuTile("Game files → .nup / .nsz", "Switch 1 · NSP / NSZ / XCI / XCZ → .nup for Peanuts, .nsz for Eden, or both", Icons.Outlined.SportsEsports, red) { open(RepackRoutes.GAME) } }
             item { MenuTile("Dump folder → .nup", "Switch 2 · BananaNative · frees space as it packs", Icons.Outlined.FolderZip, blue) { open(RepackRoutes.FOLDER) } }
             item { MenuTile("Edit a .nup", "Add an update or DLC, remove old updates — in place", Icons.Outlined.Layers, blue) { open(RepackRoutes.EDIT) } }
             item { MenuTile("Compress a .nup", "Shrink a raw .nup — works even with no free space", Icons.Outlined.Compress, amber) { open(RepackRoutes.COMPRESS) } }

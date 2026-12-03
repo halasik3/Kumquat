@@ -40,7 +40,7 @@ Everything runs on the device, with buttons only: no PC, no Termux, no typing co
 |---|---|
 | **Queue** | `.nsp` → `.nsz`, `.xci` → `.xcz` and back, compressed on the device (nsz block mode). |
 | **Repack → From Eden** | Reads the updates and DLC installed in Eden (stable, nightly, Duo, other yuzu-family forks). Saves them either as **one NSP / NSZ per update or DLC**, which Eden and other emulators can play, or as **one `.nup`** with the base game, update and DLC together, which only Peanuts Native, BananaNative, Lichii and Eglantine can play. Updates and DLC you have as files can go into the `.nup` too. |
-| **Repack → Game files → .nup** | NSP / NSZ / XCI / XCZ of a Switch 1 game (+ update, DLC) → one compressed `.nup` for Peanuts Native, and (optional, on by default) one `.nsz` with the same game for Eden. |
+| **Repack → Game files → .nup / .nsz** | NSP / NSZ / XCI / XCZ of a Switch 1 game (+ update, DLC) → one compressed `.nup` for Peanuts Native, one `.nsz` for Eden (game, update and DLC in one file), or both. |
 | **Repack → Dump folder → .nup** | A Switch 2 dump folder → `.nup` for BananaNative, freeing space as it goes. |
 | **Repack → Edit a .nup** | Add a newer update or DLC to a `.nup`, or remove packages, in place. |
 | **Repack → .nup ⇄ .nsz** | Pick either, get the other: a `.nup` becomes one `.nsz` for Eden (game with its update built in, DLC inside); an `.nsz` / `.nsp` / `.xci` / `.xcz` of one game becomes a `.nup`. |
@@ -72,7 +72,7 @@ This is early software. Here's how much of it has been tested, and how:
 - **Update / DLC files from outside Eden** and **Found in your folders**: the same file reader and `.nup` writer as above.
 
 **🧪 New, not yet confirmed**
-- **.nsz → .nup** and **Game files → .nup + .nsz**: host-tested round trip, .nup → .nsz → .nup through Peanuts Native's own importer (built for the host) gives back the same game and DLC files.
+- **.nsz → .nup** and **Game files → .nsz / both**: host-tested round trip, .nup → .nsz → .nup through Peanuts Native's own importer (built for the host) gives back the same game and DLC files.
 - **Updates in the app** (Settings → Updates).
 - **Clean up**: its matching rules were fixed after the first device test.
 - **Setup** (game folders, pickers that open in them).

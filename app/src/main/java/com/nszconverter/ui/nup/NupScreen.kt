@@ -96,7 +96,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        when (tool) { NupTool.GAME -> "Game files → .nup"; NupTool.FOLDER -> "Dump folder → .nup"; NupTool.COMPRESS -> "Compress a .nup"; NupTool.EDIT -> "Edit a .nup"; NupTool.TO_EDEN -> ".nup ⇄ .nsz" },
+                        when (tool) { NupTool.GAME -> "Game files → .nup / .nsz"; NupTool.FOLDER -> "Dump folder → .nup"; NupTool.COMPRESS -> "Compress a .nup"; NupTool.EDIT -> "Edit a .nup"; NupTool.TO_EDEN -> ".nup ⇄ .nsz" },
                         style = MaterialTheme.typography.titleLarge,
                     )
                 },
@@ -146,7 +146,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
 
             // ---------------------------------------------------------------- 1
             if (tool == NupTool.GAME) item {
-                ToolTile("Game files → .nup", "Switch 1 · for Peanuts Native", Icons.Outlined.SportsEsports, red) {
+                ToolTile("Game files → .nup / .nsz", "Switch 1 · .nup for Peanuts, .nsz for Eden", Icons.Outlined.SportsEsports, red) {
                     GuideCard(
                         title = "How to use",
                         intro = "Turns a game's NSP / NSZ / XCI / XCZ files — base, update and DLC — into one compressed .nup.",
@@ -184,14 +184,26 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                     vm.previewName(st)?.let {
                         Spacer(Modifier.height(6.dp))
                         Text("Will be saved as", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(it, style = MaterialTheme.typography.titleSmall, color = blue)
+                        if (st.gameOutput != "nsz") Text(it, style = MaterialTheme.typography.titleSmall, color = blue)
+                        if (st.gameOutput != "nup") Text("${it.removeSuffix(".nup")}.nsz (named with the game's title id)", style = MaterialTheme.typography.titleSmall, color = blue)
                     }
-                    OutputRow(st.gameOutDir, enabled = !st.busy) { pickGameOut.launch(null) }
-                    SwitchRow("Keep the base package", "Only to also play version 1.0 from the .nup", st.keepBase, !st.busy, vm::setKeepBase)
-                    SwitchRow("Also make an .nsz for Eden", "One file with the game, update and DLC, next to the .nup (about the same size again)", st.gameAlsoNsz, !st.busy, vm::setGameAlsoNsz)
-                    SwitchRow("Delete inputs when done", "Removes the NSP/NSZ/XCI files after a finished .nup", st.deleteInputs, !st.busy, vm::setDeleteInputs)
                     Spacer(Modifier.height(6.dp))
-                    BigButton("Create .nup", red, enabled = !st.busy && st.keysOk && st.allFiles && st.gameTitles.isNotEmpty() && st.gameOutDir != null, onClick = vm::startGame)
+                    Text("Make", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("nup" to ".nup", "nsz" to ".nsz", "both" to "Both").forEach { (k, label) ->
+                            androidx.compose.material3.FilterChip(selected = st.gameOutput == k, onClick = { vm.setGameOutput(k) }, enabled = !st.busy, label = { Text(label) })
+                        }
+                    }
+                    Text(when (st.gameOutput) {
+                        "nsz" -> "For Eden: one .nsz with the game, update and DLC."
+                        "both" -> "A .nup for Peanuts Native / BananaNative and an .nsz for Eden (twice the space)."
+                        else -> "For Peanuts Native / BananaNative."
+                    }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    OutputRow(st.gameOutDir, enabled = !st.busy) { pickGameOut.launch(null) }
+                    if (st.gameOutput != "nsz") SwitchRow("Keep the base package", "Only to also play version 1.0 from the .nup", st.keepBase, !st.busy, vm::setKeepBase)
+                    SwitchRow("Delete inputs when done", "Removes the NSP/NSZ/XCI files once it's finished", st.deleteInputs, !st.busy, vm::setDeleteInputs)
+                    Spacer(Modifier.height(6.dp))
+                    BigButton(when (st.gameOutput) { "nsz" -> "Create .nsz"; "both" -> "Create .nup + .nsz"; else -> "Create .nup" }, red, enabled = !st.busy && st.keysOk && st.allFiles && st.gameTitles.isNotEmpty() && st.gameOutDir != null, onClick = vm::startGame)
                 }
             }
 
