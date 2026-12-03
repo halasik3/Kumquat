@@ -74,6 +74,22 @@ class FileManager @Inject constructor(
      * Retorna null si el URI viene de otro provider (Downloads, Drive, etc.)
      * o si el path resultante no existe / no se puede leer.
      */
+    /** A MediaStore row's file path (readable with All files access), by its id. */
+    private fun mediaStorePath(id: String): File? = runCatching {
+        val n = id.toLongOrNull() ?: return null
+        val u = android.content.ContentUris.withAppendedId(android.provider.MediaStore.Files.getContentUri("external"), n)
+        context.contentResolver.query(u, arrayOf(android.provider.MediaStore.MediaColumns.DATA), null, null, null)?.use { c ->
+            if (c.moveToFirst() && !c.isNull(0)) File(c.getString(0)) else null
+        }
+    }.getOrNull()
+
+    /** Some providers still answer the old "_data" column with the file's path. */
+    private fun dataColumn(uri: Uri): File? = runCatching {
+        context.contentResolver.query(uri, arrayOf("_data"), null, null, null)?.use { c ->
+            if (c.moveToFirst() && !c.isNull(0)) c.getString(0)?.takeIf { it.startsWith("/") }?.let { File(it) } else null
+        }
+    }.getOrNull()
+
     fun resolveDocumentToPath(uri: Uri, requireExists: Boolean = true): File? {
         val docId = runCatching {
             if (DocumentsContract.isTreeUri(uri)) DocumentsContract.getTreeDocumentId(uri)
@@ -99,11 +115,14 @@ class FileManager @Inject constructor(
             // DownloadsProvider: docId puede ser "raw:/storage/.../file" o un id numérico
             "com.android.providers.downloads.documents" -> when {
                 docId.startsWith("raw:") -> File(docId.substring(4))
-                docId.startsWith("msf:") -> null // MediaStore id — no es un file path
-                else -> null
+                docId.startsWith("msf:") -> mediaStorePath(docId.substring(4))   // a MediaStore id (Downloads / Recent)
+                docId.all { it.isDigit() } -> mediaStorePath(docId) ?: dataColumn(uri)
+                else -> dataColumn(uri)
             }
+            // Media documents ("document:123", "video:45"): MediaStore ids too
+            "com.android.providers.media.documents" -> mediaStorePath(docId.substringAfter(':'))
             // Algunos providers exponen file URI directamente
-            else -> if (uri.scheme == "file") uri.path?.let { File(it) } else null
+            else -> if (uri.scheme == "file") uri.path?.let { File(it) } else dataColumn(uri)
         }
 
         candidate ?: return null

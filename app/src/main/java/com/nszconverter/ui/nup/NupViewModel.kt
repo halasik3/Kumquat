@@ -321,7 +321,12 @@ class NupViewModel @Inject constructor(
     fun toggleRemove(index: Int) = _state.update { it.copy(editRemove = if (index in it.editRemove) it.editRemove - index else it.editRemove + index) }
 
     fun addEditFiles(uris: List<Uri>) {
-        val paths = uris.mapNotNull { pathOf(it, dir = false) }
+        val paths = uris.mapNotNull { u ->
+            pathOf(u, dir = false) ?: run {
+                log("Skipped ${fileManager.queryDisplayName(u) ?: "a file"}: can't be read where it is — pick it through the phone storage / SD card in the picker (not Downloads or Recent)${if (!hasAllFiles()) ", and allow All files access" else ""}.")
+                null
+            }
+        }
         if (paths.isEmpty()) return
         viewModelScope.launch {
             val titles = withContext(Dispatchers.IO) {
@@ -336,6 +341,11 @@ class NupViewModel @Inject constructor(
                 }
             }
             val bases = titles.filter { it.kind == 0 }
+            for (p in paths) {
+                val mine = titles.filter { it.file == p }
+                if (mine.isEmpty()) log("${File(p).name}: no game found in it")
+                mine.forEach { x -> log("${File(p).name}: ${x.kindLabel.lowercase()} ${x.displayVersion.ifEmpty { "" }} (v${x.version})" + if (x.kind == 0) " — used as the base game file" else " — added") }
+            }
             _state.update { s ->
                 s.copy(
                     editAdd = (s.editAdd + titles.filter { it.kind != 0 }).distinctBy { it.titleId + "/" + it.version },
