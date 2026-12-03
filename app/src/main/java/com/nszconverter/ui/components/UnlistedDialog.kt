@@ -30,7 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /** A game asked about in [UnlistedDialog]: its id (app id or file), the name shown, and whether only BananaNative lists it. */
-data class Unlisted(val key: String, val name: String, val experimental: Boolean = false)
+data class Unlisted(val key: String, val name: String, val experimental: Boolean = false, val supported: Boolean = false)
 
 /**
  * Before a .nup is built: games that may not play from one. Each game is named, says why it's asked about,
@@ -41,13 +41,16 @@ data class Unlisted(val key: String, val name: String, val experimental: Boolean
 fun UnlistedDialog(
     games: List<Unlisted>,
     nszNote: String = "a .nsz for Eden (game, update and DLC in one file)",
+    /** A title of its own (e.g. "Queue 5 games?") and a line under the list (e.g. what was skipped). */
+    title: String? = null,
+    footer: String? = null,
     onDone: (Set<String>) -> Unit,
     onCancel: () -> Unit,
 ) {
-    var asNup by remember(games) { mutableStateOf(games.filter { it.experimental }.map { it.key }.toSet()) }
+    var asNup by remember(games) { mutableStateOf(games.filter { it.experimental || it.supported }.map { it.key }.toSet()) }
     AlertDialog(
         onDismissRequest = onCancel,
-        title = { Text(if (games.size == 1) "Build this game as .nup?" else "Build these ${games.size} games as .nup?") },
+        title = { Text(title ?: if (games.size == 1) "Build this game as .nup?" else "Build these ${games.size} games as .nup?") },
         text = {
             Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
                 Text(
@@ -65,7 +68,10 @@ fun UnlistedDialog(
                     if (i > 0 || games.size == 1) HorizontalDivider(Modifier.padding(vertical = 10.dp))
                     val nup = g.key in asNup
                     Text(g.name, style = MaterialTheme.typography.titleSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                    Text(
+                    if (g.supported) Text(
+                        "Supported — Peanuts Native / BananaNative has a game profile for it.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary, modifier = Modifier.padding(top = 2.dp),
+                    ) else Text(
                         if (g.experimental) "EXPERIMENTAL — only BananaNative lists it (Peanuts Native doesn't). As a .nup it may play in BananaNative, with glitches, or not start."
                         else "NOT SUPPORTED — no game profile for native play: neither Peanuts Native nor BananaNative has one for this game, so a .nup will most likely not play.",
                         style = MaterialTheme.typography.bodySmall,
@@ -75,7 +81,7 @@ fun UnlistedDialog(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
                         FilterChip(
                             selected = nup, onClick = { asNup = asNup + g.key },
-                            label = { Text(if (g.experimental) ".nup (try it)" else ".nup anyway") },
+                            label = { Text(if (g.supported) ".nup" else if (g.experimental) ".nup (try it)" else ".nup anyway") },
                             leadingIcon = if (nup) { { Icon(Icons.Outlined.Check, null) } } else null,
                         )
                         FilterChip(
@@ -84,6 +90,10 @@ fun UnlistedDialog(
                             leadingIcon = if (!nup) { { Icon(Icons.Outlined.Check, null) } } else null,
                         )
                     }
+                }
+                footer?.let {
+                    HorizontalDivider(Modifier.padding(vertical = 10.dp))
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         },

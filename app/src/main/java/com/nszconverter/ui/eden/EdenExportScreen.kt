@@ -86,7 +86,10 @@ fun EdenExportScreen(
     }
 
     if (state.unlisted.isNotEmpty()) com.nszconverter.ui.components.UnlistedDialog(
-        state.unlisted, onDone = viewModel::answerUnlisted, onCancel = viewModel::cancelUnlisted,
+        state.unlisted,
+        title = if (state.unlistedAll) (if (state.unlisted.size == 1) "Queue this game?" else "Queue these ${state.unlisted.size} games?") else null,
+        footer = state.allSkipped.takeIf { state.unlistedAll },
+        onDone = viewModel::answerUnlisted, onCancel = viewModel::cancelUnlisted,
     )
 
     Scaffold(
