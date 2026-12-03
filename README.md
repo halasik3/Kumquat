@@ -52,8 +52,8 @@ Everything happens on your phone: no PC needed.
 
    Every tool saves to these folders and searches them. You can change them later in Settings.
 3. **Pick what you want to do** in the **Repack** tab:
-   - **Installed a game's update or DLC into Eden** (Eden's *Install files to NAND*, so they now live
-     inside Eden, not as files in your folders) **and want to play it in Peanuts Native?** Open
+   - **Installed a game's update or DLC into Eden** (Eden → **Manage Eden data → Install game content**,
+     so they now live inside Eden, not as files in your folders) **and want to play it in Peanuts Native?** Open
      **From Eden**, choose the game's base file, and Kumquat takes the update and DLC out of Eden and
      packs them with it into one `.nup`. Or tap **Queue all games** to do every game whose base file is
      in your folders.
@@ -93,7 +93,7 @@ with **Edit a .nup / .nsz**.
 | Tab | What it's for |
 |---|---|
 | **Queue** | Where every job runs: one after another, in the background, with a notification, so you can line up many games and put the phone down. Tap **+** to convert files here: `.nsp` ⇄ `.nsz`, `.xci` ⇄ `.xcz`, a `.nup` into an `.nsz` for Eden, or any of them into a `.nup`. Repack tools add their jobs here too. Finished, failed and stopped jobs move to **History** (cleared when the app closes). Every job's log is also kept under **History → Logs**, to view, share or save with a bug report, even after a restart. |
-| **Repack → From Eden** | Gets the updates and DLC you installed into Eden's NAND (its *Install files to NAND*; stable, nightly, Duo, other yuzu forks) back out of it as files. Either only the updates and DLC, as `.nsz` or `.nsp`, one file per game or one file each; they can be removed from Eden as each file is written, so even big ones (several GB) don't need room twice. Or together with the game's base file as one `.nup` — one game, or **Queue all games**: every game whose base file is in your folders, listed for a yes first. Updates and DLC of games that are gone (not in Eden, not in your folders) are offered for removal. If the folder picker opens on your phone storage, tap ☰ and choose Eden. |
+| **Repack → From Eden** | Gets the updates and DLC you installed into Eden's NAND (**Manage Eden data → Install game content**; stable, nightly, Duo, other yuzu forks) back out of it as files. Either only the updates and DLC, as `.nsz` or `.nsp`, one file per game or one file each; they can be removed from Eden as each file is written, so even big ones (several GB) don't need room twice. Or together with the game's base file as one `.nup` — one game, or **Queue all games**: every game whose base file is in your folders, listed for a yes first. Updates and DLC of games that are gone (not in Eden, not in your folders) are offered for removal. If the folder picker opens on your phone storage, tap ☰ and choose Eden. |
 | **Repack → Game files → .nup / .nsz** | A game's NSP / NSZ / XCI / XCZ files (base, update, DLC) made into one `.nup`, one `.nsz`, or both. Add several games' files at once: they're sorted by game and each becomes its own job. |
 | **Repack → Dump folder → .nup** | A Switch 2 dump folder compressed into a `.nup` for BananaNative. Each source file is deleted as soon as it's safely packed, so you don't need room for two copies. |
 | **Repack → Edit a .nup / .nsz** | Adds a newer update or DLC to a `.nup` or `.nsz`, or takes packages out. See [How editing works](#how-editing-works). |
