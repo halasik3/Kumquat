@@ -29,5 +29,5 @@ First release as **Kumquat** (formerly NSZ Tool, a fork of ArticunoFruna's nsz-t
 - New name, icon and handheld-friendly look.
 
 ### Changed
-- App ID is now `io.github.halasik3.kumquat` and builds are signed with a fixed key: install once
+- App ID is now `app.kumquat` and builds are signed with a fixed key: install once
   next to NSZ Tool, then uninstall NSZ Tool.

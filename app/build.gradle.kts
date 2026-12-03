@@ -21,10 +21,10 @@ android {
     ndkVersion = "28.2.13676358"   // the NDK Peanuts Native builds its importer with
 
     defaultConfig {
-        applicationId = "io.github.halasik3.kumquat"
+        applicationId = "app.kumquat"
         minSdk = 26
         targetSdk = 34
-        versionCode = 42
+        versionCode = 43
         versionName = "1.0.0"
 
         ndk {
