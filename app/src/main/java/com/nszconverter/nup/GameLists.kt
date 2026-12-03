@@ -36,6 +36,15 @@ object GameLists {
     /** Switch 2 titles (04…) are Banana Native's; Switch 1 titles are checked against Peanuts Native, then Banana Native (which runs both). */
     fun forTitle(titleId: String): GameList = if (titleId.trim().startsWith("04")) banana else peanuts
 
+    /**
+     * On a .nup-playing app's list at all (any version): Switch 2 games on BananaNative's, Switch 1 games on
+     * Peanuts Native's or BananaNative's. Games that aren't are built as .nsz unless the user asks for .nup.
+     */
+    fun listed(ctx: Context, appId: String): Boolean {
+        val id = appId.trim().lowercase()
+        return if (id.startsWith("04")) id in banana.load(ctx) else id in peanuts.load(ctx) || id in banana.load(ctx)
+    }
+
     fun refreshAll(ctx: Context, force: Boolean = false) = all.forEach { it.refresh(ctx, force) }
 
     /** A warning for a .nup of this game at this version (null: fine or can't tell). */

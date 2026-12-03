@@ -85,6 +85,10 @@ fun EdenExportScreen(
         onDispose { view.keepScreenOn = false }
     }
 
+    if (state.unlisted.isNotEmpty()) com.nszconverter.ui.components.UnlistedDialog(
+        state.unlisted, onDone = viewModel::answerUnlisted, onCancel = viewModel::cancelUnlisted,
+    )
+
     Scaffold(
         modifier = Modifier.padding(padding),
         topBar = {
@@ -237,7 +241,7 @@ fun EdenExportScreen(
                                 Spacer(Modifier.height(6.dp))
                                 Text("Several games: one .nup job each for every game in Eden whose base file is in your folders (Switch 1 games folder, Clean up's folders, Download).",
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                OutlinedButton(onClick = viewModel::queueAllGames, enabled = !state.busy && !state.finding) {
+                                OutlinedButton(onClick = { viewModel.queueAllGames() }, enabled = !state.busy && !state.finding) {
                                     Text(if (state.finding) "Looking for base files…" else "Queue all games with a base file")
                                 }
                             }

@@ -56,6 +56,8 @@ data class NupUiState(
     val deleteInputs: Boolean = false,
     /** What Game files makes: "nup" (Peanuts / BananaNative), "nsz" (Eden: game + update + DLC in one file) or "both". */
     val gameOutput: String = "nup",
+    /** Games not on the .nup game lists, waiting for the user's answer (built as .nsz unless ticked). */
+    val unlisted: List<com.nszconverter.ui.components.Unlisted> = emptyList(),
     // 2. folder -> .nup
     val folder: String? = null,
     val folders: List<String> = emptyList(),
@@ -186,22 +188,39 @@ class NupViewModel @Inject constructor(
     fun gameGroups(st: NupUiState = _state.value): List<List<GameTitle>> =
         st.gameTitles.groupBy { it.appId.lowercase() }.values.filter { g -> g.any { it.kind == 0 } || g.any { it.kind == 1 } }.toList()
 
-    fun startGame() {
+    fun cancelUnlisted() = _state.update { it.copy(unlisted = emptyList()) }
+    fun answerUnlisted(asNup: Set<String>) { _state.update { it.copy(unlisted = emptyList()) }; startGame(asNup) }
+
+    /**
+     * [asNup]: games off the .nup lists that the user still wants as .nup. Null: not asked yet — when the
+     * output includes a .nup and some games aren't listed, ask first ([NupUiState.unlisted]).
+     */
+    fun startGame(asNup: Set<String>? = null) {
         val st = _state.value
         val outDir = st.gameOutDir ?: return
         val groups = gameGroups(st)
         if (groups.isEmpty()) { log("No game found in those files (an update or DLC alone isn't a game — add the base game file too)."); return }
+        fun off(app: String) = st.gameOutput != "nsz" && !com.nszconverter.nup.GameLists.listed(context, app)
+        if (asNup == null) {
+            val ask = groups.filter { off(it.first().appId) }.map { g ->
+                com.nszconverter.ui.components.Unlisted(g.first().appId.lowercase(), g.firstOrNull { it.name.isNotEmpty() }?.name ?: g.first().appId.uppercase())
+            }
+            if (ask.isNotEmpty()) { _state.update { it.copy(unlisted = ask) }; return }
+        }
         st.gameTitles.groupBy { it.appId.lowercase() }.values.filter { g -> g.none { it.kind == 0 || it.kind == 1 } }
             .forEach { g -> log("Skipped ${g.first().name.ifEmpty { g.first().appId }}: only DLC, no game file.") }
         for (titles in groups) {
             val app = titles.first().appId
             val inputs = titles.map { it.file }.distinct()
             val nupName = nupNameFor(titles)
-            val nszOnly = st.gameOutput == "nsz"
+            // a game off the .nup lists: .nsz only, unless the user asked for the .nup anyway
+            val output = if (off(app) && app.lowercase() !in asNup.orEmpty()) "nsz" else st.gameOutput
+            if (output != st.gameOutput) log("${titles.firstOrNull { it.name.isNotEmpty() }?.name ?: app}: not on the .nup game lists — building a .nsz for Eden.")
+            val nszOnly = output == "nsz"
             // .nsz only: the .nup is a hidden step next to it, removed once the .nsz is made
             val out = File(outDir, if (nszOnly) ".$nupName.tmp" else nupName)
             if (!nszOnly && out.exists()) { log("${out.name} exists already in that folder — skipped."); continue }
-            val title = (if (nszOnly) nupName.removeSuffix(".nup") + " → .nsz" else nupName) + if (st.gameOutput == "both") " + .nsz" else ""
+            val title = (if (nszOnly) nupName.removeSuffix(".nup") + " → .nsz" else nupName) + if (output == "both") " + .nsz" else ""
             launchTool(NupTool.GAME, title) {
                 out.takeIf { nszOnly }?.delete()
                 val need = titles.sumOf { it.size } / 2
@@ -214,7 +233,7 @@ class NupViewModel @Inject constructor(
                 if (err.isNotEmpty()) error(err)
                 if (!nszOnly) log("✓ ${out.name}: ${human(out.length())} (inputs ${human(inputs.sumOf { File(it).length() })})")
                 try {
-                    if (st.gameOutput != "nup") makeEdenNsz(out, outDir)
+                    if (output != "nup") makeEdenNsz(out, outDir)
                 } finally {
                     if (nszOnly) out.delete()
                 }

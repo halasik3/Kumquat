@@ -90,6 +90,12 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
     val blue = MaterialTheme.colorScheme.secondary
     val amber = MaterialTheme.colorScheme.tertiary
 
+    if (st.unlisted.isNotEmpty()) com.nszconverter.ui.components.UnlistedDialog(
+        st.unlisted,
+        nszNote = if (st.gameOutput == "both") "They'll get only the .nsz for Eden." else "They'll be built as .nsz for Eden instead.",
+        onDone = vm::answerUnlisted, onCancel = vm::cancelUnlisted,
+    )
+
     Scaffold(
         modifier = Modifier.padding(padding),
         topBar = {
@@ -208,7 +214,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                     SwitchRow("Delete inputs when done", "Removes the NSP/NSZ/XCI files once it's finished", st.deleteInputs, !st.busy, vm::setDeleteInputs)
                     Spacer(Modifier.height(6.dp))
                     val nGames = vm.gameGroups(st).size
-                    BigButton(if (nGames > 1) "Add $nGames games to the queue" else "Add to the queue", red, enabled = st.keysOk && st.allFiles && nGames > 0 && st.gameOutDir != null, onClick = vm::startGame)
+                    BigButton(if (nGames > 1) "Add $nGames games to the queue" else "Add to the queue", red, enabled = st.keysOk && st.allFiles && nGames > 0 && st.gameOutDir != null, onClick = { vm.startGame() })
                 }
             }
 

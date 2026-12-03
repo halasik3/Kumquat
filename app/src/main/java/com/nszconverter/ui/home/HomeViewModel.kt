@@ -103,7 +103,24 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch { prefs.setDefaultOutputUri(uri.toString()) }
     }
 
-    fun startConversions() {
+    /** "Make .nup" picks whose game isn't on the .nup game lists, waiting for the user's answer. */
+    private val _unlisted = MutableStateFlow<List<com.nszconverter.ui.components.Unlisted>>(emptyList())
+    val unlisted = _unlisted.asStateFlow()
+    fun cancelUnlisted() { _unlisted.value = emptyList() }
+    fun answerUnlisted(asNup: Set<String>) { _unlisted.value = emptyList(); startConversions(asNup) }
+
+    /** The game (app id, name) in a file, or null when it can't be read. Blocking. */
+    private fun gameIn(f: java.io.File): Pair<String, String>? = runCatching {
+        if (com.nszconverter.nup.NupNative.loadKeys(fileManager.keysFile().absolutePath).isNotEmpty()) return null
+        val r = com.nszconverter.nup.NupNative.probe(f.absolutePath)
+        if (r.trimStart().startsWith("{")) return null
+        val a = org.json.JSONArray(r).let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
+        val app = a.map { it.getString("app_id") }.distinct().singleOrNull() ?: return null
+        app.lowercase() to (a.firstOrNull { it.optString("name").isNotEmpty() }?.optString("name") ?: app.uppercase())
+    }.getOrNull()
+
+    /** [asNup]: "Make .nup" files off the .nup game lists the user still wants as .nup (null: ask first). */
+    fun startConversions(asNup: Set<String>? = null) {
         val current = state.value
         val output = current.outputDirUri ?: return
         if (current.pendingPick.isEmpty()) return
@@ -116,11 +133,33 @@ class HomeViewModel @Inject constructor(
                 val ext = Formats.extensionOf(fileManager.queryDisplayName(uri) ?: "")
                 ext == "nup" || (current.toNup && Formats.isSupported("x.$ext"))
             }
+            // "Make .nup": a game off the .nup game lists becomes an .nsz / .xcz instead, unless the user says otherwise
+            val offList = HashMap<String, String>()   // file path -> game name
+            if (current.toNup) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                for (uri in repack) {
+                    if (Formats.extensionOf(fileManager.queryDisplayName(uri) ?: "") == "nup") continue
+                    val f = fileManager.resolveDocumentToPath(uri, requireExists = true) ?: continue
+                    val (app, game) = gameIn(f) ?: continue
+                    if (!com.nszconverter.nup.GameLists.listed(context, app)) offList[f.absolutePath] = game
+                }
+            }
+            if (asNup == null && offList.isNotEmpty()) {
+                _unlisted.value = offList.map { (path, game) -> com.nszconverter.ui.components.Unlisted(path, "$game\n${java.io.File(path).name}") }
+                return@launch
+            }
+            val skipped = mutableListOf<String>()
             for (uri in repack) {
                 val name = fileManager.queryDisplayName(uri) ?: continue
                 val file = fileManager.resolveDocumentToPath(uri, requireExists = true)
                 if (file == null || outDir == null) {
                     android.widget.Toast.makeText(context, "$name: pick it (and the output folder) on the phone storage or SD card, with All files access on.", android.widget.Toast.LENGTH_LONG).show()
+                    continue
+                }
+                if (file.absolutePath in offList && file.absolutePath !in asNup.orEmpty()) {
+                    // off the lists: compress it for Eden instead (an .nsz / .xcz is already that)
+                    if (Formats.modeOf(name) == com.nszconverter.util.ConversionMode.COMPRESS)
+                        com.nszconverter.tasks.TaskQueue.add("$name → .${Formats.extensionOf(Formats.outputName(name))}", "CONVERT") { convert(uri, name, Uri.parse(output)) }
+                    else skipped += name
                     continue
                 }
                 if (Formats.extensionOf(name) == "nup")
@@ -134,6 +173,8 @@ class HomeViewModel @Inject constructor(
                 if (!Formats.isSupported(name)) continue
                 com.nszconverter.tasks.TaskQueue.add("$name → .${Formats.extensionOf(Formats.outputName(name))}", "CONVERT") { convert(uri, name, Uri.parse(output)) }
             }
+            if (skipped.isNotEmpty()) android.widget.Toast.makeText(context,
+                "Kept as they are (already compressed for Eden): ${skipped.joinToString(", ")}", android.widget.Toast.LENGTH_LONG).show()
             _pending.value = emptyList()
         }
     }

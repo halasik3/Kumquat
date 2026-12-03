@@ -53,6 +53,9 @@ data class Pkg(val titleId: String, val kind: Int, val version: Long, val displa
 enum class ItemState { IDLE, QUEUED, RUNNING, DONE, FAILED }
 
 data class EdenUiState(
+    /** Games off the .nup game lists waiting for the user's answer; [unlistedAll]: asked by "Queue all games". */
+    val unlisted: List<com.nszconverter.ui.components.Unlisted> = emptyList(),
+    val unlistedAll: Boolean = false,
     val providers: List<EdenProvider> = emptyList(),
     val sourceUri: Uri? = null,
     val sourceLabel: String? = null,
@@ -399,7 +402,17 @@ class EdenExportViewModel @Inject constructor(
     }
 
     /** Export the selected update/DLC as plain NSPs next to the output, then build one .nup with the base file; the NSPs are removed after. */
-    fun exportAsNup() {
+    fun cancelUnlisted() = _state.update { it.copy(unlisted = emptyList()) }
+    fun answerUnlisted(asNup: Set<String>) {
+        val all = _state.value.unlistedAll
+        _state.update { it.copy(unlisted = emptyList()) }
+        if (all) queueAllGames(asNup) else exportAsNup(asNup)
+    }
+
+    private fun listed(app: String) = com.nszconverter.nup.GameLists.listed(context, app)
+
+    /** [asNup]: as in NupViewModel.startGame — null asks first when the game isn't on the .nup game lists. */
+    fun exportAsNup(asNup: Set<String>? = null) {
         if (staleScan()) return
         val st = _state.value
         val outUri = st.outputUri
@@ -415,17 +428,24 @@ class EdenExportViewModel @Inject constructor(
         val outDir = (outUri?.let { fileManager.resolveTreeToDir(Uri.parse(it)) } ?: st.defaultDir?.let { File(it) }?.takeIf { outUri == null })
             ?: run { log("For a .nup, choose an output folder on the phone storage or SD card."); return }
         val name = nupName(st) ?: return
-        val out = File(outDir, name)
-        if (out.exists()) { log("$name exists already in that folder."); return }
-        queueNup(name, out, outDir, baseFile, base.appId, todo, extraFiles)
+        val app = base.appId.lowercase()
+        if (asNup == null && !listed(app)) {
+            _state.update { it.copy(unlisted = listOf(com.nszconverter.ui.components.Unlisted(app, base.name.ifEmpty { app.uppercase() })), unlistedAll = false) }
+            return
+        }
+        val nsz = !listed(app) && app !in asNup.orEmpty()
+        val out = File(outDir, if (nsz) ".$name.tmp" else name)
+        if (!nsz && out.exists()) { log("$name exists already in that folder."); return }
+        queueNup(name, out, outDir, baseFile, base.appId, todo, extraFiles, nsz)
         // ready for the next game: pick its base file and queue it too
         _state.update { it.copy(baseFile = null, baseTitles = emptyList(), extraTitles = emptyList(), found = emptyList()) }
-        log("Added to the queue: $name")
+        log("Added to the queue: ${if (nsz) name.removeSuffix(".nup") + ".nsz" else name}")
     }
 
     /** One game's .nup as a queued job: its updates / DLC taken out of Eden, then packed with the base file. */
-    private fun queueNup(name: String, out: File, outDir: File, baseFile: String, appId: String, todo: List<EdenTitle>, extraFiles: List<String>) {
-        com.nszconverter.tasks.TaskQueue.add(name, "EDEN") { kotlinx.coroutines.coroutineScope {
+    private fun queueNup(name: String, out: File, outDir: File, baseFile: String, appId: String, todo: List<EdenTitle>, extraFiles: List<String>, nsz: Boolean = false) {
+        // nsz: a game off the .nup lists — the .nup is a hidden step, turned into one Eden .nsz and removed
+        com.nszconverter.tasks.TaskQueue.add(if (nsz) name.removeSuffix(".nup") + " → .nsz" else name, "EDEN") { kotlinx.coroutines.coroutineScope {
             _state.update { s -> s.copy(busy = true, itemState = s.itemState + todo.associate { it.metaId to ItemState.QUEUED }) }
             val tmp = File(outDir, ".eden_tmp").apply { mkdirs() }
             val nsps = mutableListOf<File>()
@@ -464,15 +484,21 @@ class EdenExportViewModel @Inject constructor(
                 }
                 poll.cancel()
                 if (err.isNotEmpty()) error(err)
+                if (nsz) {
+                    log("Not on the .nup game lists — making a .nsz for Eden")
+                    _state.update { it.copy(status = "Building the .nsz", progress = 0f, phase = "converting") }
+                    try { withContext(Dispatchers.IO) { com.nszconverter.tasks.RepackOps.nupToNsz(out, outDir.absolutePath, fileManager.keysFile().absolutePath) } }
+                    finally { out.delete() }
+                }
                 _state.update { s -> s.copy(itemState = s.itemState + todo.associate { it.metaId to ItemState.DONE }) }
-                log("✓ $name · ${out.length().humanSize()}")
+                if (!nsz) log("✓ $name · ${out.length().humanSize()}")
                 _state.update { it.copy(status = "Done: $name") }
             } catch (e: Exception) {
                 log("✗ ${e.message}")
                 _state.update { it.copy(status = "Failed") }
                 throw e
             } finally {
-                withContext(Dispatchers.IO) { nsps.forEach { it.delete() }; if (tmp.list().isNullOrEmpty()) tmp.delete() }
+                withContext(Dispatchers.IO) { nsps.forEach { it.delete() }; if (nsz) out.delete(); if (tmp.list().isNullOrEmpty()) tmp.delete() }
                 _state.update { it.copy(busy = false, progress = 0f, phase = "") }
             }
         } }
@@ -483,7 +509,7 @@ class EdenExportViewModel @Inject constructor(
      * Every game with updates / DLC in Eden whose base file is in your folders (Switch 1 games folder,
      * Clean up's folders, Download): one .nup job each. Games without a base file found are listed.
      */
-    fun queueAllGames() {
+    fun queueAllGames(asNup: Set<String>? = null) {
         if (staleScan()) return
         val st = _state.value
         val outUri = st.outputUri
@@ -491,6 +517,10 @@ class EdenExportViewModel @Inject constructor(
             ?: run { log("Choose an output folder on the phone storage or SD card first."); return }
         val byGame = st.titles.filter { it.type != "Base" && it.missingNcas == 0 }.groupBy { it.appId.lowercase() }
         if (byGame.isEmpty()) { log("Eden has no updates or DLC installed."); return }
+        if (asNup == null) {
+            val ask = byGame.filterKeys { !listed(it) }.map { (app, l) -> com.nszconverter.ui.components.Unlisted(app, l.firstOrNull { it.name.isNotEmpty() }?.name ?: app.uppercase()) }
+            if (ask.isNotEmpty()) { _state.update { it.copy(unlisted = ask, unlistedAll = true) }; return }
+        }
         viewModelScope.launch {
             _state.update { it.copy(finding = true) }
             var n = 0
@@ -510,9 +540,10 @@ class EdenExportViewModel @Inject constructor(
                     inFile.filter { it.kind == 1 }.map { it.version to it.displayVersion }).maxByOrNull { it.first }
                 val dlcs = (todo.filter { it.type == "DLC" }.map { it.titleId.lowercase() } + inFile.filter { it.kind == 2 }.map { it.titleId.lowercase() }).distinct().size
                 val name = NupNaming.fileName(base.name.ifEmpty { gameName }, upd?.second, upd?.first, dlcs)
-                val out = File(outDir, name)
-                if (out.exists()) { log("$name exists already — skipped."); continue }
-                queueNup(name, out, outDir, base.file, base.appId, todo, emptyList())
+                val nsz = !listed(app) && app !in asNup.orEmpty()
+                val out = File(outDir, if (nsz) ".$name.tmp" else name)
+                if (!nsz && out.exists()) { log("$name exists already — skipped."); continue }
+                queueNup(name, out, outDir, base.file, base.appId, todo, emptyList(), nsz)
                 n++
             }
             _state.update { it.copy(finding = false) }

@@ -56,6 +56,12 @@ fun HomeScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val tasks by com.nszconverter.tasks.TaskQueue.tasks.collectAsStateWithLifecycle()
+    val unlisted by viewModel.unlisted.collectAsStateWithLifecycle()
+    if (unlisted.isNotEmpty()) com.nszconverter.ui.components.UnlistedDialog(
+        unlisted,
+        nszNote = "Instead, an .nsp / .xci is compressed to .nsz / .xcz for Eden; an .nsz / .xcz is left as it is.",
+        onDone = viewModel::answerUnlisted, onCancel = viewModel::cancelUnlisted,
+    )
 
     val pickNszLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) viewModel.onFilesPicked(uris)
