@@ -23,7 +23,7 @@ import java.net.URL
  * signed with the same key (release builds signed from the repo's secrets).
  */
 object Updater {
-    private const val BASE = "https://github.com/halasik3/nsp-to-nsz-android/releases/download/latest/"
+    private const val BASE = "https://github.com/halasik3/Kumquat/releases/download/latest/"
     private const val DAY = 24L * 3600 * 1000
 
     data class Release(val versionCode: Int, val versionName: String, val commit: String, val signed: Boolean)
