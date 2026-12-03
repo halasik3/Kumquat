@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kumquat mark without the icon background, cropped to the fruit and leaves (for in-app use).
+     Kumquat: a kumquat with Joy-Con blue/red leaves; three light bands for base, update, DLC.
+     Drawn in the 512-unit space of docs/kumquat-logo.svg, scaled into the adaptive icon's safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="30dp"
+    android:height="39.4dp"
+    android:viewportWidth="300"
+    android:viewportHeight="394">
+    <group
+        android:translateX="-108"
+        android:translateY="-66">
+        <!-- leaves -->
+        <path
+            android:fillColor="#00C3E3"
+            android:pathData="M262,150 C222,96 150,92 112,122 C150,156 214,170 262,150 Z" />
+        <path
+            android:fillColor="#FF4554"
+            android:pathData="M262,150 C290,92 360,70 404,92 C376,136 314,162 262,150 Z" />
+        <path
+            android:strokeColor="#3A2A18"
+            android:strokeWidth="9"
+            android:strokeLineCap="round"
+            android:pathData="M262,152 C258,136 256,124 258,112" />
+        <!-- the fruit -->
+        <group
+            android:pivotX="256"
+            android:pivotY="300"
+            android:rotation="-14">
+            <path android:pathData="M124,300 a132,158 0 1,0 264,0 a132,158 0 1,0 -264,0 Z">
+                <aapt:attr name="android:fillColor">
+                    <gradient
+                        android:type="radial"
+                        android:centerX="220"
+                        android:centerY="240"
+                        android:gradientRadius="230">
+                        <item android:offset="0" android:color="#FFFFC24A" />
+                        <item android:offset="0.55" android:color="#FFFF8F1F" />
+                        <item android:offset="1" android:color="#FFE5600B" />
+                    </gradient>
+                </aapt:attr>
+            </path>
+        </group>
+        <!-- bands, clipped to the (rotated) fruit; counter-rotated so they lie as in the SVG -->
+        <group
+            android:pivotX="256"
+            android:pivotY="300"
+            android:rotation="-14">
+            <clip-path android:pathData="M124,300 a132,158 0 1,0 264,0 a132,158 0 1,0 -264,0 Z" />
+            <group
+                android:pivotX="256"
+                android:pivotY="300"
+                android:rotation="14">
+                <path
+                    android:strokeColor="#8CFFE3A3"
+                    android:strokeWidth="10"
+                    android:strokeLineCap="round"
+                    android:pathData="M110,262 C190,236 320,214 400,220 M112,318 C196,292 326,270 404,276 M122,374 C204,348 330,328 400,334" />
+            </group>
+        </group>
+        <!-- shine -->
+        <group
+            android:pivotX="206"
+            android:pivotY="218"
+            android:rotation="-34">
+            <path
+                android:fillColor="#BFFFF4D6"
+                android:pathData="M176,218 a30,18 0 1,0 60,0 a30,18 0 1,0 -60,0 Z" />
+        </group>
+    </group>
+</vector>

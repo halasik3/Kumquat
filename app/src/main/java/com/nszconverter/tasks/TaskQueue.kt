@@ -51,9 +51,16 @@ object TaskQueue {
         val progress: Float = 0f,
         val phase: String = "",
         val log: List<String> = emptyList(),
+        /** When each [log] line was written. */
+        val stamps: List<Long> = emptyList(),
         val added: Long = System.currentTimeMillis(),
+        val started: Long? = null,
         val finished: Long? = null,
-    )
+        /** The error's stack trace when the job failed, for the exported log. */
+        val trace: String? = null,
+    ) {
+        val active get() = state == State.WAITING || state == State.RUNNING
+    }
 
     private val _tasks = MutableStateFlow<List<Task>>(emptyList())
     val tasks = _tasks.asStateFlow()
@@ -82,7 +89,7 @@ object TaskQueue {
     /** A log line for the job running this code; false when not inside a job. */
     fun log(line: String): Boolean {
         val id = local.get() ?: return false
-        edit(id) { it.copy(log = (it.log + line).takeLast(400)) }
+        edit(id) { it.copy(log = (it.log + line).takeLast(MAX_LOG), stamps = (it.stamps + System.currentTimeMillis()).takeLast(MAX_LOG)) }
         return true
     }
 
@@ -107,7 +114,24 @@ object TaskQueue {
         _tasks.update { l -> l.filter { it.id != id } }
     }
 
-    fun clearFinished() = _tasks.update { l -> l.filter { it.state == State.WAITING || it.state == State.RUNNING } }
+    /** Empties History: every finished, failed or stopped job. Also done when the app is closed. */
+    fun clearFinished() = _tasks.update { l -> l.filter { it.active } }
+
+    /** A job's full log as text, with the device and app version, for saving or sending with a bug report. */
+    fun report(t: Task): String {
+        val f = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US)
+        val tf = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US)
+        val ver = runCatching { app.packageManager.getPackageInfo(app.packageName, 0).let { "${it.versionName} (${androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(it)})" } }.getOrDefault("?")
+        return buildString {
+            appendLine("Kumquat $ver — Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}), ${Build.MANUFACTURER} ${Build.MODEL}, ${Build.SUPPORTED_ABIS.firstOrNull()}")
+            appendLine("Job: ${t.title}")
+            appendLine("Kind: ${t.kind}   Result: ${t.state}")
+            appendLine("Added: ${f.format(t.added)}" + (t.started?.let { "   Started: ${f.format(it)}" } ?: "") + (t.finished?.let { "   Finished: ${f.format(it)}" } ?: ""))
+            appendLine()
+            t.log.forEachIndexed { i, l -> appendLine((t.stamps.getOrNull(i)?.let { "[${tf.format(it)}] " } ?: "") + l) }
+            t.trace?.let { appendLine(); appendLine("Stack trace:"); appendLine(it) }
+        }
+    }
 
     fun moveUp(id: String) = _tasks.update { l ->
         val i = l.indexOfFirst { it.id == id }
@@ -118,7 +142,9 @@ object TaskQueue {
     /** Jobs of this kind waiting or running. */
     fun pending(kind: String) = _tasks.value.any { it.kind == kind && (it.state == State.WAITING || it.state == State.RUNNING) }
 
-    val busy get() = _tasks.value.any { it.state == State.WAITING || it.state == State.RUNNING }
+    val busy get() = _tasks.value.any { it.active }
+
+    private const val MAX_LOG = 3000
 
     private fun edit(id: String, f: (Task) -> Task) = _tasks.update { l -> l.map { if (it.id == id) f(it) else it } }
 
@@ -137,11 +163,14 @@ object TaskQueue {
                 val block = synchronized(blocks) { blocks.remove(next.id) }
                 if (block == null) { edit(next.id) { it.copy(state = State.STOPPED) }; continue }
                 runningId = next.id
-                edit(next.id) { it.copy(state = State.RUNNING, phase = "Starting") }
+                edit(next.id) { it.copy(state = State.RUNNING, phase = "Starting", started = System.currentTimeMillis()) }
                 val poll = launch { pollProgress() }
                 var failed: String? = null
+                var trace: String? = null
                 val j = launch(local.asContextElement(next.id)) {
-                    try { block() } catch (e: CancellationException) { throw e } catch (e: Throwable) { failed = e.message ?: e.javaClass.simpleName }
+                    try { block() } catch (e: CancellationException) { throw e } catch (e: Throwable) {
+                        failed = e.message ?: e.javaClass.simpleName; trace = e.stackTraceToString().take(8000)
+                    }
                 }
                 current = j
                 j.join()
@@ -151,8 +180,9 @@ object TaskQueue {
                     it.copy(
                         state = if (failed != null) State.FAILED else if (stopped) State.STOPPED else State.DONE,
                         progress = if (failed == null && !stopped) 1f else it.progress, phase = "",
-                        log = if (failed != null) (it.log + "✗ $failed").takeLast(400) else it.log,
-                        finished = System.currentTimeMillis(),
+                        log = if (failed != null) (it.log + "✗ $failed").takeLast(MAX_LOG) else if (stopped) (it.log + "Stopped").takeLast(MAX_LOG) else it.log,
+                        stamps = if (failed != null || stopped) (it.stamps + System.currentTimeMillis()).takeLast(MAX_LOG) else it.stamps,
+                        finished = System.currentTimeMillis(), trace = trace,
                     )
                 }
                 runningId = null

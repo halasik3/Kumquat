@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Settings
@@ -58,6 +58,12 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onDestroy() {
+        // History lives only while the app is open
+        if (isFinishing && !isChangingConfigurations) com.nszconverter.tasks.TaskQueue.clearFinished()
+        super.onDestroy()
+    }
 }
 
 @Composable
@@ -74,7 +80,8 @@ private fun AppScaffold(start: String) {
         bottomBar = {
             if (showBottomBar) {
                 NavigationBar {
-                    NavBarItem(navController, currentRoute, Destination.Home, Icons.Filled.Home, R.string.nav_home)
+                    val tasks by com.nszconverter.tasks.TaskQueue.tasks.collectAsStateWithLifecycle()
+                    NavBarItem(navController, currentRoute, Destination.Home, Icons.Filled.FormatListNumbered, R.string.nav_home, badge = tasks.count { it.active })
                     NavBarItem(navController, currentRoute, Destination.History, Icons.Filled.History, R.string.nav_history)
                     NavBarItem(navController, currentRoute, Destination.Repack, Icons.Filled.Layers, R.string.nav_repack)
                     NavBarItem(navController, currentRoute, Destination.Cleanup, Icons.Filled.CleaningServices, R.string.nav_cleanup)
@@ -95,6 +102,7 @@ private fun RowScope.NavBarItem(
     destination: Destination,
     icon: ImageVector,
     labelRes: Int,
+    badge: Int = 0,
 ) {
     NavigationBarItem(
         selected = currentRoute == destination.route || currentRoute?.startsWith(destination.route + "/") == true,
@@ -105,7 +113,10 @@ private fun RowScope.NavBarItem(
                 restoreState = true
             }
         },
-        icon = { Icon(icon, null) },
+        icon = {
+            if (badge > 0) androidx.compose.material3.BadgedBox(badge = { androidx.compose.material3.Badge { Text("$badge") } }) { Icon(icon, null) }
+            else Icon(icon, null)
+        },
         label = { Text(stringResource(labelRes)) },
     )
 }

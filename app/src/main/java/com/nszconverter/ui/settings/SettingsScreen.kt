@@ -5,6 +5,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -166,9 +167,16 @@ fun SettingsScreen(
 
             // -------- About
             Section(stringResource(R.string.settings_section_about)) {
-                Text(stringResource(R.string.settings_app_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodyMedium)
-                Spacer(Modifier.height(4.dp))
-                Text("nsz: ${state.nszVersion}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    com.nszconverter.ui.components.KumquatIconTile(60.dp)
+                    Spacer(Modifier.width(14.dp))
+                    Column {
+                        Text("Kumquat", style = MaterialTheme.typography.headlineSmall)
+                        Text("Version ${BuildConfig.VERSION_NAME} · nsz ${state.nszVersion}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                LinkText(text = "github.com/halasik3/Kumquat", url = "https://github.com/halasik3/Kumquat")
                 Spacer(Modifier.height(12.dp))
                 Text(stringResource(R.string.settings_author), style = MaterialTheme.typography.bodyMedium)
                 LinkText(
@@ -181,6 +189,8 @@ fun SettingsScreen(
                     text = stringResource(R.string.settings_github_nsz),
                     url = "https://github.com/nicoboss/nsz",
                 )
+                Spacer(Modifier.height(8.dp))
+                Text("Fonts: Fredoka and Nunito (SIL Open Font License 1.1).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(12.dp))
                 Text(stringResource(R.string.settings_legal_full), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

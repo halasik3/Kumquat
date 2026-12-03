@@ -15,12 +15,14 @@ import com.nszconverter.domain.usecase.ObserveJobsUseCase
 import com.nszconverter.domain.usecase.StartConversionUseCase
 import com.nszconverter.util.FileManager
 import com.nszconverter.util.Formats
+import com.nszconverter.util.humanBytes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -46,6 +48,7 @@ class HomeViewModel @Inject constructor(
     private val repo: ConversionRepository,
     private val prefs: PreferencesRepository,
     private val fileManager: FileManager,
+    private val python: com.nszconverter.data.repository.PythonBridge,
 ) : ViewModel() {
 
     private val _pending = MutableStateFlow<List<Uri>>(emptyList())
@@ -125,23 +128,62 @@ class HomeViewModel @Inject constructor(
                 else
                     com.nszconverter.tasks.TaskQueue.add("$name → .nup", "CONVERT") { com.nszconverter.tasks.RepackOps.toNup(file, outDir, keys, context.externalCacheDir ?: context.cacheDir) }
             }
-            val jobs = (current.pendingPick - repack.toSet()).mapNotNull { uri ->
-                val name = fileManager.queryDisplayName(uri) ?: return@mapNotNull null
-                // Solo .nsp/.xci (comprimir) y .nsz/.xcz (descomprimir)
-                if (!Formats.isSupported(name)) return@mapNotNull null
-                val size = fileManager.querySize(uri).coerceAtLeast(0L)
-                ConversionJob(
-                    id = UUID.randomUUID().toString(),
-                    sourceUri = uri.toString(),
-                    outputDirUri = output,
-                    displayName = name,
-                    sizeBytes = size,
-                    estimatedOutputBytes = Formats.estimateOutputBytes(name, size),
-                    status = JobStatus.QUEUED,
-                )
+            // .nsp ⇄ .nsz / .xci ⇄ .xcz: one queue job each, run one after another with the Repack jobs
+            for (uri in current.pendingPick - repack.toSet()) {
+                val name = fileManager.queryDisplayName(uri) ?: continue
+                if (!Formats.isSupported(name)) continue
+                com.nszconverter.tasks.TaskQueue.add("$name → .${Formats.extensionOf(Formats.outputName(name))}", "CONVERT") { convert(uri, name, Uri.parse(output)) }
             }
-            startConversion(jobs)
             _pending.value = emptyList()
+        }
+    }
+
+    /** Compress or decompress one file into the output folder (a queue job; throws on failure). */
+    private suspend fun convert(src: Uri, name: String, outTree: Uri) {
+        val log = { l: String -> com.nszconverter.tasks.TaskQueue.log(l) }
+        val compress = Formats.modeOf(name) == com.nszconverter.util.ConversionMode.COMPRESS
+        val keys = fileManager.keysFile()
+        if (!keys.exists() || keys.length() == 0L) error("prod.keys isn't set up (Settings)")
+        python.setupKeys(keys.absolutePath)
+        val size = fileManager.querySize(src).coerceAtLeast(0L)
+        val direct = fileManager.resolveDocumentToPath(src, requireExists = true)
+        val outDir = fileManager.resolveTreeToDir(outTree)
+        val work = outDir ?: fileManager.workingOutputDir()
+        val need = (if (direct == null) size else 0L) + Formats.estimateOutputBytes(name, size).coerceAtLeast(size) + 256L * 1024 * 1024
+        val free = fileManager.availableBytes(work)
+        log("${if (compress) "Compressing" else "Decompressing"} $name (${size.humanBytes()})")
+        if (free < need) error("Not enough space in ${work.absolutePath}: needs ${need.humanBytes()}, ${free.humanBytes()} free")
+        val id = UUID.randomUUID().toString().take(8)
+        val copy = if (direct == null) java.io.File(fileManager.workingOutputDir(), "$id.${Formats.extensionOf(name)}") else null
+        val tmp = java.io.File(work, ".nsz_tmp_$id").apply { mkdirs() }
+        try {
+            val input = direct ?: copy!!.also {
+                log("Copying the file to app storage first (it isn't on a readable path)")
+                com.nszconverter.tasks.TaskQueue.progress(0f, "Copying")
+                if (!fileManager.copyUriToFile(src, it) || it.length() == 0L) error("Couldn't read $name")
+            }
+            com.nszconverter.tasks.TaskQueue.progress(0f, if (compress) "Compressing" else "Decompressing")
+            val p = prefs.preferences.first()
+            val r = if (compress) python.compress(input.absolutePath, tmp.absolutePath, p.compressionLevel,
+                Runtime.getRuntime().availableProcessors().coerceIn(1, 8), p.verifyIntegrity)
+            else python.decompress(input.absolutePath, tmp.absolutePath)
+            if (!r.success) {
+                r.stderrTail.lines().filter { it.isNotBlank() }.takeLast(30).forEach { log(it) }
+                error(r.error.ifEmpty { "nsz failed" })
+            }
+            val made = java.io.File(r.outputPath)
+            if (!made.exists() || made.length() == 0L) error("nsz didn't write an output file")
+            com.nszconverter.tasks.TaskQueue.progress(0.97f, "Saving")
+            val outName = fileManager.sanitizeFileName(Formats.outputName(name))
+            fileManager.moveOrCopyToTree(made, outTree, outName) ?: error("Couldn't write to the output folder")
+            log("✓ $outName (${made.length().humanBytes()}) in %.0f s".format(r.durationSeconds))
+            if (p.deleteSourceOnSuccess) {
+                val gone = runCatching { androidx.documentfile.provider.DocumentFile.fromSingleUri(context, src)?.delete() == true }.getOrDefault(false)
+                log(if (gone) "Deleted the original $name" else "⚠ Couldn't delete the original $name")
+            }
+        } finally {
+            copy?.let { fileManager.cleanupCache(it) }
+            fileManager.cleanupDir(tmp)
         }
     }
 

@@ -40,13 +40,16 @@ fun NavGraph(
             HomeScreen(
                 padding = padding,
                 onJobClicked = { id -> navController.navigate(Destination.JobDetail.build(id)) },
+                onOpenHistory = {
+                    navController.navigate(Destination.History.route) {
+                        popUpTo(Destination.Home.route) { inclusive = false; saveState = true }
+                        launchSingleTop = true
+                    }
+                },
             )
         }
         composable(Destination.History.route) {
-            HistoryScreen(
-                padding = padding,
-                onItemClicked = { id -> navController.navigate(Destination.JobDetail.build(id)) },
-            )
+            HistoryScreen(padding = padding)
         }
         composable(Destination.Repack.route) {
             RepackScreen(padding = padding, open = { navController.navigate(it) })

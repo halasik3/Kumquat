@@ -68,6 +68,8 @@ data class CleanupUiState(
     val candidates: List<Candidate> = emptyList(),
     val selected: Set<String> = emptySet(),
     val scanned: Boolean = false,
+    /** Games whose list is open (all closed after a scan, so the next game is one row away). */
+    val open: Set<String> = emptySet(),
     val log: List<String> = emptyList(),
 )
 
@@ -176,7 +178,7 @@ class CleanupViewModel @Inject constructor(
                 }
                 _state.update {
                     it.copy(
-                        candidates = cands, selected = cands.filter { c -> c.preticked }.map { c -> c.id }.toSet(), scanned = true,
+                        candidates = cands, selected = cands.filter { c -> c.preticked }.map { c -> c.id }.toSet(), scanned = true, open = emptySet(),
                         status = if (cands.isEmpty()) "Nothing to clean up — ${holders.size} item(s) checked" else "${cands.size} suggestion(s) from ${holders.size} item(s)",
                     )
                 }
@@ -321,6 +323,16 @@ class CleanupViewModel @Inject constructor(
     }
 
     // ---------------------------------------------------------------- doing it
+
+    fun toggleOpen(game: String) = _state.update { it.copy(open = if (game in it.open) it.open - game else it.open + game) }
+
+    /** The game's tick: all of its suggestions on, or (when all are on already) all off. */
+    fun toggleGame(game: String) = _state.update { st ->
+        val ids = st.candidates.filter { it.game == game }.map { it.id }.toSet()
+        st.copy(selected = if (st.selected.containsAll(ids)) st.selected - ids else st.selected + ids)
+    }
+
+    fun selectAll(on: Boolean) = _state.update { st -> st.copy(selected = if (on) st.candidates.map { it.id }.toSet() else emptySet()) }
 
     fun toggle(id: String) = _state.update { it.copy(selected = if (id in it.selected) it.selected - id else it.selected + id) }
 

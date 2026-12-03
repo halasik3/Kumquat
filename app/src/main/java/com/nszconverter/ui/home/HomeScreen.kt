@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -50,6 +51,7 @@ import com.nszconverter.util.humanBytes
 fun HomeScreen(
     padding: PaddingValues,
     onJobClicked: (String) -> Unit,
+    onOpenHistory: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -66,7 +68,7 @@ fun HomeScreen(
         modifier = Modifier.padding(padding),
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(stringResource(R.string.home_title)) },
+                title = { com.nszconverter.ui.components.KumquatWordmark() },
                 actions = {
                     KeysStatusBadge(
                         status = state.keysStatus,
@@ -81,7 +83,7 @@ fun HomeScreen(
                 ExtendedFloatingActionButton(
                     onClick = { viewModel.startConversions() },
                     icon = { Icon(Icons.Outlined.PlayArrow, null) },
-                    text = { Text(stringResource(R.string.home_convert_all) + " (${state.pendingPick.size})") },
+                    text = { Text("Add to the queue (${state.pendingPick.size})") },
                 )
             } else {
                 FloatingActionButton(onClick = { pickNszLauncher.launch(arrayOf("*/*")) }) {
@@ -93,12 +95,12 @@ fun HomeScreen(
         Column(modifier = Modifier.padding(inner).fillMaxSize()) {
             com.nszconverter.ui.components.GuideCard(
                 title = "What's this for?",
-                intro = "Everything that takes a while runs here, one job after another in the background — conversions you add with +, and the jobs you add in Repack. " +
-                    "Line up as many as you like and leave the phone; a notification shows how far it is.",
+                intro = "Everything that takes a while waits here and runs in order, top to bottom, in the background — files you add with +, and the jobs you add in Repack. " +
+                    "Line up as many as you like and leave the phone; a notification shows how far it is. Finished jobs move to History with their logs.",
                 steps = listOf(
                     "Tap + and pick files: .nsp ⇄ .nsz and .xci ⇄ .xcz convert to each other; a .nup becomes an .nsz for Eden.",
                     "Or choose \"Make .nup\" to turn NSP / NSZ / XCI / XCZ files into .nup files instead.",
-                    "Tap Convert all. Repack tools (From Eden, Game files, Edit…) add their jobs here too.",
+                    "Tap Add to the queue. Repack tools (From Eden, Game files, Edit…) add their jobs here too.",
                 ),
                 tips = listOf(
                     "Eden, Peanuts Native and most tools read .nsz / .xcz directly, so you rarely need to restore them.",
@@ -131,17 +133,32 @@ fun HomeScreen(
             if (state.jobs.isEmpty() && state.pendingPick.isEmpty() && tasks.isEmpty()) {
                 EmptyState()
             } else {
-                LazyColumn(modifier = Modifier.weight(1f, fill = true)) {
-                    if (tasks.isNotEmpty()) item {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("Jobs", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                            if (tasks.any { it.state != com.nszconverter.tasks.TaskQueue.State.WAITING && it.state != com.nszconverter.tasks.TaskQueue.State.RUNNING })
-                                androidx.compose.material3.TextButton(onClick = { com.nszconverter.tasks.TaskQueue.clearFinished() }) { Text("Clear finished") }
+                val active = tasks.filter { it.active }
+                val finished = tasks.count { !it.active }
+                LazyColumn(modifier = Modifier.weight(1f, fill = true), contentPadding = PaddingValues(bottom = 88.dp)) {
+                    item {
+                        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Queue", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                            val waiting = active.count { it.state == com.nszconverter.tasks.TaskQueue.State.WAITING }
+                            if (active.isNotEmpty()) Text(if (waiting > 0) "$waiting waiting" else "running", style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 12.dp))
                         }
                     }
-                    items(tasks, key = { "t" + it.id }) { t -> com.nszconverter.tasks.TaskCard(t) }
-                    if (tasks.isNotEmpty() && state.jobs.isNotEmpty()) item {
-                        Text("Conversions", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+                    if (active.isEmpty()) item {
+                        Text("Nothing waiting. Tap + or use a Repack tool to add jobs.", style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+                    }
+                    var place = 0
+                    val places = active.associate { it.id to (if (it.state == com.nszconverter.tasks.TaskQueue.State.WAITING) ++place else 0) }
+                    items(active, key = { "t" + it.id }) { t -> com.nszconverter.tasks.TaskCard(t, places[t.id] ?: 0) }
+                    if (finished > 0) item {
+                        androidx.compose.material3.TextButton(onClick = onOpenHistory, modifier = Modifier.padding(horizontal = 8.dp)) {
+                            Text("$finished finished — see History")
+                        }
+                    }
+                    // conversions started by an older version of the app, still in its database
+                    if (state.jobs.isNotEmpty()) item {
+                        Text("Started before the update", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
                     }
                     items(state.jobs, key = { it.id }) { job ->
                         JobCard(
@@ -188,10 +205,9 @@ private fun EmptyState() {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(
-            Icons.Outlined.Inbox, null,
-            modifier = Modifier.size(64.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        androidx.compose.foundation.Image(
+            androidx.compose.ui.res.painterResource(R.drawable.kumquat_mark), null,
+            modifier = Modifier.size(72.dp).alpha(0.55f),
         )
         Spacer(Modifier.height(12.dp))
         Text(

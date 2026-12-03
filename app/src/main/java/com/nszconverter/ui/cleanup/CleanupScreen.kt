@@ -31,6 +31,10 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.TriStateCheckbox
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -83,7 +87,7 @@ fun CleanupScreen(padding: PaddingValues, vm: CleanupViewModel = hiltViewModel()
     val pickEden = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let(vm::setEden) }
 
     val (count, frees) = vm.selectedSummary(st)
-    val red = MaterialTheme.colorScheme.primary
+    val red = MaterialTheme.colorScheme.error
     val amber = MaterialTheme.colorScheme.tertiary
 
     Scaffold(
@@ -117,7 +121,7 @@ fun CleanupScreen(padding: PaddingValues, vm: CleanupViewModel = hiltViewModel()
                         "and updates/DLC still installed in Eden. You see every suggestion and why — nothing is removed until you confirm.",
                     steps = listOf(
                         "Add the folders where your games are (and your Eden app, to include what's installed there).",
-                        "Tap Scan. Safe suggestions come pre-ticked; risky ones are shown with a yellow note and left unticked.",
+                        "Tap Scan. Suggestions are grouped by game: tick a game to take all of it, or open it (the arrow) to pick single items. Safe ones come pre-ticked; risky ones have a yellow note and stay unticked.",
                         "Check the list, then Clean up… and confirm.",
                     ),
                     tips = listOf(
@@ -192,15 +196,22 @@ fun CleanupScreen(padding: PaddingValues, vm: CleanupViewModel = hiltViewModel()
                 }
             }
 
-            var lastGame: String? = null
-            for (c in st.candidates) {
-                if (c.game != lastGame) {
-                    lastGame = c.game
-                    item(key = "g:" + c.game) {
-                        Text(c.game, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 6.dp))
-                    }
+            if (st.candidates.isNotEmpty()) item(key = "all") {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val games = st.candidates.map { it.game }.distinct().size
+                    Text("$games game(s)", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { vm.selectAll(true) }, enabled = !st.busy) { Text("Tick all") }
+                    TextButton(onClick = { vm.selectAll(false) }, enabled = !st.busy) { Text("Untick all") }
                 }
-                item(key = c.id) { CandidateRow(c, c.id in st.selected, !st.busy) { vm.toggle(c.id) } }
+            }
+            for ((game, list) in st.candidates.groupBy { it.game }) {
+                val open = game in st.open
+                item(key = "g:$game") {
+                    GameRow(game, list, st.selected, open, !st.busy, onOpen = { vm.toggleOpen(game) }, onTick = { vm.toggleGame(game) })
+                }
+                if (open) items(list, key = { it.id }) { c ->
+                    CandidateRow(c, c.id in st.selected, !st.busy, Modifier.padding(start = 20.dp)) { vm.toggle(c.id) }
+                }
             }
 
             if (st.log.isNotEmpty()) item {
@@ -242,10 +253,37 @@ fun CleanupScreen(padding: PaddingValues, vm: CleanupViewModel = hiltViewModel()
     }
 }
 
+/** One game: a tick for all its suggestions (half when only some are on), counts and size, and an arrow to open its list. */
 @Composable
-private fun CandidateRow(c: Candidate, checked: Boolean, enabled: Boolean, onToggle: () -> Unit) {
+private fun GameRow(game: String, list: List<Candidate>, selected: Set<String>, open: Boolean, enabled: Boolean, onOpen: () -> Unit, onTick: () -> Unit) {
+    val on = list.count { it.id in selected }
+    val tick = when (on) { 0 -> ToggleableState.Off; list.size -> ToggleableState.On; else -> ToggleableState.Indeterminate }
+    val frees = list.filter { it.id in selected }.sumOf { it.frees }
+    val warn = list.count { it.warning != null }
     Card(
-        Modifier.fillMaxWidth().handheldClickable(MaterialTheme.shapes.large, enabled, onToggle),
+        Modifier.fillMaxWidth().handheldClickable(MaterialTheme.shapes.large, enabled, onOpen),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = if (open) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer),
+    ) {
+        Row(Modifier.padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            TriStateCheckbox(state = tick, onClick = onTick, enabled = enabled)
+            Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+                Text(game, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    "$on of ${list.size} ticked" + (if (frees > 0) " · frees ${human(frees)}" else "") + (if (warn > 0) " · $warn with a note" else ""),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, if (open) "Close" else "Open",
+                modifier = Modifier.padding(horizontal = 12.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun CandidateRow(c: Candidate, checked: Boolean, enabled: Boolean, modifier: Modifier = Modifier, onToggle: () -> Unit) {
+    Card(
+        modifier.fillMaxWidth().handheldClickable(MaterialTheme.shapes.large, enabled, onToggle),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
@@ -253,7 +291,7 @@ private fun CandidateRow(c: Candidate, checked: Boolean, enabled: Boolean, onTog
             Checkbox(checked = checked, onCheckedChange = null, enabled = enabled, modifier = Modifier.padding(top = 10.dp, start = 4.dp, end = 4.dp))
             Column(Modifier.weight(1f).padding(top = 6.dp, end = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    val (label, color) = "DELETE" to MaterialTheme.colorScheme.primary
+                    val (label, color) = "DELETE" to MaterialTheme.colorScheme.error
                     Text(label, style = MaterialTheme.typography.labelSmall, color = color)
                     Spacer(Modifier.width(8.dp))
                     Text(if (c.holder.format == "eden") "Eden" else c.holder.format.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -3,8 +3,8 @@
     <string name="app_name">Kumquat</string>
 
     <!-- Onboarding -->
-    <string name="onboarding_title_1">Compress &amp; decompress Switch files</string>
-    <string name="onboarding_body_1">Compress .nsp/.xci into .nsz/.xcz to save space, or turn .nsz/.xcz back into .nsp/.xci, using the open-source nsz library embedded via Python.</string>
+    <string name="onboarding_title_1">Game, updates and DLC go in — one compressed file comes out.</string>
+    <string name="onboarding_body_1">Pack a game into one .nup for Peanuts Native or one .nsz for Eden, take updates and DLC out of Eden, compress dumps, and clear out the copies you no longer need — right on your handheld.</string>
     <string name="onboarding_disclaimer">This app does NOT bundle or distribute keys, ROMs, or any copyrighted material. It only processes files you already own with keys dumped from your own console.</string>
     <string name="onboarding_title_2">You need prod.keys</string>
     <string name="onboarding_body_2">Keys are dumped from your own Switch using tools like Lockpick_RCM. They are used locally only — never transmitted or stored outside your device.</string>
@@ -26,8 +26,8 @@
 
     <!-- Home -->
     <string name="home_title">Conversion</string>
-    <string name="home_empty">No files in queue</string>
-    <string name="home_empty_hint">Tap + to add .nsp/.xci (compress) or .nsz/.xcz (decompress) files</string>
+    <string name="home_empty">The queue is empty</string>
+    <string name="home_empty_hint">Tap + to add files to convert, or add jobs from Repack. They run here one after another.</string>
     <string name="home_fab_add">Add files</string>
     <string name="home_convert_all">Convert all</string>
     <string name="home_cancel_all">Cancel all</string>

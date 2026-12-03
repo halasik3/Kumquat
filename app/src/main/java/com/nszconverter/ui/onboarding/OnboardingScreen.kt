@@ -75,11 +75,20 @@ fun OnboardingScreen(
             modifier = Modifier.weight(1f).fillMaxWidth(),
         ) { page ->
             when (page) {
-                0 -> OnboardingPage(
-                    icon = Icons.Outlined.SettingsSuggest,
-                    title = stringResource(R.string.onboarding_title_1),
-                    body = stringResource(R.string.onboarding_body_1),
-                    extra = {
+                0 -> Column(
+                    Modifier.fillMaxSize().padding(horizontal = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    com.nszconverter.ui.components.KumquatHero(stringResource(R.string.onboarding_title_1))
+                    Spacer(Modifier.height(20.dp))
+                    Text(
+                        stringResource(R.string.onboarding_body_1),
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    run {
                         Spacer(Modifier.height(16.dp))
                         Text(
                             stringResource(R.string.onboarding_disclaimer),
@@ -88,8 +97,8 @@ fun OnboardingScreen(
                             textAlign = TextAlign.Center,
                             modifier = Modifier.padding(horizontal = 24.dp),
                         )
-                    },
-                )
+                    }
+                }
                 1 -> OnboardingPage(
                     icon = Icons.Outlined.Key,
                     title = stringResource(R.string.onboarding_title_2),

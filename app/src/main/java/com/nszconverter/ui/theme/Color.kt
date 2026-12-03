@@ -2,8 +2,27 @@ package com.nszconverter.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Handheld palette: graphite base with a neon red / neon blue pair (two controller halves),
-// high contrast for small screens in any light. Original colours, no console branding.
+// Kumquat palette, taken from the logo: peel orange on the logo's dark slate, the two leaves
+// (cyan, coral red) as accents, the peel's highlight as a warm yellow for warnings.
+val Peel = Color(0xFFFF8F1F)
+val PeelDeep = Color(0xFFC85A00)
+val PeelLight = Color(0xFFFFC24A)
+val PeelCream = Color(0xFFFFF4D6)
+val LeafCyan = Color(0xFF00C3E3)
+val LeafCyanDeep = Color(0xFF007C92)
+val LeafRed = Color(0xFFFF4554)
+val LeafRedDeep = Color(0xFFC8102E)
+val Slate0 = Color(0xFF121317)
+val Slate1 = Color(0xFF1A1C22)
+val Slate2 = Color(0xFF23262E)
+val Slate3 = Color(0xFF2E323C)
+val Slate4 = Color(0xFF4A4F5B)
+val Cream0 = Color(0xFFFFF8EE)
+val Cream1 = Color(0xFFFFFFFF)
+val Cream2 = Color(0xFFF7EBDA)
+val Cream3 = Color(0xFFEBD9C1)
+
+// Older names, kept for screens that still use them.
 val NeonRed = Color(0xFFFF4D5E)
 val NeonRedDeep = Color(0xFFE0243A)
 val NeonBlue = Color(0xFF29C4FF)

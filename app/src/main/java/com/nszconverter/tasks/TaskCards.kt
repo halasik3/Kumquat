@@ -1,15 +1,31 @@
 package com.nszconverter.tasks
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.widget.Toast
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.StopCircle
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -19,48 +35,142 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Locale
 
-/** One queued job: what it is, where it stands, its log, and stop / remove / move up. */
+/** A waiting or running job in the Queue tab: its place in line, progress, latest log line, and controls. */
 @Composable
-fun TaskCard(t: TaskQueue.Task, modifier: Modifier = Modifier) {
+fun TaskCard(t: TaskQueue.Task, place: Int, modifier: Modifier = Modifier) {
     var open by remember(t.id) { mutableStateOf(false) }
-    val (label, color) = when (t.state) {
-        TaskQueue.State.WAITING -> "WAITING" to MaterialTheme.colorScheme.onSurfaceVariant
-        TaskQueue.State.RUNNING -> "RUNNING" to MaterialTheme.colorScheme.secondary
-        TaskQueue.State.DONE -> "DONE" to MaterialTheme.colorScheme.tertiary
-        TaskQueue.State.FAILED -> "FAILED" to MaterialTheme.colorScheme.error
-        TaskQueue.State.STOPPED -> "STOPPED" to MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    Card(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-        Column(Modifier.padding(12.dp)) {
+    val running = t.state == TaskQueue.State.RUNNING
+    Card(
+        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = if (running) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer),
+    ) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(label, style = MaterialTheme.typography.labelSmall, color = color)
-                Spacer(Modifier.width(8.dp))
+                Text(
+                    if (running) "NOW" else "#$place",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (running) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.width(10.dp))
                 Text(t.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             }
-            if (t.state == TaskQueue.State.RUNNING) {
-                Spacer(Modifier.height(6.dp))
+            if (running) {
+                Spacer(Modifier.height(8.dp))
                 if (t.progress > 0f) LinearProgressIndicator(progress = { t.progress }, modifier = Modifier.fillMaxWidth()) else LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (t.phase.isNotEmpty()) Text(t.phase + if (t.progress > 0f) " · ${(t.progress * 100).toInt()} %" else "", style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
             }
-            t.log.lastOrNull()?.takeIf { !open }?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis) }
-            if (open) t.log.forEach { Text(it, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace) }
-            Row {
-                if (t.log.size > 1 || (t.log.isNotEmpty() && open)) TextButton(onClick = { open = !open }) { Text(if (open) "Less" else "Log (${t.log.size})") }
+            if (open) LogBox(t) else t.log.lastOrNull()?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (t.log.isNotEmpty()) TextButton(onClick = { open = !open }) { Text(if (open) "Hide log" else "Log (${t.log.size})") }
                 Spacer(Modifier.weight(1f))
-                when (t.state) {
-                    TaskQueue.State.WAITING -> {
-                        TextButton(onClick = { TaskQueue.moveUp(t.id) }) { Text("Move up") }
-                        TextButton(onClick = { TaskQueue.stop(t.id) }) { Text("Cancel") }
-                    }
-                    TaskQueue.State.RUNNING -> TextButton(onClick = { TaskQueue.stop(t.id) }) { Text("Stop") }
-                    else -> TextButton(onClick = { TaskQueue.remove(t.id) }) { Text("Remove") }
+                if (running) TextButton(onClick = { TaskQueue.stop(t.id) }) { Text("Stop") }
+                else {
+                    if (place > 1) TextButton(onClick = { TaskQueue.moveUp(t.id) }) { Text("Move up") }
+                    TextButton(onClick = { TaskQueue.stop(t.id) }) { Text("Cancel") }
                 }
             }
         }
     }
+}
+
+/** A finished job in History: how it ended, when, and its log to read, copy, share or save. */
+@Composable
+fun HistoryCard(t: TaskQueue.Task, onSave: (TaskQueue.Task) -> Unit, modifier: Modifier = Modifier) {
+    val ctx = LocalContext.current
+    var open by remember(t.id) { mutableStateOf(t.state == TaskQueue.State.FAILED) }
+    val (label, color, icon) = when (t.state) {
+        TaskQueue.State.FAILED -> Triple("Failed", MaterialTheme.colorScheme.error, Icons.Outlined.ErrorOutline)
+        TaskQueue.State.STOPPED -> Triple("Stopped", MaterialTheme.colorScheme.onSurfaceVariant, Icons.Outlined.StopCircle)
+        else -> Triple("Done", MaterialTheme.colorScheme.secondary, Icons.Outlined.CheckCircle)
+    }
+    val time = remember(t.finished) { t.finished?.let { SimpleDateFormat("HH:mm", Locale.getDefault()).format(it) }.orEmpty() }
+    val took = remember(t.started, t.finished) { if (t.started != null && t.finished != null) duration(t.finished - t.started) else null }
+    Card(
+        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    ) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(icon, null, tint = color)
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(t.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(listOfNotNull(label, time.takeIf { it.isNotEmpty() }, took).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = color)
+                }
+            }
+            if (open) LogBox(t) else t.log.lastOrNull()?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+            }
+            Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { open = !open }) { Text(if (open) "Hide log" else "Log (${t.log.size})") }
+                TextButton(onClick = { copyLog(ctx, t) }) { Text("Copy") }
+                TextButton(onClick = { shareLog(ctx, t) }) { Text("Share") }
+                TextButton(onClick = { onSave(t) }) { Text("Save…") }
+                TextButton(onClick = { TaskQueue.remove(t.id) }) { Text("Remove") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LogBox(t: TaskQueue.Task) {
+    Surface(
+        Modifier.fillMaxWidth().padding(top = 8.dp),
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+    ) {
+        Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()).padding(10.dp)) {
+            if (t.log.isEmpty()) Text("Nothing logged.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            t.log.forEach {
+                Text(it, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace,
+                    color = if (it.startsWith("✗")) MaterialTheme.colorScheme.error else if (it.startsWith("⚠")) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurface)
+            }
+        }
+    }
+}
+
+private fun duration(ms: Long): String {
+    val s = ms / 1000
+    return when {
+        s < 60 -> "${s}s"
+        s < 3600 -> "${s / 60} min ${s % 60}s"
+        else -> "${s / 3600} h ${(s % 3600) / 60} min"
+    }
+}
+
+/** A file name for a job's log: kumquat-log-<time>-<title>.txt */
+fun logFileName(t: TaskQueue.Task): String {
+    val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(t.finished ?: t.added)
+    val name = t.title.replace(Regex("[^A-Za-z0-9 ._-]"), "").trim().replace(' ', '_').take(40)
+    return "kumquat-log-$stamp-$name.txt"
+}
+
+private fun copyLog(ctx: Context, t: TaskQueue.Task) {
+    (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Kumquat log", TaskQueue.report(t)))
+    Toast.makeText(ctx, "Log copied", Toast.LENGTH_SHORT).show()
+}
+
+private fun shareLog(ctx: Context, t: TaskQueue.Task) {
+    runCatching {
+        val dir = File(ctx.cacheDir, "logs").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+        val f = File(dir, logFileName(t)).apply { writeText(TaskQueue.report(t)) }
+        val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".updates", f)
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri)
+            .putExtra(Intent.EXTRA_SUBJECT, "Kumquat log: ${t.title}").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        ctx.startActivity(Intent.createChooser(send, "Share log").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }.onFailure { Toast.makeText(ctx, "Couldn't share: ${it.message}", Toast.LENGTH_LONG).show() }
 }
