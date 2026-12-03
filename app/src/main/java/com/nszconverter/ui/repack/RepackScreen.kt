@@ -92,7 +92,7 @@ fun RepackScreen(padding: PaddingValues, open: (String) -> Unit) {
                         "Updates/DLC installed in Eden → From Eden.",
                         "NSP / NSZ / XCI files of a Switch 1 game → Game files → .nup.",
                         "A Switch 2 dump folder → Dump folder → .nup.",
-                        "A big .nup Peanuts made itself → Compress a .nup.",
+                        "An uncompressed .nup → Compress a .nup.",
                         "A .nup that needs a newer update or another DLC → Edit a .nup.",
                         "A .nup you also want in Eden, or an .nsz you want in Peanuts → .nup ⇄ .nsz.",
                     ),
