@@ -36,14 +36,18 @@ object GameLists {
     /** Switch 2 titles (04…) are Banana Native's; Switch 1 titles are checked against Peanuts Native, then Banana Native (which runs both). */
     fun forTitle(titleId: String): GameList = if (titleId.trim().startsWith("04")) banana else peanuts
 
+    /** BananaNative marks it verified: status "Supported" on its game list (its profile index has no status). */
+    fun bananaVerified(ctx: Context, appId: String): Boolean =
+        banana.load(ctx)[appId.trim().lowercase()]?.status?.let { it.equals("Supported", true) || it.equals("Yes", true) } == true
+
     /**
-     * Safe to build as .nup by default (any version): Switch 2 games on BananaNative's list, Switch 1 games on
-     * Peanuts Native's. Anything else is asked about first: [experimental] games default to .nup, games on
-     * no list to .nsz.
+     * Supported — safe to build as .nup by default (any version): a Switch 1 game on Peanuts Native's list,
+     * and/or a game BananaNative has verified. Everything else is asked about first: [experimental] games
+     * default to .nup, games with no profile anywhere to .nsz.
      */
     fun listed(ctx: Context, appId: String): Boolean {
         val id = appId.trim().lowercase()
-        return if (id.startsWith("04")) id in banana.load(ctx) else id in peanuts.load(ctx)
+        return (!id.startsWith("04") && id in peanuts.load(ctx)) || bananaVerified(ctx, id)
     }
 
     /** Which native ports have a game profile for it, with the versions they list: "Peanuts Native (13.0.5) and BananaNative (13.0.5)". */
@@ -51,15 +55,22 @@ object GameLists {
         val id = appId.trim().lowercase()
         val parts = listOfNotNull(
             peanuts.load(ctx)[id]?.takeIf { !id.startsWith("04") }?.let { "Peanuts Native" + it.versions.takeIf { v -> v.isNotBlank() }?.let { v -> " ($v)" }.orEmpty() },
-            banana.load(ctx)[id]?.let { "BananaNative" + it.versions.takeIf { v -> v.isNotBlank() }?.let { v -> " ($v)" }.orEmpty() },
+            banana.load(ctx)[id]?.let { g ->
+                val how = when {
+                    g.status.equals("Supported", true) || g.status.equals("Yes", true) -> "verified"
+                    g.status.isNotBlank() -> g.status.lowercase()
+                    else -> "not verified"
+                }
+                "BananaNative (" + listOfNotNull(g.versions.takeIf { it.isNotBlank() }, how).joinToString(", ") + ")"
+            },
         )
         return parts.takeIf { it.isNotEmpty() }?.joinToString(" and ")
     }
 
-    /** A Switch 1 game only BananaNative lists (Peanuts Native doesn't): experimental as a .nup. */
+    /** Experimental: BananaNative has a game profile for it but hasn't verified it, and Peanuts Native has none. */
     fun experimental(ctx: Context, appId: String): Boolean {
         val id = appId.trim().lowercase()
-        return !id.startsWith("04") && id !in peanuts.load(ctx) && id in banana.load(ctx)
+        return !listed(ctx, id) && id in banana.load(ctx)
     }
 
     fun refreshAll(ctx: Context, force: Boolean = false) = all.forEach { it.refresh(ctx, force) }
@@ -67,11 +78,12 @@ object GameLists {
     /** A warning for a .nup of this game at this version (null: fine or can't tell). */
     fun warning(ctx: Context, appId: String, ncmVersion: Long?, display: String?): String? {
         if (appId.trim().startsWith("04")) return banana.warning(ctx, appId, ncmVersion, display)
+            ?: if (experimental(ctx, appId)) "Experimental: BananaNative has a game profile for it but hasn't verified it — it may not be fully playable yet." else null
         val p = peanuts.warning(ctx, appId, ncmVersion, display) ?: return null
         // Banana Native runs Switch 1 games too: no warning when it lists this game at this version
         return if (banana.listsAt(ctx, appId, ncmVersion, display))
             if (appId.trim().lowercase() !in peanuts.load(ctx))
-                "Experimental: only BananaNative lists this Switch 1 game (Peanuts Native doesn't). It may play in BananaNative, with glitches or not at all."
+                "Experimental: BananaNative has a game profile for this Switch 1 game but hasn't verified it, and Peanuts Native has none. It may play in BananaNative, with glitches or not at all."
             else "$p\nBanana Native lists it at this version, though — it should play there."
         else p
     }
