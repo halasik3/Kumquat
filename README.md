@@ -6,9 +6,9 @@
   <br>
 </h1>
 
-<h4 align="center"><b>Kumquat</b> is an open-source Android toolbox that packs your Nintendo Switch games the way native-port launchers like to eat them: whole.
+<h4 align="center"><b>Kumquat</b> is an Android app that packs your Nintendo Switch games the way native ports like to eat them: whole.
 <br>
-Game files, updates and DLC go in — one compressed file comes out.
+Game, updates and DLC go in — one compressed file comes out.
 </h4>
 
 <p align="center">
@@ -41,14 +41,6 @@ Everything runs on the device, with buttons only: no PC, no Termux, no typing co
 > Kumquat is not an emulator and contains no Nintendo keys, firmware or games. It works only on
 > files and `prod.keys` dumped from **your own** console and games.
 
-<!-- Screenshots: put the PNGs in docs/screenshots/ with these names -->
-<p align="center">
-  <img src="docs/screenshots/repack.png" width="22%" alt="Repack">
-  <img src="docs/screenshots/from-eden.png" width="22%" alt="From Eden">
-  <img src="docs/screenshots/nup-nsz.png" width="22%" alt=".nup ⇄ .nsz">
-  <img src="docs/screenshots/cleanup.png" width="22%" alt="Clean up">
-</p>
-
 ## Quick start
 
 1. **Install** `Kumquat.apk` from the [latest release](../../releases) (Android 8.0+, arm64).
@@ -66,33 +58,25 @@ Everything runs on the device, with buttons only: no PC, no Termux, no typing co
 
 ### Which file for which app
 
-| File | Plays in | Holds |
-|---|---|---|
-| `.nup` | Peanuts Native, BananaNative, Lichii, Eglantine | the whole game: base (or the update holding the full game), update and DLC, zstd-compressed per file |
-| `.nsz` from Kumquat | Eden and other yuzu forks | the same game as one title with its update built in, plus its DLC, in one file |
-| `.nsz` / `.nsp` per title (From Eden) | Eden and other emulators | one update or DLC per file, as Eden had it installed |
+- **`.nup`** → Peanuts Native, BananaNative, Lichii, Eglantine
+- **`.nsz`** → Eden and other yuzu forks
 
-Eden doesn't read `.nup`. If you play a game in both, keep the `.nup` and make an `.nsz` from it whenever you need one.
+Eden can't read `.nup`. For a game you play in both, keep the `.nup` and turn it into an `.nsz` when you need one (**.nup ⇄ .nsz**).
 
 ## What it does
 
 | Tab | What it's for |
 |---|---|
-| **Queue** | `.nsp` → `.nsz`, `.xci` → `.xcz` and back, compressed on the device (nsz block mode). |
-| **Repack → From Eden** | Reads the updates and DLC installed in Eden (stable, nightly, Duo, other yuzu-family forks). Saves them either as **one NSP / NSZ per update or DLC**, which Eden and other emulators can play, or as **one `.nup`** with the base game, update and DLC together, which only Peanuts Native, BananaNative, Lichii and Eglantine can play. Updates and DLC you have as files can go into the `.nup` too. |
-| **Repack → Game files → .nup / .nsz** | NSP / NSZ / XCI / XCZ of a Switch 1 game (+ update, DLC) → one compressed `.nup` for Peanuts Native, one `.nsz` for Eden (game, update and DLC in one file), or both. |
-| **Repack → Dump folder → .nup** | A Switch 2 dump folder → `.nup` for BananaNative, freeing space as it goes. |
-| **Repack → Edit a .nup** | Add a newer update or DLC to a `.nup`, or remove packages, in place. |
-| **Repack → .nup ⇄ .nsz** | Pick either, get the other: a `.nup` becomes one `.nsz` for Eden (game with its update built in, DLC inside); an `.nsz` / `.nsp` / `.xci` / `.xcz` of one game becomes a `.nup`. |
-| **Repack → Compress a .nup** | zstd-compresses a raw `.nup`, in place when there's no room for a copy. |
-| **Clean up** | Finds copies you no longer need: files already inside a `.nup`, older updates, the same game twice, updates/DLC still installed in Eden. Nothing is deleted until you confirm. |
+| **Queue** | Shrinks `.nsp` to `.nsz` and `.xci` to `.xcz` to save space, or turns them back. Add several files; they're done one after another in the background. |
+| **Repack → From Eden** | Gets the updates and DLC you installed in Eden (stable, nightly, Duo, other yuzu forks) back out: as one `.nsp` or `.nsz` per update or DLC, or together with the base game as one `.nup`. Update and DLC files you have outside Eden can go into the `.nup` too. |
+| **Repack → Game files → .nup / .nsz** | One game's NSP / NSZ / XCI / XCZ files (base, update, DLC) made into one `.nup`, one `.nsz`, or both. |
+| **Repack → Dump folder → .nup** | A Switch 2 dump folder compressed into a `.nup` for BananaNative. Each source file is deleted as soon as it's safely packed, so you don't need room for two copies. |
+| **Repack → Edit a .nup** | Adds a newer update or DLC to a `.nup`, or takes packages out, without rebuilding it. |
+| **Repack → .nup ⇄ .nsz** | Pick a `.nup` and get an `.nsz`, or pick an `.nsz` / `.nsp` / `.xci` / `.xcz` and get a `.nup`. |
+| **Repack → Compress a .nup** | Peanuts Native saves the `.nup` files it makes uncompressed. This makes such a file smaller. It works inside the file itself, so it needs no free space for a second copy. |
+| **Clean up** | Finds what a `.nup` made unnecessary: game files and Eden installs it already contains. Also finds older updates and duplicate files. Nothing is deleted until you confirm. |
 
-Also built in:
-- **Game list check**: warns when a game version isn't on Peanuts Native's or BananaNative's list of supported versions (both lists are refreshed from their repositories).
-- **Found in your folders**: finds a game's update and DLC files in your game folders and Download, and offers them with an Add button.
-- **Setup**: All files access and your Switch 1 / Switch 2 game folders, set once and used by every tool.
-- Files are named after what's inside: `Mario Kart 8 Deluxe (Update 4.0.1) + 1 DLC.nup`.
-- Long jobs can be resumed: packing, in-place compression and editing keep a journal and continue after a crash or a forced stop.
+Packing, compressing and editing can be continued after a crash or a forced stop.
 
 ## Status
 
@@ -117,7 +101,7 @@ This is early software. Here's how much of it has been tested, and how:
 **Good to know**
 - After a `.nup` gets a different update (with Edit a .nup), delete that game's pack in Peanuts Native and let it build again. A pack made for the old update left Mario Kart 8 Deluxe with a black screen; after a rebuild it renders.
 
-- A `.nsz` made by Kumquat holds the game with its update built in, as a single title. Don't install an update over it in Eden: edit the `.nup` and make a new `.nsz` instead.
+- In an `.nsz` made from a `.nup`, the update is already applied to the game. To move it to a newer update, don't install that update in Eden: add it to the `.nup` with **Edit a .nup**, then make the `.nsz` again.
 
 Please report what works and what doesn't in the issues, with the app's log.
 
@@ -129,12 +113,10 @@ Please report what works and what doesn't in the issues, with the app's log.
 | Install apps | only for updates: Android asks you to confirm each one |
 | Internet | to refresh the Peanuts Native / BananaNative game lists and to check for updates. Nothing is uploaded |
 
-Eden's files are read through Eden's own file provider (the folder you pick in the system picker), not through All files access.
 
 ## Download
 
-Get `Kumquat.apk` from the [`latest` release](../../releases/tag/latest), built by GitHub Actions
-from every push. Android 8.0+ (arm64).
+Download `Kumquat.apk` from [Releases](../../releases). Android 8.0+ (arm64).
 
 After that, Kumquat updates itself: it checks for a newer build once a day (or Settings → Updates →
 Check for updates), downloads it, and Android installs it over the old one, keeping your settings.
@@ -177,19 +159,20 @@ on-device nsz runtime all start there. Thank you!
 
 It also builds on:
 - [nsz](https://github.com/nicoboss/nsz) by nicoboss: NSZ / XCZ compression.
-- [Peanuts Native](https://github.com/igawa6/peanuts-native): Kumquat includes Peanuts Native's own game importer, the C code that decrypts NSP / NSZ / XCI files, applies updates and writes the `.nup` (`app/src/main/cpp/nximport`, MIT; Kumquat only adds zstd compression to it). The `.nup` files Kumquat makes use the format that Peanuts Native and BananaNative read. The desktop emulators Lichii and Eglantine open `.nup` files too.
-- [nup](https://github.com/a55uka/nup) by a55uka: the `.nup` reference reader / writer (MIT).
-- [BananaNative](https://git.eden-emu.dev/Wick3dPhant0m/BananaNative) by Wick3dPhant0m: its supported-games list.
+- **The native ports:** [nxnative](https://github.com/seedds/nxnative) by seedds runs Switch games natively on Mac, iPhone and iPad. [Banana Native](https://git.eden-emu.dev/Wick3dPhant0m/BananaNative), by moceure and now maintained by Wick3dPhant0m, is its Android port. [Peanuts Native](https://github.com/igawa6/peanuts-native) by igawa6 is a fork of Banana Native for Switch 1 games.
+  - Kumquat includes **Peanuts Native's game importer** (`app/src/main/cpp/nximport`, MIT, © seedds and contributors): the C code that decrypts NSP / NSZ / XCI files, applies updates and writes the `.nup`. Kumquat only adds zstd compression to it.
+  - The **supported-games lists** for the version warning come from Peanuts Native and Banana Native.
+- [nup](https://github.com/a55uka/nup) by a55uka: the specification and reference reader / writer of the `.nup` format (MIT), which the nxnative-based ports read. The desktop emulators Lichii and Eglantine open `.nup` files too.
 - [Eden](https://git.eden-emu.dev/eden-emu/eden) and the yuzu family: the NAND layout and file provider that From Eden reads.
 - [zstd](https://github.com/facebook/zstd) (BSD), [stb](https://github.com/nothings/stb) (public domain / MIT), [Chaquopy](https://chaquo.com/chaquopy/), [PyCryptodome](https://www.pycryptodome.org/), [python-zstandard](https://github.com/indygreg/python-zstandard).
 
-Kumquat is not affiliated with Nintendo, Eden, Peanuts Native or BananaNative.
+Kumquat is not affiliated with Nintendo, Eden, nxnative, Banana Native or Peanuts Native.
 
 ## AI-generated code
 
 Most of the code added in this fork was written by an AI model, **Claude (Anthropic)**, working
-under the maintainer's direction. That covers From Eden, the `.nup` tools, Clean up, the game
-list check, setup and the UI theme.
+under the maintainer's direction. That covers From Eden, the `.nup` and `.nsz` tools, Clean up,
+the version check, setup, updates and the UI theme.
 
 - The maintainer decided what to build, tested it on a device, and sent back logs and screenshots. The **Status** section above says exactly what has been tested.
 - AI-written code can be wrong in ways that look right. **Keep a backup** of anything you can't easily dump again before you delete, edit in place, or use "free space as it packs".
