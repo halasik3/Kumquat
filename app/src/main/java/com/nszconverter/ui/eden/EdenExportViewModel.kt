@@ -43,6 +43,8 @@ data class EdenTitle(
     val size: Long,
     val missingNcas: Int,
     val missingTitleKeys: Int,
+    /** Every NCA of this title in Eden's NAND (its CNMT's own included), for removing it. */
+    val ncas: List<String> = emptyList(),
 )
 
 /** One update / DLC headed into the .nup; from = "Eden" or the file it's in; metaId set for Eden's. */
@@ -76,6 +78,10 @@ data class EdenUiState(
     val extraTitles: List<GameTitle> = emptyList(),
     /** The Switch 1 games folder from setup: where a .nup goes when no output folder was picked here. */
     val defaultDir: String? = null,
+    /** Files mode: a game's update and DLC in one file (true) or one file each. */
+    val combine: Boolean = true,
+    /** Files mode: remove each title from Eden as soon as its file is written (frees space as it goes). */
+    val removeFromEden: Boolean = false,
     /** This game's files found in Download / ROM folders (suggestions). */
     val found: List<GameTitle> = emptyList(),
     val finding: Boolean = false,
@@ -110,7 +116,7 @@ data class EdenUiState(
 
     /** What the list shows: everything installed, or in One .nup mode only the picked game's update and DLC (nothing before a game is picked). */
     val visibleTitles: List<EdenTitle> get() = when {
-        !asNup -> titles
+        !asNup -> titles.filter { it.type != "Base" }       // updates and DLC only
         baseAppId == null -> emptyList()
         else -> titles.filter { it.appId.equals(baseAppId, true) && it.type != "Base" }
     }
@@ -239,6 +245,7 @@ class EdenExportViewModel @Inject constructor(
                         size = o.optLong("size"),
                         missingNcas = o.getJSONArray("missing").length(),
                         missingTitleKeys = o.getJSONArray("missing_titlekeys").length(),
+                        ncas = o.optJSONArray("ncas")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty(),
                     )
                 }
                 val warn = res.optJSONArray("warnings")
@@ -262,6 +269,8 @@ class EdenExportViewModel @Inject constructor(
     }
 
     fun setCompress(v: Boolean) = _state.update { it.copy(compress = v) }
+    fun setCombine(v: Boolean) = _state.update { it.copy(combine = v) }
+    fun setRemoveFromEden(v: Boolean) = _state.update { it.copy(removeFromEden = v) }
 
     fun setAsNup(v: Boolean) = _state.update {
         val n = it.copy(asNup = v, allFiles = hasAllFiles())
@@ -480,31 +489,46 @@ class EdenExportViewModel @Inject constructor(
         if (staleScan()) return
         val st = _state.value
         val out = st.outputUri ?: return
-        val todo = st.titles.filter { it.metaId in st.selected }
+        val todo = st.visibleTitles.filter { it.metaId in st.selected }
         if (todo.isEmpty()) return
+        // one file per game (its update and DLC together), or one per title
+        val groups: List<List<EdenTitle>> = if (st.combine) todo.groupBy { it.appId.lowercase() }.values.map { g -> g.sortedBy { it.type != "Update" } }
+            else todo.map { listOf(it) }
         work = viewModelScope.launch {
             _state.update { s -> s.copy(busy = true, itemState = s.itemState + todo.associate { it.metaId to ItemState.QUEUED }) }
             val tree = DocumentFile.fromTreeUri(context, Uri.parse(out))
             var ok = 0
-            for ((n, t) in todo.withIndex()) {
-                _state.update { s -> s.copy(itemState = s.itemState + (t.metaId to ItemState.RUNNING), status = "Exporting ${n + 1}/${todo.size}: ${t.name.ifEmpty { t.titleId }} ${t.type}", progress = 0f) }
+            var freed = 0L
+            for ((n, g) in groups.withIndex()) {
+                _state.update { s -> s.copy(itemState = s.itemState + g.associate { it.metaId to ItemState.RUNNING },
+                    status = "Exporting ${n + 1}/${groups.size}: ${g.first().name.ifEmpty { g.first().appId }} — ${g.joinToString(" + ") { it.type }}", progress = 0f) }
                 val result = withContext(Dispatchers.IO) {
                     runCatching {
-                        val nspName = fileManager.sanitizeFileName(py.callAttr("suggested_name", t.metaId).toString())
-                        if (st.compress) exportCompressed(t, nspName, Uri.parse(out)) else exportPlain(t, nspName, tree)
+                        val nspName = fileManager.sanitizeFileName(groupName(g))
+                        if (st.compress) exportCompressed(g, nspName, Uri.parse(out)) else exportPlain(g, nspName, tree)
                     }
                 }
                 result.onSuccess { (name, warnings) ->
                     ok++
                     log("✓ $name")
                     warnings.forEach { log("⚠ $it") }
-                    _state.update { s -> s.copy(itemState = s.itemState + (t.metaId to ItemState.DONE)) }
+                    _state.update { s -> s.copy(itemState = s.itemState + g.associate { it.metaId to ItemState.DONE }) }
+                    if (st.removeFromEden && warnings.isEmpty()) {
+                        // its NCAs, minus any another title still installed in Eden uses
+                        val keep = _state.value.titles.filter { t -> g.none { it.metaId == t.metaId } }.flatMap { it.ncas }.map { it.lowercase() }.toSet()
+                        val ids = g.flatMap { it.ncas }.map { it.lowercase() }.filter { it !in keep }.distinct()
+                        val n2 = withContext(Dispatchers.IO) { source.deleteNcasKeepOpen(ids) }
+                        if (n2 == ids.size) { freed += g.sumOf { it.size }; log("  removed from Eden") }
+                        else log("  ⚠ removed $n2 of ${ids.size} of its files from Eden — is Eden closed?")
+                        _state.update { s -> s.copy(titles = s.titles.filter { t -> g.none { it.metaId == t.metaId } }, selected = s.selected - g.map { it.metaId }.toSet()) }
+                    } else if (st.removeFromEden) log("  kept in Eden: the file has warnings, check it first")
                 }.onFailure { e ->
-                    log("✗ ${t.titleId} ${t.type}: ${e.message}")
-                    _state.update { s -> s.copy(itemState = s.itemState + (t.metaId to ItemState.FAILED)) }
+                    log("✗ ${g.first().titleId} ${g.joinToString("+") { it.type }}: ${e.message}")
+                    _state.update { s -> s.copy(itemState = s.itemState + g.associate { it.metaId to ItemState.FAILED }) }
                 }
             }
-            _state.update { it.copy(busy = false, progress = 0f, status = "Exported $ok of ${todo.size}") }
+            if (freed > 0) log("Freed about ${freed.humanSize()} in Eden. In Eden, add the output folder as an External Content folder so it finds them again.")
+            _state.update { it.copy(busy = false, progress = 0f, status = "Exported $ok of ${groups.size}") }
         }
         // progress poller for the whole export run
         viewModelScope.launch {
@@ -518,12 +542,22 @@ class EdenExportViewModel @Inject constructor(
         }
     }
 
+    /** One title: Eden's own naming. A game's titles together: "Title [app id] (Update x) + n DLCs [Update + DLC].nsp". */
+    private fun groupName(g: List<EdenTitle>): String {
+        if (g.size == 1) return py.callAttr("suggested_name", g[0].metaId).toString()
+        val upd = g.firstOrNull { it.type == "Update" }
+        val dlcs = g.count { it.type == "DLC" }
+        val title = g.firstOrNull { it.name.isNotEmpty() }?.name ?: g[0].appId.uppercase()
+        val what = listOfNotNull(upd?.let { "Update ${it.displayVersion.ifEmpty { "v${it.version}" }}" }, if (dlcs > 0) "$dlcs DLC${if (dlcs > 1) "s" else ""}" else null).joinToString(" + ")
+        return "$title [${g[0].appId.uppercase()}] ($what).nsp"
+    }
+
     /** Write the NSP straight into the output folder. */
-    private fun exportPlain(t: EdenTitle, name: String, tree: DocumentFile?): Pair<String, List<String>> {
+    private fun exportPlain(g: List<EdenTitle>, name: String, tree: DocumentFile?): Pair<String, List<String>> {
         tree?.findFile(name)?.delete()
         val doc = tree?.createFile("application/octet-stream", name) ?: error("Can't create file in output folder")
         val pfd = context.contentResolver.openFileDescriptor(doc.uri, "w") ?: error("Can't open output file")
-        val res = pfd.use { JSONObject(py.callAttr("export_title", t.metaId, it.fd).toString()) }
+        val res = pfd.use { JSONObject(py.callAttr("export_titles", org.json.JSONArray(g.map { it.metaId }).toString(), it.fd).toString()) }
         if (!res.optBoolean("ok")) {
             doc.delete()
             error(res.optString("error"))
@@ -537,7 +571,7 @@ class EdenExportViewModel @Inject constructor(
      * folder sits inside the output folder when that is a real path (so the move
      * is a rename), else in the app's external cache.
      */
-    private suspend fun exportCompressed(t: EdenTitle, nspName: String, treeUri: Uri): Pair<String, List<String>> {
+    private suspend fun exportCompressed(g: List<EdenTitle>, nspName: String, treeUri: Uri): Pair<String, List<String>> {
         val root = fileManager.resolveTreeToDir(treeUri) ?: fileManager.workingOutputDir()
         val tmp = File(root, ".eden_tmp").apply { mkdirs() }
         val nsp = File(tmp, nspName)
@@ -545,7 +579,7 @@ class EdenExportViewModel @Inject constructor(
             val res = ParcelFileDescriptor.open(
                 nsp,
                 ParcelFileDescriptor.MODE_WRITE_ONLY or ParcelFileDescriptor.MODE_CREATE or ParcelFileDescriptor.MODE_TRUNCATE,
-            ).use { JSONObject(py.callAttr("export_title", t.metaId, it.fd).toString()) }
+            ).use { JSONObject(py.callAttr("export_titles", org.json.JSONArray(g.map { it.metaId }).toString(), it.fd).toString()) }
             if (!res.optBoolean("ok")) error(res.optString("error"))
             val warnings = res.warningList()
 

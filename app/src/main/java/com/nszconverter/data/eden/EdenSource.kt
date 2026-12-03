@@ -47,6 +47,8 @@ class EdenSource @Inject constructor(
 
     /** NCA id (lower-case hex) → its document in the last loaded tree (a file, or a folder of 00/01… parts). */
     private val ncaDocs = mutableMapOf<String, Pair<String, Boolean>>()
+    /** The open descriptors of each NCA (one per part), so a removed NCA's are closed and its space freed at once. */
+    private val ncaFds = mutableMapOf<String, MutableList<ParcelFileDescriptor>>()
     private var loadedTree: Uri? = null
 
     /** Bumped on every load(): a screen whose scan is older must scan again (its file descriptors are gone). */
@@ -178,6 +180,7 @@ class EdenSource @Inject constructor(
 
         val ncas = JSONArray()
         ncaDocs.clear()
+        ncaFds.clear()
         loadedTree = tree
         generation++
         fun walk(dirId: String, rel: String) {
@@ -192,6 +195,7 @@ class EdenSource @Inject constructor(
                     for (f in files) {
                         val pfd = openFd(tree, f.id)
                         if (pfd == null) { ok = false; break }
+                        ncaFds.getOrPut(name.substringBefore('.').lowercase()) { mutableListOf() }.add(pfd)
                         val size = if (f.size > 0) f.size else pfd.statSize
                         parts.put(JSONObject().put("fd", pfd.fd).put("size", size))
                     }
@@ -256,6 +260,26 @@ class EdenSource @Inject constructor(
             }.getOrDefault(false)
             if (ok) { n++; ncaDocs.remove(id.lowercase()) }
         }
+        return n
+    }
+
+    /** Removes these NCAs from Eden while the rest stay open (export-and-remove, one title after another).
+     *  The scan's data for them is stale afterwards; [generation] makes the next tap scan again. */
+    fun deleteNcasKeepOpen(ids: Collection<String>): Int {
+        val tree = loadedTree ?: return 0
+        var n = 0
+        for (id in ids.map { it.lowercase() }) {
+            ncaFds.remove(id)?.forEach { pfd -> synchronized(open) { open.remove(pfd) }; runCatching { pfd.close() } }
+            val (docId, isDir) = ncaDocs[id] ?: continue
+            val ok = runCatching {
+                if (isDir) children(tree, docId).forEach { c ->
+                    DocumentsContract.deleteDocument(context.contentResolver, DocumentsContract.buildDocumentUriUsingTree(tree, c.id))
+                }
+                DocumentsContract.deleteDocument(context.contentResolver, DocumentsContract.buildDocumentUriUsingTree(tree, docId))
+            }.getOrDefault(false)
+            if (ok) { n++; ncaDocs.remove(id) }
+        }
+        if (n > 0) generation++
         return n
     }
 

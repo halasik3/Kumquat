@@ -183,7 +183,7 @@ fun EdenExportScreen(
                         Text("Save as", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 4.dp)) {
                             val mode = if (state.asNup) 2 else if (state.compress) 0 else 1
-                            listOf("One .nup", ".nsz files", ".nsp files").forEachIndexed { i, label ->
+                            listOf("One .nup", ".nsz", ".nsp").forEachIndexed { i, label ->
                                 val m = listOf(2, 0, 1)[i]
                                 val on = mode == m
                                 val click = { viewModel.setAsNup(m == 2); if (m != 2) viewModel.setCompress(m == 0) }
@@ -194,12 +194,32 @@ fun EdenExportScreen(
                         Text(
                             when {
                                 state.asNup -> "Everything in one file: your base game + the update + DLC. Peanuts Native plays it straight away."
-                                state.compress -> "One small file per update / DLC. Peanuts Native and Eden read them directly."
-                                else -> "One uncompressed file per update / DLC."
+                                state.compress -> "Only the updates and DLC, compressed. Eden reads them from a folder (External Content)."
+                                else -> "Only the updates and DLC, uncompressed."
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        if (!state.asNup) {
+                            Spacer(Modifier.height(6.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf(true to "One file per game", false to "One file each").forEach { (v, label) ->
+                                    if (state.combine == v) Button(onClick = { viewModel.setCombine(v) }, enabled = !state.busy) { Text(label) }
+                                    else OutlinedButton(onClick = { viewModel.setCombine(v) }, enabled = !state.busy) { Text(label) }
+                                }
+                            }
+                            Text(if (state.combine) "A game's update and all its DLC together in one file." else "A separate file for the update and for each DLC.",
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Remove from Eden as it goes", style = MaterialTheme.typography.bodyMedium)
+                                    Text("Each update / DLC is deleted from Eden as soon as its file is written, so big ones (several GB) don't need room twice. " +
+                                        "Close Eden first. Afterwards Eden finds them only if you add the output folder as an External Content folder.",
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                androidx.compose.material3.Switch(checked = state.removeFromEden, onCheckedChange = viewModel::setRemoveFromEden, enabled = !state.busy)
+                            }
+                        }
                         if (state.asNup) {
                             Spacer(Modifier.height(8.dp))
                             if (!state.allFiles) {
@@ -316,7 +336,7 @@ fun EdenExportScreen(
                     shape = MaterialTheme.shapes.extraLarge,
                 ) {
                     Text(
-                        reason ?: if (state.asNup) "Create one .nup" else "Export ${state.selected.size} as ${if (state.compress) ".nsz" else ".nsp"}",
+                        reason ?: if (state.asNup) "Create one .nup" else "Export ${state.selected.size} as ${if (state.compress) ".nsz" else ".nsp"}" + if (state.removeFromEden) " and remove from Eden" else "",
                     )
                 }
             }
