@@ -24,8 +24,8 @@ First release as **Kumquat** (formerly NSZ Tool, a fork of ArticunoFruna's nsz-t
   and their log read.
 - **History**: finished, failed and stopped jobs with their logs to read, copy, share or save;
   cleared when the app is closed.
-- Conversions in the Queue tab: `.nsp` ⇄ `.nsz`, `.xci` ⇄ `.xcz`, a `.nup` into one Eden `.nsz`
-  (game with its update built in, DLC inside), or an `.nsz` / `.nsp` / `.xci` / `.xcz` into a `.nup`.
+- **Repack → .nup ⇄ .nsz**: a `.nup` into one `.nsz` for Eden (game with its update built in, DLC
+  inside), or one game file into a `.nup`.
 - **Repack → Compress a .nup**: in place when there's no room for a copy; resumable.
 - **Clean up**: finds files already inside a `.nup`, older updates, duplicates, and Eden installs
   you no longer need — including Eden updates / DLC of games that are gone — grouped by game: tick a whole game (half tick when only some are on) or open it. Risky ones are never pre-ticked; Eden DLC comes with a warning.

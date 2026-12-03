@@ -56,20 +56,6 @@ fun HomeScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val tasks by com.nszconverter.tasks.TaskQueue.tasks.collectAsStateWithLifecycle()
-    val unlisted by viewModel.unlisted.collectAsStateWithLifecycle()
-    if (unlisted.isNotEmpty()) com.nszconverter.ui.components.UnlistedDialog(
-        unlisted,
-        nszNote = "the file compressed for Eden instead (an .nsp / .xci becomes .nsz / .xcz; an .nsz / .xcz stays as it is)",
-        onDone = viewModel::answerUnlisted, onCancel = viewModel::cancelUnlisted,
-    )
-
-    val pickNszLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isNotEmpty()) viewModel.onFilesPicked(uris)
-    }
-    val pickOutputLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) viewModel.onOutputPicked(uri)
-    }
-
     Scaffold(
         modifier = Modifier.padding(padding),
         topBar = {
@@ -84,64 +70,30 @@ fun HomeScreen(
                 },
             )
         },
-        floatingActionButton = {
-            if (state.pendingPick.isNotEmpty() && state.outputDirUri != null) {
-                ExtendedFloatingActionButton(
-                    onClick = { viewModel.startConversions() },
-                    icon = { Icon(Icons.Outlined.PlayArrow, null) },
-                    text = { Text("Add to the queue (${state.pendingPick.size})") },
-                )
-            } else {
-                FloatingActionButton(onClick = { pickNszLauncher.launch(arrayOf("*/*")) }) {
-                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.home_fab_add))
-                }
-            }
-        },
     ) { inner ->
         Column(modifier = Modifier.padding(inner).fillMaxSize()) {
             com.nszconverter.ui.components.GuideCard(
                 title = "How the queue works",
-                intro = "Every job — from Repack (From Eden, Game files, Edit…) or from + here — waits in this list and runs one at a time, top to bottom. " +
+                intro = "Every job you start in Repack waits in this list and runs one at a time, top to bottom. " +
                     "It keeps going in the background with the screen off; the notification shows how far it is.",
                 steps = listOf(
-                    "Add jobs: use a Repack tool, or tap + here for a quick conversion of single files.",
+                    "Start jobs in Repack — as many as you like; they line up here.",
                     "Reorder with Move up, or Cancel a job that hasn't started. Stop ends the running one.",
                     "When a job ends — done, failed or stopped — it moves to History. Its log is kept in History → Logs, even after you close the app.",
                 ),
                 tips = listOf(
-                    "+ converts: .nsp ⇄ .nsz, .xci ⇄ .xcz, a .nup into one .nsz for Eden, or (Make .nup) a single game file into a .nup.",
                     "Something failed? History → Logs → Share, and send that file with your report.",
                 ),
                 startOpen = state.jobs.isEmpty() && state.pendingPick.isEmpty() && tasks.isEmpty(),
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
             )
 
-            if (state.pendingPick.isNotEmpty()) {
-                PendingSection(
-                    count = state.pendingPick.size,
-                    requiredBytes = state.requiredBytes,
-                    freeBytes = state.freeBytes,
-                    outputUri = state.outputDirUri,
-                    onPickOutput = { pickOutputLauncher.launch(null) },
-                )
-                Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    androidx.compose.material3.FilterChip(selected = !state.toNup, onClick = { viewModel.setToNup(false) }, label = { Text(".nsp ⇄ .nsz / .xci ⇄ .xcz") })
-                    androidx.compose.material3.FilterChip(selected = state.toNup, onClick = { viewModel.setToNup(true) }, label = { Text("Make .nup") })
-                }
-                if (state.outputDirUri != null && state.requiredBytes > state.freeBytes && state.freeBytes >= 0) {
-                    StorageWarningBanner(
-                        message = stringResource(R.string.output_low_space_warning),
-                        onChangeFolder = { pickOutputLauncher.launch(null) },
-                    )
-                }
-            }
-
             if (state.jobs.isEmpty() && state.pendingPick.isEmpty() && tasks.isEmpty()) {
                 EmptyState()
             } else {
                 val active = tasks.filter { it.active }
                 val finished = tasks.count { !it.active }
-                LazyColumn(modifier = Modifier.weight(1f, fill = true), contentPadding = PaddingValues(bottom = 88.dp)) {
+                LazyColumn(modifier = Modifier.weight(1f, fill = true), contentPadding = PaddingValues(bottom = 16.dp)) {
                     item {
                         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("Queue", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
@@ -151,7 +103,7 @@ fun HomeScreen(
                         }
                     }
                     if (active.isEmpty()) item {
-                        Text("Nothing waiting. Tap + or use a Repack tool to add jobs.", style = MaterialTheme.typography.bodyMedium,
+                        Text("Nothing waiting. Start a job in Repack.", style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
                     }
                     var place = 0

@@ -27,7 +27,7 @@
     <!-- Home -->
     <string name="home_title">Conversion</string>
     <string name="home_empty">The queue is empty</string>
-    <string name="home_empty_hint">Tap + to add files to convert, or add jobs from Repack. They run here one after another.</string>
+    <string name="home_empty_hint">Start a job in Repack — From Eden, Game files, Edit… — and it runs here, one after another.</string>
     <string name="home_fab_add">Add files</string>
     <string name="home_convert_all">Convert all</string>
     <string name="home_cancel_all">Cancel all</string>

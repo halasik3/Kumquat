@@ -125,7 +125,7 @@ fun CleanupScreen(padding: PaddingValues, vm: CleanupViewModel = hiltViewModel()
                         "Check the list, then Clean up… and confirm.",
                     ),
                     tips = listOf(
-                        "A .nup leaves the base game's own data out, so a base game file is never pre-ticked: deleting it means only Peanuts Native can play the game. To keep it for Eden but smaller, compress it to .nsz in the Queue tab instead.",
+                        "A .nup leaves the base game's own data out, so a base game file is never pre-ticked: deleting it means only Peanuts Native can play the game. To keep it for Eden but smaller, make it an .nsz in Repack → Game files instead.",
                         "Eden reads .nsz files directly and can load updates/DLC from a folder, so a copy installed in Eden is safe to remove when the same file is in your folders.",
                         "Close Eden before removing anything from it.",
                     ),

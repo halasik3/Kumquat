@@ -24,7 +24,7 @@ android {
         applicationId = "app.kumquat"
         minSdk = 26
         targetSdk = 34
-        versionCode = 62
+        versionCode = 63
         versionName = "1.0.0"
 
         ndk {

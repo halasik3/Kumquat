@@ -61,10 +61,9 @@ Everything happens on your phone: no PC needed.
        *Remove from Eden as it goes* to free Eden's storage while they're written.
    - **You have the game as files** (NSP, NSZ, XCI or XCZ: base, update, DLC)? **Repack → Game files**
      packs them into one `.nup` for Peanuts Native, one `.nsz` for Eden, or both.
-   - **You want to convert a single file**: **Queue tab → +**. A `.nup` becomes one `.nsz` for Eden
-     (game, update and DLC inside); `.nsp` ⇄ `.nsz` and `.xci` ⇄ `.xcz` compress or decompress; *Make .nup*
-     packs a game that's in one file (an `.nsp` / `.nsz` / `.xci` / `.xcz`, e.g. one with its update and
-     DLC already inside) into a `.nup` for Peanuts Native, without going through Game files.
+   - **You have a `.nup` and want the game in Eden too** (or a game's `.nsz` and want a `.nup`)?
+     **Repack → .nup ⇄ .nsz** turns a `.nup` into one `.nsz` with the game, update and DLC inside, or
+     the other way round.
 4. **Check the popup.** Before a `.nup` is built, Kumquat checks each game against the ports' game
    lists and asks about anything that may not play (see [Which games play as .nup](#which-games-play-as-nup)).
 5. **Play**: add the file in your emulator or port (see below). Jobs run in the **Queue** tab; you can
@@ -81,14 +80,14 @@ on your phone once, small, in a single file. New updates and DLC go into that sa
 (**Edit a .nup / .nsz**).
 
 The catch: only the native ports (and Lichii / Eglantine) read `.nup`. Eden doesn't, so for a game
-you also play in Eden, keep an `.nsz` too, or make one later (**Queue → +**).
+you also play in Eden, keep an `.nsz` too, or make one later (**Repack → .nup ⇄ .nsz**).
 
 ### Which file for which app
 
 - **`.nup`** → Peanuts Native, BananaNative (only games they have a game profile for), Lichii, Eglantine
 - **`.nsz`** → Peanuts Native, BananaNative and the yuzu forks (Eden, Lichii, etc.)
 
-Eden can't read `.nup`. For a game you play in both, keep the `.nup` and turn it into an `.nsz` when you need one (**Queue → +**).
+Eden can't read `.nup`. For a game you play in both, keep the `.nup` and turn it into an `.nsz` when you need one (**Repack → .nup ⇄ .nsz**).
 
 ### Which games play as .nup
 
@@ -110,9 +109,10 @@ with **Edit a .nup / .nsz**.
 
 | Tab | What it's for |
 |---|---|
-| **Queue** | Where every job runs: one after another, in the background, with a notification, so you can line up many games and put the phone down. Tap **+** to convert files here: `.nsp` ⇄ `.nsz`, `.xci` ⇄ `.xcz`, a `.nup` into an `.nsz` for Eden, or any of them into a `.nup`. Repack tools add their jobs here too. Finished, failed and stopped jobs move to **History** (cleared when the app closes). Every job's log is also kept under **History → Logs**, to view, share or save with a bug report, even after a restart. |
+| **Queue** | Where every job runs: one after another, top to bottom, in the background, with a notification, so you can line up many games and put the phone down. Every Repack tool adds its jobs here. Finished, failed and stopped jobs move to **History** (cleared when the app closes). Every job's log is also kept under **History → Logs**, to view, share or save with a bug report, even after a restart. |
 | **Repack → From Eden** | Gets the updates and DLC you installed into Eden's NAND (**Manage Eden data → Install game content**; stable, nightly, Duo, other yuzu forks) back out of it as files. Either only the updates and DLC, as `.nsz` or `.nsp`, one file per game or one file each; they can be removed from Eden as each file is written, so even big ones (several GB) don't need room twice. Or together with the game's base file as one `.nup` — one game, or **Queue all games**: every game whose base file is in your folders, listed for a yes first. Updates and DLC of games that are gone (not in Eden, not in your folders) are offered for removal. If the folder picker opens on your phone storage, tap ☰ and choose Eden. |
 | **Repack → Game files → .nup / .nsz** | A game's NSP / NSZ / XCI / XCZ files (base, update, DLC) made into one `.nup`, one `.nsz`, or both. Add several games' files at once: they're sorted by game and each becomes its own job. |
+| **Repack → .nup ⇄ .nsz** | A `.nup` into one `.nsz` for Eden (game with its update built in, DLC inside), or one game file (`.nsz` / `.nsp` / `.xci` / `.xcz`) into a `.nup`. |
 | **Repack → Dump folder → .nup** | A Switch 2 dump folder compressed into a `.nup` for BananaNative. Each source file is deleted as soon as it's safely packed, so you don't need room for two copies. |
 | **Repack → Edit a .nup / .nsz** | Adds a newer update or DLC to a `.nup` or `.nsz`, or takes packages out. See [How editing works](#how-editing-works). |
 | **Repack → Compress a .nup** | Makes an uncompressed `.nup` smaller. It works inside the file itself, so it needs no free space for a second copy. |
