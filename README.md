@@ -73,9 +73,10 @@ Everything happens on your phone: no PC needed.
 
 **One file per game — base, update and DLC — compressed.** That's the point of a Kumquat `.nup`.
 
-Peanuts Native and BananaNative run games from a `.nup`. Give them an NSP / NSZ / XCI and they import
-it into a `.nup` of their own, **uncompressed**: even an `.nsz` comes out at full size, next to the
-original. Kumquat's `.nup` is compressed (zstd, like an `.nsz`) and needs no import, so the game sits
+Peanuts Native and BananaNative run games from a `.nup`. Give them an `.nsz` / `.xcz` and they always
+import it into a `.nup` of their own, **uncompressed**: the game comes out at full size, next to the
+original. (An uncompressed `.nsp` / `.xci` can also be played as it is, with Peanuts Native's
+*Load NSP / XCI directly*, but then it stays uncompressed.) Kumquat's `.nup` is compressed (zstd, like an `.nsz`) and needs no import, so the game sits
 on your phone once, small, in a single file. New updates and DLC go into that same file
 (**Edit a .nup / .nsz**).
 
@@ -84,8 +85,12 @@ you also play in Eden, keep an `.nsz` too, or make one later (**Repack → Conve
 
 ### Which file for which app
 
-- **`.nup`** → Peanuts Native, BananaNative (only games they have a game profile for), Lichii, Eglantine
-- **`.nsz`** → Peanuts Native, BananaNative and the yuzu forks (Eden, Lichii, etc.)
+- **`.nup`** → Peanuts Native, BananaNative, Lichii, Eglantine
+- **`.nsz`** → the yuzu forks (Eden, Lichii, etc.), and Peanuts Native / BananaNative, which import it
+  into a full-size `.nup` first
+
+Either way, Peanuts Native and BananaNative only play games they have a game profile for
+(see [Which games play as .nup](#which-games-play-as-nup)).
 
 Eden can't read `.nup`. For a game you play in both, keep the `.nup` and turn it into an `.nsz` when you need one (**Repack → Convert files**).
 
