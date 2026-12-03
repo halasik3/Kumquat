@@ -17,20 +17,17 @@ object GameLists {
     val peanuts = GameList(
         key = "peanuts", label = "Peanuts Native", asset = "peanuts_games.tsv", minRows = 20,
         urls = listOf("https://raw.githubusercontent.com/igawa6/peanuts-native/HEAD/README.md"),
-        row = Regex("""^\| (.+?) \| `([0-9A-Fa-f]{16})` \| ([^|]*?) \|"""),
-        // name, id, versions; no status column
-        pick = { m -> listOf(m.groupValues[2], m.groupValues[1].trim(), m.groupValues[3].trim(), "") },
+        hasStatus = false,   // its 4th column is not a status
     )
     val banana = GameList(
         key = "banana", label = "Banana Native", asset = "banana_games.tsv", minRows = 3,
-        // newest first: its own repository, the copy Peanuts Native keeps, the FEFW fork
+        // newest first: its own repository (android branch), the copy Peanuts Native keeps, the FEFW fork
         urls = listOf(
-            "https://git.eden-emu.dev/moceure/BananaNative/raw/branch/main/.github/README.md",
+            "https://git.eden-emu.dev/Wick3dPhant0m/BananaNative/raw/branch/android/README.md",
             "https://raw.githubusercontent.com/igawa6/peanuts-native/HEAD/docs/banana-native-README.github.md",
             "https://raw.githubusercontent.com/halasik3/Banananative-FEFW/HEAD/.github/README.md",
         ),
-        row = Regex("""^\| (.+?) \(`([0-9A-Fa-f]{16})`\) \| ([^|]*?) \| ([^|]*?) \|"""),
-        pick = { m -> listOf(m.groupValues[2], m.groupValues[1].trim(), m.groupValues[3].trim(), m.groupValues[4].trim()) },
+        hasStatus = true,
     )
     val all = listOf(peanuts, banana)
 
@@ -70,9 +67,28 @@ class GameList(
     private val asset: String,
     private val minRows: Int,
     private val urls: List<String>,
-    private val row: Regex,
-    private val pick: (MatchResult) -> List<String>,   // id, name, versions, status
+    private val hasStatus: Boolean,
 ) {
+    /**
+     * One table row → [id, name, versions, status], or null. Takes both layouts:
+     * "| Name | `id` | versions | … |" (Peanuts Native) and "| Name (`id`) | versions | status | … |" (Banana Native).
+     */
+    private fun parseRow(line: String): List<String>? {
+        val t = line.trim()
+        if (!t.startsWith("|")) return null
+        val cells = t.trim('|').split('|').map { it.trim() }
+        val idRx = Regex("""`([0-9A-Fa-f]{16})`""")
+        val at = cells.indexOfFirst { idRx.containsMatchIn(it) }
+        if (at < 0) return null
+        val id = idRx.find(cells[at])!!.groupValues[1].lowercase()
+        val alone = cells[at].replace(idRx, "").trim().isEmpty()
+        val name = if (alone) cells.getOrNull(at - 1).orEmpty() else cells[at].replace(Regex("""\(?\s*`[0-9A-Fa-f]{16}`\s*\)?"""), "").trim()
+        val versions = cells.getOrNull(at + 1).orEmpty()
+        val status = if (hasStatus) cells.getOrNull(at + 2).orEmpty() else ""
+        if (name.isEmpty()) return null
+        return listOf(id, name.replace("\t", " "), versions.replace("\t", " "), status.replace("\t", " "))
+    }
+
     /**
      * One listed game. [versions] as the README writes them: "4.0.0, 4.0.1" (Peanuts), or
      * "update 458752", "1.8.0", "update 327680 (1.1.1)" (Banana).
@@ -146,7 +162,7 @@ class GameList(
         val errors = mutableListOf<String>()
         for (u in urls) {
             runCatching {
-                val rows = fetch(u).lineSequence().mapNotNull { row.find(it) }.map(pick).toList()
+                val rows = fetch(u).lineSequence().mapNotNull { parseRow(it) }.toList()
                 if (rows.size < minRows) error("no game table")
                 rows.forEach { r -> merged.putIfAbsent(r[0].lowercase(), r) }   // an earlier (newer) source wins
             }.onFailure { errors += "${URL(u).host}: ${it.message}" }
