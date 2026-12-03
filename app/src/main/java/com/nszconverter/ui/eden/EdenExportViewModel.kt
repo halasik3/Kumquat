@@ -45,6 +45,9 @@ data class EdenTitle(
     val missingTitleKeys: Int,
 )
 
+/** One update / DLC headed into the .nup; from = "Eden" or the file it's in; metaId set for Eden's. */
+data class Pkg(val titleId: String, val kind: Int, val version: Long, val displayVersion: String, val from: String, val metaId: String?)
+
 enum class ItemState { IDLE, QUEUED, RUNNING, DONE, FAILED }
 
 data class EdenUiState(
@@ -69,7 +72,22 @@ data class EdenUiState(
     val baseFile: String? = null,
     val baseTitles: List<GameTitle> = emptyList(),
     val allFiles: Boolean = true,
+    /** Update / DLC files from outside Eden (NSP / NSZ / XCI / XCZ) to put in the .nup too. */
+    val extraTitles: List<GameTitle> = emptyList(),
 ) {
+    /** Updates and DLC that will go in: Eden's ticked ones + outside files + what the base file holds; for each title the newest wins. */
+    val chosenPackages: List<Pkg> get() {
+        val app = baseAppId ?: return emptyList()
+        val eden = visibleTitles.filter { it.metaId in selected }.map { Pkg(it.titleId.lowercase(), if (it.type == "Update") 1 else 2, it.version.toLong(), it.displayVersion, "Eden", it.metaId) }
+        val outside = extraTitles.filter { it.appId.equals(app, true) && it.kind != 0 }.map { Pkg(it.titleId.lowercase(), it.kind, it.version, it.displayVersion, it.file, null) }
+        val inBase = baseTitles.filter { it.kind != 0 }.map { Pkg(it.titleId.lowercase(), it.kind, it.version, it.displayVersion, baseFile ?: "", null) }
+        // one update per game: the newest of all; DLC: newest per title id
+        val all = eden + outside + inBase
+        val upd = all.filter { it.kind == 1 }.maxByOrNull { it.version }
+        val dlc = all.filter { it.kind == 2 }.groupBy { it.titleId }.values.map { g -> g.maxBy { it.version } }
+        return listOfNotNull(upd) + dlc
+    }
+
     /** The picked base game's title id, in One .nup mode. */
     val baseAppId: String? get() = baseTitles.firstOrNull { it.kind == 0 }?.appId
 
@@ -250,21 +268,60 @@ class EdenExportViewModel @Inject constructor(
                 } }
             }
             if (titles.none { it.kind == 0 }) { log("${f.name} has no base game in it."); return@launch }
-            _state.update { it.copy(baseFile = f.absolutePath, baseTitles = titles) }
+            val newApp = titles.first { it.kind == 0 }.appId
+            _state.update { it.copy(baseFile = f.absolutePath, baseTitles = titles, extraTitles = it.extraTitles.filter { e -> e.appId.equals(newApp, true) }) }
             // tick this game's updates and DLC
             val app = titles.first { it.kind == 0 }.appId
             _state.update { s -> s.copy(selected = s.titles.filter { t -> t.appId.equals(app, true) && t.type != "Base" && t.missingNcas == 0 }.map { t -> t.metaId }.toSet()) }
         }
     }
 
+    private suspend fun probeFile(f: File): List<GameTitle> = withContext(Dispatchers.IO) {
+        val err = NupNative.loadKeys(fileManager.keysFile().absolutePath)
+        if (err.isNotEmpty()) { log("Keys: $err"); return@withContext emptyList() }
+        val r = NupNative.probe(f.absolutePath)
+        if (r.trimStart().startsWith("{")) { log("${f.name}: ${JSONObject(r).optString("error")}"); emptyList() }
+        else org.json.JSONArray(r).let { a -> (0 until a.length()).map { i -> a.getJSONObject(i) }.map { o ->
+            GameTitle(o.getString("title_id"), o.getString("app_id"), o.getInt("kind"), o.getLong("version"), o.optString("name"), o.optLong("size"), f.absolutePath, o.optString("display_version"))
+        } }
+    }
+
+    /** Update / DLC files from outside Eden (a newer update, DLC Eden doesn't have) to go in the .nup too. */
+    fun addExtraFiles(uris: List<Uri>) {
+        val app = _state.value.baseAppId ?: run { log("Pick the base game file first."); return }
+        viewModelScope.launch {
+            val add = mutableListOf<GameTitle>()
+            for (u in uris) {
+                val f = fileManager.resolveDocumentToPath(u, requireExists = false)
+                val label = f?.name ?: fileManager.queryDisplayName(u) ?: "a file"
+                if (f == null || !f.isFile) { log("Skipped $label: can't be read where it is — pick it from the phone storage / SD card in the picker (not Downloads or Recent)${if (!hasAllFiles()) ", and allow All files access" else ""}."); continue }
+                val ts = probeFile(f)
+                if (ts.isEmpty()) { log("$label: no game found in it"); continue }
+                val mine = ts.filter { it.appId.equals(app, true) && it.kind != 0 }
+                if (mine.isEmpty()) {
+                    log(if (ts.any { it.appId.equals(app, true) }) "$label: only the base game — nothing to add" else "$label: belongs to another game (${ts.first().name.ifEmpty { ts.first().appId }}) — skipped")
+                    continue
+                }
+                mine.forEach { t -> log("+ $label: ${if (t.kind == 1) "update" else "DLC"} ${t.displayVersion.ifEmpty { "" }} (v${t.version})") }
+                add += mine
+            }
+            _state.update { s -> s.copy(extraTitles = (s.extraTitles + add).distinctBy { it.file + "|" + it.titleId + "|" + it.version }) }
+            _state.value.let { s ->
+                val keep = s.chosenPackages
+                s.extraTitles.filter { e -> keep.none { it.from == e.file && it.titleId == e.titleId.lowercase() } }.forEach { e ->
+                    log("Note: ${File(e.file).name} won't be used — a newer ${if (e.kind == 1) "update" else "copy of that DLC"} is already chosen.")
+                }
+            }
+        }
+    }
+
+    fun removeExtraFile(file: String) = _state.update { s -> s.copy(extraTitles = s.extraTitles.filter { it.file != file }) }
+
     /** Peanuts Native's game list says the .nup of the current choice won't play, or null. */
     fun peanutsWarning(st: EdenUiState = _state.value): String? {
         val base = st.baseTitles.firstOrNull { it.kind == 0 } ?: return null
-        val chosen = st.visibleTitles.filter { it.metaId in st.selected }
-        data class U(val v: Long, val d: String)
-        val upd = (chosen.filter { it.type == "Update" }.map { U(it.version.toLong(), it.displayVersion) } +
-            st.baseTitles.filter { it.kind == 1 }.map { U(it.version, it.displayVersion) }).maxByOrNull { it.v }
-        return com.nszconverter.nup.GameLists.warning(context, base.appId, upd?.v, upd?.d ?: base.displayVersion)
+        val upd = st.chosenPackages.firstOrNull { it.kind == 1 }
+        return com.nszconverter.nup.GameLists.warning(context, base.appId, upd?.version, upd?.displayVersion ?: base.displayVersion)
     }
 
     /** The .nup's name for the current choice, or null when it can't be made yet. */
@@ -272,12 +329,9 @@ class EdenExportViewModel @Inject constructor(
         val base = st.baseTitles.firstOrNull { it.kind == 0 } ?: return null
         val chosen = st.visibleTitles.filter { it.metaId in st.selected }
         val title = base.name.ifEmpty { chosen.firstOrNull { it.name.isNotEmpty() }?.name ?: base.appId.uppercase() }
-        data class U(val v: Long, val d: String)
-        val upd = (chosen.filter { it.type == "Update" }.map { U(it.version.toLong(), it.displayVersion) } +
-            st.baseTitles.filter { it.kind == 1 }.map { U(it.version, it.displayVersion) }).maxByOrNull { it.v }
-        val dlcs = (chosen.filter { it.type == "DLC" }.map { it.titleId.lowercase() } +
-            st.baseTitles.filter { it.kind == 2 }.map { it.titleId.lowercase() }).distinct().size
-        return NupNaming.fileName(title, upd?.d, upd?.v, dlcs)
+        val pk = st.chosenPackages
+        val upd = pk.firstOrNull { it.kind == 1 }
+        return NupNaming.fileName(title, upd?.displayVersion, upd?.version, pk.count { it.kind == 2 })
     }
 
     /** Export the selected update/DLC as plain NSPs next to the output, then build one .nup with the base file; the NSPs are removed after. */
@@ -287,7 +341,11 @@ class EdenExportViewModel @Inject constructor(
         val outUri = st.outputUri ?: return
         val baseFile = st.baseFile ?: run { log("Pick the base game file first."); return }
         val base = st.baseTitles.firstOrNull { it.kind == 0 } ?: return
-        val todo = st.visibleTitles.filter { it.metaId in st.selected }
+        val pk = st.chosenPackages
+        val picked = st.visibleTitles.filter { it.metaId in st.selected }
+        val todo = picked.filter { t -> pk.any { it.metaId == t.metaId } }
+        picked.filter { it !in todo }.forEach { log("Skipping Eden's ${it.type} ${it.displayVersion.ifEmpty { "v${it.version}" }} — a newer one from a file is used.") }
+        val extraFiles = pk.mapNotNull { p -> p.from.takeIf { p.metaId == null && it != baseFile } }.distinct()
         val other = todo.filter { !it.appId.equals(base.appId, true) }
         if (other.isNotEmpty()) { log("Selected items of another game (${other.first().name.ifEmpty { other.first().appId }}) — untick them; a .nup holds one game."); return }
         val outDir = fileManager.resolveTreeToDir(Uri.parse(outUri))
@@ -329,7 +387,7 @@ class EdenExportViewModel @Inject constructor(
                     if (k.isNotEmpty()) return@withContext k
                     val unpack = File(context.externalCacheDir ?: context.cacheDir, "nup-unpack").apply { mkdirs() }
                     val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 6)
-                    NupNative.writeNup(out.absolutePath, (listOf(baseFile) + nsps.map { it.absolutePath }).toTypedArray(), base.appId, false, 3, 64L shl 20, threads, unpack.absolutePath)
+                    NupNative.writeNup(out.absolutePath, (listOf(baseFile) + extraFiles + nsps.map { it.absolutePath }).toTypedArray(), base.appId, false, 3, 64L shl 20, threads, unpack.absolutePath)
                         .also { unpack.deleteRecursively() }
                 }
                 poll.cancel()

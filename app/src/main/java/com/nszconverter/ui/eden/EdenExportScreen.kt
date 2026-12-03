@@ -66,6 +66,9 @@ fun EdenExportScreen(
     val pickBase = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.pickBaseFile(uri)
     }
+    val pickExtra = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) viewModel.addExtraFiles(uris)
+    }
     val owner = androidx.compose.ui.platform.LocalLifecycleOwner.current
     DisposableEffect(owner) {
         val obs = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) viewModel.refreshAccess() }
@@ -210,6 +213,26 @@ fun EdenExportScreen(
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                             OutlinedButton(onClick = { pickBase.launch(arrayOf("*/*")) }, enabled = !state.busy) { Text(if (base == null) "Pick base game" else "Change") }
+                            if (base != null) {
+                                Spacer(Modifier.height(8.dp))
+                                Text("Update / DLC files from outside Eden", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("Optional — e.g. a newer update or DLC you have as NSP / NSZ / XCI / XCZ. Goes in together with Eden's; when both have the same thing, the newer version is used.",
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                val used = state.chosenPackages
+                                state.extraTitles.groupBy { it.file }.forEach { (file, ts) ->
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text(java.io.File(file).name, style = MaterialTheme.typography.bodyMedium)
+                                            Text(ts.joinToString(" · ") { t ->
+                                                val inUse = used.any { it.from == file && it.titleId == t.titleId.lowercase() }
+                                                "${if (t.kind == 1) "Update" else "DLC"} ${t.displayVersion.ifEmpty { "v${t.version}" }}" + if (inUse) "" else " (newer one chosen — not used)"
+                                            }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                        TextButton(onClick = { viewModel.removeExtraFile(file) }, enabled = !state.busy) { Text("Remove") }
+                                    }
+                                }
+                                OutlinedButton(onClick = { pickExtra.launch(arrayOf("*/*")) }, enabled = !state.busy) { Text("Add update / DLC files") }
+                            }
                             viewModel.peanutsWarning(state)?.let { w -> com.nszconverter.ui.nup.VersionWarning(w) }
                             viewModel.nupName(state)?.let {
                                 Spacer(Modifier.height(4.dp))
@@ -248,7 +271,7 @@ fun EdenExportScreen(
             }
             if (state.asNup && state.baseAppId != null && state.visibleTitles.isEmpty() && state.titles.isNotEmpty()) {
                 item {
-                    Text("Eden has no update or DLC installed for this game — the .nup will hold the base game only.",
+                    Text(if (state.extraTitles.isEmpty()) "Eden has no update or DLC installed for this game — the .nup will hold the base game only (or add files above)." else "Eden has no update or DLC installed for this game — the files added above go in.",
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -277,7 +300,7 @@ fun EdenExportScreen(
                     !state.keysOk -> "Add prod.keys in Settings first"
                     state.sourceUri == null -> "Step 1: tap your Eden app above"
                     state.busy && state.titles.isEmpty() -> "Reading Eden…"
-                    state.titles.isEmpty() -> "Nothing installed found in Eden — see the log below"
+                    state.titles.isEmpty() && !(state.asNup && state.baseFile != null) -> "Nothing installed found in Eden — see the log below"
                     state.outputUri == null -> "Step 2: choose an output folder"
                     state.asNup && !state.allFiles -> "Turn on All files access (Repack → Game files → .nup)"
                     state.asNup && state.baseFile == null -> "Pick the base game file"
