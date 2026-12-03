@@ -97,7 +97,7 @@ fun HomeScreen(
                 steps = listOf("Tap + and pick one or more files.", "Choose where to save.", "Tap Convert all and keep the app open."),
                 tips = listOf(
                     "Eden, Peanuts Native and most tools read .nsz / .xcz directly, so you rarely need to restore them.",
-                    "For Peanuts Native or BananaNative, the NUP tab makes one compressed .nup per game.",
+                    "For Peanuts Native or BananaNative, the Repack tab makes one compressed .nup per game.",
                 ),
                 startOpen = state.jobs.isEmpty() && state.pendingPick.isEmpty(),
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),

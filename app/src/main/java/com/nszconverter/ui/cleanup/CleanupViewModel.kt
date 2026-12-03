@@ -1,0 +1,364 @@
+package com.nszconverter.ui.cleanup
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.chaquo.python.Python
+import com.nszconverter.data.eden.EdenProvider
+import com.nszconverter.data.eden.EdenSource
+import com.nszconverter.data.prefs.PreferencesRepository
+import com.nszconverter.data.repository.PythonBridge
+import com.nszconverter.nup.NupNative
+import com.nszconverter.util.FileManager
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import javax.inject.Inject
+
+/** One title inside a file / .nup / Eden install. kind: 0 base, 1 update, 2 DLC. */
+data class Held(val kind: Int, val titleId: String, val appId: String, val version: Long, val name: String = "", val display: String = "")
+
+/** Something that holds titles: a game file, a .nup, or a title installed in Eden. */
+data class Holder(
+    val key: String,
+    val label: String,
+    val format: String,          // nup nsp nsz xci xcz eden
+    val path: String?,           // files
+    val edenNcas: List<String>,  // eden
+    val size: Long,
+    val titles: List<Held>,
+) {
+    val compressed get() = format == "nsz" || format == "xcz"
+    val isFile get() = format != "eden"
+}
+
+enum class Action { DELETE, COMPRESS }
+
+data class Candidate(
+    val id: String,
+    val holder: Holder,
+    val action: Action,
+    val reason: String,
+    val warning: String? = null,
+    val preticked: Boolean,
+    val game: String,
+    val frees: Long,
+)
+
+data class CleanupUiState(
+    val folders: List<String> = emptyList(),
+    val edenUri: String? = null,
+    val edenLabel: String? = null,
+    val providers: List<EdenProvider> = emptyList(),
+    val allFiles: Boolean = true,
+    val keysOk: Boolean = false,
+    val busy: Boolean = false,
+    val status: String = "",
+    val candidates: List<Candidate> = emptyList(),
+    val selected: Set<String> = emptySet(),
+    val scanned: Boolean = false,
+    val log: List<String> = emptyList(),
+)
+
+@HiltViewModel
+class CleanupViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val fileManager: FileManager,
+    private val eden: EdenSource,
+    private val python: PythonBridge,
+    private val prefs: PreferencesRepository,
+) : ViewModel() {
+
+    private val sp = context.getSharedPreferences("cleanup", Context.MODE_PRIVATE)
+    private val _state = MutableStateFlow(CleanupUiState())
+    val state = _state.asStateFlow()
+    private var edenTitles: List<Holder> = emptyList()
+
+    init {
+        _state.update {
+            it.copy(
+                folders = sp.getStringSet("folders", emptySet()).orEmpty().sorted(),
+                edenUri = sp.getString("eden", null) ?: context.getSharedPreferences("eden", Context.MODE_PRIVATE).getString("tree", null),
+            )
+        }
+        refresh()
+    }
+
+    fun refresh() {
+        viewModelScope.launch {
+            val prov = withContext(Dispatchers.IO) { eden.detectProviders() }
+            val uri = _state.value.edenUri
+            _state.update {
+                it.copy(
+                    providers = prov, allFiles = fileManager.hasAllFilesAccess(), keysOk = fileManager.keysFile().exists(),
+                    edenLabel = uri?.let { u -> prov.firstOrNull { p -> p.authority == Uri.parse(u).authority }?.label ?: "Eden" },
+                )
+            }
+        }
+    }
+
+    private fun log(s: String) = _state.update { it.copy(log = (it.log + s).takeLast(100)) }
+
+    // ---------------------------------------------------------------- where to look
+
+    fun addFolder(uri: Uri) {
+        val f = fileManager.resolveDocumentToPath(uri, requireExists = false)
+        if (f == null || !f.isDirectory) { log("That folder can't be read as a path. Turn on All files access and pick one on the phone storage or SD card."); return }
+        val all = (_state.value.folders + f.absolutePath).distinct().sorted()
+        sp.edit().putStringSet("folders", all.toSet()).apply()
+        _state.update { it.copy(folders = all) }
+    }
+
+    fun removeFolder(path: String) {
+        val all = _state.value.folders - path
+        sp.edit().putStringSet("folders", all.toSet()).apply()
+        _state.update { it.copy(folders = all) }
+    }
+
+    fun setEden(uri: Uri) {
+        runCatching {
+            context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        }
+        sp.edit().putString("eden", uri.toString()).apply()
+        _state.update { it.copy(edenUri = uri.toString()) }
+        refresh()
+    }
+
+    fun clearEden() {
+        sp.edit().remove("eden").apply()
+        _state.update { it.copy(edenUri = null, edenLabel = null) }
+    }
+
+    // ---------------------------------------------------------------- scanning
+
+    private val exts = setOf("nup", "nsp", "nsz", "xci", "xcz")
+
+    private fun walk(dir: File, depth: Int, out: MutableList<File>) {
+        val list = dir.listFiles() ?: return
+        for (f in list) {
+            if (f.name.startsWith(".")) continue
+            if (f.isDirectory) { if (depth < 6) walk(f, depth + 1, out) }
+            else if (f.extension.lowercase() in exts) out += f
+        }
+    }
+
+    private fun appOf(kind: Int, tid: String): String {
+        val v = tid.toULongOrNull(16) ?: return tid.lowercase()
+        val app = when (kind) { 1 -> v and 0x800uL.inv(); 2 -> (v - 0x1000uL) and 0xFFFuL.inv(); else -> v }
+        return app.toString(16).padStart(16, '0')
+    }
+
+    fun scan() {
+        if (_state.value.busy) return
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, status = "Looking for game files…", candidates = emptyList(), selected = emptySet()) }
+            try {
+                val holders = withContext(Dispatchers.IO) { collect() }
+                val cands = decide(holders)
+                _state.update {
+                    it.copy(
+                        candidates = cands, selected = cands.filter { c -> c.preticked }.map { c -> c.id }.toSet(), scanned = true,
+                        status = if (cands.isEmpty()) "Nothing to clean up — ${holders.size} item(s) checked" else "${cands.size} suggestion(s) from ${holders.size} item(s)",
+                    )
+                }
+            } catch (e: Exception) {
+                log("✗ ${e.message}")
+                _state.update { it.copy(status = "Scan failed") }
+            } finally {
+                _state.update { it.copy(busy = false) }
+            }
+        }
+    }
+
+    private fun collect(): List<Holder> {
+        val st = _state.value
+        val out = mutableListOf<Holder>()
+        val files = mutableListOf<File>()
+        st.folders.forEach { walk(File(it), 0, files) }
+        val tools = Python.getInstance().getModule("nup_tools")
+        val keysErr = if (fileManager.keysFile().exists()) NupNative.loadKeys(fileManager.keysFile().absolutePath) else "prod.keys isn't set up"
+        if (keysErr.isNotEmpty() && files.any { it.extension.lowercase() != "nup" }) log("Keys: $keysErr — game files can't be read")
+        for ((n, f) in files.withIndex()) {
+            _state.update { it.copy(status = "Reading ${n + 1}/${files.size}: ${f.name}") }
+            val ext = f.extension.lowercase()
+            val titles: List<Held> = if (ext == "nup") {
+                val r = JSONObject(tools.callAttr("nup_contents", f.absolutePath).toString())
+                if (!r.optBoolean("ok")) { log("${f.name}: ${r.optString("error")}"); continue }
+                if (r.optBoolean("unfinished")) { log("${f.name}: unfinished (packing or compressing) — skipped"); continue }
+                val a = r.getJSONArray("packages")
+                (0 until a.length()).map { a.getJSONObject(it) }.map { o -> Held(o.getInt("kind"), o.getString("title_id"), appOf(o.getInt("kind"), o.getString("title_id")), o.getLong("version")) }
+            } else {
+                if (keysErr.isNotEmpty()) continue
+                val r = NupNative.probe(f.absolutePath)
+                if (r.trimStart().startsWith("{")) { log("${f.name}: ${JSONObject(r).optString("error")}"); continue }
+                val a = JSONArray(r)
+                (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
+                    Held(o.getInt("kind"), o.getString("title_id"), o.getString("app_id"), o.getLong("version"), o.optString("name"), o.optString("display_version"))
+                }
+            }
+            if (titles.isNotEmpty()) out += Holder("f:" + f.absolutePath, f.name, ext, f.absolutePath, emptyList(), f.length(), titles)
+        }
+        // what Eden has installed
+        edenTitles = emptyList()
+        st.edenUri?.let { u ->
+            _state.update { it.copy(status = "Reading Eden…") }
+            runCatching {
+                val tree = eden.load(Uri.parse(u)) { msg -> _state.update { it.copy(status = msg) } }
+                val r = JSONObject(Python.getInstance().getModule("eden_export").callAttr("scan", tree.requestJson, fileManager.keysFile().absolutePath).toString())
+                if (!r.optBoolean("ok")) error(r.optString("error"))
+                val a = r.getJSONArray("titles")
+                edenTitles = (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
+                    val kind = when (o.getString("type")) { "Base" -> 0; "Update" -> 1; else -> 2 }
+                    val ncas = o.optJSONArray("ncas")?.let { x -> (0 until x.length()).map { x.getString(it) } }.orEmpty()
+                    Holder("e:" + o.getString("meta_id"), "Eden: ${o.optString("name").ifEmpty { o.getString("app_id") }} ${o.getString("type")} ${o.optString("display_version").ifEmpty { "v" + o.optLong("version") }}",
+                        "eden", null, ncas, o.optLong("size"),
+                        listOf(Held(kind, o.getString("title_id").lowercase(), o.getString("app_id").lowercase(), o.optLong("version"), o.optString("name"), o.optString("display_version"))))
+                }
+                out += edenTitles
+            }.onFailure { log("Eden: ${it.message}") }
+        }
+        return out
+    }
+
+    /** The rules: see the guide on the Clean up screen. */
+    private fun decide(all: List<Holder>): List<Candidate> {
+        val out = mutableListOf<Candidate>()
+        val nups = all.filter { it.format == "nup" }
+        val files = all.filter { it.isFile && it.format != "nup" }
+        fun nupWith(t: Held) = nups.firstOrNull { n -> n.titles.any { it.titleId.equals(t.titleId, true) && it.version >= t.version } }
+        fun fileWith(t: Held, except: Holder) = files.firstOrNull { f -> f !== except && f.titles.any { it.titleId.equals(t.titleId, true) && it.version >= t.version } }
+        fun newer(t: Held, except: Holder) = (files + nups).filter { it !== except }.flatMap { h -> h.titles.map { h to it } }
+            .filter { (_, o) -> o.titleId.equals(t.titleId, true) && o.version > t.version }.maxByOrNull { it.second.version }
+        val names = all.flatMap { it.titles }.filter { it.name.isNotEmpty() }.associate { it.appId.lowercase() to it.name }
+        fun gameOf(h: Holder) = h.titles.firstOrNull()?.let { names[it.appId.lowercase()] ?: it.appId.uppercase() } ?: h.label
+        fun ver(t: Held) = t.display.ifEmpty { if (t.version == 0L) "v0" else "v${t.version}" }
+        fun kindName(t: Held) = when (t.kind) { 0 -> "base game"; 1 -> "update"; else -> "DLC" }
+
+        val done = mutableSetOf<String>()
+        // 1. files: older versions, duplicates, covered by a .nup
+        for (f in files.sortedBy { it.path }) {
+            if (f.key in done) continue
+            // a) every title has a newer version elsewhere (updates, DLC)
+            if (f.titles.all { it.kind != 0 } && f.titles.all { newer(it, f) != null }) {
+                val (h, t) = newer(f.titles.first(), f)!!
+                out += Candidate(f.key, f, Action.DELETE, "Older ${kindName(f.titles.first())} (${ver(f.titles.first())}) — ${ver(t)} is in ${h.label}", null, true, gameOf(f), f.size)
+                done += f.key; continue
+            }
+            // b) the same titles and versions in another file: keep the compressed one, else the first
+            val twin = files.firstOrNull { o -> o !== o.takeIf { it === f } && o !== f && o.key !in done &&
+                o.titles.map { it.titleId.lowercase() to it.version }.toSet() == f.titles.map { it.titleId.lowercase() to it.version }.toSet() }
+            if (twin != null && (!f.compressed || twin.compressed)) {
+                out += Candidate(f.key, f, Action.DELETE,
+                    if (twin.compressed && !f.compressed) "Same content as ${twin.label} (compressed)" else "Exact duplicate of ${twin.label}", null, true, gameOf(f), f.size)
+                done += f.key; continue
+            }
+            // c) covered by a .nup
+            val covering = f.titles.map { nupWith(it) }
+            if (covering.all { it != null }) {
+                val nup = covering.first()!!
+                val hasBase = f.titles.any { it.kind == 0 }
+                if (!hasBase) {
+                    out += Candidate(f.key, f, Action.DELETE, "Inside ${nup.label}", "Eden can't read .nup files — keep this if Eden should still use it.", true, gameOf(f), f.size)
+                } else {
+                    out += Candidate(f.key, f, Action.DELETE, "Base game — the game is inside ${nup.label}",
+                        "A .nup leaves the base game's own data out (the update holds the full game). After deleting this, only Peanuts Native can play it — Eden and other emulators can't.",
+                        false, gameOf(f), f.size)
+                    if (!f.compressed) {
+                        val est = f.size / 3
+                        out += Candidate(f.key + "#z", f, Action.COMPRESS, "Compress to .${if (f.format == "xci") "xcz" else "nsz"} instead — Eden keeps working",
+                            "Takes a while; the original is removed only after the compressed file checks out.", false, gameOf(f), f.size - est)
+                    }
+                }
+                done += f.key
+            }
+        }
+        // 2. Eden installs
+        for (e in all.filter { it.format == "eden" }) {
+            val t = e.titles.first()
+            val file = fileWith(t, e)
+            val nup = nupWith(t)
+            when {
+                file != null -> out += Candidate(e.key, e, Action.DELETE, "Installed in Eden — also in ${file.label}",
+                    "Eden can play it from that file instead: add its folder in Eden (external content / game folders). Close Eden before deleting.", true, gameOf(e), e.size)
+                nup != null -> out += Candidate(e.key, e, Action.DELETE, "Installed in Eden — inside ${nup.label}",
+                    "Eden can't read .nup files: after removing this, Eden plays the game without this ${kindName(t)}. Close Eden before deleting.", false, gameOf(e), e.size)
+            }
+        }
+        return out.sortedWith(compareBy({ it.game.lowercase() }, { it.holder.label }))
+    }
+
+    // ---------------------------------------------------------------- doing it
+
+    fun toggle(id: String) = _state.update { it.copy(selected = if (id in it.selected) it.selected - id else it.selected + id) }
+
+    fun selectedSummary(st: CleanupUiState = _state.value): Pair<Int, Long> {
+        val c = st.candidates.filter { it.id in st.selected }
+        return c.size to c.sumOf { it.frees }
+    }
+
+    fun apply() {
+        val st = _state.value
+        val chosen = st.candidates.filter { it.id in st.selected }
+        if (chosen.isEmpty() || st.busy) return
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true) }
+            var freed = 0L
+            try {
+                withContext(Dispatchers.IO) {
+                    // compress first (a file chosen for both compress and delete is only deleted)
+                    val deleting = chosen.filter { it.action == Action.DELETE }.map { it.holder.key }.toSet()
+                    for (c in chosen.filter { it.action == Action.COMPRESS && it.holder.key !in deleting }) {
+                        val src = File(c.holder.path ?: continue)
+                        _state.update { it.copy(status = "Compressing ${src.name}…") }
+                        val p = prefs.preferences.first()
+                        val threads = Runtime.getRuntime().availableProcessors().coerceIn(1, 8)
+                        val r = python.compress(src.absolutePath, src.parent ?: continue, p.compressionLevel, threads, true)
+                        if (r.success && File(r.outputPath).length() > 0) {
+                            val before = src.length()
+                            if (src.delete()) { freed += before - File(r.outputPath).length(); log("✓ ${src.name} → ${File(r.outputPath).name}") }
+                        } else log("✗ ${src.name}: ${r.error}")
+                    }
+                    for (c in chosen.filter { it.action == Action.DELETE && it.holder.isFile }) {
+                        val f = File(c.holder.path ?: continue)
+                        val sz = f.length()
+                        if (f.delete()) { freed += sz; log("Deleted ${f.name}") } else log("✗ Couldn't delete ${f.name}")
+                    }
+                    val edenGone = chosen.filter { it.action == Action.DELETE && it.holder.format == "eden" }.map { it.holder }
+                    if (edenGone.isNotEmpty()) {
+                        // keep NCAs another remaining Eden title still uses
+                        val goneKeys = edenGone.map { it.key }.toSet()
+                        val stillUsed = edenTitles.filter { it.key !in goneKeys }.flatMap { it.edenNcas }.map { it.lowercase() }.toSet()
+                        val ids = edenGone.flatMap { it.edenNcas }.map { it.lowercase() }.filter { it !in stillUsed }.distinct()
+                        _state.update { it.copy(status = "Removing ${edenGone.size} item(s) from Eden…") }
+                        val n = eden.deleteNcas(ids)
+                        if (n == ids.size) { freed += edenGone.sumOf { it.size }; log("Removed ${edenGone.size} item(s) from Eden") }
+                        else log("⚠ Removed $n of ${ids.size} Eden files — is Eden closed? Was the folder picked with write access?")
+                    }
+                }
+                log("Freed about ${human(freed)}")
+            } catch (e: Exception) {
+                log("✗ ${e.message}")
+            } finally {
+                _state.update { it.copy(busy = false) }
+                scan()
+            }
+        }
+    }
+
+    fun human(b: Long): String = when {
+        b >= 1L shl 30 -> "%.2f GB".format(b / (1L shl 30).toDouble())
+        b >= 1L shl 20 -> "%.0f MB".format(b / (1L shl 20).toDouble())
+        else -> "${b / 1024} KB"
+    }
+}

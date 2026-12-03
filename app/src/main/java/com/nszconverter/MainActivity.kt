@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -67,8 +67,8 @@ private fun AppScaffold(start: String) {
     val currentRoute = entry?.destination?.route
 
     val showBottomBar = currentRoute in setOf(
-        Destination.Home.route, Destination.History.route, Destination.EdenExport.route, Destination.Nup.route, Destination.Settings.route,
-    )
+        Destination.Home.route, Destination.History.route, Destination.Repack.route, Destination.Cleanup.route, Destination.Settings.route,
+    ) || currentRoute?.startsWith(Destination.Repack.route + "/") == true
 
     Scaffold(
         bottomBar = {
@@ -76,8 +76,8 @@ private fun AppScaffold(start: String) {
                 NavigationBar {
                     NavBarItem(navController, currentRoute, Destination.Home, Icons.Filled.Home, R.string.nav_home)
                     NavBarItem(navController, currentRoute, Destination.History, Icons.Filled.History, R.string.nav_history)
-                    NavBarItem(navController, currentRoute, Destination.EdenExport, Icons.Filled.Inventory2, R.string.nav_eden)
-                    NavBarItem(navController, currentRoute, Destination.Nup, Icons.Filled.Layers, R.string.nav_nup)
+                    NavBarItem(navController, currentRoute, Destination.Repack, Icons.Filled.Layers, R.string.nav_repack)
+                    NavBarItem(navController, currentRoute, Destination.Cleanup, Icons.Filled.CleaningServices, R.string.nav_cleanup)
                     NavBarItem(navController, currentRoute, Destination.Settings, Icons.Filled.Settings, R.string.nav_settings)
                 }
             }
@@ -96,7 +96,7 @@ private fun RowScope.NavBarItem(
     labelRes: Int,
 ) {
     NavigationBarItem(
-        selected = currentRoute == destination.route,
+        selected = currentRoute == destination.route || currentRoute?.startsWith(destination.route + "/") == true,
         onClick = {
             navController.navigate(destination.route) {
                 popUpTo(Destination.Home.route) { inclusive = false; saveState = true }

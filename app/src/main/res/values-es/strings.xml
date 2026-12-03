@@ -21,6 +21,8 @@
     <string name="nav_settings">Ajustes</string>
     <string name="nav_eden">Desde Eden</string>
     <string name="nav_nup">NUP</string>
+    <string name="nav_repack">Reempaquetar</string>
+    <string name="nav_cleanup">Limpiar</string>
 
     <!-- Home -->
     <string name="home_title">Conversión</string>

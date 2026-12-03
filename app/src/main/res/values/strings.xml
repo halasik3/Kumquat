@@ -21,6 +21,8 @@
     <string name="nav_settings">Settings</string>
     <string name="nav_eden">From Eden</string>
     <string name="nav_nup">NUP</string>
+    <string name="nav_repack">Repack</string>
+    <string name="nav_cleanup">Clean up</string>
 
     <!-- Home -->
     <string name="home_title">Conversion</string>

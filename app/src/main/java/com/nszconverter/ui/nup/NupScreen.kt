@@ -59,7 +59,7 @@ import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NupScreen(padding: PaddingValues, vm: NupViewModel = hiltViewModel()) {
+fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: NupViewModel = hiltViewModel()) {
     val st by vm.state.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
 
@@ -85,7 +85,17 @@ fun NupScreen(padding: PaddingValues, vm: NupViewModel = hiltViewModel()) {
 
     Scaffold(
         modifier = Modifier.padding(padding),
-        topBar = { CenterAlignedTopAppBar(title = { Text("NUP packages", style = MaterialTheme.typography.titleLarge) }) },
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = {
+                    Text(
+                        when (tool) { NupTool.GAME -> "Game files → .nup"; NupTool.FOLDER -> "Dump folder → .nup"; NupTool.COMPRESS -> "Compress a .nup" },
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                },
+                navigationIcon = { com.nszconverter.ui.repack.BackArrow(onBack) },
+            )
+        },
     ) { inner ->
         LazyColumn(
             modifier = Modifier.padding(inner).fillMaxSize(),
@@ -103,7 +113,7 @@ fun NupScreen(padding: PaddingValues, vm: NupViewModel = hiltViewModel()) {
                         "Already have a big .nup that Peanuts made? \"Compress a .nup\" shrinks it, even with no free space.",
                         "Files over the size limit below stay uncompressed: the game loads a compressed file whole into RAM.",
                     ),
-                    startOpen = true,
+                    startOpen = false,
                 )
             }
 
@@ -128,7 +138,7 @@ fun NupScreen(padding: PaddingValues, vm: NupViewModel = hiltViewModel()) {
             if (st.busy) item { ProgressCard(st, onStop = vm::stop) }
 
             // ---------------------------------------------------------------- 1
-            item {
+            if (tool == NupTool.GAME) item {
                 ToolTile("Game files → .nup", "Switch 1 · for Peanuts Native", Icons.Outlined.SportsEsports, red) {
                     GuideCard(
                         title = "How to use",
@@ -175,7 +185,7 @@ fun NupScreen(padding: PaddingValues, vm: NupViewModel = hiltViewModel()) {
             }
 
             // ---------------------------------------------------------------- 2
-            item {
+            if (tool == NupTool.FOLDER) item {
                 ToolTile("Dump folder → .nup", "Switch 2 · for BananaNative", Icons.Outlined.FolderZip, blue) {
                     GuideCard(
                         title = "How to use",
@@ -202,7 +212,7 @@ fun NupScreen(padding: PaddingValues, vm: NupViewModel = hiltViewModel()) {
             }
 
             // ---------------------------------------------------------------- 3
-            item {
+            if (tool == NupTool.COMPRESS) item {
                 ToolTile("Compress a .nup", "Shrink a raw .nup in place", Icons.Outlined.Compress, amber) {
                     GuideCard(
                         title = "How to use",

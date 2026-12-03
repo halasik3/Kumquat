@@ -1,0 +1,114 @@
+package com.nszconverter.ui.repack
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Compress
+import androidx.compose.material.icons.outlined.FolderZip
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.SportsEsports
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
+import com.nszconverter.ui.components.GuideCard
+import com.nszconverter.ui.theme.handheldClickable
+
+/** Repack: a short menu; each tool opens on a page of its own. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RepackScreen(padding: PaddingValues, open: (String) -> Unit) {
+    val red = MaterialTheme.colorScheme.primary
+    val blue = MaterialTheme.colorScheme.secondary
+    val amber = MaterialTheme.colorScheme.tertiary
+    Scaffold(
+        modifier = Modifier.padding(padding),
+        topBar = { CenterAlignedTopAppBar(title = { Text("Repack", style = MaterialTheme.typography.titleLarge) }) },
+    ) { inner ->
+        LazyColumn(
+            Modifier.padding(inner).fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item {
+                GuideCard(
+                    title = "Which one do I need?",
+                    intro = "Repack turns your games into other forms. One .nup = a whole game (base + update + DLC) in one compressed file, " +
+                        "which Peanuts Native and BananaNative play directly.",
+                    tips = listOf(
+                        "Updates/DLC installed in Eden → From Eden.",
+                        "NSP / NSZ / XCI files of a Switch 1 game → Game files → .nup.",
+                        "A Switch 2 dump folder → Dump folder → .nup.",
+                        "A big .nup Peanuts made itself → Compress a .nup.",
+                    ),
+                )
+            }
+            item { MenuTile("From Eden", "Get installed updates & DLC out of Eden — as one .nup or as files", Icons.Outlined.Inventory2, red) { open(RepackRoutes.EDEN) } }
+            item { MenuTile("Game files → .nup", "Switch 1 · Peanuts Native · NSP / NSZ / XCI / XCZ", Icons.Outlined.SportsEsports, red) { open(RepackRoutes.GAME) } }
+            item { MenuTile("Dump folder → .nup", "Switch 2 · BananaNative · frees space as it packs", Icons.Outlined.FolderZip, blue) { open(RepackRoutes.FOLDER) } }
+            item { MenuTile("Compress a .nup", "Shrink a raw .nup — works even with no free space", Icons.Outlined.Compress, amber) { open(RepackRoutes.COMPRESS) } }
+        }
+    }
+}
+
+object RepackRoutes {
+    const val HUB = "repack"
+    const val EDEN = "repack/eden"
+    const val GAME = "repack/game"
+    const val FOLDER = "repack/folder"
+    const val COMPRESS = "repack/compress"
+}
+
+@Composable
+private fun MenuTile(title: String, subtitle: String, icon: ImageVector, accent: Color, onClick: () -> Unit) {
+    Card(
+        Modifier.fillMaxWidth().heightIn(min = 84.dp).handheldClickable(MaterialTheme.shapes.large, onClick = onClick),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(48.dp).clip(CircleShape).background(accent.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+                Icon(icon, null, tint = accent)
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Icon(Icons.Outlined.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** The back arrow of a Repack page. */
+@Composable
+fun BackArrow(onBack: () -> Unit) {
+    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back") }
+}

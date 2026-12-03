@@ -621,6 +621,22 @@ def unfinished(path) -> str:
     return ""
 
 
+def nup_contents(path) -> str:
+    """The packages of a .nup: {"ok", "packages": [{"kind": 0 base/1 update/2 dlc, "title_id", "version"}], "unfinished"}"""
+    try:
+        if unfinished(path):
+            return json.dumps({"ok": True, "packages": [], "unfinished": True})
+        from nup.read import NupReader
+        r = NupReader(path)
+        try:
+            pk = [{"kind": int(p.kind), "title_id": f"{p.title_id:016x}", "version": int(p.version)} for p in r.packages]
+        finally:
+            r.close()
+        return json.dumps({"ok": True, "packages": pk, "unfinished": False})
+    except Exception as ex:  # noqa
+        return json.dumps({"ok": False, "error": str(ex)})
+
+
 @_result
 def verify(path):
     from nup.verify import verify as _verify

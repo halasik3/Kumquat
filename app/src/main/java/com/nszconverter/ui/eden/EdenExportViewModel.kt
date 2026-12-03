@@ -93,6 +93,15 @@ class EdenExportViewModel @Inject constructor(
     private val _state = MutableStateFlow(EdenUiState())
     val state = _state.asStateFlow()
     private var extraTitleKeys = ""
+    private var scannedGen = -1
+
+    /** Another screen (Clean up) re-read Eden since our scan: scan again first. */
+    private fun staleScan(): Boolean {
+        if (scannedGen == source.generation) return false
+        log("Eden was read again elsewhere — scanning again; tap the button once it's done.")
+        scan()
+        return true
+    }
     private var work: Job? = null
 
     private val py get() = Python.getInstance().getModule("eden_export")
@@ -116,8 +125,10 @@ class EdenExportViewModel @Inject constructor(
 
     fun onSourcePicked(uri: Uri) {
         runCatching {
-            context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         }
+        // remembered for Clean up (removing what was exported from Eden)
+        context.getSharedPreferences("eden", Context.MODE_PRIVATE).edit().putString("tree", uri.toString()).apply()
         val label = source.providerLabelFor(uri) ?: uri.authority
         _state.update { it.copy(sourceUri = uri, sourceLabel = label) }
         scan()
@@ -159,6 +170,7 @@ class EdenExportViewModel @Inject constructor(
                 val tree = withContext(Dispatchers.IO) {
                     source.load(uri) { msg -> _state.update { s -> s.copy(status = msg) } }
                 }
+                scannedGen = source.generation
                 log("${tree.ncaCount} NCAs in ${tree.registeredPath}; title keys file: ${if (tree.titleKeysFound) "found" else "not found"}; ticket saves: ${tree.ticketSaves}")
                 val req = JSONObject(tree.requestJson)
                 if (extraTitleKeys.isNotBlank()) req.put("title_keys", req.optString("title_keys") + "\n" + extraTitleKeys)
@@ -259,6 +271,7 @@ class EdenExportViewModel @Inject constructor(
 
     /** Export the selected update/DLC as plain NSPs next to the output, then build one .nup with the base file; the NSPs are removed after. */
     fun exportAsNup() {
+        if (staleScan()) return
         val st = _state.value
         val outUri = st.outputUri ?: return
         val baseFile = st.baseFile ?: run { log("Pick the base game file first."); return }
@@ -345,6 +358,7 @@ class EdenExportViewModel @Inject constructor(
     }
 
     fun exportSelected() {
+        if (staleScan()) return
         val st = _state.value
         val out = st.outputUri ?: return
         val todo = st.titles.filter { it.metaId in st.selected }

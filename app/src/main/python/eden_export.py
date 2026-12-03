@@ -485,6 +485,8 @@ def scan(request_json: str, prod_keys_path: str) -> str:
                 "missing": missing,
                 "rights_ids": sorted(rights),
                 "missing_titlekeys": sorted(r for r in rights if r not in titlekeys),
+                # every NCA of this title present in Eden's NAND (for removal): the CNMT's own NCA and its contents
+                "ncas": [meta["meta_id"]] + [c["nca_id"] for c in meta["contents"] if c["nca_id"] in ncas],
             })
         out.sort(key=lambda t: (t["app_id"], t["type"], t["title_id"], t["version"]))
 

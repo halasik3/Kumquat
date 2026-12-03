@@ -47,6 +47,10 @@ class FileManager @Inject constructor(
 
     fun keysFile(): File = File(File(context.filesDir, "keys").apply { mkdirs() }, "prod.keys")
 
+    /** All files access (Android 11+), needed by the tools that work on files where they are. */
+    fun hasAllFilesAccess(): Boolean =
+        android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R || android.os.Environment.isExternalStorageManager()
+
     fun queryDisplayName(uri: Uri): String? = runCatching {
         context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
             if (c.moveToFirst()) c.getString(0) else null

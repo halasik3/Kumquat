@@ -45,6 +45,14 @@ class EdenSource @Inject constructor(
 ) {
     private val open = mutableListOf<ParcelFileDescriptor>()
 
+    /** NCA id (lower-case hex) → its document in the last loaded tree (a file, or a folder of 00/01… parts). */
+    private val ncaDocs = mutableMapOf<String, Pair<String, Boolean>>()
+    private var loadedTree: Uri? = null
+
+    /** Bumped on every load(): a screen whose scan is older must scan again (its file descriptors are gone). */
+    @Volatile var generation = 0
+        private set
+
     fun detectProviders(): List<EdenProvider> {
         val pm = context.packageManager
         val infos = runCatching {
@@ -165,11 +173,15 @@ class EdenSource @Inject constructor(
             )
 
         val ncas = JSONArray()
+        ncaDocs.clear()
+        loadedTree = tree
+        generation++
         fun walk(dirId: String, rel: String) {
             for (d in children(tree, dirId)) {
                 val name = d.name
                 val path = if (rel.isEmpty()) name else "$rel/$name"
                 if (name.endsWith(".nca", ignoreCase = true)) {
+                    ncaDocs[name.substringBefore('.').lowercase()] = d.id to d.isDir
                     val parts = JSONArray()
                     val files = if (d.isDir) children(tree, d.id).filter { !it.isDir }.sortedBy { it.name } else listOf(d)
                     var ok = files.isNotEmpty()
@@ -220,6 +232,27 @@ class EdenSource @Inject constructor(
             ticketSaves = tickets.length(),
             requestJson = req.toString(),
         )
+    }
+
+    /**
+     * Delete NCAs (by id) from the Eden folder loaded last — what uninstalling a title in Eden does.
+     * Eden must be closed. Returns how many were deleted; the others are left as they were.
+     */
+    fun deleteNcas(ids: Collection<String>): Int {
+        val tree = loadedTree ?: return 0
+        closeAll()
+        var n = 0
+        for (id in ids) {
+            val (docId, isDir) = ncaDocs[id.lowercase()] ?: continue
+            val ok = runCatching {
+                if (isDir) children(tree, docId).forEach { c ->
+                    DocumentsContract.deleteDocument(context.contentResolver, DocumentsContract.buildDocumentUriUsingTree(tree, c.id))
+                }
+                DocumentsContract.deleteDocument(context.contentResolver, DocumentsContract.buildDocumentUriUsingTree(tree, docId))
+            }.getOrDefault(false)
+            if (ok) { n++; ncaDocs.remove(id.lowercase()) }
+        }
+        return n
     }
 
     fun closeAll() {

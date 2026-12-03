@@ -8,6 +8,10 @@ import androidx.navigation.compose.composable
 import com.nszconverter.ui.detail.JobDetailScreen
 import com.nszconverter.ui.eden.EdenExportScreen
 import com.nszconverter.ui.nup.NupScreen
+import com.nszconverter.ui.nup.NupTool
+import com.nszconverter.ui.cleanup.CleanupScreen
+import com.nszconverter.ui.repack.RepackRoutes
+import com.nszconverter.ui.repack.RepackScreen
 import com.nszconverter.ui.history.HistoryScreen
 import com.nszconverter.ui.home.HomeScreen
 import com.nszconverter.ui.onboarding.OnboardingScreen
@@ -44,11 +48,15 @@ fun NavGraph(
                 onItemClicked = { id -> navController.navigate(Destination.JobDetail.build(id)) },
             )
         }
-        composable(Destination.EdenExport.route) {
-            EdenExportScreen(padding = padding)
+        composable(Destination.Repack.route) {
+            RepackScreen(padding = padding, open = { navController.navigate(it) })
         }
-        composable(Destination.Nup.route) {
-            NupScreen(padding = padding)
+        composable(RepackRoutes.EDEN) { EdenExportScreen(padding = padding, onBack = { navController.popBackStack() }) }
+        composable(RepackRoutes.GAME) { NupScreen(padding = padding, tool = NupTool.GAME, onBack = { navController.popBackStack() }) }
+        composable(RepackRoutes.FOLDER) { NupScreen(padding = padding, tool = NupTool.FOLDER, onBack = { navController.popBackStack() }) }
+        composable(RepackRoutes.COMPRESS) { NupScreen(padding = padding, tool = NupTool.COMPRESS, onBack = { navController.popBackStack() }) }
+        composable(Destination.Cleanup.route) {
+            CleanupScreen(padding = padding)
         }
         composable(Destination.Settings.route) {
             SettingsScreen(padding = padding)
