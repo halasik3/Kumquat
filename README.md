@@ -78,6 +78,8 @@ games you play in **Peanuts Native** or **BananaNative**, because a `.nup` is wh
 - **Hand them an NSP / NSZ / XCI and they import it first:** their importer writes the game into a new
   `.nup` in their game folder, **uncompressed** (an `.nsz` comes out at full size), and you keep the
   original next to it until you delete it (*Free up space*). That's the game twice, once at full size.
+  (Peanuts Native can also play an uncompressed NSP / XCI in place, *Load NSP / XCI directly*: no copy,
+  but the game stays uncompressed; an `.nsz` / `.xcz` always imports.)
 - **Hand them Kumquat's `.nup` and there's nothing to import:** the port builds its pack and plays from
   that file. One copy, **compressed** (zstd, like an `.nsz`), so it's usually far smaller than the
   `.nup` the port would make itself.
