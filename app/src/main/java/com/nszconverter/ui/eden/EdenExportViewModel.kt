@@ -485,7 +485,7 @@ class EdenExportViewModel @Inject constructor(
                 poll.cancel()
                 if (err.isNotEmpty()) error(err)
                 if (nsz) {
-                    log("Building a .nsz for Eden instead of the .nup (game not on the .nup lists, or experimental and unticked)")
+                    log("Building a .nsz for Eden instead of the .nup (not supported — no game profile for native play — or experimental and set to .nsz)")
                     _state.update { it.copy(status = "Building the .nsz", progress = 0f, phase = "converting") }
                     try { withContext(Dispatchers.IO) { com.nszconverter.tasks.RepackOps.nupToNsz(out, outDir.absolutePath, fileManager.keysFile().absolutePath) } }
                     finally { out.delete() }

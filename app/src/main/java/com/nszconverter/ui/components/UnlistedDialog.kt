@@ -35,7 +35,7 @@ data class Unlisted(val key: String, val name: String, val experimental: Boolean
 /**
  * Before a .nup is built: games that may not play from one. Each game is named, says why it's asked about,
  * and has two choices — .nup or .nsz — with what each means. Experimental games (Switch 1 games only
- * BananaNative lists) start on .nup; games on no list start on .nsz. [onDone] gets the keys to build as .nup.
+ * BananaNative lists) start on .nup; not supported games (no game profile for native play) start on .nsz. [onDone] gets the keys to build as .nup.
  */
 @Composable
 fun UnlistedDialog(
