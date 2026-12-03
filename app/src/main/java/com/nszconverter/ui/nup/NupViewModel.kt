@@ -58,12 +58,14 @@ data class NupUiState(
     val gameOutput: String = "nup",
     // 2. folder -> .nup
     val folder: String? = null,
+    val folders: List<String> = emptyList(),
     val folderOutDir: String? = null,
     val folderDelete: Boolean = true,
     val folderResume: Boolean = false,
     val folderWarning: String? = null,
     // 3. compress a .nup
     val nupFile: String? = null,
+    val nupFiles: List<String> = emptyList(),
     val nupResume: Boolean = false,
     // 5. .nup -> Eden files
     val toEdenFile: String? = null,
@@ -108,7 +110,10 @@ class NupViewModel @Inject constructor(
 
     private fun hasAllFiles() = Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager()
 
-    private fun log(s: String) = _state.update { it.copy(log = (it.log + s).takeLast(120)) }
+    private fun log(s: String) {
+        com.nszconverter.tasks.TaskQueue.log(s)      // inside a queued job: into its log too
+        _state.update { it.copy(log = (it.log + s).takeLast(120)) }
+    }
 
     /** A picked document or tree as a real path (needs All files access to be read there). */
     private fun pathOf(uri: Uri, dir: Boolean): String? {
@@ -177,40 +182,46 @@ class NupViewModel @Inject constructor(
         if (outs != null) for (i in 0 until outs.length()) log("✓ ${outs.getString(i)} · ${human(File(outDir, outs.getString(i)).length())} — for Eden: game, update and DLC in one file")
     }
 
+    /** The picked files' games: one job each (files are grouped by the game they belong to). */
+    fun gameGroups(st: NupUiState = _state.value): List<List<GameTitle>> =
+        st.gameTitles.groupBy { it.appId.lowercase() }.values.filter { g -> g.any { it.kind == 0 } || g.any { it.kind == 1 } }.toList()
+
     fun startGame() {
         val st = _state.value
-        val apps = st.gameTitles.map { it.appId }.distinct()
-        if (apps.size != 1) { log(if (apps.isEmpty()) "No game found in those files." else "Those files hold more than one game (${apps.joinToString()}). Pick one game's files."); return }
-        val app = apps.single()
         val outDir = st.gameOutDir ?: return
-        val nupName = nupNameFor(st.gameTitles)
-        val nszOnly = st.gameOutput == "nsz"
-        // .nsz only: the .nup is a hidden step next to it, removed once the .nsz is made
-        val out = File(outDir, if (nszOnly) ".$nupName.tmp" else nupName)
-        if (!nszOnly && out.exists()) { log("${out.name} exists already in that folder."); return }
-        out.takeIf { nszOnly }?.delete()
-        val need = st.gameTitles.sumOf { it.size } / 2
-        val free = freeAt(outDir)
-        if (free in 0 until need) log("⚠ ${human(free)} free; the .nup could need up to ${human(need)}. It stops cleanly if space runs out.")
-        launchTool(NupTool.GAME) {
-            val tmp = File(context.externalCacheDir ?: context.cacheDir, "nup-unpack").apply { mkdirs() }
-            val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 6)
-            val poll = viewModelScope.launch { while (isActive) { pollNative(); delay(400) } }
-            val err = NupNative.writeNup(out.absolutePath, st.gameInputs.toTypedArray(), app, st.keepBase, 3, st.capMb.toLong() shl 20, threads, tmp.absolutePath)
-            poll.cancel()
-            tmp.deleteRecursively()
-            if (err.isNotEmpty()) error(err)
-            if (!nszOnly) log("✓ ${out.name}: ${human(out.length())} (inputs ${human(st.gameInputs.sumOf { File(it).length() })})")
-            try {
-                if (st.gameOutput != "nup") makeEdenNsz(out, outDir)
-            } finally {
-                if (nszOnly) out.delete()
-            }
-            if (st.deleteInputs) {
-                st.gameInputs.forEach { p -> if (File(p).delete()) log("Deleted ${File(p).name}") }
-                _state.update { it.copy(gameInputs = emptyList(), gameTitles = emptyList()) }
+        val groups = gameGroups(st)
+        if (groups.isEmpty()) { log("No game found in those files (an update or DLC alone isn't a game — add the base game file too)."); return }
+        st.gameTitles.groupBy { it.appId.lowercase() }.values.filter { g -> g.none { it.kind == 0 || it.kind == 1 } }
+            .forEach { g -> log("Skipped ${g.first().name.ifEmpty { g.first().appId }}: only DLC, no game file.") }
+        for (titles in groups) {
+            val app = titles.first().appId
+            val inputs = titles.map { it.file }.distinct()
+            val nupName = nupNameFor(titles)
+            val nszOnly = st.gameOutput == "nsz"
+            // .nsz only: the .nup is a hidden step next to it, removed once the .nsz is made
+            val out = File(outDir, if (nszOnly) ".$nupName.tmp" else nupName)
+            if (!nszOnly && out.exists()) { log("${out.name} exists already in that folder — skipped."); continue }
+            val title = (if (nszOnly) nupName.removeSuffix(".nup") + " → .nsz" else nupName) + if (st.gameOutput == "both") " + .nsz" else ""
+            launchTool(NupTool.GAME, title) {
+                out.takeIf { nszOnly }?.delete()
+                val need = titles.sumOf { it.size } / 2
+                val free = freeAt(outDir)
+                if (free in 0 until need) log("⚠ ${human(free)} free; the .nup could need up to ${human(need)}. It stops cleanly if space runs out.")
+                val tmp = File(context.externalCacheDir ?: context.cacheDir, "nup-unpack").apply { mkdirs() }
+                val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 6)
+                val err = NupNative.writeNup(out.absolutePath, inputs.toTypedArray(), app, st.keepBase, 3, st.capMb.toLong() shl 20, threads, tmp.absolutePath)
+                tmp.deleteRecursively()
+                if (err.isNotEmpty()) error(err)
+                if (!nszOnly) log("✓ ${out.name}: ${human(out.length())} (inputs ${human(inputs.sumOf { File(it).length() })})")
+                try {
+                    if (st.gameOutput != "nup") makeEdenNsz(out, outDir)
+                } finally {
+                    if (nszOnly) out.delete()
+                }
+                if (st.deleteInputs) inputs.forEach { p -> if (File(p).delete()) log("Deleted ${File(p).name}") }
             }
         }
+        _state.update { it.copy(gameInputs = emptyList(), gameTitles = emptyList(), gameFound = emptyList()) }
     }
 
     /** Peanuts Native's game list says this game/version won't play (null: fine, or not a single game). */
@@ -226,6 +237,8 @@ class NupViewModel @Inject constructor(
         if (st.gameTitles.isEmpty() || st.gameTitles.map { it.appId }.distinct().size != 1) null else nupNameFor(st.gameTitles)
 
     /** "Title (Update 1.5.0) + 3 DLCs.nup" from the probed titles. */
+    fun nameFor(titles: List<GameTitle>) = nupNameFor(titles)
+
     private fun nupNameFor(titles: List<GameTitle>): String {
         val name = titles.firstOrNull { it.kind == 0 && it.name.isNotEmpty() }?.name
             ?: titles.firstOrNull { it.name.isNotEmpty() }?.name ?: titles.first().appId.uppercase()
@@ -257,7 +270,7 @@ class NupViewModel @Inject constructor(
 
     fun pickFolder(uri: Uri) {
         val p = pathOf(uri, dir = true) ?: run { log("That folder can't be read as a path. Turn on All files access, and pick a folder on the phone storage or SD card."); return }
-        _state.update { it.copy(folder = p, folderOutDir = it.folderOutDir ?: com.nszconverter.util.GlobalFolders.switch2(context) ?: File(p).parent, folderWarning = null) }
+        _state.update { it.copy(folder = p, folders = (it.folders + p).distinct(), folderOutDir = it.folderOutDir ?: com.nszconverter.util.GlobalFolders.switch2(context) ?: File(p).parent, folderWarning = null) }
         checkFolderResume()
         viewModelScope.launch {
             val w = withContext(Dispatchers.IO) {
@@ -292,49 +305,54 @@ class NupViewModel @Inject constructor(
         _state.update { it.copy(folderResume = r == "pack") }
     }
 
+    fun clearFolders() = _state.update { it.copy(folders = emptyList(), folder = null, folderWarning = null, folderResume = false) }
+
     fun startFolder() {
         val st = _state.value
-        val src = st.folder ?: return
-        val out = folderOut() ?: return
-        if (out.absolutePath.startsWith(File(src).absolutePath + "/")) {
-            log("Put the .nup outside the folder being packed."); return
+        val dir = st.folderOutDir ?: return
+        for (src in st.folders) {
+            val out = File(dir, fileManager.sanitizeFileName(File(src).name) + ".nup")
+            if (out.absolutePath.startsWith(File(src).absolutePath + "/")) { log("${File(src).name}: put the .nup outside the folder being packed — skipped."); continue }
+            launchTool(NupTool.FOLDER, "${File(src).name} → .nup") {
+                val r = pyPoll { JSONObject(tools.callAttr("pack_folder", src, out.absolutePath, 3, st.capMb.toLong() shl 20, st.folderDelete, 4).toString()) }
+                if (!r.optBoolean("ok")) error(r.optString("error"))
+                log("✓ ${out.name}: ${human(r.optLong("bytes"))} from ${human(r.optLong("original"))}${if (r.optBoolean("resumed")) " (resumed)" else ""}")
+                if (st.folderDelete) log("The dump folder's files were removed as they were packed.")
+            }
         }
-        launchTool(NupTool.FOLDER) {
-            val r = pyPoll { JSONObject(tools.callAttr("pack_folder", src, out.absolutePath, 3, st.capMb.toLong() shl 20, st.folderDelete, 4).toString()) }
-            if (!r.optBoolean("ok")) error(r.optString("error"))
-            log("✓ ${out.name}: ${human(r.optLong("bytes"))} from ${human(r.optLong("original"))}${if (r.optBoolean("resumed")) " (resumed)" else ""}")
-            if (st.folderDelete) log("The dump folder's files were removed as they were packed.")
-            _state.update { it.copy(folderResume = false) }
-        }
+        _state.update { it.copy(folders = emptyList(), folder = null, folderResume = false) }
     }
 
     // ------------------------------------------------------------ 3. compress a .nup
 
-    fun pickNup(uri: Uri) {
-        val p = pathOf(uri, dir = false) ?: run { log("That file can't be read as a path. Turn on All files access, and pick a .nup on the phone storage or SD card."); return }
-        if (!p.endsWith(".nup", true)) { log("Pick a .nup file."); return }
-        val r = runCatching { tools.callAttr("unfinished", p).toString() }.getOrDefault("")
-        _state.update { it.copy(nupFile = p, nupResume = r == "inplace") }
+    fun pickNups(uris: List<Uri>) {
+        val ps = uris.mapNotNull { u -> pathOf(u, dir = false) ?: run { log("${fileManager.queryDisplayName(u) ?: "A file"} can't be read as a path — pick it on the phone storage or SD card."); null } }
+            .filter { p -> p.endsWith(".nup", true).also { if (!it) log("${File(p).name} isn't a .nup — skipped.") } }
+        _state.update { it.copy(nupFiles = (it.nupFiles + ps).distinct(), nupFile = (it.nupFiles + ps).firstOrNull()) }
     }
+
+    fun clearNups() = _state.update { it.copy(nupFiles = emptyList(), nupFile = null) }
 
     fun startCompress() {
         val st = _state.value
-        val p = st.nupFile ?: return
-        val f = File(p)
-        launchTool(NupTool.COMPRESS) {
-            val inPlace = st.nupResume || freeAt(f.parent ?: p) < f.length() + (256L shl 20)
-            log(if (inPlace) "Not enough free space for a second copy: compressing inside the file. Don't open the game until it's done; if it stops, tap Compress again to continue."
-                else "Writing a compressed copy, then replacing the original.")
-            val r = pyPoll {
-                JSONObject(
-                    if (inPlace) tools.callAttr("compress_nup_inplace", p, 3, st.capMb.toLong() shl 20, 4).toString()
-                    else tools.callAttr("compress_nup", p, p, 3, st.capMb.toLong() shl 20, 4).toString(),
-                )
+        for (p in st.nupFiles) {
+            val f = File(p)
+            launchTool(NupTool.COMPRESS, "Compress ${f.name}") {
+                val resume = runCatching { tools.callAttr("unfinished", p).toString() }.getOrDefault("") == "inplace"
+                val inPlace = resume || freeAt(f.parent ?: p) < f.length() + (256L shl 20)
+                log(if (inPlace) "Not enough free space for a second copy: compressing inside the file. Don't open the game until it's done; if it stops, add it again to continue."
+                    else "Writing a compressed copy, then replacing the original.")
+                val r = pyPoll {
+                    JSONObject(
+                        if (inPlace) tools.callAttr("compress_nup_inplace", p, 3, st.capMb.toLong() shl 20, 4).toString()
+                        else tools.callAttr("compress_nup", p, p, 3, st.capMb.toLong() shl 20, 4).toString(),
+                    )
+                }
+                if (!r.optBoolean("ok")) error(r.optString("error"))
+                log("✓ ${f.name}: ${human(r.optLong("before"))} → ${human(r.optLong("after"))}")
             }
-            if (!r.optBoolean("ok")) error(r.optString("error"))
-            log("✓ ${f.name}: ${human(r.optLong("before"))} → ${human(r.optLong("after"))}")
-            _state.update { it.copy(nupResume = false) }
         }
+        _state.update { it.copy(nupFiles = emptyList(), nupFile = null) }
     }
 
     // ------------------------------------------------------------ 5. .nup -> files for Eden
@@ -393,7 +411,7 @@ class NupViewModel @Inject constructor(
         val out = st.toEdenOut ?: return
         val f = File(p)
         if (st.toEdenTitles.isNotEmpty()) { startToNup(); return }
-        launchTool(NupTool.TO_EDEN) {
+        launchTool(NupTool.TO_EDEN, "${f.name} → .nsz") {
             val need = f.length() + (256L shl 20)
             if (freeAt(out) < need) error("Not enough free space in ${File(out).name}: about ${human(need)} needed, ${human(freeAt(out))} free.")
             makeEdenNsz(f, out)
@@ -410,7 +428,7 @@ class NupViewModel @Inject constructor(
         val app = titles.first { it.kind == 0 }.appId
         val out = File(outDir, nupNameFor(titles))
         if (out.exists()) { log("${out.name} exists already in that folder."); return }
-        launchTool(NupTool.TO_EDEN) {
+        launchTool(NupTool.TO_EDEN, "${File(p).name} → .nup") {
             val tmp = File(context.externalCacheDir ?: context.cacheDir, "nup-unpack").apply { mkdirs() }
             val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 6)
             val poll = viewModelScope.launch { while (isActive) { pollNative(); delay(400) } }
@@ -457,7 +475,7 @@ class NupViewModel @Inject constructor(
         val path = st.editFile ?: return
         val f = File(path)
         val work = File(f.parentFile, ".kumquat-edit")
-        launchTool(NupTool.EDIT) {
+        launchTool(NupTool.EDIT, "Edit ${f.name}") {
             if (st.editAdd.isEmpty() && st.editRemove.isEmpty()) error("Nothing to change: add files or untick a package.")
             if (st.editRemove.size == st.editPkgs.size && st.editAdd.isEmpty()) error("That would leave the file empty.")
             if (editNeedsBase(st)) error("Adding an update needs the base game file.")
@@ -700,7 +718,7 @@ class NupViewModel @Inject constructor(
         val path = st.editFile ?: return
         val f = File(path)
         val tmp = File(f.parentFile, ".${f.nameWithoutExtension}.add.nup")
-        launchTool(NupTool.EDIT) {
+        launchTool(NupTool.EDIT, "Edit ${f.name}") {
             if (!st.editResume) {
                 if (st.editAdd.isEmpty() && st.editRemove.isEmpty()) error("Nothing to change: add files or untick a package.")
                 if (st.editRemove.size == st.editPkgs.size && st.editAdd.isEmpty()) error("That would leave the .nup empty.")
@@ -771,19 +789,10 @@ class NupViewModel @Inject constructor(
 
     private suspend fun <T> coroutineScopeIO(block: suspend () -> T): T = withContext(Dispatchers.IO) { block() }
 
-    private fun launchTool(tool: NupTool, block: suspend () -> Unit) {
-        if (_state.value.busy) return
-        work = viewModelScope.launch {
-            _state.update { it.copy(busy = true, running = tool, phase = "Starting", detail = "", progress = 0f) }
-            try {
-                withContext(Dispatchers.IO) { block() }
-            } catch (e: Exception) {
-                log("✗ ${e.message}")
-            } finally {
-                _state.update { it.copy(busy = false, running = null, phase = "", detail = "", progress = 0f) }
-                refresh()
-            }
-        }
+    /** Puts the work in the queue (Queue tab); it runs in the background when the jobs before it are done. */
+    private fun launchTool(tool: NupTool, title: String, block: suspend () -> Unit) {
+        com.nszconverter.tasks.TaskQueue.add(title, tool.name) { withContext(Dispatchers.IO) { block() } }
+        log("Added to the queue: $title")
     }
 
     fun stop() {

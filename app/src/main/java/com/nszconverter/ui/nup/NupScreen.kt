@@ -79,7 +79,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
     val pickGameOut = rememberLauncherForActivityResult(com.nszconverter.util.OpenFolderIn(com.nszconverter.util.StartIn.SWITCH1)) { it?.let(vm::pickGameOut) }
     val pickFolder = rememberLauncherForActivityResult(com.nszconverter.util.OpenFolderIn(com.nszconverter.util.StartIn.SWITCH2)) { it?.let(vm::pickFolder) }
     val pickFolderOut = rememberLauncherForActivityResult(com.nszconverter.util.OpenFolderIn(com.nszconverter.util.StartIn.SWITCH2)) { it?.let(vm::pickFolderOut) }
-    val pickNup = rememberLauncherForActivityResult(com.nszconverter.util.OpenFileIn(com.nszconverter.util.StartIn.SWITCH1)) { it?.let(vm::pickNup) }
+    val pickNup = rememberLauncherForActivityResult(com.nszconverter.util.OpenFilesIn(com.nszconverter.util.StartIn.SWITCH1)) { if (it.isNotEmpty()) vm.pickNups(it) }
     val pickEdit = rememberLauncherForActivityResult(com.nszconverter.util.OpenFileIn(com.nszconverter.util.StartIn.SWITCH1)) { it?.let(vm::pickEditNup) }
     val pickEditAdd = rememberLauncherForActivityResult(com.nszconverter.util.OpenFilesIn(com.nszconverter.util.StartIn.SWITCH1)) { if (it.isNotEmpty()) vm.addEditFiles(it) }
     val pickToEden = rememberLauncherForActivityResult(com.nszconverter.util.OpenFileIn(com.nszconverter.util.StartIn.SWITCH1)) { it?.let(vm::pickToEden) }
@@ -151,9 +151,9 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                         title = "How to use",
                         intro = "Turns a game's NSP / NSZ / XCI / XCZ files — base, update and DLC — into one compressed .nup.",
                         steps = listOf(
-                            "Add the base game and its update and DLC files (the ones exported from Eden work too).",
-                            "Check the list: one game, the update version you want.",
-                            "Create, then in Peanuts Native add the .nup as the game.",
+                            "Add the base game and its update and DLC files (the ones exported from Eden work too). Several games at once are fine — they're sorted by game.",
+                            "Check the list: the update version you want for each game.",
+                            "Add to the queue: each game becomes one job in the Queue tab and runs in the background.",
                         ),
                         tips = listOf(
                             "The update already contains the full game data, so by default the base game's own files are left out of the .nup — it's smaller and plays the updated game.",
@@ -181,11 +181,15 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                     if (st.gameTitles.isNotEmpty() && st.allFiles) com.nszconverter.ui.components.FoundFiles(vm.gameSuggestions(st), st.finding, vm.finderFolders(), !st.busy,
                         vm::addGameFound, { vm.addFinderFolder(it, NupTool.GAME) }, { vm.findFor(NupTool.GAME) })
                     if (st.gameTitles.isNotEmpty()) vm.peanutsWarning(st)?.let { w -> VersionWarning(w) }
-                    vm.previewName(st)?.let {
+                    val groups = vm.gameGroups(st)
+                    if (groups.isNotEmpty()) {
                         Spacer(Modifier.height(6.dp))
-                        Text("Will be saved as", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (st.gameOutput != "nsz") Text(it, style = MaterialTheme.typography.titleSmall, color = blue)
-                        if (st.gameOutput != "nup") Text("${it.removeSuffix(".nup")}.nsz (named with the game's title id)", style = MaterialTheme.typography.titleSmall, color = blue)
+                        Text(if (groups.size == 1) "Will be saved as" else "${groups.size} games — one job each", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        groups.forEach { g ->
+                            val n = vm.nameFor(g)
+                            if (st.gameOutput != "nsz") Text(n, style = MaterialTheme.typography.titleSmall, color = blue)
+                            if (st.gameOutput != "nup") Text("${n.removeSuffix(".nup")}.nsz", style = MaterialTheme.typography.titleSmall, color = blue)
+                        }
                     }
                     Spacer(Modifier.height(6.dp))
                     Text("Make", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -203,7 +207,8 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                     if (st.gameOutput != "nsz") SwitchRow("Keep the base package", "Only to also play version 1.0 from the .nup", st.keepBase, !st.busy, vm::setKeepBase)
                     SwitchRow("Delete inputs when done", "Removes the NSP/NSZ/XCI files once it's finished", st.deleteInputs, !st.busy, vm::setDeleteInputs)
                     Spacer(Modifier.height(6.dp))
-                    BigButton(when (st.gameOutput) { "nsz" -> "Create .nsz"; "both" -> "Create .nup + .nsz"; else -> "Create .nup" }, red, enabled = !st.busy && st.keysOk && st.allFiles && st.gameTitles.isNotEmpty() && st.gameOutDir != null, onClick = vm::startGame)
+                    val nGames = vm.gameGroups(st).size
+                    BigButton(if (nGames > 1) "Add $nGames games to the queue" else "Add to the queue", red, enabled = st.keysOk && st.allFiles && nGames > 0 && st.gameOutDir != null, onClick = vm::startGame)
                 }
             }
 
@@ -224,14 +229,17 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                         ),
                     )
                     Spacer(Modifier.height(10.dp))
-                    st.folder?.let { Text("Folder: ${File(it).name}", style = MaterialTheme.typography.titleSmall) }
+                    st.folders.forEach { Text("Folder: ${File(it).name}", style = MaterialTheme.typography.titleSmall) }
                     st.folderWarning?.let { VersionWarning(it) }
                     if (st.folderResume) Text("An unfinished run was found — Pack continues it.", color = amber, style = MaterialTheme.typography.bodySmall)
-                    FilledTonalButton(onClick = { pickFolder.launch(null) }, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Pick folder") }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilledTonalButton(onClick = { pickFolder.launch(null) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(if (st.folders.isEmpty()) "Pick folder" else "Add another") }
+                        if (st.folders.isNotEmpty()) OutlinedButton(onClick = vm::clearFolders, modifier = Modifier.heightIn(min = 48.dp)) { Text("Clear") }
+                    }
                     OutputRow(st.folderOutDir, enabled = !st.busy) { pickFolderOut.launch(null) }
                     SwitchRow("Free space as it packs", "Deletes the folder's files once each is in the .nup", st.folderDelete, !st.busy && !st.folderResume, vm::setFolderDelete)
                     Spacer(Modifier.height(6.dp))
-                    BigButton(if (st.folderResume) "Continue packing" else "Pack", blue, enabled = !st.busy && st.allFiles && st.folder != null && st.folderOutDir != null, onClick = vm::startFolder)
+                    BigButton(if (st.folders.size > 1) "Add ${st.folders.size} folders to the queue" else if (st.folderResume) "Continue packing (add to the queue)" else "Add to the queue", blue, enabled = st.allFiles && st.folders.isNotEmpty() && st.folderOutDir != null, onClick = vm::startFolder)
                 }
             }
 
@@ -252,11 +260,13 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                         ),
                     )
                     Spacer(Modifier.height(10.dp))
-                    st.nupFile?.let { Text("${File(it).name} · ${File(it).length().humanBytes()}", style = MaterialTheme.typography.titleSmall) }
-                    if (st.nupResume) Text("An unfinished compression was found — Compress continues it. The game won't open until it's done.", color = amber, style = MaterialTheme.typography.bodySmall)
-                    FilledTonalButton(onClick = { pickNup.launch(arrayOf("*/*")) }, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Pick .nup") }
+                    st.nupFiles.forEach { Text("${File(it).name} · ${File(it).length().humanBytes()}", style = MaterialTheme.typography.titleSmall) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilledTonalButton(onClick = { pickNup.launch(arrayOf("*/*")) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(if (st.nupFiles.isEmpty()) "Pick .nup files" else "Add more") }
+                        if (st.nupFiles.isNotEmpty()) OutlinedButton(onClick = vm::clearNups, modifier = Modifier.heightIn(min = 48.dp)) { Text("Clear") }
+                    }
                     Spacer(Modifier.height(6.dp))
-                    BigButton(if (st.nupResume) "Continue compressing" else "Compress", amber, enabled = !st.busy && st.allFiles && st.nupFile != null, onClick = vm::startCompress)
+                    BigButton(if (st.nupFiles.size > 1) "Add ${st.nupFiles.size} to the queue" else "Add to the queue", amber, enabled = st.allFiles && st.nupFiles.isNotEmpty(), onClick = vm::startCompress)
                 }
             }
 

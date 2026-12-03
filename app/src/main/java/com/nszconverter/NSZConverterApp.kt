@@ -21,6 +21,7 @@ class NSZConverterApp : Application(), Configuration.Provider {
         super.onCreate()
         initPython()
         createNotificationChannel()
+        com.nszconverter.tasks.TaskQueue.init(this)
     }
 
     private fun initPython() {

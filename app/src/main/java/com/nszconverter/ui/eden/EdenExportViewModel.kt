@@ -139,6 +139,7 @@ class EdenExportViewModel @Inject constructor(
     /** Another screen (Clean up) re-read Eden since our scan: scan again first. */
     private fun staleScan(): Boolean {
         if (scannedGen == source.generation) return false
+        if (com.nszconverter.tasks.TaskQueue.pending("EDEN")) return false   // our own queued removals; read again once they're done
         log("Eden was read again elsewhere — scanning again; tap the button once it's done.")
         scan()
         return true
@@ -163,7 +164,10 @@ class EdenExportViewModel @Inject constructor(
         }
     }
 
-    private fun log(msg: String) = _state.update { it.copy(log = (it.log + msg).takeLast(200)) }
+    private fun log(msg: String) {
+        com.nszconverter.tasks.TaskQueue.log(msg)    // inside a queued job: into its log too
+        _state.update { it.copy(log = (it.log + msg).takeLast(200)) }
+    }
 
     /** Tapping an Eden app: its folder straight away if picked before, else null (open the picker in it). */
     fun useGranted(p: EdenProvider): Boolean = source.grantedTree(p.authority)?.let { onSourcePicked(it); true } ?: false
@@ -204,6 +208,7 @@ class EdenExportViewModel @Inject constructor(
 
     fun scan() {
         val uri = _state.value.sourceUri ?: return
+        if (com.nszconverter.tasks.TaskQueue.pending("EDEN")) { log("Eden jobs are still in the queue — read Eden again once they're done."); return }
         if (!fileManager.keysFile().exists()) {
             log("prod.keys isn't set up — add it in Settings first.")
             return
@@ -412,7 +417,7 @@ class EdenExportViewModel @Inject constructor(
         val name = nupName(st) ?: return
         val out = File(outDir, name)
         if (out.exists()) { log("$name exists already in that folder."); return }
-        work = viewModelScope.launch {
+        com.nszconverter.tasks.TaskQueue.add(name, "EDEN") { kotlinx.coroutines.coroutineScope {
             _state.update { s -> s.copy(busy = true, itemState = s.itemState + todo.associate { it.metaId to ItemState.QUEUED }) }
             val tmp = File(outDir, ".eden_tmp").apply { mkdirs() }
             val nsps = mutableListOf<File>()
@@ -457,11 +462,13 @@ class EdenExportViewModel @Inject constructor(
             } catch (e: Exception) {
                 log("✗ ${e.message}")
                 _state.update { it.copy(status = "Failed") }
+                throw e
             } finally {
                 withContext(Dispatchers.IO) { nsps.forEach { it.delete() }; if (tmp.list().isNullOrEmpty()) tmp.delete() }
                 _state.update { it.copy(busy = false, progress = 0f, phase = "") }
             }
-        }
+        } }
+        log("Added to the queue: $name")
     }
 
     private fun Long.humanSize(): String = when {
@@ -491,25 +498,21 @@ class EdenExportViewModel @Inject constructor(
         val out = st.outputUri ?: return
         val todo = st.visibleTitles.filter { it.metaId in st.selected }
         if (todo.isEmpty()) return
-        // one file per game (its update and DLC together), or one per title
+        // one file per game (its update and DLC together), or one per title — each its own job in the queue
         val groups: List<List<EdenTitle>> = if (st.combine) todo.groupBy { it.appId.lowercase() }.values.map { g -> g.sortedBy { it.type != "Update" } }
             else todo.map { listOf(it) }
-        work = viewModelScope.launch {
-            _state.update { s -> s.copy(busy = true, itemState = s.itemState + todo.associate { it.metaId to ItemState.QUEUED }) }
-            val tree = DocumentFile.fromTreeUri(context, Uri.parse(out))
-            var ok = 0
-            var freed = 0L
-            for ((n, g) in groups.withIndex()) {
-                _state.update { s -> s.copy(itemState = s.itemState + g.associate { it.metaId to ItemState.RUNNING },
-                    status = "Exporting ${n + 1}/${groups.size}: ${g.first().name.ifEmpty { g.first().appId }} — ${g.joinToString(" + ") { it.type }}", progress = 0f) }
+        _state.update { s -> s.copy(itemState = s.itemState + todo.associate { it.metaId to ItemState.QUEUED }) }
+        for (g in groups) {
+            val nspName = fileManager.sanitizeFileName(groupName(g))
+            val title = (if (st.compress) nspName.removeSuffix(".nsp") + ".nsz" else nspName) + if (st.removeFromEden) " (and remove from Eden)" else ""
+            com.nszconverter.tasks.TaskQueue.add(title, "EDEN") {
+                _state.update { s -> s.copy(itemState = s.itemState + g.associate { it.metaId to ItemState.RUNNING }) }
                 val result = withContext(Dispatchers.IO) {
                     runCatching {
-                        val nspName = fileManager.sanitizeFileName(groupName(g))
-                        if (st.compress) exportCompressed(g, nspName, Uri.parse(out)) else exportPlain(g, nspName, tree)
+                        if (st.compress) exportCompressed(g, nspName, Uri.parse(out)) else exportPlain(g, nspName, DocumentFile.fromTreeUri(context, Uri.parse(out)))
                     }
                 }
                 result.onSuccess { (name, warnings) ->
-                    ok++
                     log("✓ $name")
                     warnings.forEach { log("⚠ $it") }
                     _state.update { s -> s.copy(itemState = s.itemState + g.associate { it.metaId to ItemState.DONE }) }
@@ -518,27 +521,16 @@ class EdenExportViewModel @Inject constructor(
                         val keep = _state.value.titles.filter { t -> g.none { it.metaId == t.metaId } }.flatMap { it.ncas }.map { it.lowercase() }.toSet()
                         val ids = g.flatMap { it.ncas }.map { it.lowercase() }.filter { it !in keep }.distinct()
                         val n2 = withContext(Dispatchers.IO) { source.deleteNcasKeepOpen(ids) }
-                        if (n2 == ids.size) { freed += g.sumOf { it.size }; log("  removed from Eden") }
+                        if (n2 == ids.size) log("  removed from Eden — freed about ${g.sumOf { it.size }.humanSize()}. In Eden, add the output folder as an External Content folder so it finds it.")
                         else log("  ⚠ removed $n2 of ${ids.size} of its files from Eden — is Eden closed?")
                         _state.update { s -> s.copy(titles = s.titles.filter { t -> g.none { it.metaId == t.metaId } }, selected = s.selected - g.map { it.metaId }.toSet()) }
                     } else if (st.removeFromEden) log("  kept in Eden: the file has warnings, check it first")
                 }.onFailure { e ->
-                    log("✗ ${g.first().titleId} ${g.joinToString("+") { it.type }}: ${e.message}")
                     _state.update { s -> s.copy(itemState = s.itemState + g.associate { it.metaId to ItemState.FAILED }) }
+                    throw e
                 }
             }
-            if (freed > 0) log("Freed about ${freed.humanSize()} in Eden. In Eden, add the output folder as an External Content folder so it finds them again.")
-            _state.update { it.copy(busy = false, progress = 0f, status = "Exported $ok of ${groups.size}") }
-        }
-        // progress poller for the whole export run
-        viewModelScope.launch {
-            while (work?.isActive == true) {
-                val (phase, frac) = python.compressProgress()
-                val p = if (phase != "idle") frac
-                else runCatching { JSONObject(py.callAttr("get_progress").toString()).optDouble("fraction", 0.0).toFloat() }.getOrDefault(0f)
-                _state.update { it.copy(progress = p, phase = if (phase != "idle") phase else "exporting") }
-                delay(300)
-            }
+            log("Added to the queue: $title")
         }
     }
 
@@ -606,7 +598,8 @@ class EdenExportViewModel @Inject constructor(
     }
 
     override fun onCleared() {
-        source.closeAll()
+        // queued Eden jobs still read through these files
+        if (!com.nszconverter.tasks.TaskQueue.busy) source.closeAll()
         super.onCleared()
     }
 }

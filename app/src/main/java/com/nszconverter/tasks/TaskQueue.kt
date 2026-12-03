@@ -1,0 +1,256 @@
+package com.nszconverter.tasks
+
+import android.app.Notification
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.IBinder
+import android.os.PowerManager
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import com.chaquo.python.Python
+import com.nszconverter.MainActivity
+import com.nszconverter.NSZConverterApp
+import com.nszconverter.R
+import com.nszconverter.nup.NupNative
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asContextElement
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.util.UUID
+
+/**
+ * Every long Repack job (a game into a .nup / .nsz, From Eden, edit, compress, a dump folder, .nup -> .nsz)
+ * waits here and runs one after another in the background, kept alive by a foreground service with a
+ * notification — so a batch can be lined up and left running with the screen off.
+ *
+ * A job is a suspend block run in the app's process. Its log lines and progress go to the job, shown in
+ * the Queue tab. Jobs live as long as the app's process; the service keeps that alive while any run.
+ */
+object TaskQueue {
+    enum class State { WAITING, RUNNING, DONE, FAILED, STOPPED }
+
+    data class Task(
+        val id: String,
+        val title: String,
+        val kind: String,
+        val state: State = State.WAITING,
+        val progress: Float = 0f,
+        val phase: String = "",
+        val log: List<String> = emptyList(),
+        val added: Long = System.currentTimeMillis(),
+        val finished: Long? = null,
+    )
+
+    private val _tasks = MutableStateFlow<List<Task>>(emptyList())
+    val tasks = _tasks.asStateFlow()
+
+    private val blocks = mutableMapOf<String, suspend () -> Unit>()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var runner: Job? = null
+    private var current: Job? = null
+    @Volatile private var runningId: String? = null
+    private lateinit var app: Context
+
+    /** The job whose code is running on this coroutine (see [log]). */
+    private val local = ThreadLocal<String?>()
+
+    fun init(ctx: Context) { app = ctx.applicationContext }
+
+    /** Adds a job; it starts when the ones before it are done. Returns its id. */
+    fun add(title: String, kind: String, block: suspend () -> Unit): String {
+        val id = UUID.randomUUID().toString()
+        synchronized(blocks) { blocks[id] = block }
+        _tasks.update { it + Task(id, title, kind) }
+        start()
+        return id
+    }
+
+    /** A log line for the job running this code; false when not inside a job. */
+    fun log(line: String): Boolean {
+        val id = local.get() ?: return false
+        edit(id) { it.copy(log = (it.log + line).takeLast(400)) }
+        return true
+    }
+
+    /** The running job's progress (one job runs at a time). */
+    fun progress(fraction: Float, phase: String? = null) {
+        val id = runningId ?: return
+        edit(id) { it.copy(progress = fraction.coerceIn(0f, 1f), phase = phase ?: it.phase) }
+    }
+
+    fun stop(id: String) {
+        val t = _tasks.value.firstOrNull { it.id == id } ?: return
+        when (t.state) {
+            State.WAITING -> { synchronized(blocks) { blocks.remove(id) }; edit(id) { it.copy(state = State.STOPPED, finished = System.currentTimeMillis()) } }
+            State.RUNNING -> { cancelNative(); current?.cancel() }
+            else -> {}
+        }
+    }
+
+    fun remove(id: String) {
+        if (_tasks.value.firstOrNull { it.id == id }?.state == State.RUNNING) return
+        synchronized(blocks) { blocks.remove(id) }
+        _tasks.update { l -> l.filter { it.id != id } }
+    }
+
+    fun clearFinished() = _tasks.update { l -> l.filter { it.state == State.WAITING || it.state == State.RUNNING } }
+
+    fun moveUp(id: String) = _tasks.update { l ->
+        val i = l.indexOfFirst { it.id == id }
+        if (i <= 0 || l[i].state != State.WAITING || l[i - 1].state != State.WAITING) l
+        else l.toMutableList().also { m -> val x = m[i]; m[i] = m[i - 1]; m[i - 1] = x }
+    }
+
+    /** Jobs of this kind waiting or running. */
+    fun pending(kind: String) = _tasks.value.any { it.kind == kind && (it.state == State.WAITING || it.state == State.RUNNING) }
+
+    val busy get() = _tasks.value.any { it.state == State.WAITING || it.state == State.RUNNING }
+
+    private fun edit(id: String, f: (Task) -> Task) = _tasks.update { l -> l.map { if (it.id == id) f(it) else it } }
+
+    private fun cancelNative() {
+        runCatching { NupNative.cancel() }
+        runCatching { Python.getInstance().getModule("nup_tools").callAttr("cancel") }
+    }
+
+    @Synchronized
+    private fun start() {
+        if (runner?.isActive == true) return
+        if (::app.isInitialized) ContextCompat.startForegroundService(app, Intent(app, TaskService::class.java))
+        runner = scope.launch {
+            while (true) {
+                val next = _tasks.value.firstOrNull { it.state == State.WAITING } ?: break
+                val block = synchronized(blocks) { blocks.remove(next.id) } ?: run { edit(next.id) { it.copy(state = State.STOPPED) }; continue }
+                runningId = next.id
+                edit(next.id) { it.copy(state = State.RUNNING, phase = "Starting") }
+                val poll = launch { pollProgress() }
+                var failed: String? = null
+                val j = launch(local.asContextElement(next.id)) {
+                    try { block() } catch (e: CancellationException) { throw e } catch (e: Throwable) { failed = e.message ?: e.javaClass.simpleName }
+                }
+                current = j
+                j.join()
+                poll.cancel()
+                val stopped = j.isCancelled && failed == null
+                edit(next.id) {
+                    it.copy(
+                        state = if (failed != null) State.FAILED else if (stopped) State.STOPPED else State.DONE,
+                        progress = if (failed == null && !stopped) 1f else it.progress, phase = "",
+                        log = if (failed != null) (it.log + "✗ $failed").takeLast(400) else it.log,
+                        finished = System.currentTimeMillis(),
+                    )
+                }
+                runningId = null
+                current = null
+            }
+            if (::app.isInitialized) app.stopService(Intent(app, TaskService::class.java))
+        }
+    }
+
+    /** Whatever engine is busy reports here: the native importer, the .nup tools, nsz, Eden export. */
+    private suspend fun pollProgress() {
+        val py = runCatching { Python.getInstance() }.getOrNull()
+        while (kotlinx.coroutines.currentCoroutineContext().isActive) {
+            runCatching {
+                val n = NupNative.progress().split('\t')
+                if (n.size == 3 && n[0].isNotEmpty()) {
+                    val d = n[1].toLongOrNull() ?: 0; val t = n[2].toLongOrNull() ?: 0
+                    progress(if (t > 0) d.toFloat() / t else 0f, nativeLabel(n[0]))
+                    return@runCatching
+                }
+                py ?: return@runCatching
+                val o = JSONObject(py.getModule("nup_tools").callAttr("get_progress").toString())
+                if (o.optString("phase", "idle") !in setOf("", "idle")) {
+                    progress(o.optDouble("fraction", 0.0).toFloat(), o.optString("detail").ifEmpty { pyLabel(o.optString("phase")) })
+                    return@runCatching
+                }
+                val c = py.getModule("converter").callAttr("get_progress")
+                val cp = c.callAttr("get", "phase")?.toString() ?: "idle"
+                if (cp != "idle") { progress(c.callAttr("get", "fraction")?.toFloat() ?: 0f, if (cp == "verifying") "Checking" else "Compressing"); return@runCatching }
+                val e = JSONObject(py.getModule("eden_export").callAttr("get_progress").toString())
+                if (e.optString("phase", "idle") != "idle") progress(e.optDouble("fraction", 0.0).toFloat(), "Taking it out of Eden")
+            }
+            delay(500)
+        }
+    }
+
+    private fun nativeLabel(step: String) = when {
+        step.startsWith("unpack/") -> "Unpacking a solid NSZ"
+        step.startsWith("check/") -> "Checking compressed data"
+        step.endsWith("/romfs") -> "Writing game data"
+        step.endsWith("/exefs") -> "Writing code"
+        step == "toc" -> "Finishing"
+        step == "probe" -> "Reading files"
+        else -> step
+    }
+
+    private fun pyLabel(p: String) = when (p) {
+        "scan" -> "Reading the folder"; "pack" -> "Packing"; "compress" -> "Compressing"; "finish" -> "Finishing"
+        "verify" -> "Checking"; "shift" -> "Making room"; "append" -> "Adding packages"; "convert" -> "Building the .nsz"; else -> p
+    }
+
+    /** The notification's text. */
+    internal fun headline(): Pair<String, Int> {
+        val l = _tasks.value
+        val run = l.firstOrNull { it.state == State.RUNNING }
+        val waiting = l.count { it.state == State.WAITING }
+        val title = run?.title ?: "Queue"
+        val more = if (waiting > 0) " · $waiting waiting" else ""
+        return "$title${run?.phase?.takeIf { it.isNotEmpty() }?.let { " — $it" } ?: ""}$more" to ((run?.progress ?: 0f) * 100).toInt()
+    }
+}
+
+/** Keeps the app's process alive and shows the queue's progress while jobs run. */
+class TaskService : Service() {
+    private var wake: PowerManager.WakeLock? = null
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val n = build()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        else startForeground(ID, n)
+        if (wake == null) wake = (getSystemService(POWER_SERVICE) as PowerManager)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "kumquat:queue").apply { setReferenceCounted(false); acquire(12 * 60 * 60 * 1000L) }
+        scope.launch {
+            val nm = getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager
+            while (isActive) { delay(1500); nm.notify(ID, build()) }
+        }
+        return START_NOT_STICKY
+    }
+
+    private fun build(): Notification {
+        val (text, pct) = TaskQueue.headline()
+        val tap = PendingIntent.getActivity(this, 1, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        return NotificationCompat.Builder(this, NSZConverterApp.NOTIFICATION_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentTitle("Kumquat queue")
+            .setContentText(text.take(90))
+            .setProgress(100, pct.coerceIn(0, 100), false)
+            .setOngoing(true).setOnlyAlertOnce(true).setContentIntent(tap)
+            .build()
+    }
+
+    override fun onDestroy() {
+        scope.coroutineContext[Job]?.cancel()
+        runCatching { wake?.release() }
+        super.onDestroy()
+    }
+
+    companion object { const val ID = 2042 }
+}

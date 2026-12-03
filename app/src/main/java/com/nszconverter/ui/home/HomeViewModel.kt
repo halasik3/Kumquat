@@ -34,6 +34,8 @@ data class HomeUiState(
     val pendingPick: List<Uri> = emptyList(),
     val freeBytes: Long = -1,
     val requiredBytes: Long = 0,
+    /** NSP / NSZ / XCI / XCZ picks become a .nup instead of their compressed / uncompressed twin. */
+    val toNup: Boolean = false,
 )
 
 @HiltViewModel
@@ -48,20 +50,23 @@ class HomeViewModel @Inject constructor(
 
     private val _pending = MutableStateFlow<List<Uri>>(emptyList())
     private val _keys = MutableStateFlow<KeysStatus>(KeysStatus.NotConfigured)
+    private val _toNup = MutableStateFlow(false)
+    fun setToNup(v: Boolean) { _toNup.value = v }
 
     val state = combine(
         observeJobs(),
         prefs.preferences.map { it.defaultOutputUri },
         _pending,
         _keys,
-    ) { jobs, outputUri, pending, keys ->
+        _toNup,
+    ) { jobs, outputUri, pending, keys, toNup ->
         val required = pending.sumOf { uri ->
             val size = fileManager.querySize(uri).coerceAtLeast(0L)
             val name = fileManager.queryDisplayName(uri) ?: ""
             Formats.estimateOutputBytes(name, size)
         }
         val free = outputUri?.let { fileManager.availableTreeBytes(Uri.parse(it)) } ?: fileManager.availableInternalBytes()
-        HomeUiState(jobs, keys, outputUri, pending, free, required)
+        HomeUiState(jobs, keys, outputUri, pending, free, required, toNup)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeUiState())
 
     init {
@@ -101,7 +106,26 @@ class HomeViewModel @Inject constructor(
         if (current.pendingPick.isEmpty()) return
 
         viewModelScope.launch {
-            val jobs = current.pendingPick.mapNotNull { uri ->
+            // .nup picks, and any pick when ".nup" is chosen, go to the Repack queue (they need real paths)
+            val outDir = fileManager.resolveTreeToDir(Uri.parse(output))?.absolutePath ?: com.nszconverter.util.GlobalFolders.switch1(context)
+            val keys = fileManager.keysFile().absolutePath
+            val repack = current.pendingPick.filter { uri ->
+                val ext = Formats.extensionOf(fileManager.queryDisplayName(uri) ?: "")
+                ext == "nup" || (current.toNup && Formats.isSupported("x.$ext"))
+            }
+            for (uri in repack) {
+                val name = fileManager.queryDisplayName(uri) ?: continue
+                val file = fileManager.resolveDocumentToPath(uri, requireExists = true)
+                if (file == null || outDir == null) {
+                    android.widget.Toast.makeText(context, "$name: pick it (and the output folder) on the phone storage or SD card, with All files access on.", android.widget.Toast.LENGTH_LONG).show()
+                    continue
+                }
+                if (Formats.extensionOf(name) == "nup")
+                    com.nszconverter.tasks.TaskQueue.add("$name → .nsz", "CONVERT") { com.nszconverter.tasks.RepackOps.nupToNsz(file, outDir, keys) }
+                else
+                    com.nszconverter.tasks.TaskQueue.add("$name → .nup", "CONVERT") { com.nszconverter.tasks.RepackOps.toNup(file, outDir, keys, context.externalCacheDir ?: context.cacheDir) }
+            }
+            val jobs = (current.pendingPick - repack.toSet()).mapNotNull { uri ->
                 val name = fileManager.queryDisplayName(uri) ?: return@mapNotNull null
                 // Solo .nsp/.xci (comprimir) y .nsz/.xcz (descomprimir)
                 if (!Formats.isSupported(name)) return@mapNotNull null

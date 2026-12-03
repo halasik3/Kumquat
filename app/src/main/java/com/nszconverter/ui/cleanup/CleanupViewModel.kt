@@ -221,7 +221,8 @@ class CleanupViewModel @Inject constructor(
         }
         // what Eden has installed
         edenTitles = emptyList()
-        st.edenUri?.let { u ->
+        if (st.edenUri != null && com.nszconverter.tasks.TaskQueue.pending("EDEN")) log("Eden skipped: Eden jobs are still in the queue.")
+        st.edenUri?.takeIf { !com.nszconverter.tasks.TaskQueue.pending("EDEN") }?.let { u ->
             _state.update { it.copy(status = "Reading Eden…") }
             runCatching {
                 val tree = eden.load(Uri.parse(u)) { msg -> _state.update { it.copy(status = msg) } }

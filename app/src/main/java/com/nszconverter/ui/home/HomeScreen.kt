@@ -53,6 +53,7 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val tasks by com.nszconverter.tasks.TaskQueue.tasks.collectAsStateWithLifecycle()
 
     val pickNszLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) viewModel.onFilesPicked(uris)
@@ -92,14 +93,18 @@ fun HomeScreen(
         Column(modifier = Modifier.padding(inner).fillMaxSize()) {
             com.nszconverter.ui.components.GuideCard(
                 title = "What's this for?",
-                intro = "Shrinks Switch game files to save space, or turns them back. .nsp → .nsz and .xci → .xcz compress; .nsz / .xcz → .nsp / .xci restore. " +
-                    "Nothing is lost: the compressed file holds the same game.",
-                steps = listOf("Tap + and pick one or more files.", "Choose where to save.", "Tap Convert all and keep the app open."),
+                intro = "Everything that takes a while runs here, one job after another in the background — conversions you add with +, and the jobs you add in Repack. " +
+                    "Line up as many as you like and leave the phone; a notification shows how far it is.",
+                steps = listOf(
+                    "Tap + and pick files: .nsp ⇄ .nsz and .xci ⇄ .xcz convert to each other; a .nup becomes an .nsz for Eden.",
+                    "Or choose \"Make .nup\" to turn NSP / NSZ / XCI / XCZ files into .nup files instead.",
+                    "Tap Convert all. Repack tools (From Eden, Game files, Edit…) add their jobs here too.",
+                ),
                 tips = listOf(
                     "Eden, Peanuts Native and most tools read .nsz / .xcz directly, so you rarely need to restore them.",
-                    "For Peanuts Native or BananaNative, the Repack tab makes one compressed .nup per game.",
+                    "To merge a game's base, update and DLC into one file, use Repack → Game files.",
                 ),
-                startOpen = state.jobs.isEmpty() && state.pendingPick.isEmpty(),
+                startOpen = state.jobs.isEmpty() && state.pendingPick.isEmpty() && tasks.isEmpty(),
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
             )
 
@@ -111,6 +116,10 @@ fun HomeScreen(
                     outputUri = state.outputDirUri,
                     onPickOutput = { pickOutputLauncher.launch(null) },
                 )
+                Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    androidx.compose.material3.FilterChip(selected = !state.toNup, onClick = { viewModel.setToNup(false) }, label = { Text(".nsp ⇄ .nsz / .xci ⇄ .xcz") })
+                    androidx.compose.material3.FilterChip(selected = state.toNup, onClick = { viewModel.setToNup(true) }, label = { Text("Make .nup") })
+                }
                 if (state.outputDirUri != null && state.requiredBytes > state.freeBytes && state.freeBytes >= 0) {
                     StorageWarningBanner(
                         message = stringResource(R.string.output_low_space_warning),
@@ -119,10 +128,21 @@ fun HomeScreen(
                 }
             }
 
-            if (state.jobs.isEmpty() && state.pendingPick.isEmpty()) {
+            if (state.jobs.isEmpty() && state.pendingPick.isEmpty() && tasks.isEmpty()) {
                 EmptyState()
             } else {
                 LazyColumn(modifier = Modifier.weight(1f, fill = true)) {
+                    if (tasks.isNotEmpty()) item {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Jobs", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                            if (tasks.any { it.state != com.nszconverter.tasks.TaskQueue.State.WAITING && it.state != com.nszconverter.tasks.TaskQueue.State.RUNNING })
+                                androidx.compose.material3.TextButton(onClick = { com.nszconverter.tasks.TaskQueue.clearFinished() }) { Text("Clear finished") }
+                        }
+                    }
+                    items(tasks, key = { "t" + it.id }) { t -> com.nszconverter.tasks.TaskCard(t) }
+                    if (tasks.isNotEmpty() && state.jobs.isNotEmpty()) item {
+                        Text("Conversions", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+                    }
                     items(state.jobs, key = { it.id }) { job ->
                         JobCard(
                             job = job,
