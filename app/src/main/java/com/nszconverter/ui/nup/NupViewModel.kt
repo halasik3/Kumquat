@@ -55,6 +55,7 @@ data class NupUiState(
     val folderOutDir: String? = null,
     val folderDelete: Boolean = true,
     val folderResume: Boolean = false,
+    val folderWarning: String? = null,
     // 3. compress a .nup
     val nupFile: String? = null,
     val nupResume: Boolean = false,
@@ -83,7 +84,7 @@ class NupViewModel @Inject constructor(
 
     init {
         refresh()
-        viewModelScope.launch(Dispatchers.IO) { com.nszconverter.nup.PeanutsSupport.refresh(context) }
+        viewModelScope.launch(Dispatchers.IO) { com.nszconverter.nup.GameLists.refreshAll(context) }
     }
 
     fun refresh() = _state.update {
@@ -174,7 +175,7 @@ class NupViewModel @Inject constructor(
         if (apps.size != 1) return null
         val upd = st.gameTitles.filter { it.kind == 1 }.maxByOrNull { it.version }
         val ver = upd?.displayVersion ?: st.gameTitles.firstOrNull { it.kind == 0 }?.displayVersion
-        return com.nszconverter.nup.PeanutsSupport.warning(context, apps.single(), ver)
+        return com.nszconverter.nup.GameLists.warning(context, apps.single(), upd?.version, ver)
     }
 
     fun previewName(st: NupUiState): String? =
@@ -211,8 +212,23 @@ class NupViewModel @Inject constructor(
 
     fun pickFolder(uri: Uri) {
         val p = pathOf(uri, dir = true) ?: run { log("That folder can't be read as a path. Turn on All files access, and pick a folder on the phone storage or SD card."); return }
-        _state.update { it.copy(folder = p, folderOutDir = it.folderOutDir ?: File(p).parent) }
+        _state.update { it.copy(folder = p, folderOutDir = it.folderOutDir ?: File(p).parent, folderWarning = null) }
         checkFolderResume()
+        viewModelScope.launch {
+            val w = withContext(Dispatchers.IO) {
+                runCatching {
+                    val r = JSONObject(tools.callAttr("folder_info", p).toString())
+                    if (!r.optBoolean("ok")) return@runCatching "Not a dump folder this tool knows: ${r.optString("error")}"
+                    val a = r.getJSONArray("packages")
+                    val pk = (0 until a.length()).map { a.getJSONObject(it) }
+                    val app = (pk.firstOrNull { it.getInt("kind") == 0 } ?: pk.firstOrNull())?.getString("title_id") ?: return@runCatching null
+                    val upd = pk.filter { it.getInt("kind") == 1 }.maxByOrNull { it.getLong("version") }
+                    com.nszconverter.nup.GameLists.warning(context, app, upd?.getLong("version"),
+                        (upd ?: pk.firstOrNull { it.getInt("kind") == 0 })?.optString("display_version"))
+                }.getOrNull()
+            }
+            _state.update { it.copy(folderWarning = w) }
+        }
     }
 
     fun pickFolderOut(uri: Uri) { pathOf(uri, dir = true)?.let { p -> _state.update { it.copy(folderOutDir = p) }; checkFolderResume() } }
@@ -359,7 +375,7 @@ class NupViewModel @Inject constructor(
         val kept = st.editPkgs.filter { it.index !in st.editRemove }
         data class U(val v: Long, val d: String)
         val upd = (kept.filter { it.kind == 1 }.map { U(it.version, it.display) } + st.editAdd.filter { it.kind == 1 }.map { U(it.version, it.displayVersion) }).maxByOrNull { it.v }
-        return com.nszconverter.nup.PeanutsSupport.warning(context, app, upd?.d ?: kept.firstOrNull { it.kind == 0 }?.display)
+        return com.nszconverter.nup.GameLists.warning(context, app, upd?.v, upd?.d ?: kept.firstOrNull { it.kind == 0 }?.display)
     }
 
     fun startEdit() {

@@ -208,6 +208,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                     )
                     Spacer(Modifier.height(10.dp))
                     st.folder?.let { Text("Folder: ${File(it).name}", style = MaterialTheme.typography.titleSmall) }
+                    st.folderWarning?.let { VersionWarning(it) }
                     if (st.folderResume) Text("An unfinished run was found — Pack continues it.", color = amber, style = MaterialTheme.typography.bodySmall)
                     FilledTonalButton(onClick = { pickFolder.launch(null) }, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Pick folder") }
                     OutputRow(st.folderOutDir, enabled = !st.busy) { pickFolderOut.launch(null) }

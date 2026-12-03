@@ -108,7 +108,7 @@ class EdenExportViewModel @Inject constructor(
 
     init {
         refresh()
-        viewModelScope.launch(Dispatchers.IO) { com.nszconverter.nup.PeanutsSupport.refresh(context) }
+        viewModelScope.launch(Dispatchers.IO) { com.nszconverter.nup.GameLists.refreshAll(context) }
         viewModelScope.launch {
             val p = prefs.preferences.first()
             _state.update { it.copy(outputUri = p.defaultOutputUri) }
@@ -264,7 +264,7 @@ class EdenExportViewModel @Inject constructor(
         data class U(val v: Long, val d: String)
         val upd = (chosen.filter { it.type == "Update" }.map { U(it.version.toLong(), it.displayVersion) } +
             st.baseTitles.filter { it.kind == 1 }.map { U(it.version, it.displayVersion) }).maxByOrNull { it.v }
-        return com.nszconverter.nup.PeanutsSupport.warning(context, base.appId, upd?.d ?: base.displayVersion)
+        return com.nszconverter.nup.GameLists.warning(context, base.appId, upd?.v, upd?.d ?: base.displayVersion)
     }
 
     /** The .nup's name for the current choice, or null when it can't be made yet. */

@@ -621,6 +621,27 @@ def unfinished(path) -> str:
     return ""
 
 
+def folder_info(src) -> str:
+    """The packages of a dump folder, for the game-list check: kind, title_id, version, display version
+    (from a control.nacp near the package root, when the dump has one)."""
+    try:
+        pkgs = discover(os.path.abspath(src), None)
+        out = []
+        for p in pkgs:
+            disp = ""
+            for rel in ("control.nacp", "control/control.nacp", "romfs/control.nacp", "../control/control.nacp"):
+                f = os.path.join(p.src, rel)
+                if os.path.isfile(f) and os.path.getsize(f) >= 0x3070:
+                    with open(f, "rb") as fh:
+                        fh.seek(0x3060)
+                        disp = fh.read(16).split(b"\0", 1)[0].decode("utf-8", "replace")
+                    break
+            out.append({"kind": int(p.kind), "title_id": f"{p.title_id:016x}", "version": int(p.version), "display_version": disp})
+        return json.dumps({"ok": True, "packages": out})
+    except Exception as ex:  # noqa
+        return json.dumps({"ok": False, "error": str(ex)})
+
+
 def nup_contents(path) -> str:
     """The packages of a .nup: {"ok", "packages": [{"kind": 0 base/1 update/2 dlc, "title_id", "version"}], "unfinished"}"""
     try:

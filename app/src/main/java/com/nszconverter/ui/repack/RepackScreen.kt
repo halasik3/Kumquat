@@ -52,16 +52,22 @@ import com.nszconverter.ui.theme.handheldClickable
 fun RepackScreen(padding: PaddingValues, open: (String) -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val list by com.nszconverter.nup.PeanutsSupport.status.collectAsState()
+    val peanuts by com.nszconverter.nup.GameLists.peanuts.status.collectAsState()
+    val banana by com.nszconverter.nup.GameLists.banana.status.collectAsState()
     val snack = androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() }
     androidx.compose.runtime.LaunchedEffect(Unit) {
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.nszconverter.nup.PeanutsSupport.refresh(ctx) }
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.nszconverter.nup.GameLists.refreshAll(ctx) }
     }
-    var shown by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
-    androidx.compose.runtime.LaunchedEffect(list.changeSerial) {
-        if (list.changeSerial > shown && list.changes != null) {
-            shown = list.changeSerial
-            snack.showSnackbar("Peanuts game list updated: ${list.changes}")
+    var shownP by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
+    var shownB by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
+    androidx.compose.runtime.LaunchedEffect(peanuts.changeSerial, banana.changeSerial) {
+        if (peanuts.changeSerial > shownP && peanuts.changes != null) {
+            shownP = peanuts.changeSerial
+            snack.showSnackbar("Peanuts Native's game list updated: ${peanuts.changes}")
+        }
+        if (banana.changeSerial > shownB && banana.changes != null) {
+            shownB = banana.changeSerial
+            snack.showSnackbar("Banana Native's game list updated: ${banana.changes}")
         }
     }
     val red = MaterialTheme.colorScheme.primary
@@ -92,8 +98,8 @@ fun RepackScreen(padding: PaddingValues, open: (String) -> Unit) {
                 )
             }
             item {
-                GameListStatus(list) {
-                    scope.launch(kotlinx.coroutines.Dispatchers.IO) { com.nszconverter.nup.PeanutsSupport.refresh(ctx, force = true) }
+                GameListStatus(listOf("Peanuts Native" to peanuts, "Banana Native" to banana)) {
+                    scope.launch(kotlinx.coroutines.Dispatchers.IO) { com.nszconverter.nup.GameLists.refreshAll(ctx, force = true) }
                 }
             }
             item { MenuTile("From Eden", "Get installed updates & DLC out of Eden — as one .nup or as files", Icons.Outlined.Inventory2, red) { open(RepackRoutes.EDEN) } }
@@ -135,27 +141,29 @@ private fun MenuTile(title: String, subtitle: String, icon: ImageVector, accent:
     }
 }
 
-/** "Peanuts Native game list · 153 games · checked 2 h ago" with Update now. */
+/** One line per game list ("Peanuts Native · 153 games · checked 2 h ago"), with Update now. */
 @Composable
-private fun GameListStatus(s: com.nszconverter.nup.PeanutsSupport.Status, onUpdate: () -> Unit) {
+private fun GameListStatus(lists: List<Pair<String, com.nszconverter.nup.GameList.Status>>, onUpdate: () -> Unit) {
     Card(
         Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
-        Row(Modifier.padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Peanuts Native game list · ${s.games} games", style = MaterialTheme.typography.labelLarge)
-                val line = when {
-                    s.updating -> "Updating…"
-                    s.failed != null -> "Couldn't update (${s.failed}) — using the copy from ${ago(s.listDate)}"
-                    s.checked > 0 -> "Up to date · checked ${ago(s.checked)}" + if (s.source == "downloaded") " · list from ${ago(s.listDate)}" else ""
-                    else -> "Built-in copy from ${ago(s.listDate)} · not checked yet"
+                Text("Game lists (for version checks)", style = MaterialTheme.typography.labelLarge)
+                lists.forEach { (name, s) ->
+                    val line = when {
+                        s.updating -> "updating…"
+                        s.failed != null -> "couldn't update (${s.failed}) — copy from ${ago(s.listDate)}"
+                        s.checked > 0 -> "up to date · checked ${ago(s.checked)}"
+                        else -> "built-in copy · not checked yet"
+                    }
+                    Text("$name · ${s.games} games · $line", style = MaterialTheme.typography.bodySmall,
+                        color = if (s.failed != null) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Text(line, style = MaterialTheme.typography.bodySmall,
-                    color = if (s.failed != null) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (s.updating) androidx.compose.material3.CircularProgressIndicator(Modifier.padding(12.dp).size(20.dp), strokeWidth = 2.dp)
+            if (lists.any { it.second.updating }) androidx.compose.material3.CircularProgressIndicator(Modifier.padding(12.dp).size(20.dp), strokeWidth = 2.dp)
             else androidx.compose.material3.TextButton(onClick = onUpdate) { Text("Update now") }
         }
     }

@@ -1,0 +1,199 @@
+package com.nszconverter.nup
+
+import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+
+/**
+ * The game lists of Peanuts Native (Switch 1) and Banana Native (Switch 2): title id → the
+ * versions each plays, from the tables in their READMEs. A copy of each ships in assets/; the
+ * app fetches the current READMEs at most once a day (or on Update now) and keeps them in its
+ * files. Nothing is sent: plain reads of public pages.
+ */
+object GameLists {
+    val peanuts = GameList(
+        key = "peanuts", label = "Peanuts Native", asset = "peanuts_games.tsv", minRows = 20,
+        urls = listOf("https://raw.githubusercontent.com/igawa6/peanuts-native/HEAD/README.md"),
+        row = Regex("""^\| (.+?) \| `([0-9A-Fa-f]{16})` \| ([^|]*?) \|"""),
+        // name, id, versions; no status column
+        pick = { m -> listOf(m.groupValues[2], m.groupValues[1].trim(), m.groupValues[3].trim(), "") },
+    )
+    val banana = GameList(
+        key = "banana", label = "Banana Native", asset = "banana_games.tsv", minRows = 3,
+        // newest first: its own repository, the copy Peanuts Native keeps, the FEFW fork
+        urls = listOf(
+            "https://git.eden-emu.dev/moceure/BananaNative/raw/branch/main/.github/README.md",
+            "https://raw.githubusercontent.com/igawa6/peanuts-native/HEAD/docs/banana-native-README.github.md",
+            "https://raw.githubusercontent.com/halasik3/Banananative-FEFW/HEAD/.github/README.md",
+        ),
+        row = Regex("""^\| (.+?) \(`([0-9A-Fa-f]{16})`\) \| ([^|]*?) \| ([^|]*?) \|"""),
+        pick = { m -> listOf(m.groupValues[2], m.groupValues[1].trim(), m.groupValues[3].trim(), m.groupValues[4].trim()) },
+    )
+    val all = listOf(peanuts, banana)
+
+    /** Switch 2 titles (04…) are Banana Native's, the rest Peanuts Native's. */
+    fun forTitle(titleId: String): GameList = if (titleId.trim().startsWith("04")) banana else peanuts
+
+    fun refreshAll(ctx: Context, force: Boolean = false) = all.forEach { it.refresh(ctx, force) }
+
+    /** A warning for a .nup of this game at this version (null: fine or can't tell). */
+    fun warning(ctx: Context, appId: String, ncmVersion: Long?, display: String?): String? =
+        forTitle(appId).warning(ctx, appId, ncmVersion, display)
+
+    /**
+     * Two version texts name the same version when their numbers agree, trailing zeros aside:
+     * "1.17" = "1.17.0", "4.0.0a" = "4.0a"; "1.17.1" is another. Other text is compared as text.
+     */
+    fun same(a: String, b: String): Boolean {
+        if (a.trim().equals(b.trim(), true)) return true
+        val ka = key(a) ?: return false
+        val kb = key(b) ?: return false
+        return ka == kb
+    }
+
+    private val ver = Regex("""^v?(\d+(?:\.\d+)*)([a-z]*)$""", RegexOption.IGNORE_CASE)
+
+    private fun key(s: String): Pair<List<Long>, String>? {
+        val m = ver.matchEntire(s.trim()) ?: return null
+        val nums = m.groupValues[1].split('.').map { it.toLongOrNull() ?: return null }.toMutableList()
+        while (nums.size > 1 && nums.last() == 0L) nums.removeAt(nums.size - 1)
+        return nums to m.groupValues[2].lowercase()
+    }
+}
+
+class GameList(
+    val key: String,
+    val label: String,
+    private val asset: String,
+    private val minRows: Int,
+    private val urls: List<String>,
+    private val row: Regex,
+    private val pick: (MatchResult) -> List<String>,   // id, name, versions, status
+) {
+    /**
+     * One listed game. [versions] as the README writes them: "4.0.0, 4.0.1" (Peanuts), or
+     * "update 458752", "1.8.0", "update 327680 (1.1.1)" (Banana).
+     */
+    data class Game(val name: String, val versions: String, val status: String) {
+        /** NCM version numbers ("update 458752") and display versions ("1.8.0", "(1.1.1)") it names. */
+        val ncm: Set<Long> get() = Regex("""update\s+(\d+)""", RegexOption.IGNORE_CASE).findAll(versions).mapNotNull { it.groupValues[1].toLongOrNull() }.toSet()
+        val display: List<String> get() {
+            val inParens = Regex("""\(([^)]*)\)""").findAll(versions).map { it.groupValues[1] }.toList()
+            val plain = versions.replace(Regex("""\([^)]*\)"""), "").split(',', ';', '/')
+                .map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("update", true) && !it.startsWith("program", true) }
+            return (inParens + plain).map { it.removePrefix("Ver.").removePrefix("ver.").trim() }.filter { it.firstOrNull()?.isDigit() == true }
+        }
+    }
+
+    data class Status(
+        val updating: Boolean = false,
+        val games: Int = 0,
+        val source: String = "built-in",
+        val listDate: Long = 0,
+        val checked: Long = 0,
+        val failed: String? = null,
+        val changes: String? = null,
+        val changeSerial: Int = 0,
+    )
+
+    private val _status = MutableStateFlow(Status())
+    val status: StateFlow<Status> = _status
+    @Volatile private var games: Map<String, Game>? = null
+
+    private fun cache(ctx: Context) = File(ctx.filesDir, asset)
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences("gamelist_$key", Context.MODE_PRIVATE)
+
+    private fun parseTsv(text: String): Map<String, Game> = text.lineSequence()
+        .filter { it.isNotBlank() && !it.startsWith("#") }
+        .map { it.split('\t') }
+        .filter { it.size >= 3 }
+        .associate { c -> c[0].lowercase() to Game(c[1], c[2], c.getOrElse(3) { "" }) }
+
+    fun load(ctx: Context): Map<String, Game> {
+        games?.let { return it }
+        val text = cache(ctx).takeIf { it.isFile }?.readText()
+            ?: runCatching { ctx.assets.open(asset).bufferedReader().readText() }.getOrDefault("")
+        return parseTsv(text).also { games = it }
+    }
+
+    private fun publish(ctx: Context, extra: (Status) -> Status = { it }) {
+        val f = cache(ctx)
+        _status.value = extra(_status.value.copy(
+            games = load(ctx).size,
+            source = if (f.isFile) "downloaded" else "built-in",
+            listDate = if (f.isFile) f.lastModified() else runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime }.getOrDefault(0L),
+            checked = prefs(ctx).getLong("checked", 0L),
+        ))
+    }
+
+    private fun fetch(url: String): String {
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.connectTimeout = 8000; c.readTimeout = 8000
+        if (c.responseCode !in 200..299) error("HTTP ${c.responseCode}")
+        return c.inputStream.bufferedReader().use { it.readText() }
+    }
+
+    /** Fetch the current list (network; off the main thread). At most daily unless [force]; keeps the old list on failure. */
+    fun refresh(ctx: Context, force: Boolean = false) {
+        if (!force && System.currentTimeMillis() - prefs(ctx).getLong("checked", 0L) < 24L * 3600 * 1000) { publish(ctx); return }
+        if (_status.value.updating) return
+        publish(ctx) { it.copy(updating = true, failed = null) }
+        val before = load(ctx)
+        val merged = LinkedHashMap<String, List<String>>()
+        val errors = mutableListOf<String>()
+        for (u in urls) {
+            runCatching {
+                val rows = fetch(u).lineSequence().mapNotNull { row.find(it) }.map(pick).toList()
+                if (rows.size < minRows) error("no game table")
+                rows.forEach { r -> merged.putIfAbsent(r[0].lowercase(), r) }   // an earlier (newer) source wins
+            }.onFailure { errors += "${URL(u).host}: ${it.message}" }
+        }
+        if (merged.isEmpty()) {
+            publish(ctx) { it.copy(updating = false, failed = errors.firstOrNull() ?: "no source answered") }
+            return
+        }
+        val text = "# $label's game list, fetched\n" + merged.values.joinToString("\n") { it.joinToString("\t") } + "\n"
+        val after = parseTsv(text)
+        if (after != before || !cache(ctx).isFile) { cache(ctx).writeText(text); games = null }
+        prefs(ctx).edit().putLong("checked", System.currentTimeMillis()).apply()
+        val added = after.keys - before.keys
+        val changed = after.count { (id, g) -> id in before && (g.versions != before[id]?.versions || g.status != before[id]?.status) }
+        val ch = if (added.isEmpty() && changed == 0) null else listOfNotNull(
+            if (added.isNotEmpty()) "${added.size} new game${if (added.size == 1) "" else "s"}" +
+                added.take(3).joinToString(", ", " (", if (added.size > 3) ", …)" else ")") { after.getValue(it).name } else null,
+            if (changed > 0) "$changed game${if (changed == 1) "" else "s"} with other versions or status" else null,
+        ).joinToString(" · ")
+        publish(ctx) { it.copy(updating = false, failed = null, changes = ch, changeSerial = if (ch != null) it.changeSerial + 1 else it.changeSerial) }
+    }
+
+    /**
+     * A warning for a .nup of this game: not listed, another version, or listed as experimental.
+     * [ncmVersion]: the newest update's version number (0/null without one); [display]: its display
+     * version. Null when it's listed at this version, or when the list gives nothing to compare with.
+     */
+    fun warning(ctx: Context, appId: String, ncmVersion: Long?, display: String?): String? {
+        val g = load(ctx)[appId.lowercase()] ?: return "This game isn't in $label's game list (yet) — it may not play there."
+        val ncm = g.ncm
+        val disp = g.display
+        val d = display?.trim().orEmpty()
+        val hasN = ncmVersion != null && ncmVersion > 0
+        val matches = when {
+            hasN && ncmVersion in ncm -> true
+            d.isNotEmpty() && disp.any { GameLists.same(it, d) } -> true
+            ncm.isEmpty() && disp.isEmpty() -> true      // the list names no version
+            hasN && ncm.isNotEmpty() -> false
+            d.isNotEmpty() && disp.isNotEmpty() -> false
+            else -> true                                 // nothing comparable known: no warning
+        }
+        if (!matches) {
+            val have = listOfNotNull(d.ifEmpty { null }, ncmVersion?.takeIf { it > 0 }?.let { "v$it" }).joinToString(" / ").ifEmpty { "the base version" }
+            return "$label plays ${g.name} only at ${g.versions} — this .nup would be $have. Add that update, or the game may draw wrongly or not start."
+        }
+        if (g.status.isNotEmpty() && !g.status.equals("Supported", true) && !g.status.equals("Yes", true))
+            return "$label lists ${g.name} as ${g.status.lowercase()} — it may not be fully playable yet."
+        return null
+    }
+}
