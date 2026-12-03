@@ -41,6 +41,7 @@ private val LightColors = lightColorScheme(
     surfaceContainer = Mist2,
     surfaceContainerHigh = Mist3,
     outline = Mist3,
+    surfaceTint = Mist1,          // no red tint on raised surfaces (nav bar, menus)
 )
 
 private val DarkColors = darkColorScheme(
@@ -64,6 +65,7 @@ private val DarkColors = darkColorScheme(
     surfaceContainerHigh = Graphite3,
     surfaceContainerLow = Graphite1,
     outline = Graphite4,
+    surfaceTint = Graphite1,      // no red tint on raised surfaces (nav bar, menus)
 )
 
 /** Pill buttons, rounded tiles: easy thumb targets on a handheld. */
