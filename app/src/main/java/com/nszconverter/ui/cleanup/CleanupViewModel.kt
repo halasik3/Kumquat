@@ -129,7 +129,7 @@ class CleanupViewModel @Inject constructor(
         _state.update { it.copy(folders = all) }
     }
 
-    /** An Eden app's folder straight away if picked before (here or in From Eden); false: open the picker. */
+    /** An Eden app's folder straight away if picked before (here or in Eden installs); false: open the picker. */
     fun useGranted(p: EdenProvider): Boolean = eden.grantedTree(p.authority)?.let { setEden(it); true } ?: false
 
     fun setEden(uri: Uri) {

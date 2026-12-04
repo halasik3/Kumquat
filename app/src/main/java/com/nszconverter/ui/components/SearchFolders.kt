@@ -46,7 +46,7 @@ fun SearchFoldersEditor(onChange: () -> Unit = {}) {
     }
     Column {
         Text(
-            "Searched for base games, updates and DLC, besides your Switch 1 / Switch 2 folders: by From Eden, Game files, Edit, Queue all games and Clean up.",
+            "Searched for base games, updates and DLC, besides your Switch 1 / Switch 2 folders: by Eden installs, Game files, Edit, Queue all games and Clean up.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         FolderRow(FileFinder.downloads(), "Download — always searched", null)

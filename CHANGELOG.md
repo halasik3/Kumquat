@@ -9,7 +9,7 @@ in-app updater follows.
 First release as **Kumquat** (formerly NSZ Tool, a fork of ArticunoFruna's nsz-to-nsp-android).
 
 ### Added
-- **Repack → From Eden**: updates and DLC installed in Eden (any flavour or yuzu-family fork) back
+- **Repack → Eden installs**: updates and DLC installed in Eden (any flavour or yuzu-family fork) back
   out: only the updates and DLC as NSZ / NSP (one file per game or one each, optionally removed
   from Eden as each file is written), or packed with the base game into one `.nup`. Update / DLC
   files from outside Eden can go in too, and the game's files found in your folders are offered.
@@ -29,12 +29,12 @@ First release as **Kumquat** (formerly NSZ Tool, a fork of ArticunoFruna's nsz-t
 - **Repack → Compress a .nup**: in place when there's no room for a copy; resumable.
 - **Clean up**: finds files already inside a `.nup`, older updates, duplicates, and Eden installs
   you no longer need — including Eden updates / DLC of games that are gone — grouped by game: tick a whole game (half tick when only some are on) or open it. Risky ones are never pre-ticked; Eden DLC comes with a warning.
-- Before a `.nup` is built (Game files, From Eden, Make .nup), a popup checks the games. **Supported**:
+- Before a `.nup` is built (Game files, Eden installs, Convert files), a popup checks the games. **Supported**:
   a Switch 1 game on Peanuts Native's list, or a Switch 2 game BananaNative has verified.
   **Experimental**: a Switch 2 game BananaNative has a profile for but hasn't verified — built as `.nup`
   unless you switch it. **Not supported**: no game profile for native play — built as `.nsz` for Eden
   unless you switch it. "Queue all games" lists every game for a yes first.
-- **From Eden → Queue all games** uses update / DLC files from your folders too, offers each game its
+- **Eden installs → Queue all games** uses update / DLC files from your folders too, offers each game its
   newest update that matches its native game profile (or one you pick from disk, or Skip), and offers to remove the updates / DLC of games that are gone (not in
   Eden, not in your folders).
 - **Setup**: All files access and your Switch 1 / Switch 2 game folders, used by every tool.

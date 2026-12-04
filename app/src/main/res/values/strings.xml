@@ -19,7 +19,7 @@
     <string name="nav_home">Queue</string>
     <string name="nav_history">History</string>
     <string name="nav_settings">Settings</string>
-    <string name="nav_eden">From Eden</string>
+    <string name="nav_eden">Eden installs → .nup / .nsz</string>
     <string name="nav_nup">NUP</string>
     <string name="nav_repack">Repack</string>
     <string name="nav_cleanup">Clean up</string>
@@ -27,7 +27,7 @@
     <!-- Home -->
     <string name="home_title">Conversion</string>
     <string name="home_empty">The queue is empty</string>
-    <string name="home_empty_hint">Start a job in Repack — From Eden, Game files, Edit… — and it runs here, one after another.</string>
+    <string name="home_empty_hint">Start a job in Repack — Eden installs, Game files, Edit… — and it runs here, one after another.</string>
     <string name="home_fab_add">Add files</string>
     <string name="home_convert_all">Convert all</string>
     <string name="home_cancel_all">Cancel all</string>

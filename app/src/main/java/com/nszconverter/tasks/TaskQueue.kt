@@ -33,7 +33,7 @@ import org.json.JSONObject
 import java.util.UUID
 
 /**
- * Every long Repack job (a game into a .nup / .nsz, From Eden, edit, compress, a dump folder, .nup -> .nsz)
+ * Every long Repack job (a game into a .nup / .nsz, Eden installs, edit, compress, a dump folder, .nup -> .nsz)
  * waits here and runs one after another in the background, kept alive by a foreground service with a
  * notification — so a batch can be lined up and left running with the screen off.
  *

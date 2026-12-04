@@ -107,7 +107,7 @@ fun EdenExportScreen(
         modifier = Modifier.padding(padding),
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("From Eden", style = MaterialTheme.typography.titleLarge) },
+                title = { Text("Eden installs → .nup / .nsz", style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = { com.nszconverter.ui.repack.BackArrow(onBack) },
                 actions = {
                     IconButton(onClick = { viewModel.refresh(); viewModel.scan() }, enabled = !state.busy) {

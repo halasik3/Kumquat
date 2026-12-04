@@ -90,7 +90,7 @@ fun RepackScreen(padding: PaddingValues, open: (String) -> Unit) {
                     intro = "Repack turns your games into other forms. One .nup = a whole game (base + update + DLC) in one compressed file, " +
                         "which Peanuts Native and BananaNative play directly.",
                     tips = listOf(
-                        "Updates/DLC installed in Eden → From Eden.",
+                        "Updates/DLC installed in Eden → Eden installs.",
                         "NSP / NSZ / XCI files of a Switch 1 game → Game files → .nup.",
                         "A Switch 2 dump folder → Dump folder → .nup.",
                         "An uncompressed .nup → Compress a .nup.",
@@ -106,7 +106,7 @@ fun RepackScreen(padding: PaddingValues, open: (String) -> Unit) {
                     scope.launch(kotlinx.coroutines.Dispatchers.IO) { com.nszconverter.nup.GameLists.refreshAll(ctx, force = true) }
                 }
             }
-            item { MenuTile("From Eden", "Get installed updates & DLC out of Eden — as one .nup or as files", Icons.Outlined.Inventory2, red) { open(RepackRoutes.EDEN) } }
+            item { MenuTile("Eden installs → .nup / .nsz", "Get installed updates & DLC out of Eden — as one .nup or as files", Icons.Outlined.Inventory2, red) { open(RepackRoutes.EDEN) } }
             item { MenuTile("Game files → .nup / .nsz", "Switch 1 · NSP / NSZ / XCI / XCZ → .nup for Peanuts, .nsz for Eden, or both", Icons.Outlined.SportsEsports, red) { open(RepackRoutes.GAME) } }
             item { MenuTile("Dump folder → .nup", "Switch 2 · BananaNative · frees space as it packs", Icons.Outlined.FolderZip, blue) { open(RepackRoutes.FOLDER) } }
             item { MenuTile("Convert files", ".nup → .nsz for Eden · game file → .nup · .nsp ⇄ .nsz — several at once", Icons.Outlined.SwapHoriz, red) { open(RepackRoutes.TO_EDEN) } }

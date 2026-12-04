@@ -38,7 +38,7 @@ the format of the app you play it in: `.nup` for Peanuts Native and BananaNative
 - **A tidier library.** One file per game instead of a base, updates and DLC to keep track of.
   Finished a game? Delete one file. **Clean up** finds what's left over: older updates, the original
   dumps, copies still installed in Eden.
-- **Eden → native in a few taps.** **From Eden** takes the updates and DLC out of Eden's storage and
+- **Eden → native in a few taps.** **Repack → Eden installs** takes the updates and DLC out of Eden's storage and
   packs them with the game into a `.nup` for Peanuts Native — one game, or **Queue all games** for the
   whole library. **Clean up** then frees the space they still take up in Eden.
 
@@ -61,7 +61,7 @@ bite, peel and all.)
    SD card, a downloads subfolder…) go in **Settings → Other folders to search**.
 3. **Pick what you want to do:**
    - **Your updates / DLC are installed in Eden** (Eden → **Manage Eden data → Install game content**,
-     so they live inside Eden, not as files in your folders). **Repack → From Eden** takes them out:
+     so they live inside Eden, not as files in your folders). **Repack → Eden installs** takes them out:
      - **with the game's base file, as one `.nup`** for Peanuts Native (or one `.nsz` for Eden when
        the game has no native profile). One game at a time, or **Queue all games** for every game
        whose base file is in your folders;
@@ -121,7 +121,7 @@ with **Edit a .nup / .nsz**.
 | Tab | What it's for |
 |---|---|
 | **Queue** | Where every job runs: one after another, top to bottom, in the background, with a notification, so you can line up many games and put the phone down. Every Repack tool adds its jobs here. Finished, failed and stopped jobs move to **History** (cleared when the app closes). Every job's log is also kept under **History → Logs**, to view, share or save with a bug report, even after a restart. |
-| **Repack → From Eden** | Gets the updates and DLC you installed into Eden's NAND (**Manage Eden data → Install game content**; stable, nightly, Duo, other yuzu forks) back out of it as files. Either only the updates and DLC, as `.nsz` or `.nsp`, one file per game or one file each; they can be removed from Eden as each file is written, so even big ones (several GB) don't need room twice. Or together with the game's base file as one `.nup` — one game, or **Queue all games**: every game whose base file is in your folders, listed for a yes first. Update and DLC files in your folders are used too; each game is offered its newest update that matches its native game profile; you can pick another update from disk instead, or Skip the game. Updates and DLC of games that are gone (not in Eden, not in your folders) are offered for removal. If the folder picker opens on your phone storage, tap ☰ and choose Eden. |
+| **Repack → Eden installs → .nup / .nsz** | Gets the updates and DLC you installed into Eden's NAND (**Manage Eden data → Install game content**; stable, nightly, Duo, other yuzu forks) back out of it as files. Either only the updates and DLC, as `.nsz` or `.nsp`, one file per game or one file each; they can be removed from Eden as each file is written, so even big ones (several GB) don't need room twice. Or together with the game's base file as one `.nup` — one game, or **Queue all games**: every game whose base file is in your folders, listed for a yes first. Update and DLC files in your folders are used too; each game is offered its newest update that matches its native game profile; you can pick another update from disk instead, or Skip the game. Updates and DLC of games that are gone (not in Eden, not in your folders) are offered for removal. If the folder picker opens on your phone storage, tap ☰ and choose Eden. |
 | **Repack → Game files → .nup / .nsz** | A game's NSP / NSZ / XCI / XCZ files (base, update, DLC) made into one `.nup`, one `.nsz`, or both. Add several games' files at once: they're sorted by game and each becomes its own job. |
 | **Repack → Convert files** | Several files at once, each its own job: a `.nup` into one `.nsz` for Eden (game with its update built in, DLC inside); a game's `.nsp` / `.nsz` / `.xci` / `.xcz` into a `.nup`, or compressed / decompressed (`.nsp` ⇄ `.nsz`, `.xci` ⇄ `.xcz`). |
 | **Repack → Dump folder → .nup** | A Switch 2 dump folder compressed into a `.nup` for BananaNative. Each source file is deleted as soon as it's safely packed, so you don't need room for two copies. |
@@ -154,23 +154,23 @@ This is early software. Here's how much of it has been tested, and how:
 
 **✅ Tested on a device** (AYN Thor, Peanuts Native 0.1.11, Eden Nightly)
 
-Played in Peanuts Native from a `.nup` made with From Eden: **Mario Kart 8 Deluxe** and **Super Mario Odyssey**.
+Played in Peanuts Native from a `.nup` made with **Eden installs → .nup / .nsz**: **Mario Kart 8 Deluxe** and **Super Mario Odyssey**.
 Converted and cleaned up, not played yet: **Super Smash Bros. Ultimate**.
 
-- **From Eden → One .nup**: the update and DLC were read from Eden Nightly and packed with the base NSP. Peanuts Native loads the `.nup`, with 6,113 compressed files read on the fly.
+- **Eden installs → One .nup**: the update and DLC were read from Eden Nightly and packed with the base NSP. Peanuts Native loads the `.nup`, with 6,113 compressed files read on the fly.
 - **Edit a .nup → add an update**: a 3.0.5 `.nup` was moved to update 4.0.1 (v1507328) in place, then renamed to match. Peanuts Native reads it as 4.0.1 with the DLC.
 - **.nup → .nsz**: the MK8D `.nup` converted to one NSZ (game + update 4.0.1 + DLC) plays in Eden, including a Booster Course Pass track (Tour Madrid Drive), which needs the DLC.
 - **Edit an .nsz** (through the work `.nup`).
 - **Queue**: several jobs lined up and run one after another; **History** and **Logs**.
-- **From Eden → Queue all games**, the **game check popup** (supported / experimental / not supported, other version), and **removing Eden leftovers** of games that are gone.
+- **Eden installs → Queue all games**, the **game check popup** (supported / experimental / not supported, other version), and **removing Eden leftovers** of games that are gone.
 - **Clean up** grouped by game, with a tick or half tick per game.
 - **Setup** (keys, All files access, game folders), **signed builds** and **updates in the app**.
 - **Clean up** after its fixes (a base game counts as covered by a `.nup`; Eden updates are matched to the game).
 - Picking an Eden flavour, the base game file and the output folder; game naming; the version warning.
 
 **🟡 Should work: same code path as the tested features, not yet tried on a device**
-- **From Eden → updates and DLC only** (one file per game or each, remove from Eden as it goes): the same export step that the `.nup` export runs first. Host test: a game's update and DLC written into one file.
-- **Game files → .nup**: the same Peanuts Native importer call that From Eden uses.
+- **Eden installs → updates and DLC only** (one file per game or each, remove from Eden as it goes): the same export step that the `.nup` export runs first. Host test: a game's update and DLC written into one file.
+- **Game files → .nup**: the same Peanuts Native importer call that the Eden installs tool uses.
 - **Game files → .nsz / both** and **.nsz → .nup**: the tested importer and `.nup → .nsz` steps, chained. Host test: .nup → .nsz → .nup through Peanuts Native's own importer (built for the host) gives back the same game and DLC files.
 - **Edit a .nup → add DLC / remove packages**: the same in-place edit engine as the tested update edit. Host tests kill and resume it at dozens of points and compare the result package by package.
 - **Compress a .nup** and **Dump folder → .nup**: host-tested the same way, including forced kills.
@@ -216,7 +216,7 @@ published, so its builds don't collide with these.
 
 | Test | Checks |
 |---|---|
-| `tools/test_eden_export.py` | From Eden's NCA reading and NSP export, on synthetic encrypted NCAs |
+| `tools/test_eden_export.py` | the Eden installs tool's NCA reading and NSP export, on synthetic encrypted NCAs |
 | `tools/test_nup_tools.py` | folder → `.nup` and in-place compression, killed and resumed at many points |
 | `tools/test_nup_edit.py` | Edit a `.nup` (add / remove), killed and resumed, compared with a fresh pack |
 | `tools/test_nup_to_nsz.py` | `.nup → .nsz`: the NCZ read back with nsz's own block reader, every hash, ExeFS, RomFS and CNMT |
@@ -234,7 +234,7 @@ It also builds on:
   - Kumquat includes **Peanuts Native's game importer** (`app/src/main/cpp/nximport`, MIT, © seedds and contributors): the C code that decrypts NSP / NSZ / XCI files, applies updates and writes the `.nup`. Kumquat only adds zstd compression to it.
   - The **supported-games lists** for the version warning come from Peanuts Native and Banana Native.
 - [nup](https://github.com/a55uka/nup) by a55uka: the specification and reference reader / writer of the `.nup` format (MIT), which the nxnative-based ports read. The desktop emulators Lichii and Eglantine open `.nup` files too.
-- [Eden](https://git.eden-emu.dev/eden-emu/eden) and the yuzu family: the NAND layout and file provider that From Eden reads.
+- [Eden](https://git.eden-emu.dev/eden-emu/eden) and the yuzu family: the NAND layout and file provider that the Eden installs tool reads.
 - Fonts: [Fredoka](https://github.com/hafontia/Fredoka-One) and [Nunito](https://github.com/googlefonts/nunito), SIL Open Font License 1.1 (see `licenses/`).
 - [zstd](https://github.com/facebook/zstd) (BSD), [stb](https://github.com/nothings/stb) (public domain / MIT), [Chaquopy](https://chaquo.com/chaquopy/), [PyCryptodome](https://www.pycryptodome.org/), [python-zstandard](https://github.com/indygreg/python-zstandard).
 
@@ -243,7 +243,7 @@ Kumquat is not affiliated with Nintendo, Eden, nxnative, Banana Native or Peanut
 ## AI-generated code
 
 Most of the code added in this fork was written by an AI model, **Claude (Anthropic)**, working
-under the maintainer's direction. That covers From Eden, the `.nup` and `.nsz` tools, Clean up,
+under the maintainer's direction. That covers the Eden installs tool, the `.nup` and `.nsz` tools, Clean up,
 the version check, setup, updates and the UI theme.
 
 - The maintainer decided what to build, tested it on a device, and sent back logs and screenshots. The **Status** section above says exactly what has been tested.
