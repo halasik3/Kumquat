@@ -26,6 +26,8 @@ data class EdenTree(
     val registeredPath: String,
     val titleKeysFound: Boolean,
     val ticketSaves: Int,
+    /** Where Eden's title.keys came from (the picked folder, or Eden's app folder), or null. */
+    val titleKeysWhere: String? = null,
     /** JSON request for eden_export.scan(). */
     val requestJson: String,
 )
@@ -157,6 +159,14 @@ class EdenSource @Inject constructor(
         return null
     }
 
+    /** title.keys* in keys/ of a tree (at its root, or one folder down). */
+    private fun keysTextIn(tree: Uri): String? {
+        val root = DocumentsContract.getTreeDocumentId(tree)
+        val keys = child(tree, root, "keys") ?: children(tree, root).filter { it.isDir }.firstNotNullOfOrNull { child(tree, it.id, "keys") } ?: return null
+        return children(tree, keys.id).filter { !it.isDir && it.name.startsWith("title.keys", ignoreCase = true) }
+            .joinToString("\n") { readText(tree, it.id) }
+    }
+
     private fun openFd(tree: Uri, docId: String): ParcelFileDescriptor? = runCatching {
         context.contentResolver.openFileDescriptor(DocumentsContract.buildDocumentUriUsingTree(tree, docId), "r")
     }.getOrNull()?.also { synchronized(open) { open += it } }
@@ -217,11 +227,12 @@ class EdenSource @Inject constructor(
         val userRoot = userRootId(tree, rootId, regPath, registered)
         val titleKeys = StringBuilder()
         val tickets = JSONArray()
+        var keysWhere: String? = null
         if (userRoot != null) {
             child(tree, userRoot, "keys")?.let { keysDir ->
                 children(tree, keysDir.id)
                     .filter { !it.isDir && it.name.startsWith("title.keys", ignoreCase = true) }
-                    .forEach { titleKeys.append(readText(tree, it.id)).append('\n') }
+                    .forEach { titleKeys.append(readText(tree, it.id)).append('\n'); keysWhere = "in the picked folder" }
             }
             walkPath(tree, userRoot, "nand", "system", "save")?.let { save ->
                 for (d in children(tree, save.id)) {
@@ -234,6 +245,15 @@ class EdenSource @Inject constructor(
             }
         }
 
+        // NAND moved (e.g. to an SD card): the keys stay in Eden's app folder — read them from Eden's own file
+        // provider when Kumquat has access to it
+        if (keysWhere == null) for (p in detectProviders()) {
+            if (p.authority == tree.authority) continue
+            val g = grantedTree(p.authority) ?: continue
+            val t = runCatching { keysTextIn(g) }.getOrNull()
+            if (!t.isNullOrBlank()) { titleKeys.append(t).append('\n'); keysWhere = "${p.label}'s app folder"; break }
+        }
+
         val req = JSONObject()
             .put("ncas", ncas)
             .put("title_keys", titleKeys.toString())
@@ -242,6 +262,7 @@ class EdenSource @Inject constructor(
             ncaCount = ncas.length(),
             registeredPath = regPath,
             titleKeysFound = titleKeys.isNotBlank(),
+            titleKeysWhere = keysWhere,
             ticketSaves = tickets.length(),
             requestJson = req.toString(),
         )

@@ -198,9 +198,10 @@ class EdenExportViewModel @Inject constructor(
                 runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) } }
                     .getOrNull().orEmpty()
             }
-            extraTitleKeys += "\n" + text
+            // kept for good (beside prod.keys), so every tool — and the importer — uses them from now on
+            val n = withContext(Dispatchers.IO) { com.nszconverter.util.TitleKeys.add(context, text) }
             _state.update { it.copy(extraTitleKeys = true) }
-            log("Added title keys from ${fileManager.queryDisplayName(uri) ?: "file"}")
+            log("Title keys from ${fileManager.queryDisplayName(uri) ?: "file"}: $n new, ${com.nszconverter.util.TitleKeys.count(context)} kept in Kumquat (Settings → Title keys)")
             if (_state.value.sourceUri != null) scan()
         }
     }
@@ -230,9 +231,12 @@ class EdenExportViewModel @Inject constructor(
                     source.load(uri) { msg -> _state.update { s -> s.copy(status = msg) } }
                 }
                 scannedGen = source.generation
-                log("${tree.ncaCount} NCAs in ${tree.registeredPath}; title keys file: ${if (tree.titleKeysFound) "found" else "not found"}; ticket saves: ${tree.ticketSaves}")
+                log("${tree.ncaCount} NCAs in ${tree.registeredPath}; Eden's title keys file: ${tree.titleKeysWhere ?: "not found"}; ticket saves: ${tree.ticketSaves}")
+                if (tree.titleKeysWhere == null) log("⚠ No keys/ folder next to Eden's nand (e.g. the NAND is on an SD card and the keys stay in Eden's app folder). " +
+                    "Add your title.keys in Settings → Title keys, or with Add title keys here.")
                 val req = JSONObject(tree.requestJson)
-                if (extraTitleKeys.isNotBlank()) req.put("title_keys", req.optString("title_keys") + "\n" + extraTitleKeys)
+                val own = com.nszconverter.util.TitleKeys.text(context)
+                if (own.isNotBlank() || extraTitleKeys.isNotBlank()) req.put("title_keys", req.optString("title_keys") + "\n" + own + "\n" + extraTitleKeys)
 
                 _state.update { it.copy(status = "Reading NCA headers…") }
                 val poll = launch { pollProgress() }
@@ -625,8 +629,8 @@ class EdenExportViewModel @Inject constructor(
 
     /** Why a title can't be decrypted, and what to do. */
     private fun noKeyReason(t: EdenTitle) =
-        if (t.personalizedKeys > 0) "its ticket in Eden is personalized (tied to the console it was bought on), so Kumquat can't read its title key. Add your console's title.keys (e.g. from Lockpick_RCM) with Add title keys, then Read Eden again."
-        else "Eden has no title key for it that Kumquat can find. Add your console's title.keys (e.g. from Lockpick_RCM) with Add title keys, then Read Eden again."
+        if (t.personalizedKeys > 0) "its ticket in Eden is personalized (tied to the console it was bought on), so Kumquat can't read its title key. Add your console's title.keys in Settings → Title keys, then Read Eden again."
+        else "Kumquat can't find its title key (if Eden's NAND is on an SD card, Eden's keys folder isn't next to it). Add your title.keys in Settings → Title keys, then Read Eden again."
 
     private fun updLabel(app: String, u: UpdOpt): String {
         val ok = listed(app) && com.nszconverter.nup.GameLists.mismatch(context, app, u.version, u.display.ifEmpty { null }) == null

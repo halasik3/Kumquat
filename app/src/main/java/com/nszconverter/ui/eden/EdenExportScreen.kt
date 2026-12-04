@@ -405,8 +405,8 @@ private fun TitleRow(
                     Text("${t.missingNcas} NCA(s) missing from NAND — can't rebuild", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
                 if (t.missingTitleKeys > 0) {
-                    Text(if (t.personalizedKeys > 0) "No usable title key: Eden's ticket for it is personalized (tied to your console). Add your title.keys (Add title keys)."
-                        else "No title key found — it can't be decrypted. Add your title.keys (Add title keys).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    Text(if (t.personalizedKeys > 0) "No usable title key: Eden's ticket for it is personalized (tied to your console). Add your title.keys in Settings → Title keys."
+                        else "No title key found — it can't be decrypted. Add your title.keys in Settings → Title keys.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
             }
             when (itemState) {

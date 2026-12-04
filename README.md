@@ -55,6 +55,8 @@ bite, peel and all.)
 2. **Set up** on first start:
    - pick your `prod.keys`, dumped from your own Switch;
    - allow **All files access**;
+   - optionally add your **title.keys** (Settings → Title keys): needed when Kumquat can't find a game's
+     keys in Eden, e.g. when Eden's NAND is on an SD card;
    - choose your **Switch 1 games folder** and, optionally, your **Switch 2 games / dumps folder**.
 
    Every tool saves to these folders and searches them, plus **Download**. More folders to search (an

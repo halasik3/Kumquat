@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,6 +81,37 @@ fun SettingsScreen(
                 Spacer(Modifier.height(8.dp))
                 Button(onClick = { pickKeys.launch(arrayOf("*/*")) }) {
                     Text(stringResource(R.string.settings_keys_change))
+                }
+            }
+
+            Divider()
+
+            // -------- title.keys (optional)
+            Section("Title keys (optional)") {
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                var n by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(com.nszconverter.util.TitleKeys.count(ctx)) }
+                val scope = androidx.compose.runtime.rememberCoroutineScope()
+                val pickTitle = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+                    if (uri != null) scope.launch {
+                        val added = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            val t = runCatching { ctx.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull().orEmpty()
+                            com.nszconverter.util.TitleKeys.add(ctx, t)
+                        }
+                        n = com.nszconverter.util.TitleKeys.count(ctx)
+                        android.widget.Toast.makeText(ctx, "$added new title keys, $n in total", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }
+                Text(
+                    "Your console's title.keys (e.g. from Lockpick_RCM). Needed for games whose keys Kumquat can't find in Eden — " +
+                        "for example when Eden's NAND is on an SD card, or the game came with a personalized ticket.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(if (n > 0) "$n title keys" else "None added", style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(8.dp))
+                androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { pickTitle.launch(arrayOf("*/*")) }) { Text(if (n > 0) "Add more" else "Add title.keys") }
+                    if (n > 0) androidx.compose.material3.OutlinedButton(onClick = { com.nszconverter.util.TitleKeys.clear(ctx); n = 0 }) { Text("Remove") }
                 }
             }
 
