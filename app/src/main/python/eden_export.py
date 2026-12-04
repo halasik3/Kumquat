@@ -343,8 +343,9 @@ def _nacp_info(nacp):
     return name, publisher, disp
 
 
-def _scan_tickets(blob, out):
-    """Find raw tickets inside an ES save file (Eden/yuzu: nand/system/save/80000000000000e1)."""
+def _scan_tickets(blob, out, personal=None):
+    """Find raw tickets inside an ES save file (Eden/yuzu: nand/system/save/80000000000000e1).
+    Common tickets go to out; the rights ids of personalized ones (title key encrypted for one console) to personal."""
     pos = 0
     while True:
         i = blob.find(TICKET_ISSUER, pos)
@@ -360,6 +361,8 @@ def _scan_tickets(blob, out):
         rid = tik[0x2A0:0x2B0]
         if any(rid) and tik[0x281] == 0:        # common tickets only
             out.setdefault(rid.hex(), tik)
+        elif any(rid) and personal is not None:
+            personal.add(rid.hex())
 
 
 def _make_ticket(rights_id: bytes, enc_titlekey: bytes, master_rev: int) -> bytes:
@@ -391,10 +394,10 @@ def scan(request_json: str, prod_keys_path: str) -> str:
         with open(prod_keys_path, "r", encoding="utf-8", errors="replace") as f:
             keys = _parse_keyfile(f.read())
         titlekeys = {k: v for k, v in _parse_keyfile(req.get("title_keys", "")).items() if len(v) == 16}
-        tickets = {}
+        tickets, personal = {}, set()
         for tf in req.get("ticket_files", []):
             try:
-                _scan_tickets(_pread_full(int(tf["fd"]), int(tf["size"]), 0), tickets)
+                _scan_tickets(_pread_full(int(tf["fd"]), int(tf["size"]), 0), tickets, personal)
             except OSError:
                 pass
         for rid, tik in tickets.items():
@@ -485,6 +488,7 @@ def scan(request_json: str, prod_keys_path: str) -> str:
                 "missing": missing,
                 "rights_ids": sorted(rights),
                 "missing_titlekeys": sorted(r for r in rights if r not in titlekeys),
+                "personalized": sorted(r for r in rights if r not in titlekeys and r in personal),
                 # every NCA of this title present in Eden's NAND (for removal): the CNMT's own NCA and its contents
                 "ncas": [meta["meta_id"]] + [c["nca_id"] for c in meta["contents"] if c["nca_id"] in ncas],
             })
@@ -494,7 +498,8 @@ def scan(request_json: str, prod_keys_path: str) -> str:
             _state.update(keys=keys, ncas=ncas, titles=titles, titlekeys=titlekeys,
                           tickets=tickets, parsed=parsed)
         _set_progress("idle", 0)
-        return json.dumps({"ok": True, "titles": out, "nca_count": len(ncas), "warnings": warnings[:50]})
+        return json.dumps({"ok": True, "titles": out, "nca_count": len(ncas), "warnings": warnings[:50],
+                           "title_keys": len(titlekeys), "common_tickets": len(tickets), "personalized_tickets": len(personal)})
     except Exception as ex:  # noqa
         _set_progress("idle", 0)
         return json.dumps({"ok": False, "error": f"{ex}", "trace": traceback.format_exc()[-2000:]})

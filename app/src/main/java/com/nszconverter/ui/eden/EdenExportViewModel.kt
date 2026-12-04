@@ -43,6 +43,8 @@ data class EdenTitle(
     val size: Long,
     val missingNcas: Int,
     val missingTitleKeys: Int,
+    /** Of those, how many Eden has as a personalized ticket (tied to the console it was bought on). */
+    val personalizedKeys: Int = 0,
     /** Every NCA of this title in Eden's NAND (its CNMT's own included), for removing it. */
     val ncas: List<String> = emptyList(),
 )
@@ -243,6 +245,7 @@ class EdenExportViewModel @Inject constructor(
                     _state.update { it.copy(status = "Scan failed") }
                     return@launch
                 }
+                log("Title keys readable: ${res.optInt("title_keys")} (common tickets: ${res.optInt("common_tickets")}, personalized tickets Kumquat can't use: ${res.optInt("personalized_tickets")})")
                 val arr = res.getJSONArray("titles")
                 val titles = (0 until arr.length()).map { i ->
                     val o = arr.getJSONObject(i)
@@ -257,6 +260,7 @@ class EdenExportViewModel @Inject constructor(
                         size = o.optLong("size"),
                         missingNcas = o.getJSONArray("missing").length(),
                         missingTitleKeys = o.getJSONArray("missing_titlekeys").length(),
+                        personalizedKeys = o.optJSONArray("personalized")?.length() ?: 0,
                         ncas = o.optJSONArray("ncas")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty(),
                     )
                 }
@@ -423,7 +427,10 @@ class EdenExportViewModel @Inject constructor(
         val baseFile = st.baseFile ?: run { log("Pick the base game file first."); return }
         val base = st.baseTitles.firstOrNull { it.kind == 0 } ?: return
         val pk = st.chosenPackages
-        val picked = st.visibleTitles.filter { it.metaId in st.selected }
+        val picked0 = st.visibleTitles.filter { it.metaId in st.selected }
+        val keyless = picked0.filter { it.missingTitleKeys > 0 }
+        keyless.forEach { log("Leaving out Eden's ${it.type} ${it.displayVersion.ifEmpty { "v${it.version}" }} — ${noKeyReason(it)}") }
+        val picked = picked0 - keyless.toSet()
         val todo = picked.filter { t -> pk.any { it.metaId == t.metaId } }
         picked.filter { it !in todo }.forEach { log("Skipping Eden's ${it.type} ${it.displayVersion.ifEmpty { "v${it.version}" }} — a newer one from a file is used.") }
         val extraFiles = pk.mapNotNull { p -> p.from.takeIf { p.metaId == null && it != baseFile } }.distinct()
@@ -469,6 +476,8 @@ class EdenExportViewModel @Inject constructor(
                     poll.cancel()
                     if (!res.optBoolean("ok")) { _state.update { s -> s.copy(itemState = s.itemState + (t.metaId to ItemState.FAILED)) }; error("${t.type} ${t.titleId}: ${res.optString("error")}") }
                     res.warningList().forEach { log("⚠ $it") }
+                    if (res.warningList().any { it.startsWith("no title key") })
+                        error("${t.type} ${t.displayVersion.ifEmpty { "v${t.version}" }}: ${noKeyReason(t)}")
                     nsps += f
                 }
                 _state.update { it.copy(status = "Step 2/2 · building $name", progress = 0f, phase = "packing") }
@@ -542,8 +551,10 @@ class EdenExportViewModel @Inject constructor(
         val outUri = st.outputUri
         val outDir = (outUri?.let { fileManager.resolveTreeToDir(Uri.parse(it)) } ?: st.defaultDir?.let { File(it) }?.takeIf { outUri == null })
             ?: run { log("Choose an output folder on the phone storage or SD card first."); return }
-        val byGame = st.titles.filter { it.type != "Base" && it.missingNcas == 0 }.groupBy { it.appId.lowercase() }
-        if (byGame.isEmpty()) { log("Eden has no updates or DLC installed."); return }
+        val keyless = st.titles.filter { it.type != "Base" && it.missingNcas == 0 && it.missingTitleKeys > 0 }
+        keyless.forEach { log("${it.name.ifEmpty { it.appId.uppercase() }}: ${it.type} ${it.displayVersion.ifEmpty { "v${it.version}" }} left out — ${noKeyReason(it)}") }
+        val byGame = st.titles.filter { it.type != "Base" && it.missingNcas == 0 && it.missingTitleKeys == 0 }.groupBy { it.appId.lowercase() }
+        if (byGame.isEmpty()) { log(if (keyless.isNotEmpty()) "Nothing to build: Eden's updates / DLC have no title key Kumquat can read (see above)." else "Eden has no updates or DLC installed."); return }
         viewModelScope.launch {
             _state.update { it.copy(finding = true) }
             val plans = mutableListOf<AllPlan>()
@@ -611,6 +622,11 @@ class EdenExportViewModel @Inject constructor(
             _state.update { s -> s.copy(titles = s.titles.filter { t -> chosen.none { it.metaId == t.metaId } }) }
         }
     }
+
+    /** Why a title can't be decrypted, and what to do. */
+    private fun noKeyReason(t: EdenTitle) =
+        if (t.personalizedKeys > 0) "its ticket in Eden is personalized (tied to the console it was bought on), so Kumquat can't read its title key. Add your console's title.keys (e.g. from Lockpick_RCM) with Add title keys, then Read Eden again."
+        else "Eden has no title key for it that Kumquat can find. Add your console's title.keys (e.g. from Lockpick_RCM) with Add title keys, then Read Eden again."
 
     private fun updLabel(app: String, u: UpdOpt): String {
         val ok = listed(app) && com.nszconverter.nup.GameLists.mismatch(context, app, u.version, u.display.ifEmpty { null }) == null
