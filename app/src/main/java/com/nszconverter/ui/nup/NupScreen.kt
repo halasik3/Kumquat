@@ -238,6 +238,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                         tips = listOf(
                             "With \"Free space as it packs\", each file is deleted only after its copy in the .nup is safely written, so you never need room for both.",
                             "If it stops (battery, app closed, Stop), pick the same folder again and tap Pack: it continues where it left off.",
+                            "A new update or DLC later: dump just that, then Edit a .nup → Add a dump folder (Switch 2). No need to pack the whole game again.",
                         ),
                     )
                     Spacer(Modifier.height(10.dp))
@@ -343,8 +344,9 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                         steps = listOf(
                             "Pick the .nup. Its packages are listed: base, each update, each DLC.",
                             "Untick what to remove (an old update, say). Add new update / DLC files with Add files.",
-                            "Adding an update also needs the base game's NSP / NSZ / XCI. DLC needs nothing else.",
-                            "Apply. The file is renamed to its new contents; add it in Peanuts Native again.",
+                            "Adding an update from NSP / NSZ / XCI files also needs the base game's file. DLC needs nothing else.",
+                            "Switch 2 (or any .nup): Add a dump folder — e.g. a new update you dumped (updates/<version>/) — or a .nup holding the update / DLC. No base file needed.",
+                            "Apply. The file is renamed to its new contents; add it in Peanuts Native / BananaNative again.",
                         ),
                     )
                     Spacer(Modifier.height(8.dp))
