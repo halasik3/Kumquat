@@ -33,9 +33,8 @@ Game, updates and DLC go in — one compressed file comes out.
 Kumquat turns each of your Switch games — base game, update and DLC — into one compressed file, in
 the format of the app you play it in: `.nup` for Peanuts Native and BananaNative, `.nsz` for Eden.
 
-- **Less space.** Compressed like an `.nsz` — how much it saves depends on the game: some shrink by
-  half, others only a little. For the native ports it also avoids the full-size `.nup` they'd make
-  from an `.nsz`, which is the bigger saving.
+- **Less space.** Games are compressed, so they take less room. Some shrink by half, others only a
+  little. And Peanuts Native won't need to make its own full-size copy of the game.
 - **A tidier library.** One file per game instead of a base, updates and DLC to keep track of.
   Finished a game? Delete one file. **Clean up** finds what's left over: older updates, the original
   dumps, copies still installed in Eden.
