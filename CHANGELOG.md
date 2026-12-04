@@ -34,7 +34,8 @@ First release as **Kumquat** (formerly NSZ Tool, a fork of ArticunoFruna's nsz-t
   **Experimental**: a Switch 2 game BananaNative has a profile for but hasn't verified — built as `.nup`
   unless you switch it. **Not supported**: no game profile for native play — built as `.nsz` for Eden
   unless you switch it. "Queue all games" lists every game for a yes first.
-- **From Eden → Queue all games** offers to remove the updates / DLC of games that are gone (not in
+- **From Eden → Queue all games** uses update / DLC files from your folders too, offers each game its
+  newest update that matches its native game profile (others to pick, or Skip), and offers to remove the updates / DLC of games that are gone (not in
   Eden, not in your folders).
 - **Setup**: All files access and your Switch 1 / Switch 2 game folders, used by every tool.
 - **Game list check** against Peanuts Native's and BananaNative's supported versions.
