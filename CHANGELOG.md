@@ -16,7 +16,8 @@ First release as **Kumquat** (formerly NSZ Tool, a fork of ArticunoFruna's nsz-t
 - **Repack → Game files → .nup / .nsz**: one game's NSP / NSZ / XCI / XCZ into a compressed `.nup`
   (Peanuts Native's own importer), an Eden `.nsz` with game, update and DLC in one file, or both.
 - **Repack → Dump folder → .nup** for BananaNative, freeing space as it packs.
-- **Repack → Edit a .nup / .nsz**: add an update or DLC, remove packages; a `.nup` in place, an
+- **Repack → Edit a .nup / .nsz**: add an update or DLC (from NSP / NSZ / XCI / XCZ files, or — to a
+  `.nup` — from another `.nup` or a Switch 2 dump folder, no base game file needed), remove packages; a `.nup` in place, an
   `.nsz` through a work `.nup`. Renames the file to match what's inside.
 - **Queue**: every job — conversions and all Repack tools — waits in one list and runs top to bottom in the background
   with a notification. Line up many at once: several games in Game files (sorted by game), several

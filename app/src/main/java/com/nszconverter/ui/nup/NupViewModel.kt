@@ -102,6 +102,8 @@ data class NupUiState(
     val editAdd: List<GameTitle> = emptyList(),
     val editAddFiles: List<String> = emptyList(),
     val editBase: String? = null,
+    /** A .nup or a dump folder (Switch 2) whose packages are added as they are — no base game file needed. */
+    val editSrc: String? = null,
     val editResume: Boolean = false,
     /** Editing an .nsz (or .nsp / .xci): it goes through a .nup on the way and comes back as an .nsz. */
     val editIsNsz: Boolean = false,
@@ -517,7 +519,7 @@ class NupViewModel @Inject constructor(
         val p = pathOf(uri, dir = false) ?: run { log("That file can't be read as a path. Turn on All files access, and pick a file on the phone storage or SD card."); return }
         val ext = File(p).extension.lowercase()
         if (ext !in setOf("nup", "nsz", "nsp", "xci", "xcz")) { log("Pick a .nup or an .nsz."); return }
-        _state.update { it.copy(editFile = p, editPkgs = emptyList(), editRemove = emptySet(), editAdd = emptyList(), editAddFiles = emptyList(), editBase = null, editIsNsz = ext != "nup", editResume = false) }
+        _state.update { it.copy(editFile = p, editPkgs = emptyList(), editRemove = emptySet(), editAdd = emptyList(), editAddFiles = emptyList(), editBase = null, editSrc = null, editIsNsz = ext != "nup", editResume = false) }
         if (ext == "nup") loadEdit() else loadEditNsz(p)
     }
 
@@ -634,7 +636,11 @@ class NupViewModel @Inject constructor(
 
     fun addEditFound(file: String) = addEditPaths(listOf(file))
 
-    private fun addEditPaths(paths: List<String>) {
+    private fun addEditPaths(all: List<String>) {
+        val nups = all.filter { File(it).extension.equals("nup", true) }
+        nups.firstOrNull()?.let { setEditSrc(it) }
+        if (nups.size > 1) log("Only one .nup can be added at a time — used ${File(nups.first()).name}.")
+        val paths = all - nups.toSet()
         if (paths.isEmpty()) return
         viewModelScope.launch {
             val titles = withContext(Dispatchers.IO) {
@@ -722,7 +728,37 @@ class NupViewModel @Inject constructor(
         }
     }
 
-    fun clearEditAdds() = _state.update { it.copy(editAdd = emptyList(), editAddFiles = emptyList(), editBase = null) }
+    fun clearEditAdds() = _state.update { it.copy(editAdd = emptyList(), editAddFiles = emptyList(), editBase = null, editSrc = null) }
+
+    /** A Switch 2 dump folder (e.g. a new update's) as what to add. */
+    fun pickEditFolder(uri: Uri) {
+        val p = pathOf(uri, dir = true) ?: run { log("That folder can't be read as a path. Turn on All files access and pick one on the phone storage or SD card."); return }
+        setEditSrc(p)
+    }
+
+    /** A .nup or a dump folder to add: its packages are listed with the rest (as GameTitle, file = the source). */
+    private fun setEditSrc(p: String) {
+        viewModelScope.launch {
+            val dir = File(p).isDirectory
+            val r = withContext(Dispatchers.IO) { JSONObject((if (dir) tools.callAttr("folder_info", p) else tools.callAttr("nup_contents", p)).toString()) }
+            if (!r.optBoolean("ok")) { log("${File(p).name}: ${r.optString("error")}"); return@launch }
+            if (r.optBoolean("unfinished")) { log("${File(p).name}: unfinished — finish or redo it first."); return@launch }
+            val a = r.getJSONArray("packages")
+            val pk = (0 until a.length()).map { a.getJSONObject(it) }
+            fun appOf(kind: Int, tid: String): String {
+                val v = tid.toULong(16)
+                return (when (kind) { 1 -> v and 0x800uL.inv(); 2 -> (v - 0x1000uL) and 0xFFFuL.inv(); else -> v }).toString(16).padStart(16, '0')
+            }
+            val titles = pk.filter { it.getInt("kind") != 0 }.map { o ->
+                GameTitle(o.getString("title_id"), appOf(o.getInt("kind"), o.getString("title_id")), o.getInt("kind"), o.getLong("version"), "", 0L, p, o.optString("display_version"))
+            }
+            if (titles.any { it.titleId.trimStart('0').isEmpty() }) { log("${File(p).name}: can't tell which game it belongs to (no main.npdm in it) — not added."); return@launch }
+            if (titles.isEmpty()) { log("${File(p).name}: no update or DLC in it${if (pk.any { it.getInt("kind") == 0 }) " (only a base game)" else ""}."); return@launch }
+            if (pk.any { it.getInt("kind") == 0 }) log("${File(p).name}: its base game is left out — only its updates and DLC are added.")
+            _state.update { s -> s.copy(editSrc = p, editAdd = (s.editAdd.filter { it.file != s.editSrc } + titles).distinctBy { it.titleId + "/" + it.version }) }
+            log("${File(p).name}: " + titles.joinToString(", ") { "${it.kindLabel.lowercase()} ${it.displayVersion.ifEmpty { "v${it.version}" }}" } + " — added as they are, no base game file needed")
+        }
+    }
 
     /** The game this .nup is of (its base package, else an update's app id). */
     private fun editAppId(st: NupUiState): String? {
@@ -731,7 +767,7 @@ class NupViewModel @Inject constructor(
             ?: st.editAdd.firstOrNull()?.appId
     }
 
-    fun editNeedsBase(st: NupUiState) = st.editAdd.any { it.kind == 1 } && st.editBase == null
+    fun editNeedsBase(st: NupUiState) = st.editAdd.any { it.kind == 1 && it.file != st.editSrc } && st.editBase == null
 
     /** "Title (Update x) + n DLCs.nup" for exactly these packages (a finished .nup's own list). */
     private fun nameOf(pkgs: List<NupPkg>, fallback: String): String {
@@ -782,7 +818,10 @@ class NupViewModel @Inject constructor(
     }
 
     fun startEdit() {
-        if (_state.value.editIsNsz) { startEditNsz(); return }
+        if (_state.value.editIsNsz) {
+            if (_state.value.editSrc != null) { log("A .nup or a dump folder can only be added to a .nup — for an .nsz, add NSP / NSZ / XCI / XCZ files."); return }
+            startEditNsz(); return
+        }
         val st = _state.value
         val path = st.editFile ?: return
         val f = File(path)
@@ -792,10 +831,16 @@ class NupViewModel @Inject constructor(
                 if (st.editAdd.isEmpty() && st.editRemove.isEmpty()) error("Nothing to change: add files or untick a package.")
                 if (st.editRemove.size == st.editPkgs.size && st.editAdd.isEmpty()) error("That would leave the .nup empty.")
                 if (editNeedsBase(st)) error("Adding an update needs the base game file.")
-                if (st.editAdd.isNotEmpty()) {
-                    val app = editAppId(st) ?: error("Can't tell which game this .nup is.")
-                    if (st.editAdd.any { !it.appId.equals(app, true) }) error("Some added files are of another game.")
-                    tmp.delete()
+                if (st.editSrc != null && st.editAddFiles.isNotEmpty()) error("Add either game files (NSP / NSZ / XCI / XCZ) or one .nup / dump folder at a time — clear one of them.")
+                val app = if (st.editAdd.isNotEmpty()) editAppId(st) ?: error("Can't tell which game this .nup is.") else ""
+                if (st.editAdd.any { !it.appId.equals(app, true) }) error("Some added files are of another game.")
+                tmp.delete()
+                if (st.editSrc != null && File(st.editSrc).isDirectory) {
+                    // a dump folder: packed into the temporary .nup first (the folder is left as it is)
+                    log("Packing ${File(st.editSrc).name} into a temporary .nup…")
+                    val r = pyPoll { JSONObject(tools.callAttr("pack_folder", st.editSrc, tmp.absolutePath, 3, st.capMb.toLong() shl 20, false, 4).toString()) }
+                    if (!r.optBoolean("ok")) { listOf("", ".plan", ".journal").forEach { File(tmp.path + it).delete() }; error(r.optString("error")) }
+                } else if (st.editAdd.isNotEmpty() && st.editSrc == null) {
                     val err = NupNative.loadKeys(fileManager.keysFile().absolutePath)
                     if (err.isNotEmpty()) error("Keys: $err")
                     val unpack = File(context.externalCacheDir ?: context.cacheDir, "nup-unpack").apply { mkdirs() }
@@ -810,7 +855,8 @@ class NupViewModel @Inject constructor(
             }
             val removeList = org.json.JSONArray(st.editRemove.toList()).toString()
             val r = pyPoll {
-                JSONObject(editor.callAttr("edit", path, if (tmp.exists()) tmp.absolutePath else "",
+                val add = when { tmp.exists() -> tmp.absolutePath; st.editSrc != null && File(st.editSrc).isFile -> st.editSrc; else -> "" }
+                JSONObject(editor.callAttr("edit", path, add,
                     Python.getInstance().getModule("json").callAttr("loads", removeList), 3, st.capMb.toLong() shl 20, 4).toString())
             }
             if (!r.optBoolean("ok")) error(r.optString("error"))
@@ -835,7 +881,7 @@ class NupViewModel @Inject constructor(
                     else -> log("Not renamed: Android refused renaming to $newName")
                 }
             } else log("Couldn't read the finished .nup back to name it: ${d.optString("error")}")
-            _state.update { it.copy(editFile = finalPath, editRemove = emptySet(), editAdd = emptyList(), editAddFiles = emptyList(), editBase = null, editResume = false) }
+            _state.update { it.copy(editFile = finalPath, editRemove = emptySet(), editAdd = emptyList(), editAddFiles = emptyList(), editBase = null, editSrc = null, editResume = false) }
             loadEdit()
         }
     }

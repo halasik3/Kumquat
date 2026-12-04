@@ -127,6 +127,9 @@ dumping tool, not from NSP / NSZ files: **Repack → Dump folder → .nup** pack
 - With *Free space as it packs* on, each file of the dump is deleted once it's safely in the `.nup`,
   so the dump and the `.nup` never need room side by side. A stopped run continues where it left off.
 - An update-only dump (just `updates/`) becomes an update-only `.nup`, marked to need its game.
+- **A new update later:** dump just the update, then **Repack → Edit a .nup / .nsz**, pick the game's
+  `.nup` and **Add a dump folder (Switch 2)** — it's packed and added to the `.nup`, no base game file
+  needed. A `.nup` holding the update can be added the same way.
 - Kumquat checks Switch 2 games against BananaNative's game list: **supported** when BananaNative
   marks it so, **experimental** when it has a profile it hasn't verified.
 
@@ -139,7 +142,7 @@ dumping tool, not from NSP / NSZ files: **Repack → Dump folder → .nup** pack
 | **Repack → Game files → .nup / .nsz** | A game's NSP / NSZ / XCI / XCZ files (base, update, DLC) made into one `.nup`, one `.nsz`, or both. Add several games' files at once: they're sorted by game and each becomes its own job. |
 | **Repack → Convert files** | Several files at once, each its own job: a `.nup` into one `.nsz` for Eden (game with its update built in, DLC inside); a game's `.nsp` / `.nsz` / `.xci` / `.xcz` into a `.nup`, or compressed / decompressed (`.nsp` ⇄ `.nsz`, `.xci` ⇄ `.xcz`). |
 | **Repack → Dump folder → .nup** | A Switch 2 dump folder compressed into a `.nup` for BananaNative. Each source file is deleted as soon as it's safely packed, so you don't need room for two copies. |
-| **Repack → Edit a .nup / .nsz** | Adds a newer update or DLC to a `.nup` or `.nsz`, or takes packages out. See [How editing works](#how-editing-works). |
+| **Repack → Edit a .nup / .nsz** | Adds a newer update or DLC to a `.nup` or `.nsz`, or takes packages out. What to add: NSP / NSZ / XCI / XCZ files, or (to a `.nup`) another `.nup` or a Switch 2 dump folder. See [How editing works](#how-editing-works). |
 | **Repack → Compress a .nup** | Makes an uncompressed `.nup` smaller. It works inside the file itself, so it needs no free space for a second copy. |
 | **Clean up** | Checks for redundant game dumps, updates and DLC still installed in Eden's NAND that you already have as files (or inside a `.nup`), and ones in Eden's NAND for games you no longer have. Results are grouped by game: tick a whole game, or open it to pick single items. Nothing is deleted until you confirm. |
 

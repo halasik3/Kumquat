@@ -89,6 +89,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
     val pickEditAdd = rememberLauncherForActivityResult(com.nszconverter.util.OpenFilesIn(com.nszconverter.util.StartIn.SWITCH1)) { if (it.isNotEmpty()) vm.addEditFiles(it) }
     val pickConv = rememberLauncherForActivityResult(com.nszconverter.util.OpenFilesIn(com.nszconverter.util.StartIn.SWITCH1)) { if (it.isNotEmpty()) vm.pickConvFiles(it) }
     val pickToEdenOut = rememberLauncherForActivityResult(com.nszconverter.util.OpenFolderIn(com.nszconverter.util.StartIn.SWITCH1)) { it?.let(vm::pickToEdenOut) }
+    val pickEditFolder = rememberLauncherForActivityResult(com.nszconverter.util.OpenFolderIn(com.nszconverter.util.StartIn.SWITCH2)) { it?.let(vm::pickEditFolder) }
     val pickEditBase = rememberLauncherForActivityResult(com.nszconverter.util.OpenFileIn(com.nszconverter.util.StartIn.SWITCH1)) { it?.let(vm::pickEditBase) }
 
     val red = MaterialTheme.colorScheme.primary
@@ -408,11 +409,14 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                             FilledTonalButton(onClick = { pickEditAdd.launch(arrayOf("*/*")) }, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Add update / DLC files") }
                             if (st.editAdd.isNotEmpty()) OutlinedButton(onClick = vm::clearEditAdds, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Clear") }
                         }
+                        OutlinedButton(onClick = { pickEditFolder.launch(null) }, enabled = !st.busy && !st.editIsNsz, modifier = Modifier.heightIn(min = 48.dp)) { Text("Add a dump folder (Switch 2)") }
+                        Text("Files: NSP / NSZ / XCI / XCZ, or a .nup with the update / DLC. A dump folder: e.g. a Switch 2 update you dumped (updates/<version>/). A .nup or folder needs no base game file.",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (st.allFiles) com.nszconverter.ui.components.FoundFiles(vm.editSuggestions(st), st.finding, vm.finderFolders(), !st.busy,
                             vm::addEditFound, { vm.addFinderFolder(it, NupTool.EDIT) }, { vm.findFor(NupTool.EDIT) })
                         // always shown: adding an update needs it (picking it together with the update in Add works too)
                         Spacer(Modifier.height(6.dp))
-                        val needBase = st.editAdd.any { it.kind == 1 }
+                        val needBase = st.editAdd.any { it.kind == 1 && it.file != st.editSrc }
                         Text("Base game file (the original NSP / NSZ / XCI) — needed only to add an update",
                             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(st.editBase?.let { File(it).name } ?: if (needBase) "Not picked — needed for the update above" else "Not picked",
