@@ -1,0 +1,62 @@
+name: Bug report
+description: Something in Kumquat didn't work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! The job's log helps most: in Kumquat, open **History → Logs**, find the job, tap **Save…** and attach the file below.
+        Please don't attach keys, games or Eden's config.ini (it holds a login token).
+  - type: input
+    id: device
+    attributes:
+      label: Device and Android version
+      placeholder: "e.g. AYN Odin 3, Android 15"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Kumquat version
+      description: Settings → About
+      placeholder: "e.g. 1.0.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: tool
+    attributes:
+      label: Which tool
+      options:
+        - Eden installs → .nup / .nsz
+        - Game files → .nup / .nsz
+        - Dump folder → .nup
+        - Convert files
+        - Edit a .nup / .nsz
+        - Compress a .nup
+        - Clean up
+        - Queue / History / Logs
+        - Setup / Settings / updates
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Game and version
+      placeholder: "e.g. Mario Kart 8 Deluxe, update 3.0.5 + DLC"
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Attach the saved log file (History → Logs → Save…), or paste it here.
+  - type: input
+    id: play
+    attributes:
+      label: Where you play the result (if it's about a built file)
+      placeholder: "e.g. Peanuts Native 0.1.11, Eden Nightly"

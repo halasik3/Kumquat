@@ -241,6 +241,12 @@ published, so its builds don't collide with these.
 | `tools/test_nup_to_nsz.py` | `.nup → .nsz`: the NCZ read back with nsz's own block reader, every hash, ExeFS, RomFS and CNMT |
 | `tools/test_roundtrip_importer.py` | `.nup → .nsz → .nup` through Peanuts Native's importer, built as a host library (see the file) |
 
+## Reporting a bug
+
+Open an [issue](https://github.com/halasik3/Kumquat/issues/new/choose) and pick **Bug report**. Attach the
+job's log: in Kumquat, **History → Logs**, find the job, **Save…** (or **Share**). Don't attach keys, games
+or Eden's `config.ini` (it holds a login token).
+
 ## Credits
 
 Kumquat is a fork of **[nsz-to-nsp-android](https://github.com/ArticunoFruna/nsz-to-nsp-android) by
