@@ -63,6 +63,8 @@ data class EdenUiState(
     /** Games whose updates / DLC are in Eden while the game itself is gone (not in Eden, not in the folders): offered for removal. */
     val orphans: List<Pair<String, List<EdenTitle>>> = emptyList(),
     val providers: List<EdenProvider> = emptyList(),
+    /** The last read found no title keys file of Eden's: offer to open Eden's app folder for its keys. */
+    val keysMissing: Boolean = false,
     val sourceUri: Uri? = null,
     val sourceLabel: String? = null,
     val outputUri: String? = null,
@@ -192,6 +194,13 @@ class EdenExportViewModel @Inject constructor(
         scan()
     }
 
+    /** Eden's app folder picked for its keys only (the NAND stays where it was picked): keep access, read again. */
+    fun onKeysFolderPicked(uri: Uri) {
+        runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        if (source.providerLabelFor(uri) == null) log("That isn't Eden's app folder — open it from the Eden button so Kumquat can find its keys folder.")
+        if (_state.value.sourceUri != null) scan()
+    }
+
     fun onTitleKeysPicked(uri: Uri) {
         viewModelScope.launch {
             val text = withContext(Dispatchers.IO) {
@@ -232,6 +241,7 @@ class EdenExportViewModel @Inject constructor(
                 }
                 scannedGen = source.generation
                 log("${tree.ncaCount} NCAs in ${tree.registeredPath}; Eden's title keys file: ${tree.titleKeysWhere ?: "not found"}; ticket saves: ${tree.ticketSaves}")
+                _state.update { it.copy(keysMissing = tree.titleKeysWhere == null) }
                 if (tree.titleKeysWhere == null) log("⚠ No keys/ folder next to Eden's nand (e.g. the NAND is on an SD card and the keys stay in Eden's app folder). " +
                     "Add your title.keys in Settings → Title keys, or with Add title keys here.")
                 val req = JSONObject(tree.requestJson)

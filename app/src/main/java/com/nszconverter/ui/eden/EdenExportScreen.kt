@@ -2,6 +2,7 @@ package com.nszconverter.ui.eden
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -89,6 +90,7 @@ fun EdenExportScreen(
     }
 
     var pickUpdFor by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    val pickKeysFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let(viewModel::onKeysFolderPicked) }
     val pickUpd = rememberLauncherForActivityResult(com.nszconverter.util.OpenFileIn(com.nszconverter.util.StartIn.SWITCH1)) { uri ->
         val app = pickUpdFor
         if (uri != null && app != null) viewModel.pickUpdateFor(app, uri)
@@ -182,6 +184,17 @@ fun EdenExportScreen(
                         }
                         state.sourceLabel?.let {
                             Text("Source: $it", style = MaterialTheme.typography.bodyMedium)
+                        }
+                        // NAND picked on an SD card: Eden's keys stay in its app folder — one tap to let Kumquat read them
+                        val keysFrom = state.providers.firstOrNull { it.authority != state.sourceUri?.authority }
+                        if (state.keysMissing && keysFrom != null) {
+                            Spacer(Modifier.height(6.dp))
+                            Text("Eden's title keys weren't next to this NAND (they stay in Eden's app folder when the NAND is on an SD card). " +
+                                "Tap below and choose \"Use this folder\" on ${keysFrom.label}'s folder — your NAND stays the source.",
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+                            FilledTonalButton(onClick = { pickKeysFolder.launch(keysFrom.rootUri) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
+                                Text("Read title keys from ${keysFrom.label}'s folder")
+                            }
                         }
                     }
                 }
