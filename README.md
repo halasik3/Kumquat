@@ -42,7 +42,7 @@ storage.
   dumps, copies still installed in Eden.
 - **Eden → native in a few taps.** **From Eden** takes the updates and DLC out of Eden's storage and
   packs them with the game into a `.nup` for Peanuts Native — one game, or **Queue all games** for the
-  whole library — then frees the space they used in Eden.
+  whole library. **Clean up** then frees the space they still take up in Eden.
 
 A kumquat is the citrus you eat in one bite, peel and all. Kumquat does that with Switch games:
 base game, update and DLC in one `.nup` for Peanuts Native and BananaNative. The port builds its pack
