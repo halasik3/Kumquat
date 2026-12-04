@@ -284,7 +284,9 @@ class EdenSource @Inject constructor(
                     nandFs = FileFs(); nandRoot = java.io.File(n).absolutePath; nandRootName = java.io.File(n).name; nandWhere = n
                 }
                 rel == null -> nandUnreadable = n
+                else -> {}
             }
+            Unit
         }
 
         onStatus("Looking for user/Contents/registered…")
@@ -355,6 +357,7 @@ class EdenSource @Inject constructor(
             if (rel != null && app != null) app.walk(appRoot, *(rel.split('/').filter { it.isNotEmpty() } + listOf("system", "save")).toTypedArray())
                 ?.let { ticketsFrom(app, it.id, "Eden's save folder ($appLabel)") }
             else if (rel == null && java.io.File(sd, "system/save").isDirectory) ticketsFrom(FileFs(), java.io.File(sd, "system/save").absolutePath, sd)
+            Unit
         }
         nandFs.walk(nandRoot, "system", "save")?.let { ticketsFrom(nandFs, it.id, "the NAND") }
             ?: userRootOf(nandFs, nandRoot, regPath)?.let { u -> nandFs.walk(u, "nand", "system", "save")?.let { ticketsFrom(nandFs, it.id, "the NAND") } }
