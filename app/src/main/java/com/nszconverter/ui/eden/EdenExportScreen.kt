@@ -88,12 +88,18 @@ fun EdenExportScreen(
         onDispose { view.keepScreenOn = false }
     }
 
+    var pickUpdFor by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    val pickUpd = rememberLauncherForActivityResult(com.nszconverter.util.OpenFileIn(com.nszconverter.util.StartIn.SWITCH1)) { uri ->
+        val app = pickUpdFor
+        if (uri != null && app != null) viewModel.pickUpdateFor(app, uri)
+    }
     if (state.unlisted.isEmpty() && state.orphans.isNotEmpty()) OrphansDialog(state.orphans, onRemove = viewModel::removeOrphans, onKeep = viewModel::keepOrphans)
     if (state.unlisted.isNotEmpty()) com.nszconverter.ui.components.UnlistedDialog(
         state.unlisted,
         title = if (state.unlistedAll) (if (state.unlisted.size == 1) "Queue this game?" else "Queue these ${state.unlisted.size} games?") else null,
         footer = state.allSkipped.takeIf { state.unlistedAll },
         onDoneFull = if (state.unlistedAll) viewModel::queuePlans else null,
+        onPickUpdate = if (state.unlistedAll) { app -> pickUpdFor = app; pickUpd.launch(arrayOf("*/*")) } else null,
         onDone = viewModel::answerUnlisted, onCancel = viewModel::cancelUnlisted,
     )
 

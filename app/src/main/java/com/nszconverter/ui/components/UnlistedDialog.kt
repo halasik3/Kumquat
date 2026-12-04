@@ -38,6 +38,8 @@ data class Unlisted(
     val updates: List<String> = emptyList(), val updateNotes: List<String?> = emptyList(), val defaultUpdate: Int = 0,
     /** The game can be left out of this build. */
     val canSkip: Boolean = false,
+    /** Another update can be picked from disk (index 1 of [updates] once picked). */
+    val canPickUpdate: Boolean = false,
 )
 
 /**
@@ -56,11 +58,14 @@ fun UnlistedDialog(
     onCancel: () -> Unit,
     /** Gets the update chosen per game and the games skipped too; used instead of [onDone] when set. */
     onDoneFull: ((Set<String>, Map<String, Int>, Set<String>) -> Unit)? = null,
+    /** "Pick from disk" for a game's update. */
+    onPickUpdate: ((String) -> Unit)? = null,
 ) {
-    var upd by remember(games) { mutableStateOf(games.associate { it.key to it.defaultUpdate }) }
-    var skip by remember(games) { mutableStateOf(emptySet<String>()) }
+    val keys = games.map { it.key }
+    var upd by remember(keys) { mutableStateOf(games.associate { it.key to it.defaultUpdate }) }
+    var skip by remember(keys) { mutableStateOf(emptySet<String>()) }
     // a profile for another version still starts on .nup: the right update can be added later (Edit a .nup)
-    var asNup by remember(games) { mutableStateOf(games.filter { it.experimental || it.supported }.map { it.key }.toSet()) }
+    var asNup by remember(games.map { it.key }) { mutableStateOf(games.filter { it.experimental || it.supported }.map { it.key }.toSet()) }
     AlertDialog(
         onDismissRequest = onCancel,
         title = { Text(title ?: if (games.size == 1) "Build this game as .nup?" else "Build these ${games.size} games as .nup?") },
@@ -111,18 +116,20 @@ fun UnlistedDialog(
                             label = { Text("Skip") },
                         )
                     }
-                    if (g.updates.size > 1 && g.key !in skip) {
+                    if (g.key !in skip && (g.updates.isNotEmpty() || g.canPickUpdate)) {
+                        // a newly picked file is the one used
+                        androidx.compose.runtime.LaunchedEffect(g.updates.getOrNull(1)) { if (g.updates.size > 1) upd = upd + (g.key to 1) }
                         Text("Update:", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
                         g.updates.forEachIndexed { k, label ->
                             val on = (upd[g.key] ?: 0) == k
                             FilterChip(
                                 selected = on, onClick = { upd = upd + (g.key to k) },
-                                label = { Text(label + if (k == g.defaultUpdate) " (offered)" else "", maxLines = 2) },
+                                label = { Text(label + if (k == 0) " (offered)" else "", maxLines = 2) },
                                 leadingIcon = if (on) { { Icon(Icons.Outlined.Check, null) } } else null,
                             )
                         }
-                    } else if (g.updates.size == 1 && g.key !in skip) {
-                        Text("Update: ${g.updates[0]}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+                        if (g.updates.isEmpty()) Text("No update found — the game is built without one.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (g.canPickUpdate && onPickUpdate != null) TextButton(onClick = { onPickUpdate(g.key) }) { Text("Pick another update from disk…") }
                     }
                 }
                 footer?.let {
