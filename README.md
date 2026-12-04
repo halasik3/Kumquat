@@ -116,6 +116,20 @@ Each game can be switched between `.nup` and `.nsz` (or all at once). When your 
 the profile is for, the popup says so; you can build the `.nup` anyway and add the right update later
 with **Edit a .nup / .nsz**.
 
+### Switch 2 games
+
+Switch 2 games go to **BananaNative** as a `.nup`. They start from a **dump folder** made with a Switch 2
+dumping tool, not from NSP / NSZ files: **Repack → Dump folder → .nup** packs it into one compressed
+`.nup`.
+
+- The folder can hold the whole game — `base/`, `updates/<version>/`, `dlc/<title ID>/<n>/` — or a
+  single `exefs/` + `romfs/` folder.
+- With *Free space as it packs* on, each file of the dump is deleted once it's safely in the `.nup`,
+  so the dump and the `.nup` never need room side by side. A stopped run continues where it left off.
+- An update-only dump (just `updates/`) becomes an update-only `.nup`, marked to need its game.
+- Kumquat checks Switch 2 games against BananaNative's game list: **supported** when BananaNative
+  marks it so, **experimental** when it has a profile it hasn't verified.
+
 ## What it does
 
 | Tab | What it's for |
