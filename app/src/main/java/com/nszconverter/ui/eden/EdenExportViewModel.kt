@@ -32,6 +32,9 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import javax.inject.Inject
 
+/** Where Read Eden found things (shown in step 1). */
+data class EdenWhere(val nand: String, val ncas: Int, val keys: String?, val tickets: String?, val ticketSaves: Int, val newFolders: List<String>)
+
 data class EdenTitle(
     val metaId: String,
     val titleId: String,
@@ -65,6 +68,8 @@ data class EdenUiState(
     val providers: List<EdenProvider> = emptyList(),
     /** The last read found no title keys file of Eden's: offer to open Eden's app folder for its keys. */
     val keysMissing: Boolean = false,
+    /** What the last Read Eden found where: NAND, keys, tickets (null: not found), and Eden's own game folders. */
+    val where: EdenWhere? = null,
     val sourceUri: Uri? = null,
     val sourceLabel: String? = null,
     val outputUri: String? = null,
@@ -194,6 +199,14 @@ class EdenExportViewModel @Inject constructor(
         scan()
     }
 
+    /** Eden's game / external content folders from its config, added to Settings → Other folders to search. */
+    fun addEdenFolders() {
+        val w = _state.value.where ?: return
+        w.newFolders.forEach { com.nszconverter.nup.FileFinder.addFolder(context, it) }
+        log("Added to the folders Kumquat searches: ${w.newFolders.joinToString(", ") { it.removePrefix("/storage/") }}")
+        _state.update { it.copy(where = w.copy(newFolders = emptyList())) }
+    }
+
     /** Eden's app folder picked for its keys only (the NAND stays where it was picked): keep access, read again. */
     fun onKeysFolderPicked(uri: Uri) {
         runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
@@ -240,10 +253,11 @@ class EdenExportViewModel @Inject constructor(
                     source.load(uri) { msg -> _state.update { s -> s.copy(status = msg) } }
                 }
                 scannedGen = source.generation
-                log("${tree.ncaCount} NCAs in ${tree.registeredPath}; Eden's title keys file: ${tree.titleKeysWhere ?: "not found"}; ticket saves: ${tree.ticketSaves}")
-                _state.update { it.copy(keysMissing = tree.titleKeysWhere == null) }
-                if (tree.titleKeysWhere == null) log("⚠ No keys/ folder next to Eden's nand (e.g. the NAND is on an SD card and the keys stay in Eden's app folder). " +
-                    "Add your title.keys in Settings → Title keys, or with Add title keys here.")
+                log("NAND: ${tree.nandWhere} (${tree.ncaCount} NCAs) · keys: ${tree.titleKeysWhere ?: "not found"} · ticket saves: ${tree.ticketSaves}${tree.ticketsWhere?.let { " ($it)" } ?: ""}")
+                val newFolders = tree.edenFolders.filter { f -> java.io.File(f).isDirectory && f !in com.nszconverter.nup.FileFinder.extraFolders(context) && f !in com.nszconverter.util.GlobalFolders.all(context) }
+                _state.update { it.copy(keysMissing = tree.titleKeysWhere == null,
+                    where = EdenWhere(tree.nandWhere, tree.ncaCount, tree.titleKeysWhere, tree.ticketsWhere, tree.ticketSaves, newFolders)) }
+                if (tree.titleKeysWhere == null) log("⚠ Eden's title keys weren't found. Open your Eden app with its button (Kumquat then reads keys/ in its app folder), or add your title.keys in Settings → Title keys.")
                 val req = JSONObject(tree.requestJson)
                 val own = com.nszconverter.util.TitleKeys.text(context)
                 if (own.isNotBlank() || extraTitleKeys.isNotBlank()) req.put("title_keys", req.optString("title_keys") + "\n" + own + "\n" + extraTitleKeys)

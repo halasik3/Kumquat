@@ -4,6 +4,21 @@ A release is published from GitHub → Actions → Build APK → Run workflow (o
 Every push to the development branch also updates the rolling `latest` pre-release, which the
 in-app updater follows.
 
+## [1.0.1] — 2026-12-04
+
+### New
+- Eden installs and Clean up: Eden's NAND moved elsewhere (e.g. an SD card, Eden's NAND location setting)
+  is found from Eden's config; the NAND is read by its path, keys and ticket saves from where Eden keeps them.
+- Step 1 status: games (NAND), title keys, tickets — found where, or what to do.
+- Eden's game / external content folders can be added to Settings → Other folders to search in one tap.
+- Settings → Title keys: your console's title.keys, used by every tool.
+
+### Improved
+- Updates / DLC without a readable title key (none found, or a personalized ticket) are marked, left out
+  of builds with the reason, and no longer fail a job after minutes.
+- Read Eden logs where the NAND, keys and tickets came from.
+- Eden installs → Add title keys keeps the keys.
+
 ## [1.0.0] — 2026-12-03
 
 First release as **Kumquat** (formerly NSZ Tool, a fork of ArticunoFruna's nsz-to-nsp-android).

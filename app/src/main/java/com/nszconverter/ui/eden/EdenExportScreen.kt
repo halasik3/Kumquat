@@ -136,18 +136,20 @@ fun EdenExportScreen(
                     ),
                     tips = listOf(
                         "Works with any Eden build (stable, nightly, Eden Duo, forks).",
-                        "Your prod.keys (Settings) is needed; title keys come from Eden itself.",
+                        "Your prod.keys (Settings) is needed; title keys come from Eden itself (or Settings → Title keys).",
+                        "NAND on an SD card (Eden's NAND location setting)? Still tap your Eden app — not the SD card folder. Needs All files access.",
                     ),
                 )
             }
             item {
                 Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
                     Column(Modifier.padding(16.dp)) {
-                        Text("1. Eden folder", style = MaterialTheme.typography.titleMedium)
+                        Text("1. Your Eden", style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.height(4.dp))
                         Text(
                             "Tap your Eden app below. The first time, Android's picker opens on Eden: tap \"Use this folder\" there. " +
-                                "If it shows your phone storage instead, tap ☰ (top left), choose Eden, then \"Use this folder\". After that, a tap is enough.",
+                                "If it shows your phone storage instead, tap ☰ (top left), choose Eden, then \"Use this folder\". After that, a tap is enough. " +
+                                "Kumquat reads Eden's settings: a NAND you moved (e.g. to an SD card) is found on its own.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -184,6 +186,17 @@ fun EdenExportScreen(
                         }
                         state.sourceLabel?.let {
                             Text("Source: $it", style = MaterialTheme.typography.bodyMedium)
+                        }
+                        // what Read Eden found where: games (NAND), keys, tickets — each with a fix when missing
+                        state.where?.let { w ->
+                            Spacer(Modifier.height(6.dp))
+                            WhereRow(true, "Games (NAND)", "${w.nand.removePrefix("/storage/")} · ${w.ncas} files")
+                            WhereRow(w.keys != null, "Title keys", w.keys ?: "not found — open your Eden app with its button, or add title.keys in Settings")
+                            WhereRow(w.ticketSaves > 0, "Tickets", w.tickets ?: "none found (keys come from title.keys only)")
+                            if (w.newFolders.isNotEmpty()) {
+                                Text("Eden's game folders: ${w.newFolders.joinToString(", ") { it.removePrefix("/storage/") }}", style = MaterialTheme.typography.bodySmall)
+                                TextButton(onClick = viewModel::addEdenFolders, enabled = !state.busy) { Text("Search these for base files, updates and DLC too") }
+                            }
                         }
                         // NAND picked on an SD card: Eden's keys stay in its app folder — one tap to let Kumquat read them
                         val keysFrom = state.providers.firstOrNull { it.authority != state.sourceUri?.authority }
@@ -476,4 +489,14 @@ private fun OrphansDialog(orphans: List<Pair<String, List<EdenTitle>>>, onRemove
         confirmButton = { TextButton(onClick = { onRemove(chosen) }, enabled = chosen.isNotEmpty()) { Text("Remove ${chosen.size}") } },
         dismissButton = { TextButton(onClick = onKeep) { Text("Keep") } },
     )
+}
+
+/** One line of step 1's status: ✓ or ⚠, what, where. */
+@Composable
+private fun WhereRow(ok: Boolean, what: String, detail: String) {
+    Row(verticalAlignment = Alignment.Top, modifier = Modifier.padding(vertical = 1.dp)) {
+        Text(if (ok) "✓" else "⚠", color = if (ok) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.tertiary, modifier = Modifier.width(20.dp))
+        Text("$what: ", style = MaterialTheme.typography.bodySmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+        Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
