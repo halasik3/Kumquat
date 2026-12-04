@@ -30,6 +30,10 @@ Game, updates and DLC go in — one compressed file comes out.
 
 ---
 
+**The point:** every game as one small file — base, update and DLC merged and compressed — in the
+type that plays where you play it, instead of loose files and full-size second copies eating your
+storage.
+
 A kumquat is the citrus you eat in one bite, peel and all. Kumquat does that with Switch games:
 base game, update and DLC in one `.nup` for Peanuts Native and BananaNative. The port builds its pack
 for the game once and then plays from the `.nup` itself, so there's no second copy of the game. Kumquat
