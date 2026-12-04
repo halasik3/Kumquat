@@ -14,6 +14,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -32,7 +34,8 @@ fun FoundFiles(
     onAddFolder: (Uri) -> Unit,
     onRescan: () -> Unit,
 ) {
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let(onAddFolder) }
+    var editing by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    if (editing) SearchFoldersDialog(onDismiss = { editing = false; onRescan() })
     Column(Modifier.padding(top = 8.dp)) {
         Text("Found in your folders", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text("Searched: ${folders.ifEmpty { "nothing yet" }}. Nothing is added until you tap Add.",
@@ -50,7 +53,7 @@ fun FoundFiles(
             }
         }
         Row {
-            TextButton(onClick = { pick.launch(null) }, enabled = enabled && !finding) { Text("Search another folder") }
+            TextButton(onClick = { editing = true }, enabled = enabled && !finding) { Text("Folders…") }
             TextButton(onClick = onRescan, enabled = enabled && !finding) { Text("Search again") }
         }
     }

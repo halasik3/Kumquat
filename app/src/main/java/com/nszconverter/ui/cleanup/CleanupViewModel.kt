@@ -90,7 +90,7 @@ class CleanupViewModel @Inject constructor(
     init {
         _state.update {
             it.copy(
-                folders = sp.getStringSet("folders", emptySet()).orEmpty().sorted(),
+                folders = com.nszconverter.nup.FileFinder.extraFolders(context),
                 edenUri = sp.getString("eden", null) ?: context.getSharedPreferences("eden", Context.MODE_PRIVATE).getString("tree", null),
             )
         }
@@ -98,6 +98,7 @@ class CleanupViewModel @Inject constructor(
     }
 
     fun refresh() {
+        _state.update { it.copy(folders = com.nszconverter.nup.FileFinder.extraFolders(context)) }   // may have changed in Settings
         viewModelScope.launch {
             val prov = withContext(Dispatchers.IO) { eden.detectProviders() }
             val uri = _state.value.edenUri
@@ -118,13 +119,13 @@ class CleanupViewModel @Inject constructor(
         val f = fileManager.resolveDocumentToPath(uri, requireExists = false)
         if (f == null || !f.isDirectory) { log("That folder can't be read as a path. Turn on All files access and pick one on the phone storage or SD card."); return }
         val all = (_state.value.folders + f.absolutePath).distinct().sorted()
-        sp.edit().putStringSet("folders", all.toSet()).apply()
+        com.nszconverter.nup.FileFinder.addFolder(context, f.absolutePath)
         _state.update { it.copy(folders = all) }
     }
 
     fun removeFolder(path: String) {
         val all = _state.value.folders - path
-        sp.edit().putStringSet("folders", all.toSet()).apply()
+        com.nszconverter.nup.FileFinder.removeFolder(context, path)
         _state.update { it.copy(folders = all) }
     }
 

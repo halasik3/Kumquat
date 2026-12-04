@@ -94,6 +94,13 @@ fun SettingsScreen(
 
             Divider()
 
+            // -------- Extra folders searched for game files
+            Section("Other folders to search") {
+                com.nszconverter.ui.components.SearchFoldersEditor()
+            }
+
+            Divider()
+
             // -------- Output
             Section(stringResource(R.string.settings_section_output)) {
                 val label = state.prefs.defaultOutputUri ?: stringResource(R.string.settings_output_folder_none)

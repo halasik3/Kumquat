@@ -57,7 +57,8 @@ bite, peel and all.)
    - allow **All files access**;
    - choose your **Switch 1 games folder** and, optionally, your **Switch 2 games / dumps folder**.
 
-   Every tool saves to these folders and searches them. You can change them later in Settings.
+   Every tool saves to these folders and searches them, plus **Download**. More folders to search (an
+   SD card, a downloads subfolder…) go in **Settings → Other folders to search**.
 3. **Pick what you want to do:**
    - **Your updates / DLC are installed in Eden** (Eden → **Manage Eden data → Install game content**,
      so they live inside Eden, not as files in your folders). **Repack → From Eden** takes them out:

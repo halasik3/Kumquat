@@ -19,13 +19,26 @@ object FileFinder {
     private val cache = ConcurrentHashMap<String, List<GameTitle>>()
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("finder", Context.MODE_PRIVATE)
-    fun extraFolders(ctx: Context): List<String> = prefs(ctx).getStringSet("folders", emptySet()).orEmpty().sorted()
+    /**
+     * The extra folders searched for game files, besides the Switch 1 / Switch 2 folders and Download — one list for
+     * every tool (Settings → Other folders to search, Clean up, the found-files box). Clean up's own list is merged in once.
+     */
+    fun extraFolders(ctx: Context): List<String> {
+        val p = prefs(ctx)
+        if (!p.getBoolean("merged_cleanup", false)) {
+            val old = ctx.getSharedPreferences("cleanup", Context.MODE_PRIVATE).getStringSet("folders", emptySet()).orEmpty()
+            p.edit().putStringSet("folders", p.getStringSet("folders", emptySet()).orEmpty() + old).putBoolean("merged_cleanup", true).apply()
+        }
+        return p.getStringSet("folders", emptySet()).orEmpty().sorted()
+    }
+
+    /** Always searched (it's where downloads land). */
+    fun downloads(): String = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).absolutePath
     fun addFolder(ctx: Context, path: String) = prefs(ctx).edit().putStringSet("folders", (extraFolders(ctx) + path).toSet()).apply()
     fun removeFolder(ctx: Context, path: String) = prefs(ctx).edit().putStringSet("folders", (extraFolders(ctx) - path).toSet()).apply()
 
     fun folders(ctx: Context): List<File> {
-        val rom = ctx.getSharedPreferences("cleanup", Context.MODE_PRIVATE).getStringSet("folders", emptySet()).orEmpty()
-        return (com.nszconverter.util.GlobalFolders.all(ctx) + listOf(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).absolutePath) + rom + extraFolders(ctx))
+        return (com.nszconverter.util.GlobalFolders.all(ctx) + listOf(downloads()) + extraFolders(ctx))
             .map { File(it) }.distinctBy { it.absolutePath }.filter { it.isDirectory }
     }
 
