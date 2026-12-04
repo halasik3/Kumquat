@@ -175,6 +175,7 @@ This is early software. Here's how much of it has been tested, and how:
 
 Played in Peanuts Native from a `.nup` made with **Eden installs → .nup / .nsz**: **Mario Kart 8 Deluxe** and **Super Mario Odyssey**.
 Made with **Game files → .nup**: **The Legend of Zelda: Breath of the Wild** 1.9.0 with DLC.
+Made with **Dump folder → .nup** (Switch 2) and played in BananaNative: **Fire Emblem: Fortune's Weave**.
 Converted and cleaned up, not played yet: **Super Smash Bros. Ultimate**.
 
 - **Eden installs → One .nup**: the update and DLC were read from Eden Nightly and packed with the base NSP. Peanuts Native loads the `.nup`, with 6,113 compressed files read on the fly.
@@ -192,7 +193,7 @@ Converted and cleaned up, not played yet: **Super Smash Bros. Ultimate**.
 - **Eden installs → updates and DLC only** (one file per game or each, remove from Eden as it goes): the same export step that the `.nup` export runs first. Host test: a game's update and DLC written into one file.
 - **Game files → .nsz / both** and **.nsz → .nup**: the tested importer and `.nup → .nsz` steps, chained. Host test: .nup → .nsz → .nup through Peanuts Native's own importer (built for the host) gives back the same game and DLC files.
 - **Edit a .nup → add DLC / remove packages**: the same in-place edit engine as the tested update edit. Host tests kill and resume it at dozens of points and compare the result package by package.
-- **Compress a .nup** and **Dump folder → .nup**: host-tested the same way, including forced kills.
+- **Compress a .nup**: host-tested the same way, including forced kills.
 - **Update / DLC files from outside Eden** and **Found in your folders**: the same file reader and `.nup` writer as above.
 
 Please report what works and what doesn't in the issues, with the app's log.
