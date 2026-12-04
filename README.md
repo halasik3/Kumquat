@@ -43,13 +43,8 @@ the format of the app you play it in: `.nup` for Peanuts Native and BananaNative
   packs them with the game into a `.nup` for Peanuts Native — one game, or **Queue all games** for the
   whole library. **Clean up** then frees the space they still take up in Eden.
 
-A kumquat is the citrus you eat in one bite, peel and all. Kumquat does that with Switch games:
-base game, update and DLC in one `.nup` for Peanuts Native and BananaNative. The port builds its pack
-for the game once and then plays from the `.nup` itself, so there's no second copy of the game. Kumquat
-also gets updates and DLC back out of Eden (and other yuzu forks), converts between NSP and NSZ, and
-clears out the duplicates left behind.
-
-Everything happens on your phone: no PC needed.
+Everything happens on your phone, no PC needed. (The name: a kumquat is the citrus you eat in one
+bite, peel and all.)
 
 > [!IMPORTANT]
 > Kumquat is not an emulator and contains no Nintendo keys, firmware or games. It works only on
