@@ -153,7 +153,7 @@ This is early software. Here's how much of it has been tested, and how:
 
 **✅ Tested on a device** (AYN Thor, Peanuts Native 0.1.11, Eden Nightly)
 
-Played in Peanuts Native from a Kumquat `.nup`: **Mario Kart 8 Deluxe** and **Super Mario Odyssey**.
+Played in Peanuts Native from a `.nup` made with From Eden: **Mario Kart 8 Deluxe** and **Super Mario Odyssey**.
 Converted and cleaned up, not played yet: **Super Smash Bros. Ultimate**.
 
 - **From Eden → One .nup**: the update and DLC were read from Eden Nightly and packed with the base NSP. Peanuts Native loads the `.nup`, with 6,113 compressed files read on the fly.
