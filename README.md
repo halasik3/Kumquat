@@ -34,6 +34,16 @@ Game, updates and DLC go in — one compressed file comes out.
 type that plays where you play it, instead of loose files and full-size second copies eating your
 storage.
 
+- **Less space.** Compressed like an `.nsz` — how much it saves depends on the game: some shrink by
+  half, others only a little. For the native ports it also avoids the full-size `.nup` they'd make
+  from an `.nsz`, which is the bigger saving.
+- **A tidier library.** One file per game instead of a base, updates and DLC to keep track of.
+  Finished a game? Delete one file. **Clean up** finds what's left over: older updates, the original
+  dumps, copies still installed in Eden.
+- **Eden → native in a few taps.** **From Eden** takes the updates and DLC out of Eden's storage and
+  packs them with the game into a `.nup` for Peanuts Native — one game, or **Queue all games** for the
+  whole library — then frees the space they used in Eden.
+
 A kumquat is the citrus you eat in one bite, peel and all. Kumquat does that with Switch games:
 base game, update and DLC in one `.nup` for Peanuts Native and BananaNative. The port builds its pack
 for the game once and then plays from the `.nup` itself, so there's no second copy of the game. Kumquat
