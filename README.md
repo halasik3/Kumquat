@@ -151,7 +151,11 @@ that replaces the old one once it's complete (needs about twice its size free wh
 
 This is early software. Here's how much of it has been tested, and how:
 
-**✅ Tested on a device** (AYN Thor, Peanuts Native 0.1.11, Eden Nightly; Mario Kart 8 Deluxe, Super Smash Bros. Ultimate)
+**✅ Tested on a device** (AYN Thor, Peanuts Native 0.1.11, Eden Nightly)
+
+Played in Peanuts Native from a Kumquat `.nup`: **Mario Kart 8 Deluxe** and **Super Mario Odyssey**.
+Converted and cleaned up, not played yet: **Super Smash Bros. Ultimate**.
+
 - **From Eden → One .nup**: the update and DLC were read from Eden Nightly and packed with the base NSP. Peanuts Native loads the `.nup`, with 6,113 compressed files read on the fly.
 - **Edit a .nup → add an update**: a 3.0.5 `.nup` was moved to update 4.0.1 (v1507328) in place, then renamed to match. Peanuts Native reads it as 4.0.1 with the DLC.
 - **.nup → .nsz**: the MK8D `.nup` converted to one NSZ (game + update 4.0.1 + DLC) plays in Eden, including a Booster Course Pass track (Tour Madrid Drive), which needs the DLC.
