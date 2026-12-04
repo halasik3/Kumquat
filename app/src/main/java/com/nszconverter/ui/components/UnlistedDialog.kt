@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
@@ -30,7 +31,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /** A game asked about in [UnlistedDialog]: its id (app id or file), the name shown, and its status (supported / experimental / not supported). */
-data class Unlisted(val key: String, val name: String, val experimental: Boolean = false, val supported: Boolean = false, val profiles: String? = null, val mismatch: String? = null)
+data class Unlisted(
+    val key: String, val name: String, val experimental: Boolean = false, val supported: Boolean = false,
+    val profiles: String? = null, val mismatch: String? = null,
+    /** Updates to choose from (labels, newest first), what's wrong with each for native play (null: fine), and the one offered. */
+    val updates: List<String> = emptyList(), val updateNotes: List<String?> = emptyList(), val defaultUpdate: Int = 0,
+    /** The game can be left out of this build. */
+    val canSkip: Boolean = false,
+)
 
 /**
  * Before a .nup is built: games that may not play from one. Each game is named, says why it's asked about,
@@ -46,7 +54,11 @@ fun UnlistedDialog(
     footer: String? = null,
     onDone: (Set<String>) -> Unit,
     onCancel: () -> Unit,
+    /** Gets the update chosen per game and the games skipped too; used instead of [onDone] when set. */
+    onDoneFull: ((Set<String>, Map<String, Int>, Set<String>) -> Unit)? = null,
 ) {
+    var upd by remember(games) { mutableStateOf(games.associate { it.key to it.defaultUpdate }) }
+    var skip by remember(games) { mutableStateOf(emptySet<String>()) }
     // a profile for another version still starts on .nup: the right update can be added later (Edit a .nup)
     var asNup by remember(games) { mutableStateOf(games.filter { it.experimental || it.supported }.map { it.key }.toSet()) }
     AlertDialog(
@@ -69,7 +81,8 @@ fun UnlistedDialog(
                     if (i > 0 || games.size == 1) HorizontalDivider(Modifier.padding(vertical = 10.dp))
                     val nup = g.key in asNup
                     Text(g.name, style = MaterialTheme.typography.titleSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                    g.mismatch?.let {
+                    val note = if (g.updates.isNotEmpty()) g.updateNotes.getOrNull(upd[g.key] ?: 0) else g.mismatch
+                    note?.let {
                         Text("OTHER VERSION — $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 2.dp))
                     }
                     if (g.supported) Text(
@@ -82,17 +95,34 @@ fun UnlistedDialog(
                         color = if (g.experimental) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error,
                         modifier = Modifier.padding(top = 2.dp),
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 4.dp)) {
                         FilterChip(
-                            selected = nup, onClick = { asNup = asNup + g.key },
+                            selected = nup && g.key !in skip, onClick = { asNup = asNup + g.key; skip = skip - g.key },
                             label = { Text(if (g.supported) ".nup" else if (g.experimental) ".nup (try it)" else ".nup anyway") },
-                            leadingIcon = if (nup) { { Icon(Icons.Outlined.Check, null) } } else null,
+                            leadingIcon = if (nup && g.key !in skip) { { Icon(Icons.Outlined.Check, null) } } else null,
                         )
                         FilterChip(
-                            selected = !nup, onClick = { asNup = asNup - g.key },
+                            selected = !nup && g.key !in skip, onClick = { asNup = asNup - g.key; skip = skip - g.key },
                             label = { Text(".nsz for Eden") },
-                            leadingIcon = if (!nup) { { Icon(Icons.Outlined.Check, null) } } else null,
+                            leadingIcon = if (!nup && g.key !in skip) { { Icon(Icons.Outlined.Check, null) } } else null,
                         )
+                        if (g.canSkip) FilterChip(
+                            selected = g.key in skip, onClick = { skip = if (g.key in skip) skip - g.key else skip + g.key },
+                            label = { Text("Skip") },
+                        )
+                    }
+                    if (g.updates.size > 1 && g.key !in skip) {
+                        Text("Update:", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
+                        g.updates.forEachIndexed { k, label ->
+                            val on = (upd[g.key] ?: 0) == k
+                            FilterChip(
+                                selected = on, onClick = { upd = upd + (g.key to k) },
+                                label = { Text(label + if (k == g.defaultUpdate) " (offered)" else "", maxLines = 2) },
+                                leadingIcon = if (on) { { Icon(Icons.Outlined.Check, null) } } else null,
+                            )
+                        }
+                    } else if (g.updates.size == 1 && g.key !in skip) {
+                        Text("Update: ${g.updates[0]}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
                     }
                 }
                 footer?.let {
@@ -102,12 +132,13 @@ fun UnlistedDialog(
             }
         },
         confirmButton = {
-            val n = asNup.size
-            TextButton(onClick = { onDone(asNup) }) {
+            val n = (asNup - skip).size
+            TextButton(onClick = { val a = asNup - skip; if (onDoneFull != null) onDoneFull(a, upd, skip) else onDone(a) }) {
                 Text(
                     when {
+                        skip.size == games.size -> "Done"
                         games.size == 1 -> if (n == 1) "Build .nup" else "Build .nsz"
-                        else -> "Add to the queue"
+                        else -> "Add ${games.size - skip.size} to the queue"
                     },
                     fontWeight = FontWeight.Bold,
                 )

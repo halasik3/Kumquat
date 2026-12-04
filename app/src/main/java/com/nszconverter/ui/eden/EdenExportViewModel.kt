@@ -410,7 +410,7 @@ class EdenExportViewModel @Inject constructor(
     fun answerUnlisted(asNup: Set<String>) {
         val all = _state.value.unlistedAll
         _state.update { it.copy(unlisted = emptyList()) }
-        if (all) queueAllGames(asNup) else exportAsNup(asNup)
+        if (all) queuePlans(asNup) else exportAsNup(asNup)
     }
 
     private fun listed(app: String) = com.nszconverter.nup.GameLists.listed(context, app)
@@ -518,16 +518,24 @@ class EdenExportViewModel @Inject constructor(
      * Clean up's folders, Download): one .nup job each. Games without a base file found are listed.
      */
     /** A game "Queue all games" found a base file for: what its job will be. */
-    private data class AllPlan(val app: String, val name: String, val base: GameTitle, val todo: List<EdenTitle>, val ver: Long?, val display: String?)
+    /** An update a game could be built with: from Eden, from a file in your folders, or inside the base file. */
+    private data class UpdOpt(val version: Long, val display: String, val from: String, val eden: EdenTitle? = null, val file: String? = null)
+
+    /** A game "Queue all games" found a base file for: its DLC, and the updates to choose from (newest first). */
+    private data class AllPlan(
+        val app: String, val gameName: String, val base: GameTitle,
+        val edenDlc: List<EdenTitle>, val fileDlc: List<String>, val dlcCount: Int,
+        val updates: List<UpdOpt>, val defaultUpd: Int,
+    )
     private var allPlans: List<AllPlan> = emptyList()
     private var allOutDir: File? = null
 
     /**
-     * Every game with updates / DLC in Eden whose base file is in your folders: one job each. The base files
-     * are found first, so the .nup / .nsz question only names games that will really be built.
+     * Every game with updates / DLC in Eden whose base file is in your folders: one job each. The base files are found
+     * first, with the update / DLC files next to them; each game is offered its newest update that matches its native
+     * game profile (else the newest), the others to pick instead, .nup or .nsz, or skip — before anything is queued.
      */
-    fun queueAllGames(asNup: Set<String>? = null) {
-        if (asNup != null) { queuePlans(asNup); return }
+    fun queueAllGames() {
         if (staleScan()) return
         val st = _state.value
         val outUri = st.outputUri
@@ -554,21 +562,45 @@ class EdenExportViewModel @Inject constructor(
                         else "$gameName: Eden has its update / DLC, but no base game file is in your folders — skipped.")
                     continue
                 }
-                val inFile = found.filter { it.file == base.file }
-                // the newest update: Eden's or one inside the base file
-                val upd = (todo.filter { it.type == "Update" }.map { it.version.toLong() to it.displayVersion } +
-                    inFile.filter { it.kind == 1 }.map { it.version to it.displayVersion }).maxByOrNull { it.first }
-                val dlcs = (todo.filter { it.type == "DLC" }.map { it.titleId.lowercase() } + inFile.filter { it.kind == 2 }.map { it.titleId.lowercase() }).distinct().size
-                plans += AllPlan(app, NupNaming.fileName(base.name.ifEmpty { gameName }, upd?.second, upd?.first, dlcs), base, todo, upd?.first, upd?.second?.ifEmpty { null } ?: base.displayVersion)
+                val inBase = found.filter { it.file == base.file && it.kind == 1 }.maxByOrNull { it.version }
+                // files of only updates / only DLC of this game, besides the base file
+                val byFile = found.filter { it.file != base.file && it.kind != 0 }.groupBy { it.file }
+                val fileUpd = byFile.filter { (_, t) -> t.all { it.kind == 1 } }.map { (f, t) -> t.maxBy { it.version }.let { UpdOpt(it.version, it.displayVersion, "file: ${File(f).name}", file = f) } }
+                val edenUpd = todo.filter { it.type == "Update" }.map { UpdOpt(it.version.toLong(), it.displayVersion, "Eden", eden = it) }
+                // an update inside the base file can't be left out: only ones at least as new can be chosen
+                val floor = inBase?.version ?: 0L
+                val opts = (edenUpd + fileUpd + listOfNotNull(inBase?.let { UpdOpt(it.version, it.displayVersion, "inside the base file") }))
+                    .filter { it.version >= floor }.sortedByDescending { it.version }.distinctBy { it.version to it.from }
+                val fit = opts.indexOfFirst { listed(app) && com.nszconverter.nup.GameLists.mismatch(context, app, it.version, it.display.ifEmpty { null }) == null }
+                // DLC: Eden's, and DLC-only files; per DLC the newest
+                val dlcFiles = byFile.filter { (_, t) -> t.all { it.kind == 2 } }
+                val edenDlc = todo.filter { it.type == "DLC" }
+                val keepFile = dlcFiles.filter { (_, t) -> t.all { d -> edenDlc.none { it.titleId.equals(d.titleId, true) && it.version.toLong() >= d.version } } }.keys.toList()
+                val fileIds = dlcFiles.filterKeys { it in keepFile }.values.flatten().map { it.titleId.lowercase() }.toSet()
+                val keepEden = edenDlc.filter { it.titleId.lowercase() !in fileIds }
+                val inBaseDlc = found.filter { it.file == base.file && it.kind == 2 }.map { it.titleId.lowercase() }
+                val dlcCount = (keepEden.map { it.titleId.lowercase() } + fileIds + inBaseDlc).distinct().size
+                plans += AllPlan(app, base.name.ifEmpty { gameName }, base, keepEden, keepFile, dlcCount, opts, if (fit >= 0) fit else 0)
             }
             _state.update { it.copy(finding = false) }
             allPlans = plans; allOutDir = outDir
             _state.update { it.copy(orphans = orphans) }   // asked after the queue question (or right away when nothing is to be built)
             if (plans.isEmpty()) { log("No game added: none of Eden's games has its base file in your folders."); return@launch }
-            // every game found is listed for a yes before anything is queued, with .nup / .nsz per game
+            // every game found is listed for a yes before anything is queued: update, .nup / .nsz, or skip
             val ask = plans.map { p ->
-                com.nszconverter.ui.components.Unlisted(p.app, p.base.name.ifEmpty { p.name.removeSuffix(".nup") },
-                    experimental = com.nszconverter.nup.GameLists.experimental(context, p.app), supported = listed(p.app), profiles = com.nszconverter.nup.GameLists.profiles(context, p.app), mismatch = com.nszconverter.nup.GameLists.mismatch(context, p.app, p.ver, p.display))
+                com.nszconverter.ui.components.Unlisted(p.app, p.gameName,
+                    experimental = com.nszconverter.nup.GameLists.experimental(context, p.app), supported = listed(p.app),
+                    profiles = com.nszconverter.nup.GameLists.profiles(context, p.app),
+                    updates = p.updates.map { u ->
+                        val ok = listed(p.app) && com.nszconverter.nup.GameLists.mismatch(context, p.app, u.version, u.display.ifEmpty { null }) == null
+                        "${u.display.ifEmpty { "v${u.version}" }} · ${u.from}" + if (ok) " · matches the profile" else ""
+                    },
+                    updateNotes = p.updates.map { u -> com.nszconverter.nup.GameLists.mismatch(context, p.app, u.version, u.display.ifEmpty { null }) },
+                    defaultUpdate = p.defaultUpd,
+                    mismatch = p.updates.getOrNull(p.defaultUpd)?.let { u -> com.nszconverter.nup.GameLists.mismatch(context, p.app, u.version, u.display.ifEmpty { null }) }
+                        ?: if (p.updates.isEmpty()) com.nszconverter.nup.GameLists.mismatch(context, p.app, null, p.base.displayVersion) else null,
+                    canSkip = true,
+                )
             }
             _state.update { it.copy(unlisted = ask, unlistedAll = true,
                 allSkipped = if (skipped.isEmpty()) null else "Skipped — Eden has updates / DLC but no base game file is in your folders: ${skipped.joinToString(", ")}") }
@@ -593,14 +625,22 @@ class EdenExportViewModel @Inject constructor(
         }
     }
 
-    private fun queuePlans(asNup: Set<String>) {
+    /** Queue the games from [queueAllGames]'s answer: [asNup] built as .nup (else .nsz), [upd] the update chosen per game, [skip] left out. */
+    fun queuePlans(asNup: Set<String>, upd: Map<String, Int> = emptyMap(), skip: Set<String> = emptySet()) {
+        _state.update { it.copy(unlisted = emptyList()) }
         val outDir = allOutDir ?: return
         var n = 0
         for (p in allPlans) {
+            if (p.app in skip) { log("${p.gameName}: skipped."); continue }
+            val u = p.updates.getOrNull(upd[p.app] ?: p.defaultUpd)
+            val name = NupNaming.fileName(p.gameName, u?.display?.ifEmpty { null }, u?.version, p.dlcCount)
             val nsz = p.app !in asNup
-            val out = File(outDir, if (nsz) ".${p.name}.tmp" else p.name)
-            if (!nsz && out.exists()) { log("${p.name} exists already — skipped."); continue }
-            queueNup(p.name, out, outDir, p.base.file, p.base.appId, p.todo, emptyList(), nsz)
+            val out = File(outDir, if (nsz) ".$name.tmp" else name)
+            if (!nsz && out.exists()) { log("$name exists already — skipped."); continue }
+            // the chosen update only: Eden's other updates stay out, a file's goes in as an extra file
+            val todo = p.edenDlc + listOfNotNull(u?.eden)
+            val extra = p.fileDlc + listOfNotNull(u?.file)
+            queueNup(name, out, outDir, p.base.file, p.base.appId, todo, extra, nsz)
             n++
         }
         allPlans = emptyList()
