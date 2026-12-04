@@ -263,7 +263,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                         title = "How to use",
                         intro = "Some .nup files are stored uncompressed — for example the ones Peanuts Native writes when it imports an NSP / NSZ / XCI. This compresses one you have, so it takes less space.",
                         steps = listOf(
-                            "Pick the .nup.",
+                            "Pick the .nup. Kumquat reads its table first and says how much can still be compressed — an already compressed one is skipped.",
                             "Tap Compress. With enough free space it writes a copy, then swaps it in; without, it compresses inside the file itself.",
                             "Open the game in Peanuts Native as before.",
                         ),
@@ -273,13 +273,26 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                         ),
                     )
                     Spacer(Modifier.height(10.dp))
-                    st.nupFiles.forEach { Text("${File(it).name} · ${File(it).length().humanBytes()}", style = MaterialTheme.typography.titleSmall) }
+                    st.nupFiles.forEach { p ->
+                        val info = st.nupInfo[p]
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("${File(p).name} · ${File(p).length().humanBytes()}", style = MaterialTheme.typography.titleSmall)
+                                if (info != null) Text(
+                                    info.line, style = MaterialTheme.typography.bodySmall,
+                                    color = if (info.nothing) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                            IconButton(onClick = { vm.removeNup(p) }) { Icon(Icons.Outlined.Close, contentDescription = "Remove") }
+                        }
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilledTonalButton(onClick = { pickNup.launch(arrayOf("*/*")) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(if (st.nupFiles.isEmpty()) "Pick .nup files" else "Add more") }
                         if (st.nupFiles.isNotEmpty()) OutlinedButton(onClick = vm::clearNups, modifier = Modifier.heightIn(min = 48.dp)) { Text("Clear") }
                     }
                     Spacer(Modifier.height(6.dp))
-                    BigButton(if (st.nupFiles.size > 1) "Add ${st.nupFiles.size} to the queue" else "Add to the queue", amber, enabled = st.allFiles && st.nupFiles.isNotEmpty(), onClick = vm::startCompress)
+                    val todo = st.nupFiles.count { st.nupInfo[it]?.nothing != true }
+                    BigButton(if (todo > 1) "Add $todo to the queue" else "Add to the queue", amber, enabled = st.allFiles && todo > 0, onClick = vm::startCompress)
                 }
             }
 
@@ -374,6 +387,14 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                         Spacer(Modifier.height(6.dp))
                         Text("The file's name doesn't match what's inside it.", style = MaterialTheme.typography.bodySmall, color = amber)
                         OutlinedButton(onClick = vm::renameToMatch, enabled = !st.busy) { Text("Rename to “$m”", maxLines = 2) }
+                    }
+                    st.editComp?.takeIf { !st.editIsNsz }?.let { c ->
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            if (c.nothing) c.line else "${c.line} — Compress a .nup does that",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                     if (st.editPkgs.isNotEmpty()) {
                         Spacer(Modifier.height(8.dp))

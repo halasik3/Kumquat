@@ -621,6 +621,44 @@ def unfinished(path) -> str:
     return ""
 
 
+def compress_info(path, cap=DEFAULT_CAP) -> str:
+    """How much of a .nup Compress a .nup can still shrink, from its table only (no file data read):
+    {"ok", "unfinished", "total", "compressible", "compressed", "big"} in stored bytes.
+
+    Packing and compressing try every file at or under `cap` and keep a file raw when zstd doesn't
+    make it smaller, so a package with any compressed file has been through it already: its raw
+    files there don't shrink. A package with no compressed file at all (Peanuts Native's importer,
+    or one added raw with Edit) is what's left to do. big: raw files over `cap`, kept raw on purpose."""
+    try:
+        job = unfinished(path)
+        if job:
+            return json.dumps({"ok": True, "unfinished": job})
+        import nup_edit
+        _s, pkgs = nup_edit._load(path)
+        seen = set()
+        comp = done = big = 0
+        for p in pkgs:
+            fl, stack = [], [d for d in (p["root"],) if d is not None]
+            while stack:
+                d = stack.pop()
+                for k in d.kids:
+                    (stack if hasattr(k, "kids") else fl).append(k)
+            fl = [f for f in fl if f.size and f.off not in seen]
+            seen.update(f.off for f in fl)
+            tried = any(f.codec != 0 for f in fl)
+            for f in fl:
+                if f.codec != 0:
+                    done += f.stored
+                elif f.size > cap:
+                    big += f.stored
+                elif not tried:
+                    comp += f.stored
+        return json.dumps({"ok": True, "unfinished": "", "total": os.path.getsize(path),
+                           "compressible": comp, "compressed": done, "big": big})
+    except Exception as ex:  # noqa
+        return json.dumps({"ok": False, "error": str(ex)})
+
+
 def folder_info(src) -> str:
     """The packages of a dump folder, for the game-list check: kind, title_id, version, display version
     (from a control.nacp near the package root, when the dump has one)."""

@@ -88,6 +88,8 @@ data class NupUiState(
     val nupFile: String? = null,
     val nupFiles: List<String> = emptyList(),
     val nupResume: Boolean = false,
+    /** What Compress a .nup can still do with each picked file (from its table), by path. */
+    val nupInfo: Map<String, NupCompInfo> = emptyMap(),
     // 5. .nup -> Eden files
     val toEdenFile: String? = null,
     val toEdenOut: String? = null,
@@ -107,9 +109,14 @@ data class NupUiState(
     val editResume: Boolean = false,
     /** Editing an .nsz (or .nsp / .xci): it goes through a .nup on the way and comes back as an .nsz. */
     val editIsNsz: Boolean = false,
+    /** For a .nup: how compressed it is (Compress a .nup's check). */
+    val editComp: NupCompInfo? = null,
     // shared
     val capMb: Int = 64,
 )
+
+/** [line] for the file list; [nothing] when there's nothing left to compress. */
+data class NupCompInfo(val line: String, val nothing: Boolean = false)
 
 @HiltViewModel
 class NupViewModel @Inject constructor(
@@ -382,15 +389,48 @@ class NupViewModel @Inject constructor(
         val ps = uris.mapNotNull { u -> pathOf(u, dir = false) ?: run { log("${fileManager.queryDisplayName(u) ?: "A file"} can't be read as a path — pick it on the phone storage or SD card."); null } }
             .filter { p -> p.endsWith(".nup", true).also { if (!it) log("${File(p).name} isn't a .nup — skipped.") } }
         _state.update { it.copy(nupFiles = (it.nupFiles + ps).distinct(), nupFile = (it.nupFiles + ps).firstOrNull()) }
+        viewModelScope.launch {
+            for (p in ps.filter { it !in _state.value.nupInfo }) {
+                _state.update { it.copy(nupInfo = it.nupInfo + (p to NupCompInfo("Checking…"))) }
+                val i = withContext(Dispatchers.IO) { compInfo(p) }
+                _state.update { it.copy(nupInfo = it.nupInfo + (p to i)) }
+            }
+        }
     }
 
-    fun clearNups() = _state.update { it.copy(nupFiles = emptyList(), nupFile = null) }
+    fun clearNups() = _state.update { it.copy(nupFiles = emptyList(), nupFile = null, nupInfo = emptyMap()) }
+
+    fun removeNup(p: String) = _state.update { st ->
+        val l = st.nupFiles - p
+        st.copy(nupFiles = l, nupFile = l.firstOrNull(), nupInfo = st.nupInfo - p)
+    }
+
+    /** Reads only the .nup's table: how much is raw and small enough to compress. Blocking. */
+    private fun compInfo(p: String): NupCompInfo {
+        val r = runCatching { JSONObject(tools.callAttr("compress_info", p, _state.value.capMb.toLong() shl 20).toString()) }
+            .getOrElse { return NupCompInfo("Couldn't read it: ${it.message}") }
+        if (!r.optBoolean("ok")) return NupCompInfo("Couldn't read it: ${r.optString("error")}")
+        when (r.optString("unfinished")) {
+            "inplace" -> return NupCompInfo("Compressing was stopped partway — this continues it")
+            "pack" -> return NupCompInfo("This .nup wasn't finished being built — finish it in Dump folder → .nup first", nothing = true)
+        }
+        val comp = r.optLong("compressible"); val done = r.optLong("compressed"); val big = r.optLong("big")
+        val bigNote = if (big > 0) " · ${human(big)} in files over ${_state.value.capMb} MB stays raw on purpose" else ""
+        return when {
+            comp == 0L -> NupCompInfo("Already compressed — nothing to gain$bigNote", nothing = true)
+            done == 0L -> NupCompInfo("Not compressed (e.g. made by Peanuts Native's importer) · ${human(comp)} can be compressed$bigNote")
+            else -> NupCompInfo("Partly compressed · ${human(comp)} more can be compressed (an update or DLC added uncompressed)$bigNote")
+        }
+    }
 
     fun startCompress() {
         val st = _state.value
         for (p in st.nupFiles) {
             val f = File(p)
+            if (st.nupInfo[p]?.nothing == true) { log("${f.name}: ${st.nupInfo[p]?.line} — skipped."); continue }
             launchTool(NupTool.COMPRESS, "Compress ${f.name}") {
+                // checked again here: the file may have been compressed by an earlier job in the queue
+                compInfo(p).let { if (it.nothing) { log("${f.name}: ${it.line} — nothing to do."); return@launchTool } }
                 val resume = runCatching { tools.callAttr("unfinished", p).toString() }.getOrDefault("") == "inplace"
                 val inPlace = resume || freeAt(f.parent ?: p) < f.length() + (256L shl 20)
                 log(if (inPlace) "Not enough free space for a second copy: compressing inside the file. Don't open the game until it's done; if it stops, add it again to continue."
@@ -405,7 +445,7 @@ class NupViewModel @Inject constructor(
                 log("✓ ${f.name}: ${human(r.optLong("before"))} → ${human(r.optLong("after"))}")
             }
         }
-        _state.update { it.copy(nupFiles = emptyList(), nupFile = null) }
+        _state.update { it.copy(nupFiles = emptyList(), nupFile = null, nupInfo = emptyMap()) }
     }
 
     // ------------------------------------------------------------ 5. .nup -> files for Eden
@@ -519,7 +559,7 @@ class NupViewModel @Inject constructor(
         val p = pathOf(uri, dir = false) ?: run { log("That file can't be read as a path. Turn on All files access, and pick a file on the phone storage or SD card."); return }
         val ext = File(p).extension.lowercase()
         if (ext !in setOf("nup", "nsz", "nsp", "xci", "xcz")) { log("Pick a .nup or an .nsz."); return }
-        _state.update { it.copy(editFile = p, editPkgs = emptyList(), editRemove = emptySet(), editAdd = emptyList(), editAddFiles = emptyList(), editBase = null, editSrc = null, editIsNsz = ext != "nup", editResume = false) }
+        _state.update { it.copy(editFile = p, editPkgs = emptyList(), editRemove = emptySet(), editAdd = emptyList(), editAddFiles = emptyList(), editBase = null, editSrc = null, editIsNsz = ext != "nup", editResume = false, editComp = null) }
         if (ext == "nup") loadEdit() else loadEditNsz(p)
     }
 
@@ -617,8 +657,12 @@ class NupViewModel @Inject constructor(
             val pk = (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
                 NupPkg(o.getInt("index"), o.getInt("kind"), o.getString("title_id"), o.getLong("version"), o.optString("display_version"), o.optString("name"), o.optLong("size"))
             }
-            _state.update { it.copy(editPkgs = pk, editResume = false) }
+            _state.update { it.copy(editPkgs = pk, editResume = false, editComp = null) }
             findFor(NupTool.EDIT)
+            if (p.endsWith(".nup", true)) {
+                val c = withContext(Dispatchers.IO) { compInfo(p) }
+                if (_state.value.editFile == p) _state.update { it.copy(editComp = c) }
+            }
         }
     }
 

@@ -4,6 +4,15 @@ A release is published from GitHub → Actions → Build APK → Run workflow (o
 Every push to the development branch also updates the rolling `latest` pre-release, which the
 in-app updater follows.
 
+## [Unreleased]
+
+### Improved
+- Compress a .nup checks each picked file first, from its table of contents only, and says how much of it can
+  still be compressed: "Already compressed — nothing to gain" (skipped), "Not compressed", or "Partly compressed"
+  (e.g. an update added uncompressed with Edit). Files over the size cap that stay uncompressed on purpose are listed too.
+  A queued job checks again before it starts, so the same file queued twice isn't rewritten for nothing.
+- Edit a .nup / .nsz shows the same line for a picked .nup.
+
 ## [1.0.2] — 2026-12-04
 
 ### Improved
