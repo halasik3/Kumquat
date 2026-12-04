@@ -4,6 +4,13 @@ A release is published from GitHub → Actions → Build APK → Run workflow (o
 Every push to the development branch also updates the rolling `latest` pre-release, which the
 in-app updater follows.
 
+## [1.0.2] — 2026-12-04
+
+### Improved
+- The app points to updating a Switch 2 .nup (Edit a .nup / .nsz → Add a dump folder) in the Repack tips,
+  the Dump folder and Edit tiles, and both tools' guides.
+- The Edit guide says the base game file is only needed for updates from NSP / NSZ / XCI files.
+
 ## [1.0.1] — 2026-12-04
 
 ### New
