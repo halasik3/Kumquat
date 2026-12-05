@@ -26,6 +26,9 @@ object NupNative {
     @JvmStatic external fun icon(path: String, titleId: String, outPng: String): String
 
     /** The updates-without-the-base check (cpp nx_basemap.c): JSON, or {"error": ...}. Reads the whole base. */
+    /** How much of the base's RomFS an update reuses (its patch table only; seconds): JSON, or {"error": ...}. */
+    @JvmStatic external fun bktrCoverage(baseFile: String, updateFile: String): String
+
     @JvmStatic external fun basemapCheck(baseFile: String, shasFile: String, blocksFile: String): String
 
     @JvmStatic external fun cancel()

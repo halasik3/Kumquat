@@ -652,6 +652,33 @@ class NupViewModel @Inject constructor(
     }
 
     /**
+     * Test build: how much of the original base data a .nup built with this update still holds — read from the update's own patch
+     * table (which base ranges it reuses), so only the tables are read. That's the part a map could point into the .nup for.
+     */
+    fun checkReuse() {
+        val st = _state.value
+        val nup = st.editFile ?: return
+        val base = st.editBase ?: return
+        val upd = st.editAdd.firstOrNull { it.kind == 1 } ?: return
+        launchTool(NupTool.EDIT, "Check: base data in ${File(nup).name}") {
+            val k = NupNative.loadKeys(fileManager.keysFile().absolutePath)
+            if (k.isNotEmpty()) error("Keys: $k")
+            com.nszconverter.tasks.TaskQueue.progress(0.5f, "Reading the update's patch table")
+            val r = JSONObject(NupNative.bktrCoverage(base, upd.file))
+            if (r.has("error")) error(r.getString("error"))
+            val bs = r.optLong("base_section"); val reused = r.optLong("base_reused_unique")
+            val pct = if (bs > 0) reused * 100.0 / bs else 0.0
+            log("Update ${upd.displayVersion.ifEmpty { "v${upd.version}" }} (${File(upd.file).name}) builds its game data from:")
+            log("  ${human(r.optLong("from_base"))} taken from the base · ${human(r.optLong("from_update"))} of its own")
+            log("Of the base's ${human(bs)}, ${human(reused)} (${"%.1f".format(pct)} %) is reused — so a .nup built with this update still holds it.")
+            log("Not in such a .nup: ${human(bs - reused)} of the base. A later update that needs any of that would still need the base file (or a map holding it).")
+            if (r.optInt("base_compressed") != 0) log("⚠ This base is compressed inside: maps won't work for this game.")
+            log("✓ Check done — send this log.")
+            log("raw: $r")
+        }
+    }
+
+    /**
      * Test build: what a "base map" for this .nup would take (cpp nx_basemap.c). Reads the base file's whole RomFS once and
      * reports how many of its files the .nup still has and how big the bytes around them are, compressed. Changes nothing.
      */

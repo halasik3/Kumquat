@@ -39,6 +39,8 @@ NXIMPORT_API int nximport_keys(const char *prod_keys_path);
 NXIMPORT_API int nximport_probe(const char *nsp_or_xci, NxImportInfo *out, int max, int *count);
 // The control NACP's icon (English, else the first) of that title → a PNG file. title_id may be NULL for the first title that has one.
 NXIMPORT_API int nximport_icon(const char *file, const char *title_id, const char *out_png);
+// Kumquat: how much of a base's RomFS an update reuses (its BKTR relocation table; nx_basemap.c); JSON into out
+NXIMPORT_API int nximport_bktr_coverage(const char *base_file, const char *update_file, char *out, size_t cap);
 // Kumquat: what rebuilding a base's RomFS section from a .nup would take (nx_basemap.c); JSON into out
 NXIMPORT_API int nximport_basemap_check(const char *base_file, const char *shas_file, const char *blocks_file, char *out, size_t cap,
                                         void (*progress)(void *user, const char *step, long long done, long long total), void *user);

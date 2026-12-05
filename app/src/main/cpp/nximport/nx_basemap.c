@@ -155,3 +155,64 @@ fail:
     free(ts); if (c_open) nx_container_close(&c);
     return rc;
 }
+
+// How much of the base's RomFS section an update reuses, from its patch (BKTR) relocation table alone: the base ranges it reads
+// (patch index 0) are in a .nup built with that update, inside the patched files. Reads only the NCA headers and the tables.
+typedef struct { uint64_t a, b; } Span;
+static int by_a(const void *x, const void *y) { const Span *p = x, *q = y; return p->a < q->a ? -1 : p->a > q->a; }
+
+NXIMPORT_API int nximport_bktr_coverage(const char *base_file, const char *update_file, char *out, size_t cap) {
+    NxContainer bc, uc; int bco = 0, uco = 0; NxTitle *bt = NULL, *ut = NULL; int nbt = 0, nut = 0;
+    NxNca bn, un; int bno = 0, uno = 0; NxNcz *bz = NULL, *uz = NULL; Span *sp = NULL; int rc = -1;
+    if (!nx_keys.loaded) { nx_err("keys not loaded"); return -1; }
+    if (nx_container_open(&bc, base_file)) goto fail;
+    bco = 1;
+    if (nx_container_open(&uc, update_file)) goto fail;
+    uco = 1;
+    if (nx_container_titles(&bc, &bt, &nbt) || nx_container_titles(&uc, &ut, &nut)) goto fail;
+    const NxTitle *b = NULL, *u = NULL;
+    for (int i = 0; i < nbt; i++) if (bt[i].kind == 0 && bt[i].program[0]) { b = &bt[i]; break; }
+    for (int i = 0; i < nut; i++) if (ut[i].kind == 1 && ut[i].program[0]) { u = &ut[i]; break; }
+    if (!b) NX_FAIL("no base game in %s", base_file);
+    if (!u) NX_FAIL("no update in %s", update_file);
+    if ((b->title_id | 0x800) != u->title_id) NX_FAIL("the update %016llx isn't for the base %016llx", (unsigned long long)u->title_id, (unsigned long long)b->title_id);
+    if (open_prog(&bn, b, &bz)) goto fail;
+    bno = 1;
+    if (open_prog(&un, u, &uz)) goto fail;
+    uno = 1;
+    int bs = nx_nca_find_section(&bn, NX_FS_ROMFS), us = nx_nca_find_section(&un, NX_FS_ROMFS);
+    if (bs < 0 || us < 0) NX_FAIL("no RomFS in the base or the update");
+    if (un.sec[us].crypt_type != 4) NX_FAIL("the update's RomFS isn't a patch of the base (it carries the whole game itself)");
+    if (nx_nca_set_base(&un, us, &bn, bs)) goto fail;
+    const NxBktr *k = un.sec[us].bktr;
+    uint64_t from_base = 0, from_update = 0; size_t n = 0;
+    if (!(sp = malloc(sizeof(Span) * (k->nr ? k->nr : 1)))) NX_FAIL("out of memory");
+    for (uint32_t i = 0; i < k->nr; i++) {
+        const NxReloc *x = &k->r[i]; uint64_t len = x->end - x->virt;
+        if (x->patch == 0) { from_base += len; sp[n++] = (Span){ x->phys, x->phys + len }; } else from_update += len;
+    }
+    qsort(sp, n, sizeof(Span), by_a);
+    uint64_t unique = 0, cur_a = 0, cur_b = 0; int open = 0;
+    for (size_t i = 0; i < n; i++) {
+        if (open && sp[i].a <= cur_b) { if (sp[i].b > cur_b) cur_b = sp[i].b; continue; }
+        if (open) unique += cur_b - cur_a;
+        cur_a = sp[i].a; cur_b = sp[i].b; open = 1;
+    }
+    if (open) unique += cur_b - cur_a;
+    snprintf(out, cap,
+             "{\"base_section\":%llu,\"update_section\":%llu,\"update_version\":%u,\"relocations\":%u,"
+             "\"from_base\":%llu,\"from_update\":%llu,\"base_reused_unique\":%llu,\"base_compressed\":%d}",
+             (unsigned long long)bn.sec[bs].size, (unsigned long long)un.sec[us].size, u->version, k->nr,
+             (unsigned long long)from_base, (unsigned long long)from_update, (unsigned long long)unique, bn.sec[bs].compressed);
+    rc = 0;
+fail:
+    free(sp);
+    if (uno) nx_nca_close(&un);
+    if (bno) nx_nca_close(&bn);
+    if (uz) nx_ncz_close(uz);
+    if (bz) nx_ncz_close(bz);
+    free(bt); free(ut);
+    if (uco) nx_container_close(&uc);
+    if (bco) nx_container_close(&bc);
+    return rc;
+}

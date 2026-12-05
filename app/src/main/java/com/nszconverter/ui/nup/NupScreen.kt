@@ -463,8 +463,14 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                             color = if (st.editBase == null && needBase) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
                         OutlinedButton(onClick = { pickEditBase.launch(arrayOf("*/*")) }, enabled = !st.busy) { Text(if (st.editBase == null) "Pick base game file" else "Change base game file") }
                         // test build: measures whether future updates could go in without this base file (reads the whole base once)
-                        if (st.editBase != null && st.editFile?.endsWith(".nup", true) == true && !st.editIsNsz)
-                            TextButton(onClick = vm::checkBaseMap, enabled = !st.busy) { Text("Test: could updates skip the base file? (queues a check)") }
+                        if (st.editBase != null && st.editFile?.endsWith(".nup", true) == true && !st.editIsNsz) {
+                            val upd = st.editAdd.firstOrNull { it.kind == 1 }
+                            TextButton(onClick = vm::checkReuse, enabled = !st.busy && upd != null) {
+                                Text(if (upd == null) "Test: add the update the .nup was built with to Add, to check how much of the base it holds"
+                                     else "Test: how much of the base does the .nup hold? (seconds)")
+                            }
+                            TextButton(onClick = vm::checkBaseMap, enabled = !st.busy) { Text("Test: full block check (reads everything, minutes)") }
+                        }
                         vm.editWarning(st)?.let { VersionWarning(it) }
                         vm.editNewName(st)?.let {
                             Spacer(Modifier.height(4.dp))
