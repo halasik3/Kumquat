@@ -4,7 +4,7 @@ A release is published from GitHub → Actions → Build APK → Run workflow (o
 Every push to the development branch also updates the rolling `latest` pre-release: test builds, installed by hand.
 The in-app updater only offers published version releases.
 
-## [Unreleased]
+## [1.0.3] — 2026-12-05
 
 ### Improved
 - Compress a .nup checks each picked file first: what's still uncompressed (from its table of contents) and, from a
@@ -26,8 +26,7 @@ The in-app updater only offers published version releases.
 - Queue all games lists, per game, which Eden updates / DLC are left out and why (no title key, personalized ticket,
   files missing from the NAND), and which games can't be built at all.
 - After an Eden build, Kumquat offers to remove that game's copy from Eden (game, update, DLC) to free the space —
-  on whatever screen is open when the build finishes.
-  Saves aren't touched.
+  on whatever screen is open when the build finishes. Saves aren't touched.
 - Settings → Eden games folder (optional): where .nsz files for Eden are saved.
 - The in-app updater follows published version releases only, not the rolling test build of every push.
 
