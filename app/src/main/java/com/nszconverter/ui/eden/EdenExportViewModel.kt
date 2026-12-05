@@ -529,14 +529,17 @@ class EdenExportViewModel @Inject constructor(
                 }
                 poll.cancel()
                 if (err.isNotEmpty()) error(err)
+                val inSize = (listOf(baseFile) + extraFiles).sumOf { File(it).length() } + nsps.sumOf { it.length() }
+                var outSize = out.length()
                 if (nsz) {
                     log("Building a .nsz for Eden instead of the .nup (not supported — no game profile for native play — or experimental and set to .nsz)")
                     _state.update { it.copy(status = "Building the .nsz", progress = 0f, phase = "converting") }
-                    try { withContext(Dispatchers.IO) { com.nszconverter.tasks.RepackOps.nupToNsz(out, outDir.absolutePath, fileManager.keysFile().absolutePath) } }
+                    try { outSize = withContext(Dispatchers.IO) { com.nszconverter.tasks.RepackOps.nupToNsz(out, outDir.absolutePath, fileManager.keysFile().absolutePath) } }
                     finally { out.delete() }
                 }
                 _state.update { s -> s.copy(itemState = s.itemState + todo.associate { it.metaId to ItemState.DONE }) }
                 if (!nsz) log("✓ $name · ${out.length().humanSize()}")
+                com.nszconverter.tasks.TaskQueue.sizes(inSize, outSize)
                 _state.update { it.copy(status = "Done: $name") }
             } catch (e: Exception) {
                 log("✗ ${e.message}")

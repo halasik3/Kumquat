@@ -1,5 +1,6 @@
 package com.nszconverter.tasks
 
+import com.nszconverter.util.humanBytes
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -67,7 +68,8 @@ fun TaskCard(t: TaskQueue.Task, place: Int, modifier: Modifier = Modifier) {
             if (running) {
                 Spacer(Modifier.height(8.dp))
                 if (t.progress > 0f) LinearProgressIndicator(progress = { t.progress }, modifier = Modifier.fillMaxWidth()) else LinearProgressIndicator(Modifier.fillMaxWidth())
-                if (t.phase.isNotEmpty()) Text(t.phase + if (t.progress > 0f) " · ${(t.progress * 100).toInt()} %" else "", style = MaterialTheme.typography.bodySmall,
+                val left = rememberTimeLeft(t)
+                if (t.phase.isNotEmpty()) Text(t.phase + (if (t.progress > 0f) " · ${(t.progress * 100).toInt()} %" else "") + (left?.let { " · about $it left" } ?: ""), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
             }
             if (open) LogBox(t) else t.log.lastOrNull()?.let {
@@ -110,6 +112,10 @@ fun HistoryCard(t: TaskQueue.Task, onSave: (TaskQueue.Task) -> Unit, modifier: M
                 Column(Modifier.weight(1f)) {
                     Text(t.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(listOfNotNull(label, time.takeIf { it.isNotEmpty() }, took).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = color)
+                    if (t.saved > 0) Text(
+                        "Saved ${t.saved.humanBytes()} · ${t.before.humanBytes()} → ${t.after.humanBytes()}",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
+                    )
                 }
             }
             if (open) LogBox(t) else t.log.lastOrNull()?.let {
@@ -140,6 +146,26 @@ private fun LogBox(t: TaskQueue.Task) {
                     color = if (it.startsWith("✗")) MaterialTheme.colorScheme.error else if (it.startsWith("⚠")) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurface)
             }
         }
+    }
+}
+
+/**
+ * Time left in the running step, from how fast the bar moved since it last started over (a job's steps each
+ * run 0–100 %). Nothing for the first 15 s or while the bar barely moved.
+ */
+@Composable
+private fun rememberTimeLeft(t: TaskQueue.Task): String? {
+    val anchor = remember(t.id) { longArrayOf(0L, 0L) }   // [time ms, progress × 10000]
+    val now = System.currentTimeMillis()
+    val p = (t.progress * 10000).toLong()
+    if (anchor[0] == 0L || p < anchor[1] - 100) { anchor[0] = now; anchor[1] = p }
+    val dt = now - anchor[0]; val dp = p - anchor[1]
+    if (dt < 15_000 || dp < 200 || p >= 10000) return null
+    val ms = dt * (10000 - p) / dp
+    return when {
+        ms < 60_000 -> "1 min"
+        ms < 3_600_000 -> "${(ms + 30_000) / 60_000} min"
+        else -> "${ms / 3_600_000} h ${(ms % 3_600_000) / 60_000} min"
     }
 }
 

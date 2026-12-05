@@ -31,6 +31,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.util.UUID
+import com.nszconverter.util.humanBytes
 
 /**
  * Every long Repack job (a game into a .nup / .nsz, Eden installs, edit, compress, a dump folder, .nup -> .nsz)
@@ -58,7 +59,12 @@ object TaskQueue {
         val finished: Long? = null,
         /** The error's stack trace when the job failed, for the exported log. */
         val trace: String? = null,
+        /** Size of what went in and of what came out, for "space saved" (0 when the job doesn't make a smaller copy). */
+        val before: Long = 0,
+        val after: Long = 0,
     ) {
+        /** Bytes saved by a finished job, or 0. */
+        val saved get() = if (state == State.DONE && before > after && after > 0) before - after else 0L
         val active get() = state == State.WAITING || state == State.RUNNING
     }
 
@@ -75,15 +81,29 @@ object TaskQueue {
     /** The job whose code is running on this coroutine (see [log]). */
     private val local = ThreadLocal<String?>()
 
-    fun init(ctx: Context) { app = ctx.applicationContext }
+    /** True while Kumquat is on screen: finished jobs only get a notification when it isn't. */
+    @Volatile var visible = false
+
+    fun init(ctx: Context) { app = ctx.applicationContext; _savedTotal.value = savedTotal(app) }
 
     /** Adds a job; it starts when the ones before it are done. Returns its id. */
     fun add(title: String, kind: String, block: suspend () -> Unit): String {
         val id = UUID.randomUUID().toString()
+        if (!busy) batteryWarning()
         synchronized(blocks) { blocks[id] = block }
         _tasks.update { it + Task(id, title, kind) }
         start()
         return id
+    }
+
+    /** Unplugged and under 30%: a long job could run the battery flat halfway (it can be continued, but still). */
+    private fun batteryWarning() {
+        if (!::app.isInitialized) return
+        val bm = app.getSystemService(Context.BATTERY_SERVICE) as? android.os.BatteryManager ?: return
+        val pct = bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        if (pct in 1 until 30 && !bm.isCharging) android.os.Handler(android.os.Looper.getMainLooper()).post {
+            android.widget.Toast.makeText(app, "Battery at $pct% and not charging — plug in for long jobs. If it runs out, the job can be started again.", android.widget.Toast.LENGTH_LONG).show()
+        }
     }
 
     /** A log line for the job running this code; false when not inside a job. */
@@ -92,6 +112,17 @@ object TaskQueue {
         edit(id) { it.copy(log = (it.log + line).takeLast(MAX_LOG), stamps = (it.stamps + System.currentTimeMillis()).takeLast(MAX_LOG)) }
         return true
     }
+
+    /** Records what went in and what came out of the job running this code (added up over several calls). */
+    fun sizes(before: Long, after: Long) {
+        val id = local.get() ?: return
+        edit(id) { it.copy(before = it.before + before, after = it.after + after) }
+    }
+
+    /** Space saved by every finished job since the app was installed. */
+    fun savedTotal(ctx: Context): Long = ctx.getSharedPreferences("queue", Context.MODE_PRIVATE).getLong("saved_total", 0)
+    private val _savedTotal = MutableStateFlow(0L)
+    val savedTotalFlow = _savedTotal.asStateFlow()
 
     /** The running job's progress (one job runs at a time). */
     fun progress(fraction: Float, phase: String? = null) {
@@ -126,6 +157,7 @@ object TaskQueue {
             appendLine("Kumquat $ver — Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}), ${Build.MANUFACTURER} ${Build.MODEL}, ${Build.SUPPORTED_ABIS.firstOrNull()}")
             appendLine("Job: ${t.title}")
             appendLine("Kind: ${t.kind}   Result: ${t.state}")
+            if (t.before > 0 && t.after > 0) appendLine("Size: ${t.before} → ${t.after} bytes")
             appendLine("Added: ${f.format(t.added)}" + (t.started?.let { "   Started: ${f.format(it)}" } ?: "") + (t.finished?.let { "   Finished: ${f.format(it)}" } ?: ""))
             appendLine()
             t.log.forEachIndexed { i, l -> appendLine((t.stamps.getOrNull(i)?.let { "[${tf.format(it)}] " } ?: "") + l) }
@@ -187,7 +219,16 @@ object TaskQueue {
                 }
                 runningId = null
                 current = null
-                if (::app.isInitialized) _tasks.value.firstOrNull { it.id == next.id }?.let { LogStore.save(app, it) }
+                if (::app.isInitialized) _tasks.value.firstOrNull { it.id == next.id }?.let { t ->
+                    if (t.saved > 0) {
+                        val p = app.getSharedPreferences("queue", Context.MODE_PRIVATE)
+                        val total = p.getLong("saved_total", 0) + t.saved
+                        p.edit().putLong("saved_total", total).apply()
+                        _savedTotal.value = total
+                    }
+                    LogStore.save(app, t)
+                    if (!visible) notifyFinished(t)
+                }
             }
             if (::app.isInitialized) app.stopService(Intent(app, TaskService::class.java))
         }
@@ -233,6 +274,24 @@ object TaskQueue {
     private fun pyLabel(p: String) = when (p) {
         "scan" -> "Reading the folder"; "pack" -> "Packing"; "compress" -> "Compressing"; "finish" -> "Finishing"
         "verify" -> "Checking"; "shift" -> "Making room"; "append" -> "Adding packages"; "convert" -> "Building the .nsz"; else -> p
+    }
+
+    @android.annotation.SuppressLint("MissingPermission")   // without it Android simply shows nothing
+    private fun notifyFinished(t: Task) {
+        if (t.state == State.STOPPED) return
+        val ok = t.state == State.DONE
+        val text = if (ok) (if (t.saved > 0) "Saved ${t.saved.humanBytes()} · ${t.before.humanBytes()} → ${t.after.humanBytes()}" else t.log.lastOrNull()?.removePrefix("✓ ") ?: "Done")
+            else t.log.lastOrNull()?.removePrefix("✗ ") ?: "Failed"
+        val left = _tasks.value.count { it.active }
+        val tap = PendingIntent.getActivity(app, 2, Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val n = NotificationCompat.Builder(app, NSZConverterApp.DONE_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentTitle((if (ok) "Done: " else "Failed: ") + t.title)
+            .setContentText(text + if (left > 0) " · $left more in the queue" else "")
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text + if (left > 0) "\n$left more in the queue" else ""))
+            .setAutoCancel(true).setContentIntent(tap)
+            .build()
+        runCatching { androidx.core.app.NotificationManagerCompat.from(app).notify(t.id.hashCode(), n) }   // no permission: nothing shown
     }
 
     /** The notification's text. */

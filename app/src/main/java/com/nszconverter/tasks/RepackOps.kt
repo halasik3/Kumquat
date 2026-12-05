@@ -14,7 +14,8 @@ object RepackOps {
     private fun free(dir: String) = runCatching { android.os.StatFs(dir).availableBytes }.getOrDefault(-1L)
 
     /** A .nup -> one .nsz (game with its update built in, DLC inside) in outDir. */
-    fun nupToNsz(nup: File, outDir: String, keysPath: String) {
+    /** Returns the size of what it wrote. */
+    fun nupToNsz(nup: File, outDir: String, keysPath: String): Long {
         val need = nup.length() + (256L shl 20)
         val f = free(outDir)
         if (f in 0 until need) error("Not enough free space in ${File(outDir).name}: about ${human(need)} needed, ${human(f)} free.")
@@ -23,6 +24,7 @@ object RepackOps {
         if (!r.optBoolean("ok")) error(r.optString("error"))
         val outs = r.optJSONArray("outputs")
         if (outs != null) for (i in 0 until outs.length()) TaskQueue.log("✓ ${outs.getString(i)} · ${human(File(outDir, outs.getString(i)).length())}")
+        return if (outs == null) 0 else (0 until outs.length()).sumOf { File(outDir, outs.getString(it)).length() }
     }
 
     /** .nsp / .xci -> .nsz / .xcz (compress) or .nsz / .xcz -> .nsp / .xci (decompress), into outDir; the file picked stays. */
@@ -50,6 +52,7 @@ object RepackOps {
             if (!made.isFile || made.length() == 0L) error("nsz didn't write an output file")
             if (!made.renameTo(dest)) { made.copyTo(dest); made.delete() }
             TaskQueue.log("✓ $outName · ${human(dest.length())}")
+            if (compress) TaskQueue.sizes(file.length(), dest.length())
         } finally { tmp.deleteRecursively() }
     }
 
@@ -75,5 +78,6 @@ object RepackOps {
         tmp.deleteRecursively()
         if (e.isNotEmpty()) { out.delete(); error(e) }
         TaskQueue.log("✓ ${out.name} · ${human(out.length())}")
+        TaskQueue.sizes(file.length(), out.length())
     }
 }

@@ -103,8 +103,8 @@
     <string name="error_show_detail">Show details</string>
 
     <!-- Notifications -->
-    <string name="notif_channel_name">Conversions</string>
-    <string name="notif_channel_desc">Compression / decompression progress</string>
+    <string name="notif_channel_name">Queue progress</string>
+    <string name="notif_channel_desc">The running job and how many are waiting</string>
     <string name="notif_title_running">Converting %1$d/%2$d</string>
     <string name="notif_text">%1$s</string>
     <string name="notif_action_cancel">Cancel</string>

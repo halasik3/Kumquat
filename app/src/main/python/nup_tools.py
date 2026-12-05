@@ -53,6 +53,10 @@ def cancel():
     _stop.set()
 
 
+def _human(b):
+    return f"{b / (1 << 30):.1f} GB" if b >= 1 << 30 else f"{b / (1 << 20):.0f} MB"
+
+
 def _set(phase, done, total, detail=""):
     _progress["phase"] = phase
     _progress["fraction"] = float(done) / float(total) if total else 0.0
@@ -147,7 +151,21 @@ def pack_folder(src, out, level=3, cap=DEFAULT_CAP, delete_sources=False, thread
                 if p.kind == F.KIND_UPDATE:
                     p.flags |= F.PKG_FLAG_STANDALONE_UPDATE
         tree = Tree(set(ARTIFACT_NAMES))
+        seen_n, seen_b = [0], [0]
+
+        def on_file(entry):
+            seen_n[0] += 1
+            try:
+                seen_b[0] += entry.stat(follow_symlinks=False).st_size
+            except OSError:
+                pass
+            if seen_n[0] % 100 == 0:
+                _check_stop()
+                _set("scan", 0, 0, f"Reading the folder · {seen_n[0]:,} files · {_human(seen_b[0])}")
+        tree.on_file = on_file
         roots = [tree.add_tree(p.src) for p in packages]
+        tree.on_file = None   # the plan is pickled; a closure can't be
+        _set("scan", 0, 0, f"Reading the folder · {seen_n[0]:,} files · {_human(seen_b[0])}")
         tree.assign(roots)
         for d in tree.dirs:
             tree.intern(d.name)

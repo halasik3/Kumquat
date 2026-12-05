@@ -42,6 +42,10 @@ class NSZConverterApp : Application(), Configuration.Provider {
                 setShowBadge(false)
             }
             mgr.createNotificationChannel(channel)
+            mgr.createNotificationChannel(
+                NotificationChannel(DONE_CHANNEL_ID, "Finished jobs", NotificationManager.IMPORTANCE_DEFAULT)
+                    .apply { description = "A job in the queue finished or failed while Kumquat was in the background" },
+            )
         }
     }
 
@@ -53,5 +57,6 @@ class NSZConverterApp : Application(), Configuration.Provider {
 
     companion object {
         const val NOTIFICATION_CHANNEL_ID = "nsz_conversion_channel"
+        const val DONE_CHANNEL_ID = "finished_jobs"
     }
 }

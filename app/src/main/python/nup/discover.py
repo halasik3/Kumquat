@@ -205,6 +205,8 @@ class Tree:
     # serial ids; see assign()
     children: list[int] = field(default_factory=list)
     pool: dict[bytes, int] = field(default_factory=dict)
+    # Kumquat: called with each file's DirEntry while reading (progress); not pickled with the plan
+    on_file: object = field(default=None, repr=False, compare=False)
 
     @property
     def pool_size(self) -> int:
@@ -233,6 +235,9 @@ class Tree:
                 node.children.append(self._walk(entry.path, ename))
             elif ename not in self.artifacts:
                 node.children.append(FileObj(ename, entry.path))
+                cb = getattr(self, "on_file", None)   # Kumquat: progress while reading a big dump
+                if cb:
+                    cb(entry)
         return node
 
     def assign(self, roots: list[DirObj]) -> None:

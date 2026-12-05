@@ -34,11 +34,19 @@ import com.nszconverter.ui.navigation.Destination
 import com.nszconverter.ui.navigation.NavGraph
 import com.nszconverter.ui.theme.NSZConverterTheme
 import dagger.hilt.android.AndroidEntryPoint
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
     private val viewModel: AppViewModel by viewModels()
+
+    // Android 13+: the queue's notifications (progress, finished jobs) need this; asked once, when the first job is queued
+    private val askNotify = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {}
+
+    override fun onStart() { super.onStart(); com.nszconverter.tasks.TaskQueue.visible = true }
+    override fun onStop() { com.nszconverter.tasks.TaskQueue.visible = false; super.onStop() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
@@ -46,6 +54,18 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         splash.setKeepOnScreenCondition { viewModel.isLoading.value }
+
+        if (android.os.Build.VERSION.SDK_INT >= 33) lifecycleScope.launch {
+            val p = getSharedPreferences("queue", MODE_PRIVATE)
+            com.nszconverter.tasks.TaskQueue.tasks.collect { l ->
+                if (l.any { it.active } && !p.getBoolean("asked_notify", false) &&
+                    checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                ) {
+                    p.edit().putBoolean("asked_notify", true).apply()
+                    askNotify.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                }
+            }
+        }
 
         setContent {
             val prefs by viewModel.preferences.collectAsStateWithLifecycle(initialValue = UserPreferences())

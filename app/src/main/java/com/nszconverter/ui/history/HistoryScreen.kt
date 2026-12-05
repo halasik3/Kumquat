@@ -41,6 +41,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nszconverter.tasks.HistoryCard
 import com.nszconverter.tasks.TaskQueue
 import com.nszconverter.tasks.logFileName
+import com.nszconverter.util.humanBytes
 
 /**
  * Jobs that left the queue: done, failed or stopped, newest first, each with its log to read, copy,
@@ -109,6 +110,16 @@ fun HistoryScreen(padding: PaddingValues, onOpenLogs: () -> Unit = {}) {
                     Spacer(Modifier.weight(1f))
                     TextButton(onClick = { toSave = shown; save.launch("kumquat-logs.txt") }) { Text("Save all logs") }
                 }
+                val savedNow = finished.sumOf { it.saved }
+                val savedAll by TaskQueue.savedTotalFlow.collectAsStateWithLifecycle()
+                if (savedAll > 0) Text(
+                    buildString {
+                        if (savedNow > 0) append("Saved ${savedNow.humanBytes()} in this list · ")
+                        append("${savedAll.humanBytes()} since you installed Kumquat")
+                    },
+                    style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
                 Text(
                     "This list is cleared when you close the app; every log is also kept under Logs (top right). Something went wrong? Share or save the log and attach it to a bug report.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -90,6 +90,8 @@ data class NupUiState(
     val nupResume: Boolean = false,
     /** What Compress a .nup can still do with each picked file (from its table), by path. */
     val nupInfo: Map<String, NupCompInfo> = emptyMap(),
+    val nupSearching: Boolean = false,
+    val nupSearchNote: String = "",
     // 5. .nup -> Eden files
     val toEdenFile: String? = null,
     val toEdenOut: String? = null,
@@ -202,15 +204,16 @@ class NupViewModel @Inject constructor(
     fun setGameOutput(v: String) = _state.update { it.copy(gameOutput = v) }
 
     /** A .nup's game as one Eden .nsz next to it (nup_to_nsz). Blocking; run inside launchTool. */
-    private suspend fun makeEdenNsz(nup: File, outDir: String) {
+    private suspend fun makeEdenNsz(nup: File, outDir: String): Long {
         val need = nup.length() + (256L shl 20)
-        if (freeAt(outDir) < need) { log("⚠ No .nsz for Eden: about ${human(need)} free space needed, ${human(freeAt(outDir))} free."); return }
+        if (freeAt(outDir) < need) { log("⚠ No .nsz for Eden: about ${human(need)} free space needed, ${human(freeAt(outDir))} free."); return 0 }
         log("Making the .nsz for Eden from ${nup.name}…")
         val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 8)
         val r = pyPoll { JSONObject(Python.getInstance().getModule("nup_to_nsz").callAttr("convert", nup.absolutePath, outDir, 18, threads, fileManager.keysFile().absolutePath).toString()) }
         if (!r.optBoolean("ok")) error(r.optString("error"))
         val outs = r.optJSONArray("outputs")
         if (outs != null) for (i in 0 until outs.length()) log("✓ ${outs.getString(i)} · ${human(File(outDir, outs.getString(i)).length())} — for Eden: game, update and DLC in one file")
+        return if (outs == null) 0 else (0 until outs.length()).sumOf { File(outDir, outs.getString(it)).length() }
     }
 
     /** The picked files' games: one job each (files are grouped by the game they belong to). */
@@ -272,9 +275,10 @@ class NupViewModel @Inject constructor(
                 val err = NupNative.writeNup(out.absolutePath, inputs.toTypedArray(), app, st.keepBase, 3, st.capMb.toLong() shl 20, threads, tmp.absolutePath)
                 tmp.deleteRecursively()
                 if (err.isNotEmpty()) error(err)
-                if (!nszOnly) log("✓ ${out.name}: ${human(out.length())} (inputs ${human(inputs.sumOf { File(it).length() })})")
+                val inSize = inputs.sumOf { File(it).length() }
+                if (!nszOnly) { log("✓ ${out.name}: ${human(out.length())} (inputs ${human(inSize)})"); com.nszconverter.tasks.TaskQueue.sizes(inSize, out.length()) }
                 try {
-                    if (output != "nup") makeEdenNsz(out, outDir)
+                    if (output != "nup") makeEdenNsz(out, outDir).let { if (nszOnly && it > 0) com.nszconverter.tasks.TaskQueue.sizes(inSize, it) }
                 } finally {
                     if (nszOnly) out.delete()
                 }
@@ -377,6 +381,7 @@ class NupViewModel @Inject constructor(
                 val r = pyPoll { JSONObject(tools.callAttr("pack_folder", src, out.absolutePath, 3, st.capMb.toLong() shl 20, st.folderDelete, 4).toString()) }
                 if (!r.optBoolean("ok")) error(r.optString("error"))
                 log("✓ ${out.name}: ${human(r.optLong("bytes"))} from ${human(r.optLong("original"))}${if (r.optBoolean("resumed")) " (resumed)" else ""}")
+                com.nszconverter.tasks.TaskQueue.sizes(r.optLong("original"), r.optLong("bytes"))
                 if (st.folderDelete) log("The dump folder's files were removed as they were packed.")
             }
         }
@@ -398,7 +403,32 @@ class NupViewModel @Inject constructor(
         }
     }
 
-    fun clearNups() = _state.update { it.copy(nupFiles = emptyList(), nupFile = null, nupInfo = emptyMap()) }
+    /** Looks through the searched folders for .nups that can still be compressed and lists them. */
+    fun findUncompressed() {
+        if (_state.value.nupSearching) return
+        _state.update { it.copy(nupSearching = true, nupSearchNote = "Looking in ${com.nszconverter.nup.FileFinder.summary(context)}…") }
+        viewModelScope.launch {
+            val found = withContext(Dispatchers.IO) {
+                com.nszconverter.nup.FileFinder.nups(context).map { it.absolutePath }
+                    .filter { it !in _state.value.nupFiles }
+                    .map { it to compInfo(it) }
+            }
+            val todo = found.filter { !it.second.nothing }
+            _state.update { st ->
+                st.copy(
+                    nupFiles = st.nupFiles + todo.map { it.first }, nupFile = (st.nupFiles + todo.map { it.first }).firstOrNull(),
+                    nupInfo = st.nupInfo + todo, nupSearching = false,
+                    nupSearchNote = when {
+                        found.isEmpty() -> "No .nup files found in ${com.nszconverter.nup.FileFinder.summary(context)}. Add the folder your .nups are in under Settings → Other folders to search."
+                        todo.isEmpty() -> "All ${found.size} .nup files found are already compressed."
+                        else -> "Found ${todo.size} to compress" + (if (found.size > todo.size) " (${found.size - todo.size} already compressed)" else "") + " — listed below."
+                    },
+                )
+            }
+        }
+    }
+
+    fun clearNups() = _state.update { it.copy(nupFiles = emptyList(), nupFile = null, nupInfo = emptyMap(), nupSearchNote = "") }
 
     fun removeNup(p: String) = _state.update { st ->
         val l = st.nupFiles - p
@@ -443,6 +473,7 @@ class NupViewModel @Inject constructor(
                 }
                 if (!r.optBoolean("ok")) error(r.optString("error"))
                 log("✓ ${f.name}: ${human(r.optLong("before"))} → ${human(r.optLong("after"))}")
+                com.nszconverter.tasks.TaskQueue.sizes(r.optLong("before"), r.optLong("after"))
             }
         }
         _state.update { it.copy(nupFiles = emptyList(), nupFile = null, nupInfo = emptyMap()) }

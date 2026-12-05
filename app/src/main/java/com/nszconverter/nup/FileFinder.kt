@@ -42,6 +42,21 @@ object FileFinder {
             .map { File(it) }.distinctBy { it.absolutePath }.filter { it.isDirectory }
     }
 
+    /** Every .nup in the searched folders (same depth and skips as [walk]). Blocking. */
+    fun nups(ctx: Context): List<File> {
+        val out = mutableListOf<File>()
+        fun go(d: File, depth: Int) {
+            if (depth > 4) return
+            (d.listFiles() ?: return).forEach { f ->
+                if (f.name.startsWith(".")) return@forEach
+                if (f.isDirectory) { if (!(depth == 0 && f.name == "Android")) go(f, depth + 1) }
+                else if (f.extension.equals("nup", true)) out += f
+            }
+        }
+        folders(ctx).forEach { go(it, 0) }
+        return out.distinctBy { it.absolutePath }
+    }
+
     /** Short "Download, Switch, +2" for the card. */
     fun summary(ctx: Context): String = folders(ctx).map { it.name }.let { n -> if (n.size <= 3) n.joinToString(", ") else n.take(3).joinToString(", ") + " +${n.size - 3}" }
 

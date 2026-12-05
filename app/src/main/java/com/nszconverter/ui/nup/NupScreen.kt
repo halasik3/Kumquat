@@ -290,6 +290,10 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                         FilledTonalButton(onClick = { pickNup.launch(arrayOf("*/*")) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(if (st.nupFiles.isEmpty()) "Pick .nup files" else "Add more") }
                         if (st.nupFiles.isNotEmpty()) OutlinedButton(onClick = vm::clearNups, modifier = Modifier.heightIn(min = 48.dp)) { Text("Clear") }
                     }
+                    OutlinedButton(onClick = vm::findUncompressed, enabled = !st.nupSearching, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(if (st.nupSearching) "Looking…" else "Find uncompressed .nups in my folders")
+                    }
+                    if (st.nupSearchNote.isNotEmpty()) Text(st.nupSearchNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(6.dp))
                     val todo = st.nupFiles.count { st.nupInfo[it]?.nothing != true }
                     BigButton(if (todo > 1) "Add $todo to the queue" else "Add to the queue", amber, enabled = st.allFiles && todo > 0, onClick = vm::startCompress)
