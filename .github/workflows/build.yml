@@ -118,7 +118,9 @@ jobs:
           body_path: notes.md
           prerelease: false
           make_latest: true
-          files: out/Kumquat.apk
+          files: |
+            out/Kumquat.apk
+            out/version.json
 
       - name: Publish to "latest" release
         if: ${{ !startsWith(github.ref, 'refs/tags/v') }}

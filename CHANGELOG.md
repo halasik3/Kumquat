@@ -1,8 +1,8 @@
 # Changelog
 
 A release is published from GitHub → Actions → Build APK → Run workflow (on `main`, with "Publish this build as a release" ticked), or by pushing a version tag (`v1.0.1`). Its notes are that version's section below.
-Every push to the development branch also updates the rolling `latest` pre-release, which the
-in-app updater follows.
+Every push to the development branch also updates the rolling `latest` pre-release: test builds, installed by hand.
+The in-app updater only offers published version releases.
 
 ## [Unreleased]
 
@@ -27,6 +27,7 @@ in-app updater follows.
 - After an Eden build, Kumquat offers to remove that game's copy from Eden (game, update, DLC) to free the space.
   Saves aren't touched.
 - Settings → Eden games folder (optional): where .nsz files for Eden are saved.
+- The in-app updater follows published version releases only, not the rolling test build of every push.
 
 ## [1.0.2] — 2026-12-04
 

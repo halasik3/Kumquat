@@ -17,13 +17,14 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * Updates from the GitHub "latest" release: CI publishes Kumquat.apk with a version.json
+ * Updates from the newest published version release (vX.Y.Z — GitHub's "Latest" release, never the rolling
+ * "latest" pre-release of every push, which is for testing): CI publishes Kumquat.apk with a version.json
  * ({"versionCode", "versionName", "commit"}). The app compares versionCode with its own, downloads the
  * APK into its cache and hands it to Android's installer, which updates in place when the APK is
  * signed with the same key (release builds signed from the repo's secrets).
  */
 object Updater {
-    private const val BASE = "https://github.com/halasik3/Kumquat/releases/download/latest/"
+    private const val BASE = "https://github.com/halasik3/Kumquat/releases/latest/download/"
     private const val DAY = 24L * 3600 * 1000
 
     data class Release(val versionCode: Int, val versionName: String, val commit: String, val signed: Boolean)
@@ -71,7 +72,7 @@ object Updater {
             val r = Release(o.getInt("versionCode"), o.optString("versionName"), o.optString("commit"), o.optBoolean("signed"))
             // an unsigned (throwaway-key) build can't install over this one: not offered
             if (r.versionCode > BuildConfig.VERSION_CODE && r.signed) State.Available(r) else State.UpToDate
-        }.getOrElse { State.Failed("Couldn't check for updates: ${it.message}") }
+        }.getOrElse { if (it.message == "HTTP 404") State.UpToDate else State.Failed("Couldn't check for updates: ${it.message}") }   // a release from before version.json was attached
         if (quiet && s !is State.Available) return@withContext _state.value
         _state.value = s
         s
