@@ -24,7 +24,7 @@ object UpdateFinder {
         val appId: String,
         /** The update the .nup holds now (0: none) and its display version, if known. */
         val haveVersion: Long,
-        /** The newest update in a file, newer than the .nup's (null: none). */
+        /** The update to put in: the profile's version when there's a file of it, else the newest newer one (null: none). */
         val update: GameTitle?,
         /** DLC in files that the .nup doesn't have, or has older. */
         val dlc: List<GameTitle>,
@@ -71,14 +71,25 @@ object UpdateFinder {
                 val app = appOf(appTid)
                 val have = pk.filter { it.first == 1 }.maxOfOrNull { it.third } ?: 0L
                 val mine = all.filter { it.appId.equals(app, true) }
-                val upd = mine.filter { it.kind == 1 && it.version > have }.maxByOrNull { it.version }
+                // the update to offer: for a game with a Peanuts Native / BananaNative profile, the version that profile is
+                // made for (even older than the .nup's, e.g. 2.2.1 instead of 3.0.0); none when the .nup already holds it.
+                // Without a profile, or no file of that version: simply the newest one newer than the .nup's.
+                val listed = GameLists.listed(ctx, app)
+                fun fits(v: Long, d: String?) = listed && GameLists.mismatch(ctx, app, v, d) == null
+                val ups = mine.filter { it.kind == 1 }
+                val fitting = ups.filter { fits(it.version, it.displayVersion.ifEmpty { null }) }.maxByOrNull { it.version }
+                val upd = when {
+                    fitting != null -> fitting.takeIf { it.version != have }
+                    listed && have > 0 && fits(have, null) -> null
+                    else -> ups.filter { it.version > have }.maxByOrNull { it.version }
+                }
                 val haveDlc = pk.filter { it.first == 2 }.associate { it.second to it.third }
                 val dlc = mine.filter { it.kind == 2 }.groupBy { it.titleId.lowercase() }.mapNotNull { (id, l) ->
                     l.maxByOrNull { it.version }?.takeIf { d -> (haveDlc[id] ?: -1L) < d.version }
                 }
                 if (upd == null && dlc.isEmpty()) continue
                 val name = mine.firstOrNull { it.name.isNotEmpty() }?.name ?: n.nameWithoutExtension
-                val match = upd != null && GameLists.listed(ctx, app) && GameLists.mismatch(ctx, app, upd.version, upd.displayVersion.ifEmpty { null }) == null
+                val match = upd != null && fits(upd.version, upd.displayVersion.ifEmpty { null })
                 val f = Found(n.absolutePath, name, app, have, upd, dlc, match)
                 if (f.id !in dismissed) out += f
             }

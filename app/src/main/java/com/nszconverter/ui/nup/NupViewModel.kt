@@ -645,12 +645,12 @@ class NupViewModel @Inject constructor(
         openEdit(f.nup)
         addEditPaths(f.files)
         log("${f.game}: " + listOfNotNull(
-            f.update?.let { "update ${it.displayVersion.ifEmpty { "v${it.version}" }} added" + if (it.version > 0 && f.haveVersion > 0) ", the older one unticked" else "" },
+            f.update?.let { "update ${it.displayVersion.ifEmpty { "v${it.version}" }} added" + (if (f.matchesProfile) " (the version ${if (f.appId.startsWith("04")) "BananaNative" else "Peanuts Native"} supports)" else "") + if (f.haveVersion > 0) ", the update it had unticked" else "" },
             f.dlc.size.takeIf { it > 0 }?.let { "$it DLC added" },
         ).joinToString(", ") + ". Check the list, then add it to the queue.")
     }
 
-    /** Set by [takeUpdateOffer]: once the .nup's packages are read, untick its updates older than this one. */
+    /** Set by [takeUpdateOffer]: once the .nup's packages are read, untick its other updates (newer ones too, for a profile's older version). */
     private var offerUpdate: Long? = null
 
     private fun openEdit(p: String) {
@@ -754,7 +754,7 @@ class NupViewModel @Inject constructor(
             val pk = (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
                 NupPkg(o.getInt("index"), o.getInt("kind"), o.getString("title_id"), o.getLong("version"), o.optString("display_version"), o.optString("name"), o.optLong("size"))
             }
-            val older = offerUpdate?.let { nv -> pk.filter { it.kind == 1 && it.version < nv }.map { it.index }.toSet() }.orEmpty()
+            val older = offerUpdate?.let { nv -> pk.filter { it.kind == 1 && it.version != nv }.map { it.index }.toSet() }.orEmpty()
             offerUpdate = null
             _state.update { it.copy(editPkgs = pk, editResume = false, editComp = null, editRemove = it.editRemove + older) }
             findFor(NupTool.EDIT)
