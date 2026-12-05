@@ -4,6 +4,22 @@ A release is published from GitHub → Actions → Build APK → Run workflow (o
 Every push to the development branch also updates the rolling `latest` pre-release: test builds, installed by hand.
 The in-app updater only offers published version releases.
 
+## [Unreleased]
+
+### New
+- Library tab: every .nup / .nsz in your folders with its icon, update, DLC, size, where it is (phone storage or SD card),
+  compression and native support (supported, other version than the profile, experimental, not supported). Filters for
+  not compressed, other version and update found; Edit and Compress open with the file already picked.
+- Update found: on start and after each job, Kumquat looks for newer updates and DLC in your folders for the .nups you
+  have. The Queue tab and the Library offer them; "Add with Edit" opens Edit with the new files added and the older update
+  unticked — nothing changes until you queue it. "Not now" hides that offer.
+- Game icons, read from the games' own files, in the Library, Clean up, Compress and Edit.
+
+### Improved
+- Controller: L1 / R1 switch tabs; more rows can be selected with the D-pad.
+- First start: three pages instead of four (prod.keys picked on the page that explains it).
+- After an Eden build, the free-up-space popup can also delete the base game file the .nup / .nsz was built from (off by default).
+
 ## [1.0.3] — 2026-12-05
 
 ### Improved
