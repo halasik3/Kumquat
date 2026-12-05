@@ -23,7 +23,12 @@ object GlobalFolders {
     fun switch2(ctx: Context): String? = sp(ctx).getString("switch2", null)?.takeIf { File(it).isDirectory }
     fun setSwitch1(ctx: Context, path: String?) = sp(ctx).edit().putString("switch1", path).apply()
     fun setSwitch2(ctx: Context, path: String?) = sp(ctx).edit().putString("switch2", path).apply()
-    fun all(ctx: Context): List<String> = listOfNotNull(switch1(ctx), switch2(ctx)).distinct()
+    /** Where .nsz files for Eden go (optional; unset: next to the .nup or in the job's output folder). */
+    fun eden(ctx: Context): String? = sp(ctx).getString("eden", null)?.takeIf { File(it).isDirectory }
+    fun setEden(ctx: Context, path: String?) = sp(ctx).edit().putString("eden", path).apply()
+    /** The folder a .nsz for Eden goes to: the Eden folder when set, else [fallback]. */
+    fun nszOut(ctx: Context, fallback: String): String = eden(ctx) ?: fallback
+    fun all(ctx: Context): List<String> = listOfNotNull(switch1(ctx), switch2(ctx), eden(ctx)).distinct()
 
     fun allFilesAccess(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager()
 

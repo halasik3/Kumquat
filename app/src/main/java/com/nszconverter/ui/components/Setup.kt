@@ -48,12 +48,16 @@ fun SetupCard(modifier: Modifier = Modifier, title: String = "Setup") {
     val all = GlobalFolders.allFilesAccess()
     val s1 = GlobalFolders.switch1(ctx)
     val s2 = GlobalFolders.switch2(ctx)
+    val se = GlobalFolders.eden(ctx)
     var err by remember { mutableIntStateOf(0) }
     val pick1 = rememberLauncherForActivityResult(OpenFolderIn(StartIn.SWITCH1)) { u ->
         u?.let { GlobalFolders.treeToPath(it) }?.let { GlobalFolders.setSwitch1(ctx, it); tick++ } ?: run { if (u != null) err = 1 }
     }
     val pick2 = rememberLauncherForActivityResult(OpenFolderIn(StartIn.SWITCH2)) { u ->
         u?.let { GlobalFolders.treeToPath(it) }?.let { GlobalFolders.setSwitch2(ctx, it); tick++ } ?: run { if (u != null) err = 2 }
+    }
+    val pickE = rememberLauncherForActivityResult(OpenFolderIn(StartIn.SWITCH1)) { u ->
+        u?.let { GlobalFolders.treeToPath(it) }?.let { GlobalFolders.setEden(ctx, it); tick++ } ?: run { if (u != null) err = 3 }
     }
     Card(modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
@@ -77,6 +81,16 @@ fun SetupCard(modifier: Modifier = Modifier, title: String = "Setup") {
                 Row {
                     OutlinedButton(onClick = { pick2.launch(null) }, enabled = all) { Text(if (s2 == null) "Choose" else "Change") }
                     if (s2 != null) TextButton(onClick = { GlobalFolders.setSwitch2(ctx, null); tick++ }) { Text("Clear") }
+                }
+            }
+            Step(
+                done = se != null, n = 4, name = "Eden games folder (optional)",
+                what = "Where .nsz files for Eden are saved — e.g. a folder Eden lists games from. Not set: next to the .nup, in the folder you build into.",
+                value = se ?: "Not set",
+            ) {
+                Row {
+                    OutlinedButton(onClick = { pickE.launch(null) }, enabled = all) { Text(if (se == null) "Choose" else "Change") }
+                    if (se != null) TextButton(onClick = { GlobalFolders.setEden(ctx, null); tick++ }) { Text("Clear") }
                 }
             }
             if (!all) Text("Allow All files access first — the folders need it.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

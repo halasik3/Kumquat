@@ -65,6 +65,8 @@ data class EdenUiState(
     val allSkipped: String? = null,
     /** A message that needs an OK (e.g. why nothing could be queued). */
     val notice: String? = null,
+    /** Games just built: what Eden still has of each (game, update, DLC), offered for removal to free space. */
+    val builtFree: List<Pair<String, List<EdenTitle>>> = emptyList(),
     /** Games whose updates / DLC are in Eden while the game itself is gone (not in Eden, not in the folders): offered for removal. */
     val orphans: List<Pair<String, List<EdenTitle>>> = emptyList(),
     val providers: List<EdenProvider> = emptyList(),
@@ -538,12 +540,17 @@ class EdenExportViewModel @Inject constructor(
                 if (nsz) {
                     log("Building a .nsz for Eden instead of the .nup (not supported — no game profile for native play — or experimental and set to .nsz)")
                     _state.update { it.copy(status = "Building the .nsz", progress = 0f, phase = "converting") }
-                    try { outSize = withContext(Dispatchers.IO) { com.nszconverter.tasks.RepackOps.nupToNsz(out, outDir.absolutePath, fileManager.keysFile().absolutePath) } }
+                    try { outSize = withContext(Dispatchers.IO) { com.nszconverter.tasks.RepackOps.nupToNsz(out, com.nszconverter.util.GlobalFolders.nszOut(context, outDir.absolutePath), fileManager.keysFile().absolutePath) } }
                     finally { out.delete() }
                 }
                 _state.update { s -> s.copy(itemState = s.itemState + todo.associate { it.metaId to ItemState.DONE }) }
                 if (!nsz) log("✓ $name · ${out.length().humanSize()}")
                 com.nszconverter.tasks.TaskQueue.sizes(inSize, outSize)
+                // everything Eden has of this game is now in the file: offer to free that space
+                val inEden = _state.value.titles.filter { it.appId.equals(appId, true) }
+                if (inEden.isNotEmpty()) _state.update { s ->
+                    s.copy(builtFree = s.builtFree.filter { it.first != name } + ((if (nsz) name.removeSuffix(".nup") + ".nsz" else name) to inEden))
+                }
                 _state.update { it.copy(status = "Done: $name") }
             } catch (e: Exception) {
                 log("✗ ${e.message}")
@@ -666,8 +673,21 @@ class EdenExportViewModel @Inject constructor(
     fun removeOrphans(games: Set<String>) {
         val chosen = _state.value.orphans.filter { it.first in games }.flatMap { it.second }
         _state.update { it.copy(orphans = emptyList()) }
+        removeFromEden(chosen, "Remove leftovers of ${games.size} game(s) from Eden")
+    }
+
+    fun keepBuilt() = _state.update { it.copy(builtFree = emptyList()) }
+
+    /** After a build: remove what Eden has of the chosen games, now that the .nup / .nsz holds them. */
+    fun removeBuilt(games: Set<String>) {
+        val chosen = _state.value.builtFree.filter { it.first in games }.flatMap { it.second }
+        _state.update { it.copy(builtFree = emptyList()) }
+        removeFromEden(chosen, "Remove ${games.size} built game(s) from Eden")
+    }
+
+    private fun removeFromEden(chosen: List<EdenTitle>, title: String) {
         if (chosen.isEmpty()) return
-        com.nszconverter.tasks.TaskQueue.add("Remove leftovers of ${games.size} game(s) from Eden", "EDEN") {
+        com.nszconverter.tasks.TaskQueue.add(title, "EDEN") {
             val keep = _state.value.titles.filter { t -> chosen.none { it.metaId == t.metaId } }.flatMap { it.ncas }.map { it.lowercase() }.toSet()
             val ids = chosen.flatMap { it.ncas }.map { it.lowercase() }.filter { it !in keep }.distinct()
             val n = withContext(Dispatchers.IO) { source.deleteNcasKeepOpen(ids) }

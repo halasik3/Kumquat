@@ -104,6 +104,13 @@ fun EdenExportScreen(
             confirmButton = { androidx.compose.material3.TextButton(onClick = viewModel::dismissNotice) { Text("OK") } },
         )
     }
+    if (state.unlisted.isEmpty() && state.orphans.isEmpty() && state.notice == null && state.builtFree.isNotEmpty()) OrphansDialog(
+        state.builtFree, onRemove = viewModel::removeBuilt, onKeep = viewModel::keepBuilt,
+        title = "Free up space in Eden?",
+        intro = "${if (state.builtFree.size == 1) "This game is" else "These games are"} now in one file each. Eden still has its own copy — " +
+            "remove it to get the space back. Keep it if you still play ${if (state.builtFree.size == 1) "it" else "them"} from Eden's install. Close Eden before removing.",
+        footnote = "Your saves stay: Eden keeps them separately from the game files.",
+    )
     if (state.unlisted.isEmpty() && state.orphans.isNotEmpty() && state.notice == null) OrphansDialog(state.orphans, onRemove = viewModel::removeOrphans, onKeep = viewModel::keepOrphans)
     if (state.unlisted.isNotEmpty()) com.nszconverter.ui.components.UnlistedDialog(
         state.unlisted,
@@ -456,18 +463,20 @@ private fun TitleRow(
 
 /** Eden still holds updates / DLC of games that are gone: offer to remove them (all ticked). */
 @Composable
-private fun OrphansDialog(orphans: List<Pair<String, List<EdenTitle>>>, onRemove: (Set<String>) -> Unit, onKeep: () -> Unit) {
+private fun OrphansDialog(
+    orphans: List<Pair<String, List<EdenTitle>>>, onRemove: (Set<String>) -> Unit, onKeep: () -> Unit,
+    title: String = "Remove leftovers from Eden?",
+    intro: String = "Eden still has updates / DLC for ${if (orphans.size == 1) "this game" else "these games"}, but the game itself is gone — " +
+        "not installed in Eden and not in your folders. Close Eden before removing.",
+    footnote: String = "If a game's file is in a folder Kumquat doesn't search, untick it — or add that folder in Settings first.",
+) {
     var chosen by androidx.compose.runtime.remember(orphans) { androidx.compose.runtime.mutableStateOf(orphans.map { it.first }.toSet()) }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onKeep,
-        title = { Text("Remove leftovers from Eden?") },
+        title = { Text(title) },
         text = {
             Column(Modifier.heightIn(max = 420.dp).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
-                Text(
-                    "Eden still has updates / DLC for ${if (orphans.size == 1) "this game" else "these games"}, but the game itself is gone — " +
-                        "not installed in Eden and not in your folders. Close Eden before removing.",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                Text(intro, style = MaterialTheme.typography.bodyMedium)
                 orphans.forEach { (game, titles) ->
                     val on = game in chosen
                     Row(
@@ -481,6 +490,7 @@ private fun OrphansDialog(orphans: List<Pair<String, List<EdenTitle>>>, onRemove
                             val dlc = titles.count { it.type == "DLC" }
                             Text(
                                 listOfNotNull(
+                                    "game".takeIf { titles.any { it.type == "Base" } },
                                     upd.maxByOrNull { it.version }?.let { "update ${it.displayVersion.ifEmpty { "v${it.version}" }}" },
                                     dlc.takeIf { it > 0 }?.let { "$it DLC" },
                                 ).joinToString(" · ") + " · " + titles.sumOf { it.size }.let { b -> if (b >= 1L shl 30) "%.2f GB".format(b / (1L shl 30).toDouble()) else "%.0f MB".format(b / (1L shl 20).toDouble()) },
@@ -490,7 +500,7 @@ private fun OrphansDialog(orphans: List<Pair<String, List<EdenTitle>>>, onRemove
                     }
                 }
                 Text(
-                    "If a game's file is in a folder Kumquat doesn't search, untick it — or add that folder in Settings first.",
+                    footnote,
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp),
                 )
             }

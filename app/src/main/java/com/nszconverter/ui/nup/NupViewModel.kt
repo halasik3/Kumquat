@@ -204,7 +204,8 @@ class NupViewModel @Inject constructor(
     fun setGameOutput(v: String) = _state.update { it.copy(gameOutput = v) }
 
     /** A .nup's game as one Eden .nsz next to it (nup_to_nsz). Blocking; run inside launchTool. */
-    private suspend fun makeEdenNsz(nup: File, outDir: String): Long {
+    private suspend fun makeEdenNsz(nup: File, nupDir: String): Long {
+        val outDir = com.nszconverter.util.GlobalFolders.nszOut(context, nupDir)
         val need = nup.length() + (256L shl 20)
         if (freeAt(outDir) < need) { log("⚠ No .nsz for Eden: about ${human(need)} free space needed, ${human(freeAt(outDir))} free."); return 0 }
         log("Making the .nsz for Eden from ${nup.name}…")
