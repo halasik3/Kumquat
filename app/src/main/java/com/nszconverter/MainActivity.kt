@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.Layers
@@ -103,12 +104,12 @@ private fun AppScaffold(start: String) {
     val currentRoute = entry?.destination?.route
 
     val showBottomBar = currentRoute in setOf(
-        Destination.Home.route, Destination.History.route, Destination.Repack.route, Destination.Cleanup.route, Destination.Settings.route,
+        Destination.Home.route, Destination.Library.route, Destination.History.route, Destination.Repack.route, Destination.Cleanup.route, Destination.Settings.route,
     ) || currentRoute?.startsWith(Destination.Repack.route + "/") == true
 
     com.nszconverter.tasks.SpaceDialog()
     com.nszconverter.ui.eden.EdenFreeDialog()
-    val tabs = listOf(Destination.Home, Destination.History, Destination.Repack, Destination.Cleanup, Destination.Settings)
+    val tabs = listOf(Destination.Home, Destination.Library, Destination.History, Destination.Repack, Destination.Cleanup, Destination.Settings)
     val routeNow by androidx.compose.runtime.rememberUpdatedState(currentRoute)
     val barNow by androidx.compose.runtime.rememberUpdatedState(showBottomBar)
     val appCtx = androidx.compose.ui.platform.LocalContext.current.applicationContext
@@ -134,6 +135,7 @@ private fun AppScaffold(start: String) {
                 NavigationBar {
                     val tasks by com.nszconverter.tasks.TaskQueue.tasks.collectAsStateWithLifecycle()
                     NavBarItem(navController, currentRoute, Destination.Home, Icons.Filled.FormatListNumbered, R.string.nav_home, badge = tasks.count { it.active })
+                    NavBarItem(navController, currentRoute, Destination.Library, Icons.Filled.VideoLibrary, R.string.nav_library)
                     NavBarItem(navController, currentRoute, Destination.History, Icons.Filled.History, R.string.nav_history)
                     NavBarItem(navController, currentRoute, Destination.Repack, Icons.Filled.Layers, R.string.nav_repack)
                     NavBarItem(navController, currentRoute, Destination.Cleanup, Icons.Filled.CleaningServices, R.string.nav_cleanup)

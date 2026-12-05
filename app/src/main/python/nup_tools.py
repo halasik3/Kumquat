@@ -678,7 +678,7 @@ def _estimate_saved(path, files, total, budget=16 << 20, pieces=48):
     return int(total * (1 - packed / raw))
 
 
-def compress_info(path, cap=DEFAULT_CAP) -> str:
+def compress_info(path, cap=DEFAULT_CAP, sample=True) -> str:
     """How much of a .nup Compress a .nup can still shrink, from its table only (no file data read):
     {"ok", "unfinished", "total", "compressible", "compressed", "big", "saved"} in stored bytes; saved is an
     estimate from a small sample (about 16 MB read).
@@ -713,9 +713,32 @@ def compress_info(path, cap=DEFAULT_CAP) -> str:
                 elif not tried:
                     comp += f.stored
                     todo.append(f)
-        saved = _estimate_saved(path, todo, comp)
+        saved = _estimate_saved(path, todo, comp) if sample else -1
         return json.dumps({"ok": True, "unfinished": "", "total": os.path.getsize(path),
                            "compressible": comp, "compressed": done, "big": big, "saved": saved})
+    except Exception as ex:  # noqa
+        return json.dumps({"ok": False, "error": str(ex)})
+
+
+def library_info(path, cap=DEFAULT_CAP) -> str:
+    """One .nup for the Library: {"ok", "name", "packages": [{"kind", "title_id", "version", "display_version"}],
+    "compressible", "compressed", "big", "unfinished"} — table and meta blocks only, nothing else read."""
+    try:
+        if unfinished(path) or os.path.exists(path + ".edit"):
+            return json.dumps({"ok": True, "unfinished": True, "packages": []})
+        import nup_edit
+        _s, pkgs = nup_edit._load(path)
+        name = ""
+        out = []
+        for p in pkgs:
+            nm = nup_edit._meta_str(p, F.TLV_TITLE_NAME)
+            if nm and (not name or p["kind"] == 0):
+                name = nm
+            out.append({"kind": int(p["kind"]), "title_id": f"{p['title_id']:016x}", "version": int(p["version"]),
+                        "display_version": nup_edit._meta_str(p, F.TLV_DISPLAY_VERSION)})
+        c = json.loads(compress_info(path, cap, sample=False))
+        return json.dumps({"ok": True, "unfinished": False, "name": name, "packages": out,
+                           "compressible": c.get("compressible", 0), "compressed": c.get("compressed", 0), "big": c.get("big", 0)})
     except Exception as ex:  # noqa
         return json.dumps({"ok": False, "error": str(ex)})
 

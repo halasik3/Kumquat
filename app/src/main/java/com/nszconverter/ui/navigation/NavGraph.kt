@@ -55,6 +55,13 @@ fun NavGraph(
         composable(Destination.Logs.route) {
             com.nszconverter.ui.history.LogsScreen(padding = padding, onBack = { navController.popBackStack() })
         }
+        composable(Destination.Library.route) {
+            com.nszconverter.ui.library.LibraryScreen(
+                padding = padding,
+                onEdit = { navController.navigate(RepackRoutes.EDIT) },
+                onCompress = { navController.navigate(RepackRoutes.COMPRESS) },
+            )
+        }
         composable(Destination.Repack.route) {
             RepackScreen(padding = padding, open = { navController.navigate(it) })
         }

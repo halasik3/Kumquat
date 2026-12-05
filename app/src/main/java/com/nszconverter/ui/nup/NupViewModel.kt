@@ -407,7 +407,20 @@ class NupViewModel @Inject constructor(
     // ------------------------------------------------------------ 3. compress a .nup
 
     fun pickNups(uris: List<Uri>) {
-        val ps = uris.mapNotNull { u -> pathOf(u, dir = false) ?: run { log("${fileManager.queryDisplayName(u) ?: "A file"} can't be read as a path — pick it on the phone storage or SD card."); null } }
+        addNups(uris.mapNotNull { u -> pathOf(u, dir = false) ?: run { log("${fileManager.queryDisplayName(u) ?: "A file"} can't be read as a path — pick it on the phone storage or SD card."); null } })
+    }
+
+    /** Library → Edit / Compress with a file already picked. Once. */
+    fun takeLaunch(tool: NupTool) {
+        when (tool) {
+            NupTool.EDIT -> com.nszconverter.ui.library.NupLaunch.edit?.let { com.nszconverter.ui.library.NupLaunch.edit = null; openEdit(it) }
+            NupTool.COMPRESS -> com.nszconverter.ui.library.NupLaunch.compress?.let { com.nszconverter.ui.library.NupLaunch.compress = null; addNups(listOf(it)) }
+            else -> {}
+        }
+    }
+
+    private fun addNups(paths: List<String>) {
+        val ps = paths
             .filter { p -> p.endsWith(".nup", true).also { if (!it) log("${File(p).name} isn't a .nup — skipped.") } }
         _state.update { it.copy(nupFiles = (it.nupFiles + ps).distinct(), nupFile = (it.nupFiles + ps).firstOrNull()) }
         viewModelScope.launch {
