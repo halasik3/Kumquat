@@ -743,6 +743,28 @@ def library_info(path, cap=DEFAULT_CAP) -> str:
         return json.dumps({"ok": False, "error": str(ex)})
 
 
+def nup_shas(path, out) -> str:
+    """Every file's SHA-256 in a .nup (all packages), one hex per line, into `out`: {"ok", "files"}."""
+    try:
+        import nup_edit
+        _s, pkgs = nup_edit._load(path)
+        seen = set()
+        for p in pkgs:
+            stack = [p["root"]]
+            while stack:
+                d = stack.pop()
+                for k in d.kids:
+                    if hasattr(k, "kids"):
+                        stack.append(k)
+                    elif k.size:
+                        seen.add(bytes(k.sha).hex())
+        with open(out, "w") as f:
+            f.write("\n".join(sorted(seen)) + "\n")
+        return json.dumps({"ok": True, "files": len(seen)})
+    except Exception as ex:  # noqa
+        return json.dumps({"ok": False, "error": str(ex)})
+
+
 def nup_icon(path, out) -> str:
     """The game's icon from a .nup's meta block (the base package's, else the first that has one), written to `out`
     as it's stored (a JPEG): {"ok", "found"}."""

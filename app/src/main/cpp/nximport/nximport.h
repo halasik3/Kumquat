@@ -39,6 +39,8 @@ NXIMPORT_API int nximport_keys(const char *prod_keys_path);
 NXIMPORT_API int nximport_probe(const char *nsp_or_xci, NxImportInfo *out, int max, int *count);
 // The control NACP's icon (English, else the first) of that title → a PNG file. title_id may be NULL for the first title that has one.
 NXIMPORT_API int nximport_icon(const char *file, const char *title_id, const char *out_png);
+// Kumquat: what rebuilding a base's RomFS section from a .nup would take (nx_basemap.c); JSON into out
+NXIMPORT_API int nximport_basemap_check(const char *base_file, const char *shas_file, char *out, size_t cap);
 // The base of base_title_id and its updates and add-ons found in the inputs → one .nup (packages base, update/<version>, addon/<title id>).
 // A base or update package gets a meta block (SPEC §5): its main.npdm, its control.nacp and display version, and in the base (else the first package) the
 // icon, title and publisher, so the .nup shows its icon without the dumps it was made from (issue #158). Missing control data only leaves those records out.

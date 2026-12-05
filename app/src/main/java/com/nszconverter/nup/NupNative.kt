@@ -25,6 +25,9 @@ object NupNative {
     /** A title's icon as a PNG file at [outPng]; titleId "" = the first title that has one. "" or the reason. Keys must be loaded. */
     @JvmStatic external fun icon(path: String, titleId: String, outPng: String): String
 
+    /** The updates-without-the-base check (cpp nx_basemap.c): JSON, or {"error": ...}. Reads the whole base. */
+    @JvmStatic external fun basemapCheck(baseFile: String, shasFile: String): String
+
     @JvmStatic external fun cancel()
 
     /** "<step>\t<done>\t<total>" */

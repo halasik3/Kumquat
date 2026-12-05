@@ -75,6 +75,18 @@ JNIEXPORT jstring JNICALL Java_com_nszconverter_nup_NupNative_icon(JNIEnv *env, 
     return js(env, rc ? nximport_last_error() : "");
 }
 
+// Kumquat: the updates-without-the-base check (nx_basemap.c): its JSON, or {"error": ...}
+JNIEXPORT jstring JNICALL Java_com_nszconverter_nup_NupNative_basemapCheck(JNIEnv *env, jclass cls, jstring base, jstring shas) {
+    (void)cls;
+    const char *b = (*env)->GetStringUTFChars(env, base, NULL);
+    const char *s = (*env)->GetStringUTFChars(env, shas, NULL);
+    char o[2048];
+    int rc = nximport_basemap_check(b, s, o, sizeof o);
+    (*env)->ReleaseStringUTFChars(env, base, b); (*env)->ReleaseStringUTFChars(env, shas, s);
+    if (rc) { char e[1200]; jesc(e, sizeof e, nximport_last_error()); snprintf(o, sizeof o, "{\"error\":\"%s\"}", e); }
+    return js(env, o);
+}
+
 // "" on success, else the reason
 JNIEXPORT jstring JNICALL Java_com_nszconverter_nup_NupNative_writeNup(JNIEnv *env, jclass cls, jstring out, jobjectArray inputs, jstring base_tid,
                                                                       jboolean keep_base, jint level, jlong cap, jint threads, jstring tmpdir) {

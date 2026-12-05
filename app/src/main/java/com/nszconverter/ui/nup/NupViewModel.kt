@@ -650,6 +650,36 @@ class NupViewModel @Inject constructor(
         ).joinToString(", ") + ". Check the list, then add it to the queue.")
     }
 
+    /**
+     * Test build: what a "base map" for this .nup would take (cpp nx_basemap.c). Reads the base file's whole RomFS once and
+     * reports how many of its files the .nup still has and how big the bytes around them are, compressed. Changes nothing.
+     */
+    fun checkBaseMap() {
+        val st = _state.value
+        val nup = st.editFile ?: return
+        val base = st.editBase ?: return
+        launchTool(NupTool.EDIT, "Check: updates without the base — ${File(nup).name}") {
+            log("Reads all of ${File(base).name} once (a few minutes for a big game). Nothing is changed.")
+            val shas = File(context.cacheDir, "nup-shas.txt")
+            val s = JSONObject(tools.callAttr("nup_shas", nup, shas.absolutePath).toString())
+            if (!s.optBoolean("ok")) error(s.optString("error"))
+            val k = NupNative.loadKeys(fileManager.keysFile().absolutePath)
+            if (k.isNotEmpty()) error("Keys: $k")
+            val r = JSONObject(NupNative.basemapCheck(base, shas.absolutePath))
+            shas.delete()
+            if (r.has("error")) error(r.getString("error"))
+            fun gb(b: Long) = human(b)
+            val gapPacked = r.optLong("gap_packed"); val missing = r.optLong("bytes_missing")
+            log("Base RomFS: ${gb(r.optLong("section_size"))}" + (if (r.optInt("compressed") != 0) " — stored compressed in the base file" else ""))
+            log("Base files: ${r.optLong("files")} · ${r.optLong("files_in_nup")} found in the .nup (${gb(r.optLong("bytes_in_nup"))}) · ${r.optLong("files_missing")} not in it (${gb(missing)})")
+            log("Bytes no file covers: ${gb(r.optLong("gap_bytes"))}, of them ${gb(r.optLong("gap_zero"))} zeros · ${gb(gapPacked)} compressed")
+            log("A map would take about ${gb(gapPacked)}" + (if (missing > 0) " + ${gb(missing)} of base files the .nup doesn't have" else "") + ".")
+            if (r.optInt("compressed") != 0) log("⚠ This base is compressed inside: an update patches the compressed bytes, so this way won't work for this game.")
+            log("✓ Check done — send this log.")
+            r.toString().let { log("raw: $it") }
+        }
+    }
+
     /** Set by [takeUpdateOffer]: once the .nup's packages are read, untick its other updates (newer ones too, for a profile's older version). */
     private var offerUpdate: Long? = null
 

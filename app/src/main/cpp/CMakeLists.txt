@@ -14,7 +14,7 @@ set_source_files_properties(${ZSTD_SOURCES} PROPERTIES COMPILE_OPTIONS "-w;-O3")
 set(NX ${CMAKE_CURRENT_SOURCE_DIR}/nximport)
 add_library(nupnative SHARED
     ${NX}/nx_crypto.c ${NX}/nx_lz4.c ${NX}/nx_nca.c ${NX}/nx_ncz.c ${NX}/nx_verify.c ${NX}/nx_icon.c
-    ${NX}/nx_zip.c ${NX}/nx_direct.c ${NX}/nximport.c
+    ${NX}/nx_zip.c ${NX}/nx_direct.c ${NX}/nximport.c ${NX}/nx_basemap.c
     ${CMAKE_CURRENT_SOURCE_DIR}/nup_jni.c
     ${ZSTD_SOURCES})
 target_include_directories(nupnative PRIVATE ${NX} ${CMAKE_CURRENT_SOURCE_DIR}/third_party/zstd)
