@@ -765,6 +765,61 @@ def nup_shas(path, out) -> str:
         return json.dumps({"ok": False, "error": str(ex)})
 
 
+BLOCK = 4096
+
+
+def nup_blocks(path, out) -> str:
+    """For the base-map check: the first 8 bytes of the SHA-256 of every 4 KiB block of every file in a .nup (counted from
+    each file's start; a file's last block is the bytes left), little-endian into `out`, one per block. Reads the whole .nup.
+    {"ok", "blocks", "bytes"}"""
+    try:
+        import hashlib
+        import zstandard
+        import nup_edit
+        _s, pkgs = nup_edit._load(path)
+        seen, n, total = set(), 0, 0
+        dz = zstandard.ZstdDecompressor()
+        with open(path, "rb") as fh, open(out, "wb") as fo:
+            for p in pkgs:
+                stack = [p["root"]]
+                while stack:
+                    d = stack.pop()
+                    for k in d.kids:
+                        if hasattr(k, "kids"):
+                            stack.append(k)
+                            continue
+                        if not k.size or k.off in seen:
+                            continue
+                        seen.add(k.off)
+                        _check_stop()
+                        _set("blocks", total, 0, k.name)
+                        fh.seek(k.off)
+                        if k.codec == 0:
+                            left, buf = k.size, b""
+                            while left:
+                                chunk = fh.read(min(left, 8 << 20))
+                                if not chunk:
+                                    raise RuntimeError("the .nup ends early")
+                                left -= len(chunk)
+                                buf += chunk
+                                cut = len(buf) - len(buf) % BLOCK if left else len(buf)
+                                for i in range(0, cut, BLOCK):
+                                    fo.write(hashlib.sha256(buf[i:i + BLOCK]).digest()[:8])
+                                    n += 1
+                                buf = buf[cut:]
+                        else:
+                            data = dz.decompress(fh.read(k.stored), max_output_size=k.size)
+                            for i in range(0, len(data), BLOCK):
+                                fo.write(hashlib.sha256(data[i:i + BLOCK]).digest()[:8])
+                                n += 1
+                        total += k.size
+        return json.dumps({"ok": True, "blocks": n, "bytes": total})
+    except Stopped:
+        return json.dumps({"ok": False, "stopped": True})
+    except Exception as ex:  # noqa
+        return json.dumps({"ok": False, "error": str(ex)})
+
+
 def nup_icon(path, out) -> str:
     """The game's icon from a .nup's meta block (the base package's, else the first that has one), written to `out`
     as it's stored (a JPEG): {"ok", "found"}."""

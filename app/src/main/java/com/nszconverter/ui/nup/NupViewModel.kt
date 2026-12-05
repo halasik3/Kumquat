@@ -659,21 +659,28 @@ class NupViewModel @Inject constructor(
         val nup = st.editFile ?: return
         val base = st.editBase ?: return
         launchTool(NupTool.EDIT, "Check: updates without the base — ${File(nup).name}") {
-            log("Reads all of ${File(base).name} once (a few minutes for a big game). Nothing is changed.")
-            val shas = File(context.cacheDir, "nup-shas.txt")
+            log("Reads all of ${File(nup).name}, then all of ${File(base).name} (several minutes each for a big game). Nothing is changed.")
+            val shas = File(context.cacheDir, "nup-shas.txt"); val blocks = File(context.cacheDir, "nup-blocks.bin")
             val s = JSONObject(tools.callAttr("nup_shas", nup, shas.absolutePath).toString())
             if (!s.optBoolean("ok")) error(s.optString("error"))
+            log("Indexing the .nup's data in 4 KiB blocks…")
+            val b = pyPoll { JSONObject(tools.callAttr("nup_blocks", nup, blocks.absolutePath).toString()) }
+            if (!b.optBoolean("ok")) error(if (b.optBoolean("stopped")) "Stopped." else b.optString("error"))
+            log("Reading the base…")
+            com.nszconverter.tasks.TaskQueue.progress(0f, "Reading the base")
             val k = NupNative.loadKeys(fileManager.keysFile().absolutePath)
             if (k.isNotEmpty()) error("Keys: $k")
-            val r = JSONObject(NupNative.basemapCheck(base, shas.absolutePath))
-            shas.delete()
+            val r = JSONObject(withContext(Dispatchers.IO) { NupNative.basemapCheck(base, shas.absolutePath, blocks.absolutePath) })
+            shas.delete(); blocks.delete()
             if (r.has("error")) error(r.getString("error"))
             fun gb(b: Long) = human(b)
             val gapPacked = r.optLong("gap_packed"); val missing = r.optLong("bytes_missing")
             log("Base RomFS: ${gb(r.optLong("section_size"))}" + (if (r.optInt("compressed") != 0) " — stored compressed in the base file" else ""))
             log("Base files: ${r.optLong("files")} · ${r.optLong("files_in_nup")} found in the .nup (${gb(r.optLong("bytes_in_nup"))}) · ${r.optLong("files_missing")} not in it (${gb(missing)})")
             log("Bytes no file covers: ${gb(r.optLong("gap_bytes"))}, of them ${gb(r.optLong("gap_zero"))} zeros · ${gb(gapPacked)} compressed")
-            log("A map would take about ${gb(gapPacked)}" + (if (missing > 0) " + ${gb(missing)} of base files the .nup doesn't have" else "") + ".")
+            val bFound = r.optLong("block_found"); val bMiss = r.optLong("block_missing"); val bPacked = r.optLong("block_missing_packed")
+            log("Base data block by block: ${gb(bFound)} found in the .nup · ${gb(bMiss)} not (${gb(bPacked)} compressed)")
+            log("A map would take about ${gb(gapPacked + bPacked)}: ${gb(gapPacked)} for the bytes around the files + ${gb(bPacked)} of base data the .nup doesn't have.")
             if (r.optInt("compressed") != 0) log("⚠ This base is compressed inside: an update patches the compressed bytes, so this way won't work for this game.")
             log("✓ Check done — send this log.")
             r.toString().let { log("raw: $it") }
@@ -1066,7 +1073,7 @@ class NupViewModel @Inject constructor(
             while (isActive) {
                 runCatching {
                     val o = JSONObject(tools.callAttr("get_progress").toString())
-                    val ph = when (o.optString("phase")) { "scan" -> "Reading the folder"; "pack" -> "Packing"; "compress" -> "Compressing"; "finish" -> "Finishing"; "verify" -> "Checking"; "shift" -> "Making room"; "append" -> "Adding packages"; else -> "" }
+                    val ph = when (o.optString("phase")) { "scan" -> "Reading the folder"; "pack" -> "Packing"; "compress" -> "Compressing"; "finish" -> "Finishing"; "verify" -> "Checking"; "shift" -> "Making room"; "append" -> "Adding packages"; "blocks" -> "Indexing the .nup"; else -> "" }
                     _state.update { it.copy(phase = ph, detail = o.optString("detail"), progress = o.optDouble("fraction", 0.0).toFloat()) }
                 }
                 delay(400)
