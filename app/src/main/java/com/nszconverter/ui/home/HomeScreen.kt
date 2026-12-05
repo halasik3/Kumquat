@@ -52,8 +52,11 @@ fun HomeScreen(
     padding: PaddingValues,
     onJobClicked: (String) -> Unit,
     onOpenHistory: () -> Unit = {},
+    onOpenEdit: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val offers by com.nszconverter.nup.UpdateFinder.found.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val tasks by com.nszconverter.tasks.TaskQueue.tasks.collectAsStateWithLifecycle()
     val paused by com.nszconverter.tasks.TaskQueue.paused.collectAsStateWithLifecycle()
@@ -114,6 +117,10 @@ fun HomeScreen(
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary,
                             modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp),
                         )
+                    }
+                    if (offers.isNotEmpty()) item {
+                        UpdateOffers(offers, onAdd = { f -> com.nszconverter.nup.UpdateFinder.pending = f; onOpenEdit() },
+                            onDismiss = { f -> com.nszconverter.nup.UpdateFinder.dismiss(ctx, f) })
                     }
                     if (active.isEmpty()) item {
                         Text("Nothing waiting. Start a job in Repack.", style = MaterialTheme.typography.bodyMedium,
@@ -193,5 +200,40 @@ private fun EmptyState() {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
+    }
+}
+
+
+/** "Update found": newer updates / DLC in your folders for .nups you have, each with Add (opens Edit) or Not now. */
+@Composable
+private fun UpdateOffers(offers: List<com.nszconverter.nup.UpdateFinder.Found>, onAdd: (com.nszconverter.nup.UpdateFinder.Found) -> Unit, onDismiss: (com.nszconverter.nup.UpdateFinder.Found) -> Unit) {
+    androidx.compose.material3.Card(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+    ) {
+        Column(Modifier.padding(14.dp)) {
+            Text(if (offers.size == 1) "Newer content found for a .nup" else "Newer content found for ${offers.size} .nups", style = MaterialTheme.typography.titleSmall)
+            Text("In your folders, not in the .nup yet. Add opens Edit with it filled in; nothing changes until you queue it.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+            offers.forEach { f ->
+                Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    com.nszconverter.nup.GameIcon(f.nup, Modifier.padding(end = 10.dp), size = 40.dp)
+                    Column(Modifier.weight(1f)) {
+                        Text(f.game, style = MaterialTheme.typography.titleSmall, maxLines = 2)
+                        Text(
+                            listOfNotNull(
+                                f.update?.let { u -> "update ${u.displayVersion.ifEmpty { "v${u.version}" }}" + if (f.matchesProfile) " (the native profile's version)" else "" },
+                                f.dlc.size.takeIf { it > 0 }?.let { "$it new DLC" },
+                            ).joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+                Row {
+                    androidx.compose.material3.TextButton(onClick = { onAdd(f) }) { Text("Add with Edit") }
+                    androidx.compose.material3.TextButton(onClick = { onDismiss(f) }) { Text("Not now") }
+                }
+            }
+        }
     }
 }

@@ -40,6 +40,7 @@ fun NavGraph(
             HomeScreen(
                 padding = padding,
                 onJobClicked = { id -> navController.navigate(Destination.JobDetail.build(id)) },
+                onOpenEdit = { navController.navigate(RepackRoutes.EDIT) },
                 onOpenHistory = {
                     navController.navigate(Destination.History.route) {
                         popUpTo(Destination.Home.route) { inclusive = false; saveState = true }

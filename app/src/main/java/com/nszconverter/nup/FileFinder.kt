@@ -69,6 +69,24 @@ object FileFinder {
         }
     }
 
+    /** Every title in every NSP / NSZ / XCI / XCZ of the searched folders (probed once per file version, cached). Blocking. */
+    fun allTitles(ctx: Context, keysPath: String): List<GameTitle> {
+        val files = mutableListOf<File>()
+        folders(ctx).forEach { walk(it, 0, files) }
+        if (files.isEmpty() || NupNative.loadKeys(keysPath).isNotEmpty()) return emptyList()
+        return files.distinctBy { it.absolutePath }.flatMap { f -> probeCached(f) }
+    }
+
+    private fun probeCached(f: File): List<GameTitle> = cache.getOrPut("${f.absolutePath}|${f.length()}|${f.lastModified()}") {
+        runCatching {
+            val r = NupNative.probe(f.absolutePath)
+            if (r.trimStart().startsWith("{")) emptyList()
+            else JSONArray(r).let { a -> (0 until a.length()).map { i -> a.getJSONObject(i) }.map { o: JSONObject ->
+                GameTitle(o.getString("title_id"), o.getString("app_id"), o.getInt("kind"), o.getLong("version"), o.optString("name"), o.optLong("size"), f.absolutePath, o.optString("display_version"))
+            } }
+        }.getOrDefault(emptyList())
+    }
+
     /** All titles of this game (base, updates, DLC) in the searched folders. Blocking — call off the main thread. */
     fun find(ctx: Context, keysPath: String, appId: String): List<GameTitle> {
         val app = appId.lowercase()

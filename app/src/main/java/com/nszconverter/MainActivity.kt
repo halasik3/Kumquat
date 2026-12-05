@@ -111,6 +111,11 @@ private fun AppScaffold(start: String) {
     val tabs = listOf(Destination.Home, Destination.History, Destination.Repack, Destination.Cleanup, Destination.Settings)
     val routeNow by androidx.compose.runtime.rememberUpdatedState(currentRoute)
     val barNow by androidx.compose.runtime.rememberUpdatedState(showBottomBar)
+    val appCtx = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    // newer updates / DLC for .nups you have: looked for on start and whenever a job finishes
+    val finishedJobs by com.nszconverter.tasks.TaskQueue.tasks.collectAsStateWithLifecycle()
+    val doneCount = finishedJobs.count { !it.active }
+    androidx.compose.runtime.LaunchedEffect(doneCount) { runCatching { com.nszconverter.nup.UpdateFinder.scan(appCtx) } }
     androidx.compose.runtime.LaunchedEffect(navController) {
         TabKeys.events.collect { step ->
             if (!barNow) return@collect

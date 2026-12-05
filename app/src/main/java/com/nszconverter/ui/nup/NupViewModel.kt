@@ -621,6 +621,26 @@ class NupViewModel @Inject constructor(
 
     fun pickEditNup(uri: Uri) {
         val p = pathOf(uri, dir = false) ?: run { log("That file can't be read as a path. Turn on All files access, and pick a file on the phone storage or SD card."); return }
+        openEdit(p)
+    }
+
+    /** Update found → Edit: opens the .nup, adds the new files and unticks the older update(s) it replaces. Once. */
+    fun takeUpdateOffer() {
+        val f = com.nszconverter.nup.UpdateFinder.pending ?: return
+        com.nszconverter.nup.UpdateFinder.pending = null
+        offerUpdate = f.update?.version
+        openEdit(f.nup)
+        addEditPaths(f.files)
+        log("${f.game}: " + listOfNotNull(
+            f.update?.let { "update ${it.displayVersion.ifEmpty { "v${it.version}" }} added" + if (it.version > 0 && f.haveVersion > 0) ", the older one unticked" else "" },
+            f.dlc.size.takeIf { it > 0 }?.let { "$it DLC added" },
+        ).joinToString(", ") + ". Check the list, then add it to the queue.")
+    }
+
+    /** Set by [takeUpdateOffer]: once the .nup's packages are read, untick its updates older than this one. */
+    private var offerUpdate: Long? = null
+
+    private fun openEdit(p: String) {
         val ext = File(p).extension.lowercase()
         if (ext !in setOf("nup", "nsz", "nsp", "xci", "xcz")) { log("Pick a .nup or an .nsz."); return }
         _state.update { it.copy(editFile = p, editPkgs = emptyList(), editRemove = emptySet(), editAdd = emptyList(), editAddFiles = emptyList(), editBase = null, editSrc = null, editIsNsz = ext != "nup", editResume = false, editComp = null) }
@@ -721,7 +741,9 @@ class NupViewModel @Inject constructor(
             val pk = (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
                 NupPkg(o.getInt("index"), o.getInt("kind"), o.getString("title_id"), o.getLong("version"), o.optString("display_version"), o.optString("name"), o.optLong("size"))
             }
-            _state.update { it.copy(editPkgs = pk, editResume = false, editComp = null) }
+            val older = offerUpdate?.let { nv -> pk.filter { it.kind == 1 && it.version < nv }.map { it.index }.toSet() }.orEmpty()
+            offerUpdate = null
+            _state.update { it.copy(editPkgs = pk, editResume = false, editComp = null, editRemove = it.editRemove + older) }
             findFor(NupTool.EDIT)
             if (p.endsWith(".nup", true)) {
                 val c = withContext(Dispatchers.IO) { compInfo(p) }

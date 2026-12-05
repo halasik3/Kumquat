@@ -69,6 +69,7 @@ import java.io.File
 fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: NupViewModel = hiltViewModel()) {
     val st by vm.state.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
+    if (tool == NupTool.EDIT) androidx.compose.runtime.LaunchedEffect(Unit) { vm.takeUpdateOffer() }
 
     // back from the All files access screen → check again
     val owner = LocalLifecycleOwner.current
