@@ -10,7 +10,8 @@ The in-app updater only offers published version releases.
 - Compress a .nup checks each picked file first, from its table of contents only, and says how much of it can
   still be compressed: "Already compressed — nothing to gain" (skipped), "Not compressed", or "Partly compressed"
   (e.g. an update added uncompressed with Edit). Files over the size cap that stay uncompressed on purpose are listed too.
-  A queued job checks again before it starts, so the same file queued twice isn't rewritten for nothing.
+  A file with less than 64 MB left to compress counts as done (usually a small DLC whose files don't shrink): rewriting
+  the whole file isn't worth it. A queued job checks again before it starts, so the same file queued twice isn't rewritten for nothing.
 - Edit a .nup / .nsz shows the same line for a picked .nup.
 - Compress a .nup → "Find uncompressed .nups in my folders": lists every .nup in your folders that can still be compressed
   (e.g. after importing games in Peanuts Native), ready to queue in one go.

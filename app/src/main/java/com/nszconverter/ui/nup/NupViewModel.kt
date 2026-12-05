@@ -162,6 +162,7 @@ class NupViewModel @Inject constructor(
     private fun human(b: Long): String = when {
         b >= 1L shl 30 -> "%.2f GB".format(b / (1L shl 30).toDouble())
         b >= 1L shl 20 -> "%.0f MB".format(b / (1L shl 20).toDouble())
+        b >= 1L shl 10 -> "%.0f KB".format(b / (1L shl 10).toDouble())
         else -> "$b B"
     }
 
@@ -448,6 +449,9 @@ class NupViewModel @Inject constructor(
         st.copy(nupFiles = l, nupFile = l.firstOrNull(), nupInfo = st.nupInfo - p)
     }
 
+    /** Less than this left to compress: skipped (the whole file would be rewritten for a few MB at most). */
+    private val WORTH = 64L shl 20
+
     /** Reads only the .nup's table: how much is raw and small enough to compress. Blocking. */
     private fun compInfo(p: String): NupCompInfo {
         val r = runCatching { JSONObject(tools.callAttr("compress_info", p, _state.value.capMb.toLong() shl 20).toString()) }
@@ -461,6 +465,8 @@ class NupViewModel @Inject constructor(
         val bigNote = if (big > 0) " · ${human(big)} in files over ${_state.value.capMb} MB stays raw on purpose" else ""
         return when {
             comp == 0L -> NupCompInfo("Already compressed — nothing to gain$bigNote", nothing = true)
+            // a few MB (typically a small DLC whose files don't shrink) isn't worth rewriting the whole file for
+            comp < WORTH -> NupCompInfo((if (done == 0L) "Small and not compressed" else "Already compressed") + " — only ${human(comp)} left that could shrink, not worth rewriting the file$bigNote", nothing = true)
             done == 0L -> NupCompInfo("Not compressed (e.g. made by Peanuts Native's importer) · ${human(comp)} can be compressed$bigNote")
             else -> NupCompInfo("Partly compressed · ${human(comp)} more can be compressed (an update or DLC added uncompressed)$bigNote")
         }
