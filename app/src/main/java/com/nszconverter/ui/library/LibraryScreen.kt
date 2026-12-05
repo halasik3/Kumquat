@@ -119,11 +119,17 @@ class LibraryViewModel(app: android.app.Application) : androidx.lifecycle.Androi
             val upd = pk.filter { it.getInt("kind") == 1 }.maxByOrNull { it.getLong("version") }
             val ver = upd?.getLong("version") ?: 0L
             val disp = upd?.optString("display_version").orEmpty().ifEmpty { if (upd != null) "v$ver" else "" }
-            val comp = when {
+            var comp = when {
                 r.optBoolean("unfinished") -> "unknown"
                 r.optLong("compressible") == 0L -> "done"
                 r.optLong("compressed") > 0 -> "some"
                 else -> "none"
+            }
+            // partly: usually a DLC whose files didn't shrink — only flagged when compressing would really gain (same rule as Compress)
+            if (comp == "some") {
+                val c = runCatching { JSONObject(tools.callAttr("compress_info", f.absolutePath).toString()) }.getOrNull()
+                val saved = c?.optLong("saved") ?: 0L
+                if (saved < (500L shl 20) && saved < f.length() * 15 / 100) comp = "done"
             }
             val (nat, note) = if (app.isEmpty()) "unsupported" to null else native(app, ver, disp)
             out += LibGame(f.absolutePath, "nup", r.optString("name").ifEmpty { f.nameWithoutExtension }, app, disp, ver,
@@ -209,11 +215,13 @@ private fun LibRow(g: LibGame, offer: UpdateFinder.Found?, onEdit: () -> Unit, o
                     Text("${g.storage} · ${g.folder}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
+            // Switch 2 games (title ids 04…) are checked against BananaNative's list, Switch 1 games against Peanuts Native's
+            val port = if (g.appId.startsWith("04")) "BananaNative" else "Peanuts Native"
             val (nText, nColor) = when (g.native) {
-                "supported" -> "Supported for native play" to MaterialTheme.colorScheme.secondary
-                "mismatch" -> "Other version than the native profile — ${g.nativeNote}" to MaterialTheme.colorScheme.error
-                "experimental" -> "Experimental for native play" to MaterialTheme.colorScheme.tertiary
-                else -> "Not supported for native play (no game profile)" to MaterialTheme.colorScheme.onSurfaceVariant
+                "supported" -> "Supported in $port" to MaterialTheme.colorScheme.secondary
+                "mismatch" -> "$port's profile is for another version — ${g.nativeNote}" to MaterialTheme.colorScheme.error
+                "experimental" -> "Experimental in $port" to MaterialTheme.colorScheme.tertiary
+                else -> "No $port profile — not supported there" to MaterialTheme.colorScheme.onSurfaceVariant
             }
             Text(nText, style = MaterialTheme.typography.bodySmall, color = nColor, modifier = Modifier.padding(top = 4.dp), maxLines = 3, overflow = TextOverflow.Ellipsis)
             when (g.compression) {
@@ -228,7 +236,9 @@ private fun LibRow(g: LibGame, offer: UpdateFinder.Found?, onEdit: () -> Unit, o
                 )
             }
             Row(Modifier.horizontalScroll(rememberScrollState())) {
-                if (offer != null) TextButton(onClick = { onOffer(offer) }) { Text("Add what's new") }
+                if (offer != null) TextButton(onClick = { onOffer(offer) }) {
+                    Text("Add " + listOfNotNull(offer.update?.let { "update ${it.displayVersion.ifEmpty { "v${it.version}" }}" }, offer.dlc.size.takeIf { it > 0 }?.let { "$it DLC" }).joinToString(" + ") + " with Edit")
+                }
                 TextButton(onClick = onEdit) { Text("Edit") }
                 if (g.format == "nup" && (g.compression == "none" || g.compression == "some")) TextButton(onClick = onCompress) { Text("Compress") }
             }

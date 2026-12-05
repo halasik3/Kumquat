@@ -129,7 +129,7 @@ fun CleanupScreen(padding: PaddingValues, vm: CleanupViewModel = hiltViewModel()
                         "Eden reads .nsz files directly and can load updates/DLC from a folder, so a copy installed in Eden is safe to remove when the same file is in your folders.",
                         "Close Eden before removing anything from it.",
                     ),
-                    startOpen = !st.scanned,
+                    startOpen = false,
                 )
             }
 

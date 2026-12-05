@@ -221,6 +221,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                     SwitchRow("Delete inputs when done", "Removes the NSP/NSZ/XCI files once it's finished", st.deleteInputs, !st.busy, vm::setDeleteInputs)
                     Spacer(Modifier.height(6.dp))
                     val nGames = vm.gameGroups(st).size
+                    CapPicker(st.capMb, !st.busy, vm::setCap)
                     BigButton(if (nGames > 1) "Add $nGames games to the queue" else "Add to the queue", red, enabled = st.keysOk && st.allFiles && nGames > 0 && st.gameOutDir != null, onClick = { vm.startGame() })
                 }
             }
@@ -253,6 +254,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                     OutputRow(st.folderOutDir, enabled = !st.busy) { pickFolderOut.launch(null) }
                     SwitchRow("Free space as it packs", "Deletes the folder's files once each is in the .nup", st.folderDelete, !st.busy && !st.folderResume, vm::setFolderDelete)
                     Spacer(Modifier.height(6.dp))
+                    CapPicker(st.capMb, !st.busy, vm::setCap)
                     BigButton(if (st.folders.size > 1) "Add ${st.folders.size} folders to the queue" else if (st.folderResume) "Continue packing (add to the queue)" else "Add to the queue", blue, enabled = st.allFiles && st.folders.isNotEmpty() && st.folderOutDir != null, onClick = vm::startFolder)
                 }
             }
@@ -299,6 +301,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                     if (st.nupSearchNote.isNotEmpty()) Text(st.nupSearchNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(6.dp))
                     val todo = st.nupFiles.count { p -> st.nupInfo[p].let { it?.nothing != true && (it?.optional != true || p in st.nupForce) } }
+                    CapPicker(st.capMb, !st.busy, vm::setCap)
                     BigButton(if (todo > 1) "Add $todo to the queue" else "Add to the queue", amber, enabled = st.allFiles && todo > 0, onClick = vm::startCompress)
                 }
             }
@@ -350,6 +353,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                     OutputRow(st.toEdenOut, enabled = !st.busy) { pickToEdenOut.launch(null) }
                     Spacer(Modifier.height(6.dp))
                     val n = st.convFiles.count { it.ok }
+                    if (st.convMode == "nup") CapPicker(st.capMb, !st.busy, vm::setCap)
                     BigButton(if (n > 1) "Add $n files to the queue" else "Add to the queue", red,
                         enabled = !st.busy && st.allFiles && st.keysOk && n > 0 && st.toEdenOut != null, onClick = { vm.startConvert() })
                 }
@@ -478,27 +482,12 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                         !st.keysOk && st.editAdd.isNotEmpty() -> "Add prod.keys in Settings"
                         else -> null
                     }
+                    CapPicker(st.capMb, !st.busy, vm::setCap)
                     BigButton(
                         missing ?: if (st.editResume) "Continue editing" else "Apply changes", blue,
                         enabled = !st.busy && missing == null,
                         onClick = vm::startEdit,
                     )
-                }
-            }
-
-            item {
-                Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text("Compression size limit: ${st.capMb} MB", style = MaterialTheme.typography.titleSmall)
-                        Text("Bigger files stay uncompressed so the game never has to hold them whole in RAM.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                            listOf(32, 64, 128).forEach { mb ->
-                                val on = st.capMb == mb
-                                if (on) Button(onClick = { vm.setCap(mb) }, enabled = !st.busy) { Text("$mb MB") }
-                                else OutlinedButton(onClick = { vm.setCap(mb) }, enabled = !st.busy) { Text("$mb MB") }
-                            }
-                        }
-                    }
                 }
             }
 
@@ -580,6 +569,20 @@ private fun SwitchRow(title: String, sub: String, checked: Boolean, enabled: Boo
             Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+    }
+}
+
+@Composable
+private fun CapPicker(capMb: Int, enabled: Boolean, onSet: (Int) -> Unit) {
+    Column(Modifier.padding(top = 6.dp, bottom = 4.dp)) {
+        Text("Compression size limit: $capMb MB", style = MaterialTheme.typography.titleSmall)
+        Text("Bigger files stay uncompressed so the game never has to hold them whole in RAM.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+            listOf(32, 64, 128).forEach { mb ->
+                if (capMb == mb) Button(onClick = { onSet(mb) }, enabled = enabled) { Text("$mb MB") }
+                else OutlinedButton(onClick = { onSet(mb) }, enabled = enabled) { Text("$mb MB") }
+            }
+        }
     }
 }
 

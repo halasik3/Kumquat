@@ -88,7 +88,7 @@ fun HomeScreen(
                 tips = listOf(
                     "Something failed? History → Logs → Share, and send that file with your report.",
                 ),
-                startOpen = state.jobs.isEmpty() && state.pendingPick.isEmpty() && tasks.isEmpty(),
+                startOpen = false,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
             )
 
@@ -222,7 +222,7 @@ private fun UpdateOffers(offers: List<com.nszconverter.nup.UpdateFinder.Found>, 
                         Text(f.game, style = MaterialTheme.typography.titleSmall, maxLines = 2)
                         Text(
                             listOfNotNull(
-                                f.update?.let { u -> "update ${u.displayVersion.ifEmpty { "v${u.version}" }}" + if (f.matchesProfile) " (the native profile's version)" else "" },
+                                f.update?.let { u -> "update ${u.displayVersion.ifEmpty { "v${u.version}" }}" + if (f.matchesProfile) " (the version ${if (f.appId.startsWith("04")) "BananaNative" else "Peanuts Native"} supports)" else "" },
                                 f.dlc.size.takeIf { it > 0 }?.let { "$it new DLC" },
                             ).joinToString(" · "),
                             style = MaterialTheme.typography.bodySmall,

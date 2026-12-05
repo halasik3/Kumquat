@@ -17,6 +17,10 @@ The in-app updater only offers published version releases.
 
 ### Improved
 - Controller: L1 / R1 switch tabs; more rows can be selected with the D-pad.
+- The compression size limit sits right above "Add to the queue" in each tool that uses it, as the last choice.
+- Every guide and tip bubble starts closed.
+- Library: support is named per app — Peanuts Native for Switch 1 games, BananaNative for Switch 2 — and a .nup
+  counts as partly compressed only when compressing it would really gain (500 MB or 15 %).
 - First start: three pages instead of four (prod.keys picked on the page that explains it).
 - After an Eden build, the free-up-space popup can also delete the base game file the .nup / .nsz was built from (off by default).
 
