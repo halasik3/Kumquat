@@ -425,9 +425,9 @@ private fun TitleRow(
     enabled: Boolean,
     onToggle: () -> Unit,
 ) {
-    Card(Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onToggle)) {
+    Card(Modifier.fillMaxWidth().handheldClickable(MaterialTheme.shapes.medium, enabled, onToggle)) {
         Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(checked = checked, onCheckedChange = { onToggle() }, enabled = enabled)
+            Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
             Column(Modifier.weight(1f)) {
                 Text(t.name.ifEmpty { t.appId }, style = MaterialTheme.typography.titleSmall, maxLines = 1)
                 val ver = if (t.displayVersion.isNotEmpty()) "${t.displayVersion} (v${t.version})" else "v${t.version}"
@@ -462,6 +462,7 @@ internal fun OrphansDialog(
     intro: String = "Eden still has updates / DLC for ${if (orphans.size == 1) "this game" else "these games"}, but the game itself is gone — " +
         "not installed in Eden and not in your folders. Close Eden before removing.",
     footnote: String = "If a game's file is in a folder Kumquat doesn't search, untick it — or add that folder in Settings first.",
+    extra: @Composable () -> Unit = {},
 ) {
     var chosen by androidx.compose.runtime.remember(orphans) { androidx.compose.runtime.mutableStateOf(orphans.map { it.first }.toSet()) }
     androidx.compose.material3.AlertDialog(
@@ -492,6 +493,7 @@ internal fun OrphansDialog(
                         }
                     }
                 }
+                extra()
                 Text(
                     footnote,
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp),
@@ -517,9 +519,27 @@ private fun WhereRow(ok: Boolean, what: String, detail: String) {
 @Composable
 fun EdenFreeDialog() {
     val games by EdenFreeOffer.games.collectAsStateWithLifecycle()
+    val bases by EdenFreeOffer.bases.collectAsStateWithLifecycle()
+    var alsoBase by androidx.compose.runtime.remember(games) { androidx.compose.runtime.mutableStateOf(false) }
     if (games.isEmpty()) return
     OrphansDialog(
-        games, onRemove = EdenFreeOffer::remove, onKeep = EdenFreeOffer::keep,
+        games, onRemove = { EdenFreeOffer.remove(it, alsoBase) }, onKeep = EdenFreeOffer::keep,
+        extra = {
+            if (bases.isNotEmpty()) Row(
+                Modifier.fillMaxWidth().padding(top = 10.dp).handheldClickable(MaterialTheme.shapes.small) { alsoBase = !alsoBase },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                androidx.compose.material3.Checkbox(checked = alsoBase, onCheckedChange = null)
+                Column(Modifier.weight(1f).padding(start = 4.dp)) {
+                    Text("Also delete the base game file${if (bases.size > 1) "s" else ""}", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        bases.values.distinct().joinToString("\n") { java.io.File(it).let { f -> "${f.name} · ${f.length().let { b -> if (b >= 1L shl 30) "%.2f GB".format(b / (1L shl 30).toDouble()) else "%.0f MB".format(b / (1L shl 20).toDouble()) }}" } } +
+                            "\nYour own file the game was built from — the new file has the game too. Keep it if Eden or another app still loads it.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        },
         title = "Free up space in Eden?",
         intro = "${if (games.size == 1) "This game is" else "These games are"} now in one file each. Eden still has its own copy — " +
             "remove it to get the space back. Keep it if you still play ${if (games.size == 1) "it" else "them"} from Eden's install. Close Eden before removing.",

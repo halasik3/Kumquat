@@ -1,5 +1,6 @@
 package com.nszconverter.ui.settings
 
+import com.nszconverter.ui.theme.handheldClickable
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -274,7 +275,7 @@ private fun LinkText(text: String, url: String) {
         text = text,
         modifier = Modifier
             .padding(vertical = 2.dp)
-            .clickable { runCatching { uriHandler.openUri(url) } },
+            .handheldClickable(MaterialTheme.shapes.small) { runCatching { uriHandler.openUri(url) } },
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.primary,
     )

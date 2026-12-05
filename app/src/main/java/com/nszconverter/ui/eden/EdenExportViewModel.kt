@@ -1,5 +1,6 @@
 package com.nszconverter.ui.eden
 
+import com.nszconverter.util.humanBytes
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -65,18 +66,31 @@ object EdenFreeOffer {
     private val _games = kotlinx.coroutines.flow.MutableStateFlow<List<Pair<String, List<EdenTitle>>>>(emptyList())
     val games = _games.asStateFlow()
     private var remover: ((List<EdenTitle>, String) -> Unit)? = null
+    /** Game name → the base game file it was built from (the user's own NSP / NSZ / XCI, now inside the new file too). */
+    private val _bases = kotlinx.coroutines.flow.MutableStateFlow<Map<String, String>>(emptyMap())
+    val bases = _bases.asStateFlow()
 
-    fun offer(name: String, titles: List<EdenTitle>, remove: (List<EdenTitle>, String) -> Unit) {
+    fun offer(name: String, titles: List<EdenTitle>, baseFile: String?, remove: (List<EdenTitle>, String) -> Unit) {
         remover = remove
         _games.update { l -> l.filter { it.first != name } + (name to titles) }
+        _bases.update { m -> if (baseFile != null && java.io.File(baseFile).isFile) m + (name to baseFile) else m - name }
     }
 
-    fun keep() { _games.value = emptyList() }
+    fun keep() { _games.value = emptyList(); _bases.value = emptyMap() }
 
-    fun remove(names: Set<String>) {
+    /** [alsoBase]: also delete the chosen games' base game files. */
+    fun remove(names: Set<String>, alsoBase: Boolean = false) {
         val chosen = _games.value.filter { it.first in names }.flatMap { it.second }
-        _games.value = emptyList()
+        val files = if (alsoBase) _bases.value.filterKeys { it in names }.values.distinct() else emptyList()
+        _games.value = emptyList(); _bases.value = emptyMap()
         if (chosen.isNotEmpty()) remover?.invoke(chosen, "Remove ${names.size} built game(s) from Eden")
+        if (files.isNotEmpty()) com.nszconverter.tasks.TaskQueue.add("Delete ${files.size} base game file(s)", "EDEN") {
+            files.forEach { p ->
+                val f = java.io.File(p); val size = f.length()
+                if (f.delete()) com.nszconverter.tasks.TaskQueue.log("✓ Deleted ${f.name} · freed ${size.humanBytes()}")
+                else error("Couldn't delete ${f.name}")
+            }
+        }
     }
 }
 
@@ -569,7 +583,7 @@ class EdenExportViewModel @Inject constructor(
                 com.nszconverter.tasks.TaskQueue.sizes(inSize, outSize)
                 // everything Eden has of this game is now in the file: offer to free that space
                 val inEden = _state.value.titles.filter { it.appId.equals(appId, true) }
-                if (inEden.isNotEmpty()) EdenFreeOffer.offer(if (nsz) name.removeSuffix(".nup") + ".nsz" else name, inEden) { l, title -> removeFromEden(l, title) }
+                if (inEden.isNotEmpty()) EdenFreeOffer.offer(if (nsz) name.removeSuffix(".nup") + ".nsz" else name, inEden, baseFile) { l, title -> removeFromEden(l, title) }
                 _state.update { it.copy(status = "Done: $name") }
             } catch (e: Exception) {
                 log("✗ ${e.message}")

@@ -54,7 +54,7 @@ fun OnboardingScreen(
 ) {
     val keys by viewModel.keys.collectAsStateWithLifecycle()
     val importing by viewModel.importing.collectAsStateWithLifecycle()
-    val pagerState = rememberPagerState(pageCount = { 4 })
+    val pagerState = rememberPagerState(pageCount = { 3 })
     val scope = rememberCoroutineScope()
     // re-read on return from Android's settings, so Get started lights up once access is given
     var allFiles by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.nszconverter.util.GlobalFolders.allFilesAccess()) }
@@ -101,13 +101,8 @@ fun OnboardingScreen(
                 }
                 1 -> OnboardingPage(
                     icon = Icons.Outlined.Key,
-                    title = stringResource(R.string.onboarding_title_2),
-                    body = stringResource(R.string.onboarding_body_2),
-                )
-                2 -> OnboardingPage(
-                    icon = Icons.Outlined.Folder,
                     title = stringResource(R.string.onboarding_title_3),
-                    body = stringResource(R.string.onboarding_body_3),
+                    body = stringResource(R.string.onboarding_body_2) + "\n\n" + stringResource(R.string.onboarding_body_3),
                     extra = {
                         Spacer(Modifier.height(24.dp))
                         if (importing) {
@@ -121,7 +116,7 @@ fun OnboardingScreen(
                         KeysStatusLine(keys)
                     },
                 )
-                3 -> Column(
+                2 -> Column(
                     modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp).then(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())),
                     verticalArrangement = Arrangement.Center,
                 ) {
@@ -134,7 +129,7 @@ fun OnboardingScreen(
             }
         }
 
-        PagerIndicator(pagerState.currentPage, 4)
+        PagerIndicator(pagerState.currentPage, 3)
         Spacer(Modifier.height(16.dp))
 
         Row(
@@ -149,7 +144,7 @@ fun OnboardingScreen(
                 Spacer(Modifier.width(1.dp))
             }
 
-            if (pagerState.currentPage < 3) {
+            if (pagerState.currentPage < 2) {
                 Button(onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } }) {
                     Text(stringResource(R.string.onboarding_next))
                 }
@@ -159,7 +154,7 @@ fun OnboardingScreen(
                     enabled = keys is KeysStatus.Valid && allFiles,
                 ) {
                     Text(when {
-                        keys !is KeysStatus.Valid -> "Add prod.keys first (page 3)"
+                        keys !is KeysStatus.Valid -> "Add prod.keys first (page 2)"
                         !allFiles -> "Allow All files access first"
                         else -> stringResource(R.string.onboarding_finish)
                     })

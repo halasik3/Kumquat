@@ -46,6 +46,13 @@ class MainActivity : ComponentActivity() {
     private val askNotify = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {}
 
     override fun onStart() { super.onStart(); com.nszconverter.tasks.TaskQueue.visible = true }
+
+    // Controller shoulder buttons switch tabs (L1 left, R1 right); only keys no screen used reach here
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        val step = when (keyCode) { android.view.KeyEvent.KEYCODE_BUTTON_L1 -> -1; android.view.KeyEvent.KEYCODE_BUTTON_R1 -> 1; else -> 0 }
+        if (step != 0 && event.repeatCount == 0 && TabKeys.events.tryEmit(step)) return true
+        return super.onKeyDown(keyCode, event)
+    }
     override fun onStop() { com.nszconverter.tasks.TaskQueue.visible = false; super.onStop() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -86,6 +93,9 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** L1 / R1 from [MainActivity.onKeyDown] to the tab bar. */
+object TabKeys { val events = kotlinx.coroutines.flow.MutableSharedFlow<Int>(extraBufferCapacity = 4) }
+
 @Composable
 private fun AppScaffold(start: String) {
     val navController = rememberNavController()
@@ -98,6 +108,21 @@ private fun AppScaffold(start: String) {
 
     com.nszconverter.tasks.SpaceDialog()
     com.nszconverter.ui.eden.EdenFreeDialog()
+    val tabs = listOf(Destination.Home, Destination.History, Destination.Repack, Destination.Cleanup, Destination.Settings)
+    val routeNow by androidx.compose.runtime.rememberUpdatedState(currentRoute)
+    val barNow by androidx.compose.runtime.rememberUpdatedState(showBottomBar)
+    androidx.compose.runtime.LaunchedEffect(navController) {
+        TabKeys.events.collect { step ->
+            if (!barNow) return@collect
+            val i = tabs.indexOfFirst { routeNow == it.route || routeNow?.startsWith(it.route + "/") == true }.coerceAtLeast(0)
+            val to = tabs[(i + step + tabs.size) % tabs.size]
+            navController.navigate(to.route) {
+                popUpTo(Destination.Home.route) { inclusive = false; saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
+    }
     Scaffold(
         bottomBar = {
             if (showBottomBar) {

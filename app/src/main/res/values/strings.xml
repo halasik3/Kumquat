@@ -4,12 +4,12 @@
 
     <!-- Onboarding -->
     <string name="onboarding_title_1">Game, updates and DLC go in — one compressed file comes out.</string>
-    <string name="onboarding_body_1">Pack a game into one .nup for Peanuts Native or one .nsz for Eden, take updates and DLC out of Eden, compress dumps, and clear out the copies you no longer need — right on your handheld.</string>
+    <string name="onboarding_body_1">Pack a game into one .nup for Peanuts Native or BananaNative, or one .nsz for Eden, take updates and DLC out of Eden, compress dumps, and clear out the copies you no longer need — right on your handheld.</string>
     <string name="onboarding_disclaimer">This app does NOT bundle or distribute keys, ROMs, or any copyrighted material. It only processes files you already own with keys dumped from your own console.</string>
     <string name="onboarding_title_2">You need prod.keys</string>
     <string name="onboarding_body_2">Keys are dumped from your own Switch using tools like Lockpick_RCM. They are used locally only — never transmitted or stored outside your device.</string>
     <string name="onboarding_title_3">Select your prod.keys</string>
-    <string name="onboarding_body_3">Pick the prod.keys file to validate and store it. You can swap it later from Settings.</string>
+    <string name="onboarding_body_3">Pick your prod.keys file: Kumquat checks it and keeps a copy. You can swap it later in Settings, and add title.keys there if an Eden game needs them.</string>
     <string name="onboarding_select_keys">Select prod.keys</string>
     <string name="onboarding_next">Next</string>
     <string name="onboarding_back">Back</string>
