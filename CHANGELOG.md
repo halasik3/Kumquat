@@ -4,6 +4,13 @@ A release is published from GitHub → Actions → Build APK → Run workflow (o
 Every push to the development branch also updates the rolling `latest` pre-release: test builds, installed by hand.
 The in-app updater only offers published version releases.
 
+## [1.0.5] — 2026-12-05
+
+### Fixed
+- Update found offered only the newest update. For a game with a Peanuts Native / BananaNative profile it now offers the
+  version that profile supports, even when it's older than the .nup's (e.g. Xenoblade Chronicles 3: 2.2.1, not 3.0.0),
+  and offers no update when the .nup already holds that version. Edit unticks the .nup's other update.
+
 ## [1.0.4] — 2026-12-05
 
 ### New
