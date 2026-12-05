@@ -213,7 +213,7 @@ private fun UpdateOffers(offers: List<com.nszconverter.nup.UpdateFinder.Found>, 
     ) {
         Column(Modifier.padding(14.dp)) {
             Text(if (offers.size == 1) "Newer content found for a .nup" else "Newer content found for ${offers.size} .nups", style = MaterialTheme.typography.titleSmall)
-            Text("In your folders, not in the .nup yet. Add opens Edit with it filled in; nothing changes until you queue it.",
+            Text("In your folders, not in the .nup yet. Add opens Edit with it filled in; nothing changes until you queue it there.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
             offers.forEach { f ->
                 Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -230,7 +230,9 @@ private fun UpdateOffers(offers: List<com.nszconverter.nup.UpdateFinder.Found>, 
                     }
                 }
                 Row {
-                    androidx.compose.material3.TextButton(onClick = { onAdd(f) }) { Text("Add with Edit") }
+                    androidx.compose.material3.TextButton(onClick = { onAdd(f) }) {
+                        Text("Add " + listOfNotNull(f.update?.let { "update ${it.displayVersion.ifEmpty { "v${it.version}" }}" }, f.dlc.size.takeIf { it > 0 }?.let { "$it DLC" }).joinToString(" + "))
+                    }
                     androidx.compose.material3.TextButton(onClick = { onDismiss(f) }) { Text("Not now") }
                 }
             }

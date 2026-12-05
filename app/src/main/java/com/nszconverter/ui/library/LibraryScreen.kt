@@ -237,7 +237,7 @@ private fun LibRow(g: LibGame, offer: UpdateFinder.Found?, onEdit: () -> Unit, o
             }
             Row(Modifier.horizontalScroll(rememberScrollState())) {
                 if (offer != null) TextButton(onClick = { onOffer(offer) }) {
-                    Text("Add " + listOfNotNull(offer.update?.let { "update ${it.displayVersion.ifEmpty { "v${it.version}" }}" }, offer.dlc.size.takeIf { it > 0 }?.let { "$it DLC" }).joinToString(" + ") + " with Edit")
+                    Text("Add " + listOfNotNull(offer.update?.let { "update ${it.displayVersion.ifEmpty { "v${it.version}" }}" }, offer.dlc.size.takeIf { it > 0 }?.let { "$it DLC" }).joinToString(" + "))
                 }
                 TextButton(onClick = onEdit) { Text("Edit") }
                 if (g.format == "nup" && (g.compression == "none" || g.compression == "some")) TextButton(onClick = onCompress) { Text("Compress") }
