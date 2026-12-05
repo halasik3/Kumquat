@@ -4,6 +4,12 @@ A release is published from GitHub → Actions → Build APK → Run workflow (o
 Every push to the development branch also updates the rolling `latest` pre-release: test builds, installed by hand.
 The in-app updater only offers published version releases.
 
+## [Unreleased]
+
+### Fixed
+- The Queue tab's offer card said "Newer content found", though it can offer an older update (the one Peanuts Native /
+  BananaNative supports). It now says "An update or DLC found for a .nup" and explains which update it offers.
+
 ## [1.0.5] — 2026-12-05
 
 ### Fixed

@@ -204,7 +204,7 @@ private fun EmptyState() {
 }
 
 
-/** "Update found": newer updates / DLC in your folders for .nups you have, each with Add (opens Edit) or Not now. */
+/** "Update found": updates / DLC in your folders for .nups you have, each with Add (opens Edit) or Not now. */
 @Composable
 private fun UpdateOffers(offers: List<com.nszconverter.nup.UpdateFinder.Found>, onAdd: (com.nszconverter.nup.UpdateFinder.Found) -> Unit, onDismiss: (com.nszconverter.nup.UpdateFinder.Found) -> Unit) {
     androidx.compose.material3.Card(
@@ -212,8 +212,8 @@ private fun UpdateOffers(offers: List<com.nszconverter.nup.UpdateFinder.Found>, 
         colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
     ) {
         Column(Modifier.padding(14.dp)) {
-            Text(if (offers.size == 1) "Newer content found for a .nup" else "Newer content found for ${offers.size} .nups", style = MaterialTheme.typography.titleSmall)
-            Text("In your folders, not in the .nup yet. Add opens Edit with it filled in; nothing changes until you queue it there.",
+            Text(if (offers.size == 1) "An update or DLC found for a .nup" else "Updates or DLC found for ${offers.size} .nups", style = MaterialTheme.typography.titleSmall)
+            Text("In your folders, not in the .nup yet: the update Peanuts Native / BananaNative supports (even if it's older), else the newest one, and new DLC. Add opens Edit with it filled in; nothing changes until you queue it there.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
             offers.forEach { f ->
                 Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
