@@ -652,9 +652,36 @@ def unfinished(path) -> str:
     return ""
 
 
+def _estimate_saved(path, files, total, budget=16 << 20, pieces=48):
+    """Roughly how many bytes compressing `files` (raw, stored as-is) would save: zstd level 3 on up to
+    `pieces` samples spread over them, `budget` bytes read in all, the ratio applied to `total`."""
+    if not files or not total:
+        return 0
+    files = sorted(files, key=lambda f: f.off)
+    step = max(1, len(files) // pieces)
+    picks = files[::step][:pieces]
+    each = max(64 << 10, budget // len(picks))
+    zc = zstandard.ZstdCompressor(level=3)
+    raw = packed = 0
+    with open(path, "rb") as fh:
+        for f in picks:
+            n = min(f.stored, each)
+            # from the middle of the file: headers alone compress better than the data after them
+            fh.seek(f.off + max(0, (f.stored - n) // 2))
+            data = fh.read(n)
+            if not data:
+                continue
+            raw += len(data)
+            packed += min(len(zc.compress(data)), len(data))
+    if not raw:
+        return 0
+    return int(total * (1 - packed / raw))
+
+
 def compress_info(path, cap=DEFAULT_CAP) -> str:
     """How much of a .nup Compress a .nup can still shrink, from its table only (no file data read):
-    {"ok", "unfinished", "total", "compressible", "compressed", "big"} in stored bytes.
+    {"ok", "unfinished", "total", "compressible", "compressed", "big", "saved"} in stored bytes; saved is an
+    estimate from a small sample (about 16 MB read).
 
     Packing and compressing try every file at or under `cap` and keep a file raw when zstd doesn't
     make it smaller, so a package with any compressed file has been through it already: its raw
@@ -668,6 +695,7 @@ def compress_info(path, cap=DEFAULT_CAP) -> str:
         _s, pkgs = nup_edit._load(path)
         seen = set()
         comp = done = big = 0
+        todo = []
         for p in pkgs:
             fl, stack = [], [d for d in (p["root"],) if d is not None]
             while stack:
@@ -684,8 +712,10 @@ def compress_info(path, cap=DEFAULT_CAP) -> str:
                     big += f.stored
                 elif not tried:
                     comp += f.stored
+                    todo.append(f)
+        saved = _estimate_saved(path, todo, comp)
         return json.dumps({"ok": True, "unfinished": "", "total": os.path.getsize(path),
-                           "compressible": comp, "compressed": done, "big": big})
+                           "compressible": comp, "compressed": done, "big": big, "saved": saved})
     except Exception as ex:  # noqa
         return json.dumps({"ok": False, "error": str(ex)})
 

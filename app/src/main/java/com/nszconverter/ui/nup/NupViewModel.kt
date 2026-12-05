@@ -90,6 +90,8 @@ data class NupUiState(
     val nupResume: Boolean = false,
     /** What Compress a .nup can still do with each picked file (from its table), by path. */
     val nupInfo: Map<String, NupCompInfo> = emptyMap(),
+    /** Small-gain files the user ticked to compress anyway. */
+    val nupForce: Set<String> = emptySet(),
     val nupSearching: Boolean = false,
     val nupSearchNote: String = "",
     // 5. .nup -> Eden files
@@ -117,8 +119,8 @@ data class NupUiState(
     val capMb: Int = 64,
 )
 
-/** [line] for the file list; [nothing] when there's nothing left to compress. */
-data class NupCompInfo(val line: String, val nothing: Boolean = false)
+/** [line] for the file list; [nothing] when there's nothing left to compress; [optional]: a small gain, only when ticked. */
+data class NupCompInfo(val line: String, val nothing: Boolean = false, val optional: Boolean = false)
 
 @HiltViewModel
 class NupViewModel @Inject constructor(
@@ -435,22 +437,29 @@ class NupViewModel @Inject constructor(
                     nupSearchNote = when {
                         found.isEmpty() -> "No .nup files found in ${com.nszconverter.nup.FileFinder.summary(context)}. Add the folder your .nups are in under Settings → Other folders to search."
                         todo.isEmpty() -> "All ${found.size} .nup files found are already compressed."
-                        else -> "Found ${todo.size} to compress" + (if (found.size > todo.size) " (${found.size - todo.size} already compressed)" else "") + " — listed below."
+                        else -> {
+                            val small = todo.count { it.second.optional }
+                            "Found ${todo.size - small} worth compressing" + (if (small > 0) ", $small with a small gain (tick to include)" else "") +
+                                (if (found.size > todo.size) " · ${found.size - todo.size} already compressed" else "") + " — listed below."
+                        }
                     },
                 )
             }
         }
     }
 
-    fun clearNups() = _state.update { it.copy(nupFiles = emptyList(), nupFile = null, nupInfo = emptyMap(), nupSearchNote = "") }
+    fun clearNups() = _state.update { it.copy(nupFiles = emptyList(), nupFile = null, nupInfo = emptyMap(), nupForce = emptySet(), nupSearchNote = "") }
+
+    fun toggleForce(p: String) = _state.update { it.copy(nupForce = if (p in it.nupForce) it.nupForce - p else it.nupForce + p) }
 
     fun removeNup(p: String) = _state.update { st ->
         val l = st.nupFiles - p
-        st.copy(nupFiles = l, nupFile = l.firstOrNull(), nupInfo = st.nupInfo - p)
+        st.copy(nupFiles = l, nupFile = l.firstOrNull(), nupInfo = st.nupInfo - p, nupForce = st.nupForce - p)
     }
 
-    /** Less than this left to compress: skipped (the whole file would be rewritten for a few MB at most). */
-    private val WORTH = 64L shl 20
+    /** Compressing rewrites the whole file: worth it by default when it saves at least this much, or [WORTH_PART] of the file. */
+    private val WORTH = 500L shl 20
+    private val WORTH_PART = 0.15
 
     /** Reads only the .nup's table: how much is raw and small enough to compress. Blocking. */
     private fun compInfo(p: String): NupCompInfo {
@@ -465,10 +474,13 @@ class NupViewModel @Inject constructor(
         val bigNote = if (big > 0) " · ${human(big)} in files over ${_state.value.capMb} MB stays raw on purpose" else ""
         return when {
             comp == 0L -> NupCompInfo("Already compressed — nothing to gain$bigNote", nothing = true)
-            // a few MB (typically a small DLC whose files don't shrink) isn't worth rewriting the whole file for
-            comp < WORTH -> NupCompInfo((if (done == 0L) "Small and not compressed" else "Already compressed") + " — only ${human(comp)} left that could shrink, not worth rewriting the file$bigNote", nothing = true)
-            done == 0L -> NupCompInfo("Not compressed (e.g. made by Peanuts Native's importer) · ${human(comp)} can be compressed$bigNote")
-            else -> NupCompInfo("Partly compressed · ${human(comp)} more can be compressed (an update or DLC added uncompressed)$bigNote")
+            else -> {
+                val saved = r.optLong("saved"); val total = r.optLong("total").coerceAtLeast(1)
+                val pct = (saved * 100 / total).toInt()
+                val what = if (done == 0L) "Not compressed (e.g. made by Peanuts Native's importer)" else "Partly compressed (an update or DLC added uncompressed)"
+                if (saved >= WORTH || saved >= total * WORTH_PART) NupCompInfo("$what · about ${human(saved)} would be saved ($pct %)$bigNote")
+                else NupCompInfo("$what · only about ${human(saved)} would be saved ($pct %) — small gain for rewriting the whole file; tick to compress anyway$bigNote", optional = true)
+            }
         }
     }
 
@@ -477,6 +489,7 @@ class NupViewModel @Inject constructor(
         for (p in st.nupFiles) {
             val f = File(p)
             if (st.nupInfo[p]?.nothing == true) { log("${f.name}: ${st.nupInfo[p]?.line} — skipped."); continue }
+            if (st.nupInfo[p]?.optional == true && p !in st.nupForce) { log("${f.name}: small gain, not ticked — skipped."); continue }
             launchTool(NupTool.COMPRESS, "Compress ${f.name}") {
                 // checked again here: the file may have been compressed by an earlier job in the queue
                 compInfo(p).let { if (it.nothing) { log("${f.name}: ${it.line} — nothing to do."); return@launchTool } }
@@ -496,7 +509,7 @@ class NupViewModel @Inject constructor(
                 com.nszconverter.tasks.TaskQueue.sizes(r.optLong("before"), r.optLong("after"))
             }
         }
-        _state.update { it.copy(nupFiles = emptyList(), nupFile = null, nupInfo = emptyMap()) }
+        _state.update { it.copy(nupFiles = emptyList(), nupFile = null, nupInfo = emptyMap(), nupForce = emptySet()) }
     }
 
     // ------------------------------------------------------------ 5. .nup -> files for Eden

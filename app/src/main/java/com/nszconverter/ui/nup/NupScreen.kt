@@ -263,7 +263,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                         title = "How to use",
                         intro = "Some .nup files are stored uncompressed — for example the ones Peanuts Native writes when it imports an NSP / NSZ / XCI. This compresses one you have, so it takes less space.",
                         steps = listOf(
-                            "Pick the .nup. Kumquat reads its table first and says how much can still be compressed — an already compressed one is skipped.",
+                            "Pick the .nup. Kumquat compresses a small sample of it first and estimates what you'd save. At least 500 MB or 15 % of the file: it's queued. Less: tick it to compress anyway. Already compressed: skipped.",
                             "Tap Compress. With enough free space it writes a copy, then swaps it in; without, it compresses inside the file itself.",
                             "Open the game in Peanuts Native as before.",
                         ),
@@ -280,9 +280,10 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                                 Text("${File(p).name} · ${File(p).length().humanBytes()}", style = MaterialTheme.typography.titleSmall)
                                 if (info != null) Text(
                                     info.line, style = MaterialTheme.typography.bodySmall,
-                                    color = if (info.nothing) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                                    color = if (info.nothing || info.optional) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
                                 )
                             }
+                            if (info?.optional == true) androidx.compose.material3.Checkbox(checked = p in st.nupForce, onCheckedChange = { vm.toggleForce(p) })
                             IconButton(onClick = { vm.removeNup(p) }) { Icon(Icons.Outlined.Close, contentDescription = "Remove") }
                         }
                     }
@@ -295,7 +296,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                     }
                     if (st.nupSearchNote.isNotEmpty()) Text(st.nupSearchNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(6.dp))
-                    val todo = st.nupFiles.count { st.nupInfo[it]?.nothing != true }
+                    val todo = st.nupFiles.count { p -> st.nupInfo[p].let { it?.nothing != true && (it?.optional != true || p in st.nupForce) } }
                     BigButton(if (todo > 1) "Add $todo to the queue" else "Add to the queue", amber, enabled = st.allFiles && todo > 0, onClick = vm::startCompress)
                 }
             }
