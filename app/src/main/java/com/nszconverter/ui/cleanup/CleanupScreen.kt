@@ -267,6 +267,12 @@ private fun GameRow(game: String, list: List<Candidate>, selected: Set<String>, 
     ) {
         Row(Modifier.padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             TriStateCheckbox(state = tick, onClick = onTick, enabled = enabled)
+            // the icon from a file holding the game itself (base), else any file of it
+            val iconFrom = remember(list) {
+                list.map { it.holder }.filter { it.isFile && it.path != null }
+                    .sortedBy { h -> if (h.titles.any { it.kind == 0 }) 0 else 1 }.firstOrNull()?.path
+            }
+            com.nszconverter.nup.GameIcon(iconFrom, Modifier.padding(end = 10.dp))
             Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
                 Text(game, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(

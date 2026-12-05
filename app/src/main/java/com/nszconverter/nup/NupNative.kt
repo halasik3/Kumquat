@@ -22,6 +22,9 @@ object NupNative {
         tmpDir: String,
     ): String
 
+    /** A title's icon as a PNG file at [outPng]; titleId "" = the first title that has one. "" or the reason. Keys must be loaded. */
+    @JvmStatic external fun icon(path: String, titleId: String, outPng: String): String
+
     @JvmStatic external fun cancel()
 
     /** "<step>\t<done>\t<total>" */

@@ -64,6 +64,17 @@ JNIEXPORT jstring JNICALL Java_com_nszconverter_nup_NupNative_probe(JNIEnv *env,
     jstring r = js(env, o); free(o); return r;
 }
 
+// A title's icon (its control data's JPEG) as a PNG at outPng: "" on success, else the reason. titleId "" = the first title with one.
+JNIEXPORT jstring JNICALL Java_com_nszconverter_nup_NupNative_icon(JNIEnv *env, jclass cls, jstring path, jstring tid, jstring out) {
+    (void)cls;
+    const char *p = (*env)->GetStringUTFChars(env, path, NULL);
+    const char *t = (*env)->GetStringUTFChars(env, tid, NULL);
+    const char *o = (*env)->GetStringUTFChars(env, out, NULL);
+    int rc = nximport_icon(p, t, o);
+    (*env)->ReleaseStringUTFChars(env, path, p); (*env)->ReleaseStringUTFChars(env, tid, t); (*env)->ReleaseStringUTFChars(env, out, o);
+    return js(env, rc ? nximport_last_error() : "");
+}
+
 // "" on success, else the reason
 JNIEXPORT jstring JNICALL Java_com_nszconverter_nup_NupNative_writeNup(JNIEnv *env, jclass cls, jstring out, jobjectArray inputs, jstring base_tid,
                                                                       jboolean keep_base, jint level, jlong cap, jint threads, jstring tmpdir) {

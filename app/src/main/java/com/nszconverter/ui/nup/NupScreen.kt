@@ -276,6 +276,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                     st.nupFiles.forEach { p ->
                         val info = st.nupInfo[p]
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            com.nszconverter.nup.GameIcon(p, Modifier.padding(end = 10.dp), size = 36.dp)
                             Column(Modifier.weight(1f)) {
                                 Text("${File(p).name} · ${File(p).length().humanBytes()}", style = MaterialTheme.typography.titleSmall)
                                 if (info != null) Text(
@@ -385,7 +386,12 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                         startOpen = false,
                     )
                     Spacer(Modifier.height(10.dp))
-                    st.editFile?.let { Text("${File(it).name} · ${File(it).length().humanBytes()}", style = MaterialTheme.typography.titleSmall) }
+                    st.editFile?.let {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            com.nszconverter.nup.GameIcon(it, Modifier.padding(end = 10.dp), size = 44.dp)
+                            Text("${File(it).name} · ${File(it).length().humanBytes()}", style = MaterialTheme.typography.titleSmall)
+                        }
+                    }
                     if (st.editResume) Text("An unfinished edit was found — Continue finishes it. The game won't open until then.", color = amber, style = MaterialTheme.typography.bodySmall)
                     FilledTonalButton(onClick = { pickEdit.launch(arrayOf("*/*")) }, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text(if (st.editFile == null) "Pick .nup or .nsz" else "Pick another") }
                     vm.matchingName(st)?.let { m ->

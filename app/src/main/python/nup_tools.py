@@ -720,6 +720,26 @@ def compress_info(path, cap=DEFAULT_CAP) -> str:
         return json.dumps({"ok": False, "error": str(ex)})
 
 
+def nup_icon(path, out) -> str:
+    """The game's icon from a .nup's meta block (the base package's, else the first that has one), written to `out`
+    as it's stored (a JPEG): {"ok", "found"}."""
+    try:
+        import nup_edit
+        from nup import meta as M
+        _s, pkgs = nup_edit._load(path)
+        for p in sorted(pkgs, key=lambda p: p["kind"] != 0):
+            if not p["meta"]:
+                continue
+            ic = M.parse_block(p["meta"]).get(int(F.TLV_ICON))
+            if ic and len(ic) < (4 << 20):
+                with open(out, "wb") as f:
+                    f.write(ic)
+                return json.dumps({"ok": True, "found": True})
+        return json.dumps({"ok": True, "found": False})
+    except Exception as ex:  # noqa
+        return json.dumps({"ok": False, "error": str(ex)})
+
+
 def folder_info(src) -> str:
     """The packages of a dump folder, for the game-list check: kind, title_id, version, display version
     (from a control.nacp near the package root, when the dump has one)."""
