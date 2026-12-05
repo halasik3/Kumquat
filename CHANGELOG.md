@@ -7,6 +7,9 @@ The in-app updater only offers published version releases.
 ## [Unreleased]
 
 ### Fixed
+- The queue card showed only a moving bar for most jobs: building from game files or Eden, Edit, Compress, Dump folder,
+  converting to and from .nsz. It now shows the real progress — what's being done, how far (e.g. "Writing game data ·
+  3.1 GB of 9.4 GB"), and roughly how long is left.
 - The Queue tab's offer card said "Newer content found", though it can offer an older update (the one Peanuts Native /
   BananaNative supports). It now says "An update or DLC found for a .nup" and explains which update it offers.
 

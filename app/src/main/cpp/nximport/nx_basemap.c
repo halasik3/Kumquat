@@ -46,7 +46,8 @@ static int open_prog(NxNca *n, const NxTitle *t, NxNcz **z) {
     return 0;
 }
 
-NXIMPORT_API int nximport_basemap_check(const char *base_file, const char *shas_file, const char *blocks_file, char *out, size_t cap) {
+NXIMPORT_API int nximport_basemap_check(const char *base_file, const char *shas_file, const char *blocks_file, char *out, size_t cap,
+                                        void (*progress)(void *user, const char *step, long long done, long long total), void *user) {
     NxContainer c; int c_open = 0; NxTitle *ts = NULL; int nt = 0; NxNca n; int n_open = 0; NxNcz *z = NULL;
     NxNode *root = NULL; Rng *r = NULL; size_t nr = 0, rcap = 0; uint8_t *shas = NULL; size_t nsha = 0;
     uint8_t *buf = NULL, *zb = NULL, *miss = NULL; uint64_t *blk = NULL; size_t nblk = 0; int rc = -1;
@@ -95,12 +96,16 @@ NXIMPORT_API int nximport_basemap_check(const char *base_file, const char *shas_
     // and block by block: the bytes of a file the .nup has only in a changed (patched) form are mostly still in it
     uint64_t file_bytes = 0, in_nup_bytes = 0, missing_bytes = 0; size_t in_nup = 0, missing = 0;
     uint64_t blk_found = 0, blk_missing = 0, blk_packed = 0; size_t nmiss = 0;
+    uint64_t all_files = 0, read_so_far = 0;
+    for (size_t i = 0; i < nr; i++) all_files += r[i].size;
     for (size_t i = 0; i < nr; i++) {
         NxSha256 h; nx_sha256_init(&h);
         for (uint64_t o = 0; o < r[i].size; o += CH) {
             size_t k = (size_t)(r[i].size - o < CH ? r[i].size - o : CH);
             if (nx_node_read(r[i].n, o, buf, k)) goto fail;
             nx_sha256_update(&h, buf, k);
+            read_so_far += k;
+            if (progress) progress(user, "basemap/files", (long long)read_so_far, (long long)all_files);
             for (size_t q = 0; q < k; q += BLK) {
                 size_t bl = k - q < BLK ? k - q : BLK;
                 uint8_t d8[32]; nx_sha256(buf + q, bl, d8);

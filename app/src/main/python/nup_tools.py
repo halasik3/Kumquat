@@ -779,6 +779,17 @@ def nup_blocks(path, out) -> str:
         _s, pkgs = nup_edit._load(path)
         seen, n, total = set(), 0, 0
         dz = zstandard.ZstdDecompressor()
+        grand, offs = 0, set()   # the bytes to read, for real progress
+        for p in pkgs:
+            stack = [p["root"]]
+            while stack:
+                d = stack.pop()
+                for k in d.kids:
+                    if hasattr(k, "kids"):
+                        stack.append(k)
+                    elif k.size and k.off not in offs:
+                        offs.add(k.off)
+                        grand += k.size
         with open(path, "rb") as fh, open(out, "wb") as fo:
             for p in pkgs:
                 stack = [p["root"]]
@@ -792,7 +803,7 @@ def nup_blocks(path, out) -> str:
                             continue
                         seen.add(k.off)
                         _check_stop()
-                        _set("blocks", total, 0, k.name)
+                        _set("blocks", total, grand, k.name)
                         fh.seek(k.off)
                         if k.codec == 0:
                             left, buf = k.size, b""
@@ -802,6 +813,7 @@ def nup_blocks(path, out) -> str:
                                     raise RuntimeError("the .nup ends early")
                                 left -= len(chunk)
                                 buf += chunk
+                                _set("blocks", total + k.size - left, grand, k.name)
                                 cut = len(buf) - len(buf) % BLOCK if left else len(buf)
                                 for i in range(0, cut, BLOCK):
                                     fo.write(hashlib.sha256(buf[i:i + BLOCK]).digest()[:8])

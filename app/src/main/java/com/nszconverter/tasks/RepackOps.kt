@@ -20,7 +20,11 @@ object RepackOps {
         val f = free(outDir)
         if (f in 0 until need) error("Not enough free space in ${File(outDir).name}: about ${human(need)} needed, ${human(f)} free.")
         val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 8)
-        val r = JSONObject(Python.getInstance().getModule("nup_to_nsz").callAttr("convert", nup.absolutePath, outDir, 18, threads, keysPath).toString())
+        val r = kotlinx.coroutines.runBlocking {
+            Progress.polling({ Progress.python("nup_tools") { if (it == "convert") "Making the .nsz" else it } }) {
+                JSONObject(Python.getInstance().getModule("nup_to_nsz").callAttr("convert", nup.absolutePath, outDir, 18, threads, keysPath).toString())
+            }
+        }
         if (!r.optBoolean("ok")) error(r.optString("error"))
         val outs = r.optJSONArray("outputs")
         if (outs != null) for (i in 0 until outs.length()) TaskQueue.log("✓ ${outs.getString(i)} · ${human(File(outDir, outs.getString(i)).length())}")
@@ -41,8 +45,13 @@ object RepackOps {
         try {
             TaskQueue.log((if (compress) "Compressing " else "Decompressing ") + "${file.name} (${human(file.length())})")
             val threads = Runtime.getRuntime().availableProcessors().coerceIn(1, 8)
-            val r = if (compress) conv.callAttr("compress_file", file.absolutePath, tmp.absolutePath, level, threads, verify)
-                else conv.callAttr("decompress_nsz", file.absolutePath, tmp.absolutePath)
+            val label = if (compress) "Compressing" else "Decompressing"
+            val r = kotlinx.coroutines.runBlocking {
+                Progress.polling({ Progress.python("converter") { label } }) {
+                    if (compress) conv.callAttr("compress_file", file.absolutePath, tmp.absolutePath, level, threads, verify)
+                    else conv.callAttr("decompress_nsz", file.absolutePath, tmp.absolutePath)
+                }
+            }
             fun get(k: String) = runCatching { r.callAttr("get", k)?.toString().orEmpty() }.getOrDefault("")
             if (get("success") != "True") {
                 get("stderr").lines().filter { it.isNotBlank() }.takeLast(30).forEach { TaskQueue.log(it) }
@@ -74,7 +83,9 @@ object RepackOps {
         if (out.exists()) error("${out.name} exists already in that folder.")
         val tmp = File(cacheDir, "nup-unpack").apply { mkdirs() }
         val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 6)
-        val e = NupNative.writeNup(out.absolutePath, arrayOf(file.absolutePath), apps[0], false, 3, capMb.toLong() shl 20, threads, tmp.absolutePath)
+        val e = kotlinx.coroutines.runBlocking {
+            Progress.polling(Progress::native) { NupNative.writeNup(out.absolutePath, arrayOf(file.absolutePath), apps[0], false, 3, capMb.toLong() shl 20, threads, tmp.absolutePath) }
+        }
         tmp.deleteRecursively()
         if (e.isNotEmpty()) { out.delete(); error(e) }
         TaskQueue.log("✓ ${out.name} · ${human(out.length())}")

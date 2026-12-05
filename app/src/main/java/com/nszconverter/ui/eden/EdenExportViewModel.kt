@@ -555,7 +555,7 @@ class EdenExportViewModel @Inject constructor(
                         val p = NupNative.progress().split('\t')
                         if (p.size == 3) {
                             val d = p[1].toLongOrNull() ?: 0; val t = p[2].toLongOrNull() ?: 0
-                            _state.update { it.copy(progress = if (t > 0) d.toFloat() / t else 0f) }
+                            _state.update { it.copy(progress = if (t > 0) d.toFloat() / t else 0f) }; com.nszconverter.tasks.Progress.native()?.let { (f, l) -> com.nszconverter.tasks.TaskQueue.progress(f, l) }
                         }
                         delay(400)
                     }
@@ -823,7 +823,7 @@ class EdenExportViewModel @Inject constructor(
     private suspend fun pollProgress() {
         while (kotlinx.coroutines.currentCoroutineContext().isActive) {
             val p = runCatching { JSONObject(py.callAttr("get_progress").toString()).optDouble("fraction", 0.0).toFloat() }.getOrDefault(0f)
-            _state.update { it.copy(progress = p) }
+            _state.update { it.copy(progress = p) }; com.nszconverter.tasks.TaskQueue.progress(p, "Taking it out of Eden")
             delay(300)
         }
     }

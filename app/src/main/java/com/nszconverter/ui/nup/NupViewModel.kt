@@ -328,6 +328,7 @@ class NupViewModel @Inject constructor(
     }
 
     private fun pollNative() {
+        com.nszconverter.tasks.Progress.native()?.let { (f, label) -> com.nszconverter.tasks.TaskQueue.progress(f, label) }
         val p = NupNative.progress().split('\t')
         if (p.size == 3) {
             val done = p[1].toLongOrNull() ?: 0; val total = p[2].toLongOrNull() ?: 0
@@ -667,10 +668,11 @@ class NupViewModel @Inject constructor(
             val b = pyPoll { JSONObject(tools.callAttr("nup_blocks", nup, blocks.absolutePath).toString()) }
             if (!b.optBoolean("ok")) error(if (b.optBoolean("stopped")) "Stopped." else b.optString("error"))
             log("Reading the base…")
-            com.nszconverter.tasks.TaskQueue.progress(0f, "Reading the base")
             val k = NupNative.loadKeys(fileManager.keysFile().absolutePath)
             if (k.isNotEmpty()) error("Keys: $k")
-            val r = JSONObject(withContext(Dispatchers.IO) { NupNative.basemapCheck(base, shas.absolutePath, blocks.absolutePath) })
+            val r = com.nszconverter.tasks.Progress.polling(com.nszconverter.tasks.Progress::native) {
+                JSONObject(NupNative.basemapCheck(base, shas.absolutePath, blocks.absolutePath))
+            }
             shas.delete(); blocks.delete()
             if (r.has("error")) error(r.getString("error"))
             fun gb(b: Long) = human(b)
@@ -1075,6 +1077,8 @@ class NupViewModel @Inject constructor(
                     val o = JSONObject(tools.callAttr("get_progress").toString())
                     val ph = when (o.optString("phase")) { "scan" -> "Reading the folder"; "pack" -> "Packing"; "compress" -> "Compressing"; "finish" -> "Finishing"; "verify" -> "Checking"; "shift" -> "Making room"; "append" -> "Adding packages"; "blocks" -> "Indexing the .nup"; else -> "" }
                     _state.update { it.copy(phase = ph, detail = o.optString("detail"), progress = o.optDouble("fraction", 0.0).toFloat()) }
+                    val d = o.optString("detail").substringAfterLast('/').take(60)
+                    if (ph.isNotEmpty()) com.nszconverter.tasks.TaskQueue.progress(o.optDouble("fraction", 0.0).toFloat(), ph + if (d.isNotEmpty()) " · $d" else "")
                 }
                 delay(400)
             }
