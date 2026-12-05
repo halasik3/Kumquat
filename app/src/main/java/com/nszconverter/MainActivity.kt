@@ -97,6 +97,7 @@ private fun AppScaffold(start: String) {
     ) || currentRoute?.startsWith(Destination.Repack.route + "/") == true
 
     com.nszconverter.tasks.SpaceDialog()
+    com.nszconverter.ui.eden.EdenFreeDialog()
     Scaffold(
         bottomBar = {
             if (showBottomBar) {

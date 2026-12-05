@@ -15,16 +15,18 @@ The in-app updater only offers published version releases.
 - Compress a .nup → "Find uncompressed .nups in my folders": lists every .nup in your folders that can still be compressed
   (e.g. after importing games in Peanuts Native), ready to queue in one go.
 - History shows the space each job saved, and the total since Kumquat was installed.
-- A notification when a job finishes or fails while Kumquat is in the background (Android 13+ asks for permission once,
+- A notification when a job finishes or fails (Android 13+ asks for permission once,
   when the first job is queued). Starting a job on battery under 30% shows a warning.
 - The running job shows roughly how long its current step has left. Dump folder → .nup shows the file count and size
   while it reads the folder.
 - Free space is checked before Game files and Eden builds are queued (jobs already waiting are counted too); when it may
   not fit, you choose to add anyway or cancel. Dump folder → .nup checks right after reading the folder, before writing.
-- The queue can be paused: the running job finishes, the rest waits until Resume.
+- The queue can be paused. Dump folder → .nup and compressing a .nup in place pause partway and carry on from that
+  point on Resume; other jobs finish first, then the rest waits.
 - Queue all games lists, per game, which Eden updates / DLC are left out and why (no title key, personalized ticket,
   files missing from the NAND), and which games can't be built at all.
-- After an Eden build, Kumquat offers to remove that game's copy from Eden (game, update, DLC) to free the space.
+- After an Eden build, Kumquat offers to remove that game's copy from Eden (game, update, DLC) to free the space —
+  on whatever screen is open when the build finishes.
   Saves aren't touched.
 - Settings → Eden games folder (optional): where .nsz files for Eden are saved.
 - The in-app updater follows published version releases only, not the rolling test build of every push.

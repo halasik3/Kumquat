@@ -101,15 +101,16 @@ fun HomeScreen(
                             val waiting = active.count { it.state == com.nszconverter.tasks.TaskQueue.State.WAITING }
                             if (active.isNotEmpty()) Text(if (waiting > 0) "$waiting waiting" else "running", style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 4.dp))
-                            if (waiting > 0 || paused) androidx.compose.material3.TextButton(
-                                onClick = { if (paused) com.nszconverter.tasks.TaskQueue.resume() else com.nszconverter.tasks.TaskQueue.pause() },
+                            val canPauseHere = active.any { it.state == com.nszconverter.tasks.TaskQueue.State.RUNNING && it.resumable }
+                            if (waiting > 0 || paused || canPauseHere) androidx.compose.material3.TextButton(
+                                onClick = { if (paused) com.nszconverter.tasks.TaskQueue.resume() else com.nszconverter.tasks.TaskQueue.pauseNow() },
                             ) { Text(if (paused) "Resume" else "Pause") }
                         }
                     }
                     if (paused) item {
                         Text(
-                            if (active.any { it.state == com.nszconverter.tasks.TaskQueue.State.RUNNING }) "Paused — the job running now finishes, then the rest waits until you tap Resume."
-                            else "Paused — nothing runs until you tap Resume. Closing the app ends the pause (and the waiting jobs).",
+                            if (active.any { it.state == com.nszconverter.tasks.TaskQueue.State.RUNNING }) "Paused — this job can't stop partway, so it finishes first; the rest waits until you tap Resume."
+                            else "Paused — nothing runs until you tap Resume. A job paused partway carries on from where it stopped. Closing the app ends the pause (and drops the waiting jobs; a job paused partway can be added again and continues).",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary,
                             modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp),
                         )

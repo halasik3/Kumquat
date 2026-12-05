@@ -62,6 +62,8 @@ object TaskQueue {
         /** Size of what went in and of what came out, for "space saved" (0 when the job doesn't make a smaller copy). */
         val before: Long = 0,
         val after: Long = 0,
+        /** The running step can stop at any point and carry on from there later (Dump folder → .nup, compressing in place). */
+        val resumable: Boolean = false,
     ) {
         /** Bytes saved by a finished job, or 0. */
         val saved get() = if (state == State.DONE && before > after && after > 0) before - after else 0L
@@ -81,7 +83,7 @@ object TaskQueue {
     /** The job whose code is running on this coroutine (see [log]). */
     private val local = ThreadLocal<String?>()
 
-    /** True while Kumquat is on screen: finished jobs only get a notification when it isn't. */
+    /** True while Kumquat is on screen. */
     @Volatile var visible = false
 
     fun init(ctx: Context) { app = ctx.applicationContext; _savedTotal.value = savedTotal(app) }
@@ -100,6 +102,26 @@ object TaskQueue {
     /** Paused: the running job finishes, the waiting ones stay until [resume]. Not kept over an app restart. */
     val paused = _paused.asStateFlow()
     fun pause() { _paused.value = true }
+
+    @Volatile private var requeueId: String? = null
+
+    /**
+     * Pauses inside the running job when its step can continue later ([Task.resumable]): it stops at the next safe
+     * point and goes back to the top of the queue; Resume carries on from there. Other jobs: pause after them.
+     */
+    fun pauseNow() {
+        val t = _tasks.value.firstOrNull { it.state == State.RUNNING }
+        _paused.value = true
+        if (t?.resumable != true) return
+        requeueId = t.id
+        cancelNative(); current?.cancel()
+    }
+
+    /** Called by a job when it enters a step that can stop and continue later. */
+    fun markResumable(on: Boolean = true) {
+        val id = local.get() ?: return
+        edit(id) { it.copy(resumable = on) }
+    }
     fun resume() { _paused.value = false; if (_tasks.value.any { it.state == State.WAITING }) start() }
 
     /** Unplugged and under 30%: a long job could run the battery flat halfway (it can be continued, but still). */
@@ -214,6 +236,17 @@ object TaskQueue {
                 current = j
                 j.join()
                 poll.cancel()
+                if (requeueId == next.id) {
+                    // paused partway: back to the top, the same block runs again on Resume and picks up its own progress
+                    requeueId = null
+                    synchronized(blocks) { blocks[next.id] = block }
+                    edit(next.id) { it.copy(state = State.WAITING, phase = "Paused partway", resumable = false,
+                        log = (it.log + "Paused here — Resume continues from this point").takeLast(MAX_LOG),
+                        stamps = (it.stamps + System.currentTimeMillis()).takeLast(MAX_LOG)) }
+                    _tasks.update { l -> l.filter { it.id == next.id } + l.filter { it.id != next.id } }
+                    runningId = null; current = null
+                    continue
+                }
                 val stopped = j.isCancelled && failed == null
                 edit(next.id) {
                     it.copy(
@@ -234,7 +267,7 @@ object TaskQueue {
                         _savedTotal.value = total
                     }
                     LogStore.save(app, t)
-                    if (!visible) notifyFinished(t)
+                    notifyFinished(t)
                 }
             }
             if (::app.isInitialized) app.stopService(Intent(app, TaskService::class.java))

@@ -104,13 +104,6 @@ fun EdenExportScreen(
             confirmButton = { androidx.compose.material3.TextButton(onClick = viewModel::dismissNotice) { Text("OK") } },
         )
     }
-    if (state.unlisted.isEmpty() && state.orphans.isEmpty() && state.notice == null && state.builtFree.isNotEmpty()) OrphansDialog(
-        state.builtFree, onRemove = viewModel::removeBuilt, onKeep = viewModel::keepBuilt,
-        title = "Free up space in Eden?",
-        intro = "${if (state.builtFree.size == 1) "This game is" else "These games are"} now in one file each. Eden still has its own copy — " +
-            "remove it to get the space back. Keep it if you still play ${if (state.builtFree.size == 1) "it" else "them"} from Eden's install. Close Eden before removing.",
-        footnote = "Your saves stay: Eden keeps them separately from the game files.",
-    )
     if (state.unlisted.isEmpty() && state.orphans.isNotEmpty() && state.notice == null) OrphansDialog(state.orphans, onRemove = viewModel::removeOrphans, onKeep = viewModel::keepOrphans)
     if (state.unlisted.isNotEmpty()) com.nszconverter.ui.components.UnlistedDialog(
         state.unlisted,
@@ -463,7 +456,7 @@ private fun TitleRow(
 
 /** Eden still holds updates / DLC of games that are gone: offer to remove them (all ticked). */
 @Composable
-private fun OrphansDialog(
+internal fun OrphansDialog(
     orphans: List<Pair<String, List<EdenTitle>>>, onRemove: (Set<String>) -> Unit, onKeep: () -> Unit,
     title: String = "Remove leftovers from Eden?",
     intro: String = "Eden still has updates / DLC for ${if (orphans.size == 1) "this game" else "these games"}, but the game itself is gone — " +
@@ -518,4 +511,18 @@ private fun WhereRow(ok: Boolean, what: String, detail: String) {
         Text("$what: ", style = MaterialTheme.typography.bodySmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
         Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+/** Shown over every screen when a build from Eden finishes: remove Eden's own copy of the game? */
+@Composable
+fun EdenFreeDialog() {
+    val games by EdenFreeOffer.games.collectAsStateWithLifecycle()
+    if (games.isEmpty()) return
+    OrphansDialog(
+        games, onRemove = EdenFreeOffer::remove, onKeep = EdenFreeOffer::keep,
+        title = "Free up space in Eden?",
+        intro = "${if (games.size == 1) "This game is" else "These games are"} now in one file each. Eden still has its own copy — " +
+            "remove it to get the space back. Keep it if you still play ${if (games.size == 1) "it" else "them"} from Eden's install. Close Eden before removing.",
+        footnote = "Your saves stay: Eden keeps them separately from the game files.",
+    )
 }

@@ -390,6 +390,7 @@ class NupViewModel @Inject constructor(
             val out = File(dir, fileManager.sanitizeFileName(File(src).name) + ".nup")
             if (out.absolutePath.startsWith(File(src).absolutePath + "/")) { log("${File(src).name}: put the .nup outside the folder being packed — skipped."); continue }
             launchTool(NupTool.FOLDER, "${File(src).name} → .nup") {
+                com.nszconverter.tasks.TaskQueue.markResumable()
                 val r = pyPoll { JSONObject(tools.callAttr("pack_folder", src, out.absolutePath, 3, st.capMb.toLong() shl 20, st.folderDelete, 4).toString()) }
                 if (!r.optBoolean("ok")) error(r.optString("error"))
                 log("✓ ${out.name}: ${human(r.optLong("bytes"))} from ${human(r.optLong("original"))}${if (r.optBoolean("resumed")) " (resumed)" else ""}")
@@ -475,6 +476,7 @@ class NupViewModel @Inject constructor(
                 compInfo(p).let { if (it.nothing) { log("${f.name}: ${it.line} — nothing to do."); return@launchTool } }
                 val resume = runCatching { tools.callAttr("unfinished", p).toString() }.getOrDefault("") == "inplace"
                 val inPlace = resume || freeAt(f.parent ?: p) < f.length() + (256L shl 20)
+                if (inPlace) com.nszconverter.tasks.TaskQueue.markResumable()
                 log(if (inPlace) "Not enough free space for a second copy: compressing inside the file. Don't open the game until it's done; if it stops, add it again to continue."
                     else "Writing a compressed copy, then replacing the original.")
                 val r = pyPoll {

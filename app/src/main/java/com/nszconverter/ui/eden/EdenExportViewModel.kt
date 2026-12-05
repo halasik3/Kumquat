@@ -57,6 +57,29 @@ data class Pkg(val titleId: String, val kind: Int, val version: Long, val displa
 
 enum class ItemState { IDLE, QUEUED, RUNNING, DONE, FAILED }
 
+/**
+ * Games just built from Eden: what Eden still has of each (game, update, DLC), offered for removal to free space.
+ * App-wide, so the question shows on whatever screen is open when the build finishes ([EdenFreeDialog]).
+ */
+object EdenFreeOffer {
+    private val _games = kotlinx.coroutines.flow.MutableStateFlow<List<Pair<String, List<EdenTitle>>>>(emptyList())
+    val games = _games.asStateFlow()
+    private var remover: ((List<EdenTitle>, String) -> Unit)? = null
+
+    fun offer(name: String, titles: List<EdenTitle>, remove: (List<EdenTitle>, String) -> Unit) {
+        remover = remove
+        _games.update { l -> l.filter { it.first != name } + (name to titles) }
+    }
+
+    fun keep() { _games.value = emptyList() }
+
+    fun remove(names: Set<String>) {
+        val chosen = _games.value.filter { it.first in names }.flatMap { it.second }
+        _games.value = emptyList()
+        if (chosen.isNotEmpty()) remover?.invoke(chosen, "Remove ${names.size} built game(s) from Eden")
+    }
+}
+
 data class EdenUiState(
     /** Games off the .nup game lists waiting for the user's answer; [unlistedAll]: asked by "Queue all games". */
     val unlisted: List<com.nszconverter.ui.components.Unlisted> = emptyList(),
@@ -65,8 +88,6 @@ data class EdenUiState(
     val allSkipped: String? = null,
     /** A message that needs an OK (e.g. why nothing could be queued). */
     val notice: String? = null,
-    /** Games just built: what Eden still has of each (game, update, DLC), offered for removal to free space. */
-    val builtFree: List<Pair<String, List<EdenTitle>>> = emptyList(),
     /** Games whose updates / DLC are in Eden while the game itself is gone (not in Eden, not in the folders): offered for removal. */
     val orphans: List<Pair<String, List<EdenTitle>>> = emptyList(),
     val providers: List<EdenProvider> = emptyList(),
@@ -548,9 +569,7 @@ class EdenExportViewModel @Inject constructor(
                 com.nszconverter.tasks.TaskQueue.sizes(inSize, outSize)
                 // everything Eden has of this game is now in the file: offer to free that space
                 val inEden = _state.value.titles.filter { it.appId.equals(appId, true) }
-                if (inEden.isNotEmpty()) _state.update { s ->
-                    s.copy(builtFree = s.builtFree.filter { it.first != name } + ((if (nsz) name.removeSuffix(".nup") + ".nsz" else name) to inEden))
-                }
+                if (inEden.isNotEmpty()) EdenFreeOffer.offer(if (nsz) name.removeSuffix(".nup") + ".nsz" else name, inEden) { l, title -> removeFromEden(l, title) }
                 _state.update { it.copy(status = "Done: $name") }
             } catch (e: Exception) {
                 log("✗ ${e.message}")
@@ -676,14 +695,6 @@ class EdenExportViewModel @Inject constructor(
         removeFromEden(chosen, "Remove leftovers of ${games.size} game(s) from Eden")
     }
 
-    fun keepBuilt() = _state.update { it.copy(builtFree = emptyList()) }
-
-    /** After a build: remove what Eden has of the chosen games, now that the .nup / .nsz holds them. */
-    fun removeBuilt(games: Set<String>) {
-        val chosen = _state.value.builtFree.filter { it.first in games }.flatMap { it.second }
-        _state.update { it.copy(builtFree = emptyList()) }
-        removeFromEden(chosen, "Remove ${games.size} built game(s) from Eden")
-    }
 
     private fun removeFromEden(chosen: List<EdenTitle>, title: String) {
         if (chosen.isEmpty()) return
