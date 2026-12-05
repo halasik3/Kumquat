@@ -56,6 +56,7 @@ fun HomeScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val tasks by com.nszconverter.tasks.TaskQueue.tasks.collectAsStateWithLifecycle()
+    val paused by com.nszconverter.tasks.TaskQueue.paused.collectAsStateWithLifecycle()
     Scaffold(
         modifier = Modifier.padding(padding),
         topBar = {
@@ -99,8 +100,19 @@ fun HomeScreen(
                             Text("Queue", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                             val waiting = active.count { it.state == com.nszconverter.tasks.TaskQueue.State.WAITING }
                             if (active.isNotEmpty()) Text(if (waiting > 0) "$waiting waiting" else "running", style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 12.dp))
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 4.dp))
+                            if (waiting > 0 || paused) androidx.compose.material3.TextButton(
+                                onClick = { if (paused) com.nszconverter.tasks.TaskQueue.resume() else com.nszconverter.tasks.TaskQueue.pause() },
+                            ) { Text(if (paused) "Resume" else "Pause") }
                         }
+                    }
+                    if (paused) item {
+                        Text(
+                            if (active.any { it.state == com.nszconverter.tasks.TaskQueue.State.RUNNING }) "Paused — the job running now finishes, then the rest waits until you tap Resume."
+                            else "Paused — nothing runs until you tap Resume. Closing the app ends the pause (and the waiting jobs).",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp),
+                        )
                     }
                     if (active.isEmpty()) item {
                         Text("Nothing waiting. Start a job in Repack.", style = MaterialTheme.typography.bodyMedium,

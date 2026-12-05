@@ -253,6 +253,17 @@ class NupViewModel @Inject constructor(
         }
         st.gameTitles.groupBy { it.appId.lowercase() }.values.filter { g -> g.none { it.kind == 0 || it.kind == 1 } }
             .forEach { g -> log("Skipped ${g.first().name.ifEmpty { g.first().appId }}: only DLC, no game file.") }
+        // free space: the .nup can be up to the inputs' size; a .nsz as well needs a second copy until the .nup goes
+        val need = groups.sumOf { g ->
+            val o = if (off(g.first().appId) && g.first().appId.lowercase() !in asNup.orEmpty()) "nsz" else st.gameOutput
+            g.map { it.file }.distinct().sumOf { File(it).length() } * (if (o == "nup") 1 else 2)
+        }
+        val names = groups.map { nupNameFor(it) }
+        com.nszconverter.tasks.SpaceGuard.check(mapOf(outDir to need), names) { queueGames(st, groups, outDir, asNup, mismOf) }
+    }
+
+    private fun queueGames(st: NupUiState, groups: List<List<GameTitle>>, outDir: String, asNup: Set<String>?, mismOf: Map<String, String?>) {
+        fun off(app: String) = st.gameOutput != "nsz" && (!com.nszconverter.nup.GameLists.listed(context, app) || mismOf[app] != null)
         for (titles in groups) {
             val app = titles.first().appId
             val inputs = titles.map { it.file }.distinct()

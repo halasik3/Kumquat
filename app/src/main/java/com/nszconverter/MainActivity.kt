@@ -96,6 +96,7 @@ private fun AppScaffold(start: String) {
         Destination.Home.route, Destination.History.route, Destination.Repack.route, Destination.Cleanup.route, Destination.Settings.route,
     ) || currentRoute?.startsWith(Destination.Repack.route + "/") == true
 
+    com.nszconverter.tasks.SpaceDialog()
     Scaffold(
         bottomBar = {
             if (showBottomBar) {

@@ -172,6 +172,19 @@ def pack_folder(src, out, level=3, cap=DEFAULT_CAP, delete_sources=False, thread
         for fn in tree.files:
             tree.intern(fn.name)
             fn.size = os.path.getsize(fn.src_path)
+        # space, before anything is written: the whole dump's size, or — deleting files as they're packed, on the
+        # same storage — the biggest file plus one commit's worth, since space comes back as it goes
+        total_in = sum(fn.size for fn in tree.files)
+        try:
+            st = os.statvfs(os.path.dirname(os.path.abspath(out)))
+            free = st.f_bavail * st.f_frsize
+            same = os.stat(os.path.dirname(os.path.abspath(out))).st_dev == os.stat(src).st_dev
+            need = (max((fn.size for fn in tree.files), default=0) + COMMIT_BYTES) if (delete_sources and same) else total_in
+            if need > free:
+                raise RuntimeError(f"Not enough free space for the .nup: up to {_human(need)} needed, {_human(free)} free."
+                                   + ("" if delete_sources else " Turn on deleting the dump's files as they're packed, or pick a folder on another storage."))
+        except OSError:
+            pass
         pkg_records = _locate_content_dirs(packages, roots, tree)
         dump_label = os.path.basename(os.path.normpath(src))
         app_extra = M.app_meta(None, None, None, dump_label)

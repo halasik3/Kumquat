@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import com.nszconverter.ui.theme.handheldClickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -95,7 +96,15 @@ fun EdenExportScreen(
         val app = pickUpdFor
         if (uri != null && app != null) viewModel.pickUpdateFor(app, uri)
     }
-    if (state.unlisted.isEmpty() && state.orphans.isNotEmpty()) OrphansDialog(state.orphans, onRemove = viewModel::removeOrphans, onKeep = viewModel::keepOrphans)
+    state.notice?.let { msg ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = viewModel::dismissNotice,
+            title = { Text("Queue all games") },
+            text = { Text(msg, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.verticalScroll(rememberScrollState())) },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = viewModel::dismissNotice) { Text("OK") } },
+        )
+    }
+    if (state.unlisted.isEmpty() && state.orphans.isNotEmpty() && state.notice == null) OrphansDialog(state.orphans, onRemove = viewModel::removeOrphans, onKeep = viewModel::keepOrphans)
     if (state.unlisted.isNotEmpty()) com.nszconverter.ui.components.UnlistedDialog(
         state.unlisted,
         title = if (state.unlistedAll) (if (state.unlisted.size == 1) "Queue this game?" else "Queue these ${state.unlisted.size} games?") else null,

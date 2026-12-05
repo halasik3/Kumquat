@@ -40,6 +40,8 @@ data class Unlisted(
     val canSkip: Boolean = false,
     /** Another update can be picked from disk (index 1 of [updates] once picked). */
     val canPickUpdate: Boolean = false,
+    /** What of this game can't go in, and why (e.g. an update with no readable title key). */
+    val leftOut: List<String> = emptyList(),
 )
 
 /**
@@ -86,6 +88,9 @@ fun UnlistedDialog(
                     if (i > 0 || games.size == 1) HorizontalDivider(Modifier.padding(vertical = 10.dp))
                     val nup = g.key in asNup
                     Text(g.name, style = MaterialTheme.typography.titleSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    g.leftOut.forEach {
+                        Text("LEFT OUT — $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary, modifier = Modifier.padding(top = 2.dp))
+                    }
                     val note = if (g.updates.isNotEmpty()) g.updateNotes.getOrNull(upd[g.key] ?: 0) else g.mismatch
                     note?.let {
                         Text("OTHER VERSION — $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 2.dp))

@@ -96,6 +96,12 @@ object TaskQueue {
         return id
     }
 
+    private val _paused = MutableStateFlow(false)
+    /** Paused: the running job finishes, the waiting ones stay until [resume]. Not kept over an app restart. */
+    val paused = _paused.asStateFlow()
+    fun pause() { _paused.value = true }
+    fun resume() { _paused.value = false; if (_tasks.value.any { it.state == State.WAITING }) start() }
+
     /** Unplugged and under 30%: a long job could run the battery flat halfway (it can be continued, but still). */
     private fun batteryWarning() {
         if (!::app.isInitialized) return
@@ -187,10 +193,11 @@ object TaskQueue {
 
     @Synchronized
     private fun start() {
-        if (runner?.isActive == true) return
+        if (runner?.isActive == true || _paused.value) return
         if (::app.isInitialized) ContextCompat.startForegroundService(app, Intent(app, TaskService::class.java))
         runner = scope.launch {
             while (true) {
+                if (_paused.value) break
                 val next = _tasks.value.firstOrNull { it.state == State.WAITING } ?: break
                 val block = synchronized(blocks) { blocks.remove(next.id) }
                 if (block == null) { edit(next.id) { it.copy(state = State.STOPPED) }; continue }
@@ -299,7 +306,7 @@ object TaskQueue {
         val l = _tasks.value
         val run = l.firstOrNull { it.state == State.RUNNING }
         val waiting = l.count { it.state == State.WAITING }
-        val title = run?.title ?: "Queue"
+        val title = run?.title ?: if (_paused.value) "Queue paused" else "Queue"
         val more = if (waiting > 0) " · $waiting waiting" else ""
         return "$title${run?.phase?.takeIf { it.isNotEmpty() }?.let { " — $it" } ?: ""}$more" to ((run?.progress ?: 0f) * 100).toInt()
     }
