@@ -118,10 +118,6 @@ fun HomeScreen(
                             modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp),
                         )
                     }
-                    if (offers.isNotEmpty()) item {
-                        UpdateOffers(offers, onAdd = { f -> com.nszconverter.nup.UpdateFinder.pending = f; onOpenEdit() },
-                            onDismiss = { f -> com.nszconverter.nup.UpdateFinder.dismiss(ctx, f) })
-                    }
                     if (active.isEmpty()) item {
                         Text("Nothing waiting. Start a job in Repack.", style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))

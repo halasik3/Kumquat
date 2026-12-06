@@ -144,7 +144,8 @@ private fun AppScaffold(start: String) {
                 NavigationBar {
                     val tasks by com.nszconverter.tasks.TaskQueue.tasks.collectAsStateWithLifecycle()
                     NavBarItem(navController, currentRoute, Destination.Home, Icons.Filled.FormatListNumbered, R.string.nav_home, badge = tasks.count { it.active })
-                    NavBarItem(navController, currentRoute, Destination.Library, Icons.Filled.VideoLibrary, R.string.nav_library)
+                    val offers by com.nszconverter.nup.UpdateFinder.found.collectAsStateWithLifecycle()
+                    NavBarItem(navController, currentRoute, Destination.Library, Icons.Filled.VideoLibrary, R.string.nav_library, badge = offers.size)
                     NavBarItem(navController, currentRoute, Destination.History, Icons.Filled.History, R.string.nav_history)
                     NavBarItem(navController, currentRoute, Destination.Repack, Icons.Filled.Layers, R.string.nav_repack)
                     NavBarItem(navController, currentRoute, Destination.Cleanup, Icons.Filled.CleaningServices, R.string.nav_cleanup)

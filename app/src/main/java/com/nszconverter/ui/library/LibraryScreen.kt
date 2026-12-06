@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import com.nszconverter.ui.theme.handheldClickable
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.horizontalScroll
@@ -159,6 +161,7 @@ class LibraryViewModel(app: android.app.Application) : androidx.lifecycle.Androi
 fun LibraryScreen(padding: PaddingValues, onEdit: () -> Unit, onCompress: () -> Unit, vm: LibraryViewModel = viewModel()) {
     val st by vm.state.collectAsStateWithLifecycle()
     val offers by UpdateFinder.found.collectAsStateWithLifecycle()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     var filter by rememberSaveable { mutableStateOf("all") }
     LaunchedEffect(Unit) { vm.load() }
     val shown = st.games.filter { g ->
@@ -169,30 +172,100 @@ fun LibraryScreen(padding: PaddingValues, onEdit: () -> Unit, onCompress: () -> 
             else -> true
         }
     }
-    LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
-        item {
-            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Library", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                if (st.loading) CircularProgressIndicator(Modifier.size(20.dp).padding(end = 4.dp), strokeWidth = 2.dp)
-                else TextButton(onClick = vm::load) { Text("Refresh") }
+    val add: (UpdateFinder.Found) -> Unit = { f -> UpdateFinder.pending = f; onEdit() }
+    val dismiss: (UpdateFinder.Found) -> Unit = { f -> UpdateFinder.dismiss(ctx, f) }
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.padding(padding).fillMaxSize()) {
+        val wide = maxWidth >= 720.dp
+        Row(Modifier.fillMaxSize()) {
+            LazyColumn(Modifier.weight(1f).fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
+                item {
+                    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Library", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                        if (st.loading) CircularProgressIndicator(Modifier.size(20.dp).padding(end = 4.dp), strokeWidth = 2.dp)
+                        else TextButton(onClick = vm::load) { Text("Refresh") }
+                    }
+                    val total = st.games.sumOf { it.size }
+                    if (st.games.isNotEmpty()) Text("${st.games.size} games · ${total.humanBytes()}", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp))
+                    // narrow screens: the offers as one slim bar that opens
+                    if (!wide && offers.isNotEmpty()) OffersBar(offers, add, dismiss)
+                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(filter == "all", { filter = "all" }, { Text("All (${st.games.size})") })
+                        FilterChip(filter == "raw", { filter = "raw" }, { Text("Not compressed (${st.games.count { it.compression == "none" || it.compression == "some" }})") })
+                        FilterChip(filter == "version", { filter = "version" }, { Text("Other version (${st.games.count { it.native == "mismatch" }})") })
+                        FilterChip(filter == "offers", { filter = "offers" }, { Text("Update found (${st.games.count { g -> offers.any { it.nup == g.path } }})") })
+                    }
+                    if (st.note.isNotEmpty()) Text(st.note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
+                }
+                items(shown, key = { it.path }) { g ->
+                    LibRow(g, offer = offers.firstOrNull { it.nup == g.path },
+                        onEdit = { NupLaunch.edit = g.path; onEdit() },
+                        onCompress = { NupLaunch.compress = g.path; onCompress() },
+                        onOffer = add)
+                }
             }
-            val total = st.games.sumOf { it.size }
-            if (st.games.isNotEmpty()) Text("${st.games.size} games · ${total.humanBytes()}", style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp))
-            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(filter == "all", { filter = "all" }, { Text("All (${st.games.size})") })
-                FilterChip(filter == "raw", { filter = "raw" }, { Text("Not compressed (${st.games.count { it.compression == "none" || it.compression == "some" }})") })
-                FilterChip(filter == "version", { filter = "version" }, { Text("Other version (${st.games.count { it.native == "mismatch" }})") })
-                FilterChip(filter == "offers", { filter = "offers" }, { Text("Update found (${st.games.count { g -> offers.any { it.nup == g.path } }})") })
-            }
-            if (st.note.isNotEmpty()) Text(st.note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
+            // wide screens (handhelds in landscape): a side panel, easy to see, easy to fold away
+            if (wide && offers.isNotEmpty()) OffersPanel(offers, add, dismiss)
         }
-        items(shown, key = { it.path }) { g ->
-            LibRow(g, offer = offers.firstOrNull { it.nup == g.path },
-                onEdit = { NupLaunch.edit = g.path; onEdit() },
-                onCompress = { NupLaunch.compress = g.path; onCompress() },
-                onOffer = { f -> UpdateFinder.pending = f; onEdit() })
+    }
+}
+
+/** What an offer adds, in a few words: "update 2.2.1 + 2 DLC". */
+private fun offerText(f: UpdateFinder.Found) = listOfNotNull(
+    f.update?.let { "update ${it.displayVersion.ifEmpty { "v${it.version}" }}" }, f.dlc.size.takeIf { it > 0 }?.let { "$it DLC" },
+).joinToString(" + ")
+
+@Composable
+private fun OfferItem(f: UpdateFinder.Found, add: (UpdateFinder.Found) -> Unit, dismiss: (UpdateFinder.Found) -> Unit) {
+    Column(Modifier.padding(vertical = 6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            GameIcon(f.nup, Modifier.padding(end = 10.dp), size = 36.dp)
+            Column(Modifier.weight(1f)) {
+                Text(f.game, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                f.update?.let { u -> com.nszconverter.ui.components.PortBadge(f.appId, u.version, u.displayVersion, Modifier.padding(top = 2.dp)) }
+            }
+        }
+        Row {
+            TextButton(onClick = { add(f) }) { Text("Add " + offerText(f)) }
+            TextButton(onClick = { dismiss(f) }) { Text("Not now") }
+        }
+    }
+}
+
+@Composable
+private fun OffersPanel(offers: List<UpdateFinder.Found>, add: (UpdateFinder.Found) -> Unit, dismiss: (UpdateFinder.Found) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(true) }
+    androidx.compose.material3.Surface(
+        color = MaterialTheme.colorScheme.primaryContainer, shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp),
+        modifier = Modifier.padding(vertical = 8.dp).then(if (open) Modifier.width(300.dp) else Modifier.width(52.dp)).fillMaxSize(),
+    ) {
+        if (!open) Column(Modifier.handheldClickable(MaterialTheme.shapes.medium) { open = true }.padding(vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            androidx.compose.material3.Badge { Text("${offers.size}") }
+            Spacer(Modifier.size(8.dp))
+            Text("‹", style = MaterialTheme.typography.titleLarge)
+        } else LazyColumn(Modifier.padding(horizontal = 12.dp)) {
+            item {
+                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Found in your folders", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { open = false }) { Text("Hide ›") }
+                }
+            }
+            items(offers, key = { it.id }) { f -> OfferItem(f, add, dismiss) }
+        }
+    }
+}
+
+@Composable
+private fun OffersBar(offers: List<UpdateFinder.Found>, add: (UpdateFinder.Found) -> Unit, dismiss: (UpdateFinder.Found) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    androidx.compose.material3.Surface(
+        color = MaterialTheme.colorScheme.primaryContainer, shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+    ) {
+        Column(Modifier.handheldClickable(MaterialTheme.shapes.medium) { open = !open }.padding(horizontal = 14.dp, vertical = 10.dp)) {
+            Text((if (offers.size == 1) "1 update or DLC found" else "${offers.size} updates or DLC found") + if (open) "  ▾" else "  ▸", style = MaterialTheme.typography.titleSmall)
+            if (open) offers.forEach { f -> OfferItem(f, add, dismiss) }
         }
     }
 }
