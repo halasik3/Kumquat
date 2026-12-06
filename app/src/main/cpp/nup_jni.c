@@ -93,11 +93,28 @@ JNIEXPORT jstring JNICALL Java_com_nszconverter_nup_NupNative_setVbase(JNIEnv *e
 JNIEXPORT jstring JNICALL Java_com_nszconverter_nup_NupNative_vbaseCheck(JNIEnv *env, jclass cls, jstring upd, jstring resolved, jstring nup) {
     (void)cls;
     const char *u = (*env)->GetStringUTFChars(env, upd, NULL), *r = (*env)->GetStringUTFChars(env, resolved, NULL), *n = (*env)->GetStringUTFChars(env, nup, NULL);
-    char o[512];
+    char o[1400];
     int rc = nximport_vbase_check(u, r, n, o, sizeof o);
     (*env)->ReleaseStringUTFChars(env, upd, u); (*env)->ReleaseStringUTFChars(env, resolved, r); (*env)->ReleaseStringUTFChars(env, nup, n);
     if (rc) { char e[400]; jesc(e, sizeof e, nximport_last_error()); snprintf(o, sizeof o, "{\"error\":\"%s\"}", e); }
     return js(env, o);
+}
+
+// Kumquat: the base's own bytes outside its files, saved for later updates without the base file: JSON, or {"error": ...}
+JNIEXPORT jstring JNICALL Java_com_nszconverter_nup_NupNative_makeGaps(JNIEnv *env, jclass cls, jstring base, jstring out) {
+    (void)cls;
+    const char *b = (*env)->GetStringUTFChars(env, base, NULL), *p = (*env)->GetStringUTFChars(env, out, NULL);
+    char o[512];
+    int rc = nximport_make_gaps(b, p, o, sizeof o);
+    (*env)->ReleaseStringUTFChars(env, base, b); (*env)->ReleaseStringUTFChars(env, out, p);
+    if (rc) { char e[400]; jesc(e, sizeof e, nximport_last_error()); snprintf(o, sizeof o, "{\"error\":\"%s\"}", e); }
+    return js(env, o);
+}
+JNIEXPORT void JNICALL Java_com_nszconverter_nup_NupNative_vbaseGaps(JNIEnv *env, jclass cls, jstring path) {
+    (void)cls;
+    const char *p = (*env)->GetStringUTFChars(env, path, NULL);
+    nximport_vbase_gaps(p);
+    (*env)->ReleaseStringUTFChars(env, path, p);
 }
 
 // Kumquat: an update's reuse of its base (nx_basemap.c): JSON, or {"error": ...}

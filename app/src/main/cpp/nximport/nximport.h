@@ -46,6 +46,8 @@ NXIMPORT_API int nximport_icon(const char *file, const char *title_id, const cha
 NXIMPORT_API int nximport_make_kmap(const char *update_file, const char *out_path);
 NXIMPORT_API int nximport_set_vbase(const char *resolved_index, const char *nup);
 NXIMPORT_API int nximport_vbase_check(const char *update_file, const char *resolved_index, const char *nup, char *out, size_t cap);
+NXIMPORT_API int nximport_make_gaps(const char *base_file, const char *out_path, char *out, size_t cap);   // the base's bytes outside its files
+NXIMPORT_API void nximport_vbase_gaps(const char *path);   // those bytes, for the next index loaded ("" none)
 // Kumquat: how much of a base's RomFS an update reuses (its BKTR relocation table; nx_basemap.c); JSON into out
 NXIMPORT_API int nximport_bktr_coverage(const char *base_file, const char *update_file, char *out, size_t cap);
 // Kumquat: what rebuilding a base's RomFS section from a .nup would take (nx_basemap.c); JSON into out

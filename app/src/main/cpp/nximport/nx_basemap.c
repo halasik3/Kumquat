@@ -285,6 +285,7 @@ fail:
 
 typedef struct { uint64_t virt, phys, len; } KR;
 typedef struct { uint64_t virt, size, noff, stored; int codec; } KE;
+typedef struct { uint64_t a, b; const uint8_t *data; } KG;   // base bytes [a, b): data, or zeros when NULL
 typedef struct {
     KR *r; size_t nr; KE *e; size_t ne; int fd;
     size_t *pmax;   // pmax[i]: of r[0..i] (sorted by phys), the one reaching furthest — so the range holding an offset is found however far back it starts
@@ -292,6 +293,7 @@ typedef struct {
     uint64_t tid; uint32_t ver;
     pthread_mutex_t mu;   // the writer reads with several threads: the cache is shared
     uint64_t guessed;     // base bytes the .nup doesn't hold, read as zeros (padding between files); the update's hash check confirms them
+    KG *g; size_t ng; uint8_t *gbuf;   // the base's own bytes outside its files, saved when the base file was at hand (nximport_make_gaps): exact, not guessed
 } VBase;
 #define VB_GUESS_MAX (1ull << 20)   // more than this missing: not padding — the base file is needed
 
@@ -300,10 +302,53 @@ static int ke_by_virt(const void *a, const void *b) { const KE *x = a, *y = b; r
 
 static void vb_free(VBase *v) {
     if (!v) return;
-    free(v->r); free(v->e); free(v->cache); free(v->pmax);
+    free(v->r); free(v->e); free(v->cache); free(v->pmax); free(v->g); free(v->gbuf);
     if (v->fd >= 0) close(v->fd);
     pthread_mutex_destroy(&v->mu);
     free(v);
+}
+
+// The saved base bytes (nximport_make_gaps): "KGAP0001", the game's title id (u64), the record count (u64), then each record: offset (u64), length (u64),
+// kind (u8: 0 zeros, 1 bytes) and, for kind 1, the bytes. All little-endian. Set by nximport_vbase_gaps before an index is loaded.
+static char g_gaps[1024];
+NXIMPORT_API void nximport_vbase_gaps(const char *path) { snprintf(g_gaps, sizeof g_gaps, "%s", path ? path : ""); }
+static int kg_by_a(const void *a, const void *b) { const KG *x = a, *y = b; return x->a < y->a ? -1 : x->a > y->a; }
+static void gaps_load(VBase *v, const char *path) {
+    FILE *f = fopen(path, "rb"); if (!f) return;
+    uint8_t h[24]; uint64_t tid, n; long sz;
+    if (fread(h, 1, 24, f) != 24 || memcmp(h, "KGAP0001", 8)) goto out;
+    memcpy(&tid, h + 8, 8); memcpy(&n, h + 16, 8);
+    if ((v->tid && tid != v->tid) || n > (64u << 20)) goto out;
+    if (fseek(f, 0, SEEK_END) || (sz = ftell(f)) < 24 || fseek(f, 24, SEEK_SET)) goto out;
+    if (!(v->gbuf = malloc((size_t)sz)) || !(v->g = calloc(n ? (size_t)n : 1, sizeof(KG)))) goto bad;
+    size_t used = 0;
+    for (uint64_t i = 0; i < n; i++) {
+        uint8_t r[17]; uint64_t a, len;
+        if (fread(r, 1, 17, f) != 17) goto bad;
+        memcpy(&a, r, 8); memcpy(&len, r + 8, 8);
+        if (!len || a + len < a) goto bad;
+        const uint8_t *d = NULL;
+        if (r[16] == 1) { if (len > (uint64_t)sz || used + len > (uint64_t)sz || fread(v->gbuf + used, 1, (size_t)len, f) != len) goto bad; d = v->gbuf + used; used += (size_t)len; }
+        else if (r[16] != 0) goto bad;
+        v->g[v->ng++] = (KG){ a, a + len, d };
+    }
+    qsort(v->g, v->ng, sizeof(KG), kg_by_a);
+    goto out;
+bad:   // a damaged file: not used at all
+    free(v->g); v->g = NULL; v->ng = 0; free(v->gbuf); v->gbuf = NULL;
+out:
+    fclose(f);
+}
+// How many bytes from off on the saved base bytes hold (at most len), copied to buf; 0 when off isn't among them
+static size_t vb_gap(const VBase *v, uint64_t off, uint8_t *buf, size_t len) {
+    size_t lo = 0, hi = v->ng;
+    while (lo < hi) { size_t m = (lo + hi) / 2; if (v->g[m].a <= off) lo = m + 1; else hi = m; }
+    if (!lo) return 0;
+    const KG *g = &v->g[lo - 1];
+    if (off >= g->b) return 0;
+    size_t k = len; if (off + k > g->b) k = (size_t)(g->b - off);
+    if (g->data) memcpy(buf, g->data + (off - g->a), k); else memset(buf, 0, k);
+    return k;
 }
 
 // the resolved index (R and E lines) and the .nup it points into
@@ -336,6 +381,7 @@ static VBase *vb_load(const char *resolved, const char *nup) {
         v->pmax[i] = (!i || v->r[i].phys + v->r[i].len > v->r[best].phys + v->r[best].len) ? i : best;
     }
     if ((v->fd = open(nup, O_RDONLY)) < 0) { nx_err("can't open %s", nup); goto fail; }
+    if (g_gaps[0]) gaps_load(v, g_gaps);   // a missing or unusable file only means guessing as before
     return v;
 fail:
     if (f) fclose(f);
@@ -374,10 +420,14 @@ static int vb_read(void *user, uint64_t off, void *out, size_t len) {
     VBase *v = user; uint8_t *buf = out;
     while (len) {
         const KR *r = vb_find_r(v, off);
-        if (!r) {   // base data the old update didn't reuse: a few bytes of padding at most (zeros, checked by the update's hashes)
+        if (!r) {   // base data the old update didn't reuse: the saved base bytes, else a few bytes of padding at most (zeros, checked by the update's hashes)
+            size_t got = vb_gap(v, off, buf, len);
+            if (got) { buf += got; off += got; len -= got; continue; }
             size_t k = len;
             { size_t lo = 0, hi = v->nr; while (lo < hi) { size_t m = (lo + hi) / 2; if (v->r[m].phys <= off) lo = m + 1; else hi = m; }
               if (lo < v->nr && v->r[lo].phys - off < k) k = (size_t)(v->r[lo].phys - off); }
+            { size_t lo = 0, hi = v->ng; while (lo < hi) { size_t m = (lo + hi) / 2; if (v->g[m].a <= off) lo = m + 1; else hi = m; }
+              if (lo < v->ng && v->g[lo].a - off < k) k = (size_t)(v->g[lo].a - off); }
             pthread_mutex_lock(&v->mu); v->guessed += k; uint64_t g = v->guessed; pthread_mutex_unlock(&v->mu);
             if (g > VB_GUESS_MAX) { nx_err("this update needs base data (at %llu) that the .nup doesn't have: the base game file is needed", (unsigned long long)off); return -1; }
             memset(buf, 0, k); buf += k; off += k; len -= k; continue;
@@ -387,10 +437,14 @@ static int vb_read(void *user, uint64_t off, void *out, size_t len) {
         size_t done = 0;
         while (done < k) {
             const KE *e = vb_find_e(v, virt + done);
-            if (!e) {   // between the old update's files: padding (zeros), up to the next file
+            if (!e) {   // between the old update's files: the saved base bytes, else padding (zeros), up to the next file
+                size_t got = vb_gap(v, off + done, buf + done, k - done);
+                if (got) { done += got; continue; }
                 size_t m = k - done;
                 { size_t lo = 0, hi = v->ne; while (lo < hi) { size_t q = (lo + hi) / 2; if (v->e[q].virt <= virt + done) lo = q + 1; else hi = q; }
                   if (lo < v->ne && v->e[lo].virt - (virt + done) < m) m = (size_t)(v->e[lo].virt - (virt + done)); }
+                { uint64_t bo = off + done; size_t lo = 0, hi = v->ng; while (lo < hi) { size_t q = (lo + hi) / 2; if (v->g[q].a <= bo) lo = q + 1; else hi = q; }
+                  if (lo < v->ng && v->g[lo].a - bo < m) m = (size_t)(v->g[lo].a - bo); }
                 pthread_mutex_lock(&v->mu); v->guessed += m; uint64_t g = v->guessed; pthread_mutex_unlock(&v->mu);
                 if (g > VB_GUESS_MAX) { nx_err("this update needs base data (at %llu) that the .nup doesn't hold in a file: the base game file is needed", (unsigned long long)(off + done)); return -1; }
                 memset(buf + done, 0, m); done += m; continue;
@@ -458,6 +512,10 @@ NXIMPORT_API int nximport_vbase_check(const char *update_file, const char *resol
             a = b2;
         }
     }
+    for (size_t i = 0; i < v->ng; i++) {   // the saved base bytes count as held
+        if (nc == ccap) { ccap = ccap ? ccap * 2 : 4096; cov = realloc(cov, ccap * sizeof(Span)); }
+        cov[nc++] = (Span){ v->g[i].a, v->g[i].b };
+    }
     qsort(cov, nc, sizeof(Span), by_a);
     { size_t w = 0; for (size_t i = 0; i < nc; i++) { if (w && cov[i].a <= cov[w - 1].b) { if (cov[i].b > cov[w - 1].b) cov[w - 1].b = cov[i].b; } else cov[w++] = cov[i]; } nc = w; }
     if (nx_container_open(&uc, update_file)) goto fail;
@@ -511,8 +569,8 @@ NXIMPORT_API int nximport_vbase_check(const char *update_file, const char *resol
 #undef GAP_ADD
     { char why[480] = ""; size_t w = 0;   // the reason, JSON-escaped
       for (const char *c = guess_why; *c && w + 3 < sizeof why; c++) { if (*c == '"' || *c == '\\') why[w++] = '\\'; why[w++] = (unsigned char)*c < 0x20 ? ' ' : *c; }
-      snprintf(out, cap, "{\"need\":%llu,\"missing\":%llu,\"guess_ok\":%d,\"guess_why\":\"%s\",\"update_version\":%u,\"index_version\":%u}",
-               (unsigned long long)need, (unsigned long long)missing, guess_ok, why, u->version, v->ver); }
+        snprintf(out, cap, "{\"need\":%llu,\"missing\":%llu,\"guess_ok\":%d,\"guess_why\":\"%s\",\"saved\":%d,\"update_version\":%u,\"index_version\":%u}",
+               (unsigned long long)need, (unsigned long long)missing, guess_ok, why, v->ng > 0, u->version, v->ver); }
     rc = 0;
 fail:
     free(gap); free(cov);
@@ -520,5 +578,87 @@ fail:
     uno = 0; vb_free(v);
     if (uz) nx_ncz_close(uz);
     free(ut); if (uco) nx_container_close(&uc);
+    return rc;
+}
+
+// Kumquat: the base game's own bytes outside its files — its RomFS header and file tables, the padding between files and, when not too large, the hash
+// levels — saved while the base file is at hand, for later updates without it (vb_gap). Zero runs are recorded, not stored. They are game data: the app
+// keeps them in its own internal storage only, never next to the indexes (which hold none). {"bytes": stored bytes, "records": n} or -1
+#define GAP_PIECE 512
+// The records for spans [a, b) of a source read through rd: runs of 512-byte pieces, all-zero runs as kind 0 (no bytes), the rest as kind 1 with their bytes
+typedef struct { NxNca *n; int s; } GapNca;
+static int gap_nca_read(void *u, uint64_t off, void *buf, size_t len) { GapNca *g = u; return nx_sec_read(g->n, g->s, off, buf, len); }
+static int gaps_write(FILE *f, int (*rd)(void *, uint64_t, void *, size_t), void *u, uint64_t tid, const Span *gp, size_t ng, uint64_t *stored, uint64_t *records) {
+    uint8_t *buf = malloc(1 << 20); uint64_t cnt = 0;
+    if (!buf) { nx_err("out of memory"); return -1; }
+    *stored = *records = 0;
+    fwrite("KGAP0001", 1, 8, f); fwrite(&tid, 8, 1, f); fwrite(&cnt, 8, 1, f);   // the count is written at the end
+    for (size_t g = 0; g < ng; g++) {
+        uint64_t run_a = gp[g].a, run_len = 0; int run_kind = -1; long run_pos = 0;
+        for (uint64_t o = gp[g].a; o < gp[g].b; ) {
+            size_t k = (size_t)(gp[g].b - o < (1u << 20) ? gp[g].b - o : (1u << 20));
+            if (rd(u, o, buf, k)) { free(buf); return -1; }
+            for (size_t q = 0; q < k; q += GAP_PIECE) {
+                size_t m = k - q < GAP_PIECE ? k - q : GAP_PIECE; int kind = 0;
+                for (size_t x = 0; x < m; x++) if (buf[q + x]) { kind = 1; break; }
+                if (kind != run_kind) {   // close the run, open the next
+                    if (run_kind == 1) { long end = ftell(f); fseek(f, run_pos, SEEK_SET); fwrite(&run_len, 8, 1, f); fseek(f, end, SEEK_SET); *stored += run_len; (*records)++; }
+                    else if (run_kind == 0) { uint8_t zk = 0; fwrite(&run_a, 8, 1, f); fwrite(&run_len, 8, 1, f); fwrite(&zk, 1, 1, f); (*records)++; }
+                    if (run_kind >= 0) run_a += run_len;
+                    run_kind = kind; run_len = 0;
+                    if (kind == 1) { uint8_t bk = 1; fwrite(&run_a, 8, 1, f); run_pos = ftell(f); fwrite(&run_len, 8, 1, f); fwrite(&bk, 1, 1, f); }
+                }
+                if (kind == 1) fwrite(buf + q, 1, m, f);
+                run_len += m;
+            }
+            o += k;
+        }
+        if (run_kind == 1) { long end = ftell(f); fseek(f, run_pos, SEEK_SET); fwrite(&run_len, 8, 1, f); fseek(f, end, SEEK_SET); *stored += run_len; (*records)++; }
+        else if (run_kind == 0) { uint8_t zk = 0; fwrite(&run_a, 8, 1, f); fwrite(&run_len, 8, 1, f); fwrite(&zk, 1, 1, f); (*records)++; }
+    }
+    fseek(f, 16, SEEK_SET); fwrite(records, 8, 1, f); fseek(f, 0, SEEK_END);
+    free(buf);
+    return ferror(f) ? (nx_err("can't write the saved base bytes"), -1) : 0;
+}
+NXIMPORT_API int nximport_make_gaps(const char *base_file, const char *out_path, char *out, size_t cap) {
+    NxContainer c; int co = 0; NxTitle *ts = NULL; int nt = 0; NxNca n; int no = 0; NxNcz *z = NULL; NxNode *root = NULL;
+    Rng *r = NULL; size_t nr = 0, rcap = 0; Span *gp = NULL; size_t ng = 0, gcap = 0; FILE *f = NULL; int rc = -1;
+    uint64_t stored = 0, records = 0;
+    if (!nx_keys.loaded) { nx_err("keys not loaded"); return -1; }
+    if (nx_container_open(&c, base_file)) goto fail;
+    co = 1;
+    if (nx_container_titles(&c, &ts, &nt)) goto fail;
+    const NxTitle *t = NULL;
+    for (int i = 0; i < nt; i++) if (ts[i].kind == 0 && ts[i].program[0]) { t = &ts[i]; break; }
+    if (!t) NX_FAIL("no base game in %s", base_file);
+    if (open_prog(&n, t, &z)) goto fail;
+    no = 1;
+    int s = nx_nca_find_section(&n, NX_FS_ROMFS);
+    if (s < 0) NX_FAIL("the base game has no RomFS");
+    if (n.sec[s].crypt_type == 4) NX_FAIL("the base game's RomFS is a patch");
+    if (!(root = nx_romfs_tree(&n, s))) goto fail;
+    collect(root, &r, &nr, &rcap);
+    qsort(r, nr, sizeof(Rng), by_off);
+    // the gaps: the section minus its files; the hash levels before the data only when they're not large
+    uint64_t size = n.sec[s].size, from = n.sec[s].data_off <= (64ull << 20) ? 0 : n.sec[s].data_off, p = from;
+    for (size_t i = 0; i <= nr; i++) {
+        uint64_t a = i < nr ? r[i].off : size, b = i < nr ? r[i].off + r[i].size : size;
+        if (a > size) a = size;
+        if (a > p) { if (ng == gcap) { gcap = gcap ? gcap * 2 : 1024; Span *g2 = realloc(gp, gcap * sizeof(Span)); if (!g2) NX_FAIL("out of memory"); gp = g2; } gp[ng++] = (Span){ p, a }; }
+        if (b > p) p = b;
+    }
+    if (!(f = fopen(out_path, "wb"))) NX_FAIL("can't write %s", out_path);
+    uint64_t tid = t->title_id & ~0xFFFull;
+    if (gaps_write(f, gap_nca_read, &(GapNca){ &n, s }, tid, gp, ng, &stored, &records)) goto fail;
+    if (ferror(f) | fclose(f)) { f = NULL; NX_FAIL("can't write %s", out_path); }
+    f = NULL;
+    snprintf(out, cap, "{\"bytes\":%llu,\"records\":%llu,\"title\":\"%016llx\"}", (unsigned long long)stored, (unsigned long long)records, (unsigned long long)tid);
+    rc = 0;
+fail:
+    if (f) { fclose(f); remove(out_path); }
+    free(gp); free(r); nx_node_free(root);
+    if (no) nx_nca_close(&n);
+    if (z) nx_ncz_close(z);
+    free(ts); if (co) nx_container_close(&c);
     return rc;
 }

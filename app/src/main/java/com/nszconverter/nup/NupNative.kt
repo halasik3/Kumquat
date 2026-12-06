@@ -32,6 +32,10 @@ object NupNative {
     @JvmStatic external fun setVbase(resolvedIndex: String, nup: String): String
     /** Does the .nup hold every base byte this update reads? {"need","missing"} or {"error"}. */
     @JvmStatic external fun vbaseCheck(updateFile: String, resolvedIndex: String, nup: String): String
+    /** The base game's bytes outside its files, saved for later updates without the base file: {"bytes","records","title"} or {"error"}. */
+    @JvmStatic external fun makeGaps(baseFile: String, outPath: String): String
+    /** Those saved bytes for the next index loaded ("" none). */
+    @JvmStatic external fun vbaseGaps(path: String)
 
     /** How much of the base's RomFS an update reuses (its patch table only; seconds): JSON, or {"error": ...}. */
     @JvmStatic external fun bktrCoverage(baseFile: String, updateFile: String): String

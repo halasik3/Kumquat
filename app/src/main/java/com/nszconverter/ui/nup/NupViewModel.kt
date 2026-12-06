@@ -309,6 +309,8 @@ class NupViewModel @Inject constructor(
                 if (!nszOnly) { log("✓ ${out.name}: ${human(out.length())} (inputs ${human(inSize)})"); com.nszconverter.tasks.TaskQueue.sizes(inSize, out.length()) }
                 // the update's index (seconds): later updates can then go into this .nup without the base file
                 if (!nszOnly) titles.filter { it.kind == 1 }.map { it.file }.distinct().forEach { com.nszconverter.nup.Kmaps.make(context, it) }
+                // and the base's bytes outside its files (kept inside the app): later updates then read exact bytes, not guessed ones
+                if (!nszOnly) titles.filter { it.kind == 0 }.map { it.file }.distinct().forEach { com.nszconverter.nup.BaseGaps.make(context, it) }
                 try {
                     if (output != "nup") makeEdenNsz(out, outDir).let { if (nszOnly && it > 0) com.nszconverter.tasks.TaskQueue.sizes(inSize, it) }
                 } finally {
@@ -1173,18 +1175,20 @@ class NupViewModel @Inject constructor(
                         val rr = JSONObject(tools.callAttr("resolve_kmap", kmap.absolutePath, path, resolved.absolutePath).toString())
                         if (!rr.optBoolean("ok")) { poll.cancel(); error(rr.optString("error")) }
                         if (rr.optInt("found") < rr.optInt("files")) log("Note: ${rr.optInt("files") - rr.optInt("found")} of the update's files aren't in the .nup as they were (${rr.optJSONArray("missing")})")
+                        com.nszconverter.nup.BaseGaps.use(context, iapp)   // the base's own bytes outside its files, when saved before
                         for (u in st.editAdd.filter { it.kind == 1 && it.file != st.editSrc }.map { it.file }.distinct()) {
                             com.nszconverter.tasks.TaskQueue.progress(0f, "Checking the .nup has the base data the update needs")
                             val c = JSONObject(NupNative.vbaseCheck(u, resolved.absolutePath, path))
                             if (c.has("error")) { poll.cancel(); error(c.getString("error")) }
                             val miss = c.optLong("missing")
                             log("The update reads ${human(c.optLong("need"))} of the base; ${if (miss == 0L) "all of it is in the .nup" else "${human(miss)} of that isn't in the .nup"}.")
+                            if (c.optInt("saved") == 1) log("Base bytes saved from an earlier build with the base file are used too.")
                             // a little missing: filled in as zeros, and that guess already checked against the update's own hashes (guess_ok) before building
                             if (miss > (1L shl 20)) { poll.cancel(); error("This update needs ${human(miss)} of base data the .nup doesn't hold — pick the base game file for it.") }
                             if (miss > 0) {
                                 if (c.optInt("guess_ok", -1) == 0) {
                                     log("Filling those ${human(miss)} with zeros doesn't match the update's checksums: ${c.optString("guess_why")}")
-                                    poll.cancel(); error("The .nup is missing ${human(miss)} of base data this update needs — pick the base game file for it. Nothing was changed.")
+                                    poll.cancel(); error("The .nup is missing ${human(miss)} of base data this update needs — pick the base game file for it, once: Kumquat then keeps what's missing. Nothing was changed.")
                                 }
                                 log("Those ${human(miss)} are filled in as zeros: checked against the update's own checksums, and they match.")
                             }
@@ -1195,7 +1199,7 @@ class NupViewModel @Inject constructor(
                     }
                     val e = try {
                         NupNative.writeNup(tmp.absolutePath, inputs.toTypedArray(), app, false, 3, st.capMb.toLong() shl 20, threads, unpack.absolutePath)
-                    } finally { if (noBase) NupNative.setVbase("", "") }
+                    } finally { if (noBase) { NupNative.setVbase("", ""); NupNative.vbaseGaps("") } }
                     poll.cancel()
                     unpack.deleteRecursively()
                     if (e.isNotEmpty()) { tmp.delete(); error(e) }
@@ -1213,6 +1217,7 @@ class NupViewModel @Inject constructor(
             st.editAdd.filter { it.kind == 1 && it.file != st.editSrc }.map { it.file }.distinct().forEach { u ->
                 com.nszconverter.nup.Kmaps.make(context, u)?.let { log("(No index for later updates: $it)") }
             }
+            st.editBase?.let { b -> com.nszconverter.nup.BaseGaps.make(context, b)?.let { log("(Base bytes not saved: $it)") } }
             log("✓ ${f.name}: +${r.optInt("added")} / −${r.optInt("removed")} packages, ${human(r.optLong("before"))} → ${human(r.optLong("after"))}")
             r.optJSONArray("added_list")?.let { a -> for (i in 0 until a.length()) log("  added ${a.getString(i)}") }
             r.optJSONArray("skipped_list")?.let { a -> for (i in 0 until a.length()) log("  skipped ${a.getString(i)}: already inside") }

@@ -2,9 +2,11 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="keys/" />
+        <exclude domain="file" path="basegaps/" />
         <exclude domain="database" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="keys/" />
+        <exclude domain="file" path="basegaps/" />
     </device-transfer>
 </data-extraction-rules>
