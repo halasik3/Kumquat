@@ -544,15 +544,6 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                             }
                             if (st.editIndexNote.isNotEmpty()) Text(st.editIndexNote, style = MaterialTheme.typography.bodySmall)
                         }
-                        // test build: measures whether future updates could go in without this base file (reads the whole base once)
-                        if (st.editBase != null && st.editFile?.endsWith(".nup", true) == true && !st.editIsNsz) {
-                            val upd = st.editAdd.firstOrNull { it.kind == 1 }
-                            TextButton(onClick = vm::checkReuse, enabled = !st.busy && upd != null) {
-                                Text(if (upd == null) "Test: add the update the .nup was built with to Add, to check how much of the base it holds"
-                                     else "Test: how much of the base does the .nup hold? (seconds)")
-                            }
-                            TextButton(onClick = vm::checkBaseMap, enabled = !st.busy) { Text("Test: full block check (reads everything, minutes)") }
-                        }
                         vm.editWarning(st)?.let { VersionWarning(it) }
                         vm.editNewName(st)?.let {
                             Spacer(Modifier.height(4.dp))

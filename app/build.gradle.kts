@@ -24,8 +24,8 @@ android {
         applicationId = "app.kumquat"
         minSdk = 26
         targetSdk = 34
-        versionCode = 78
-        versionName = "1.0.5"
+        versionCode = 79
+        versionName = "1.1.0"
 
         ndk {
             abiFilters += listOf("arm64-v8a")

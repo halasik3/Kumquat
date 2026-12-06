@@ -6,24 +6,34 @@ The in-app updater only offers published version releases.
 
 ## [Unreleased]
 
+## [1.1.0] — 2026-12-06
+
 ### New
-- Updates without the base file. When a .nup is built or edited with an update, Kumquat saves a small index of that update
-  (made from the update file alone). A later update then takes the base data it needs straight out of the .nup: Edit checks
-  first that the .nup holds all of it, and every byte is checked against the new update's own hashes while building. For a
-  .nup you already have, pick the update file it was built with once in Edit — or keep it in your folders: Kumquat indexes it
-  on its own. The Library shows which .nups can take updates without the base.
+- **Updates without the base file.** Swap a .nup's update for a newer or an older one — e.g. back to the version Peanuts
+  Native supports — without the base game file. When a .nup is built or edited with an update, Kumquat saves a small index
+  of it (or indexes update files in your folders on its own). Edit checks first that the .nup holds the base data the new
+  update needs, and every byte is checked against the update's own hashes. When you use a base file, Kumquat also notes its
+  layout, so later updates don't have to guess it. The Library shows which .nups are indexed.
+- **DLC that needs a newer game version stays out.** Game files and Edit show it locked (🔒 needs update x.x.x) until a
+  compatible update is in the list; Eden builds leave it out. Moving a .nup to an older update takes such DLC out — Kumquat
+  asks first and can keep a copy of the original.
+- **Keep update files** (setup, Settings): keep the newest update of each game, the one its native profile is made for,
+  both, or neither. Clean up leaves the kept ones alone. Asked once after updating.
+- **Library:** 🥜 Peanuts Native / 🍌 Banana Native badges (✓ supported, ✗ made for another version, ~ experimental; none
+  without a profile), and update / DLC offers in a side panel (a bar on narrow screens) with a count on the Library tab.
 
 ### Improved
-- The screen stays on while jobs run and Kumquat is open.
-- The queue card's progress has fixed places — step and percentage, then the amount or file and the time left — so nothing
-  jumps or flickers; the time left follows the speed of the last minute or so.
+- Real progress on every job: what it's doing, how far (e.g. "Writing game data · 3.1 GB of 9.4 GB") and roughly how long
+  is left, from the recent speed. The screen stays on while jobs run.
+- Simpler names: Eden installs, Game files, Dump folder, Convert files, Edit, Compress. Shorter texts throughout.
+- The top bar shows free space (and "Keys missing" only when they are).
+- Many DLC fold into one row in Edit.
+- A shorter README; the details moved to a reference guide (docs/GUIDE.md).
 
 ### Fixed
-- The queue card showed only a moving bar for most jobs: building from game files or Eden, Edit, Compress, Dump folder,
-  converting to and from .nsz. It now shows the real progress — what's being done, how far (e.g. "Writing game data ·
-  3.1 GB of 9.4 GB"), and roughly how long is left.
-- The Queue tab's offer card said "Newer content found", though it can offer an older update (the one Peanuts Native /
-  Banana Native supports). It now says "An update or DLC found for a .nup" and explains which update it offers.
+- Edit or Compress opened from the Library no longer traps the Library tab.
+- Swapping a .nup's update no longer shows the whole file as removed.
+- Offers said "Newer content found" even for an older update.
 
 ## [1.0.5] — 2026-12-05
 
