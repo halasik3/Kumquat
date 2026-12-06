@@ -138,6 +138,32 @@ fun SettingsScreen(
 
             Divider()
 
+            // -------- The native ports' game lists (moved here from Repack) and DLC names
+            Section("Game lists") {
+                val ctx3 = androidx.compose.ui.platform.LocalContext.current
+                val scope3 = androidx.compose.runtime.rememberCoroutineScope()
+                val p by com.nszconverter.nup.GameLists.peanuts.status.collectAsStateWithLifecycle()
+                val b by com.nszconverter.nup.GameLists.banana.status.collectAsStateWithLifecycle()
+                Text("Which games Peanuts Native and Banana Native play, and the version each is made for. Updated by itself once a day.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(6.dp))
+                com.nszconverter.ui.repack.GameListStatus(listOf("Peanuts Native" to p, "Banana Native" to b)) {
+                    scope3.launch(kotlinx.coroutines.Dispatchers.IO) { com.nszconverter.nup.GameLists.refreshAll(ctx3, force = true) }
+                }
+                Spacer(Modifier.height(10.dp))
+                var dlcOnline by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.nszconverter.nup.DlcNames.enabled(ctx3)) }
+                androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+                        Text("Look up DLC names online", style = MaterialTheme.typography.bodyLarge)
+                        Text("DLC files carry no name. Kumquat asks the open Nlib title database (api.nlib.cc) once per DLC, sending only its title id. Off: DLC are shown by number.",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    androidx.compose.material3.Switch(dlcOnline, { dlcOnline = it; com.nszconverter.nup.DlcNames.setEnabled(ctx3, it) })
+                }
+            }
+
+            Divider()
+
             // -------- Output
             Section(stringResource(R.string.settings_section_output)) {
                 val label = state.prefs.defaultOutputUri ?: stringResource(R.string.settings_output_folder_none)

@@ -424,7 +424,12 @@ private fun TitleRow(
         Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
             Column(Modifier.weight(1f)) {
-                Text(t.name.ifEmpty { t.appId }, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                val dlcNames by com.nszconverter.nup.DlcNames.names.collectAsStateWithLifecycle()
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                val isDlc = t.type == "DLC"
+                if (isDlc) androidx.compose.runtime.LaunchedEffect(t.titleId) { com.nszconverter.nup.DlcNames.request(ctx, listOf(t.titleId)) }
+                Text(if (isDlc) com.nszconverter.nup.DlcNames.label(dlcNames, t.titleId, t.name) else t.name.ifEmpty { t.appId },
+                    style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 val ver = if (t.displayVersion.isNotEmpty()) "${t.displayVersion} (v${t.version})" else "v${t.version}"
                 Text(
                     "${t.type} · ${t.titleId} · $ver · ${t.size.humanBytes()}",

@@ -50,6 +50,12 @@ object UpdateFinder {
         _found.value = _found.value - f
     }
 
+    /** Undo for [dismiss]: the offer comes back. */
+    fun undismiss(ctx: Context, f: Found) {
+        prefs(ctx).edit().putStringSet("dismissed", prefs(ctx).getStringSet("dismissed", emptySet()).orEmpty() - f.id).apply()
+        if (_found.value.none { it.id == f.id }) _found.value = _found.value + f
+    }
+
     /** Looks again (blocking work on IO). Quietly finds nothing without keys or All files access. */
     suspend fun scan(ctx: Context) = withContext(Dispatchers.IO) {
         if (!lock.tryLock()) return@withContext

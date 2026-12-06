@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -102,17 +103,16 @@ fun RepackScreen(padding: PaddingValues, open: (String) -> Unit) {
                 )
             }
             if (!com.nszconverter.ui.components.setupDone(ctx)) item { com.nszconverter.ui.components.SetupCard(title = "Finish setup") }
-            item {
-                GameListStatus(listOf("Peanuts Native" to peanuts, "Banana Native" to banana)) {
-                    scope.launch(kotlinx.coroutines.Dispatchers.IO) { com.nszconverter.nup.GameLists.refreshAll(ctx, force = true) }
-                }
-            }
-            item { MenuTile("Eden installs", "Updates & DLC from Eden → .nup or files", Icons.Outlined.Inventory2, red) { open(RepackRoutes.EDEN) } }
-            item { MenuTile("Game files", "Switch 1 files → .nup / .nsz", Icons.Outlined.SportsEsports, red) { open(RepackRoutes.GAME) } }
-            item { MenuTile("Dump folder", "Switch 2 dump → .nup", Icons.Outlined.FolderZip, blue) { open(RepackRoutes.FOLDER) } }
-            item { MenuTile("Convert files", ".nup → .nsz · .nsp ⇄ .nsz · several at once", Icons.Outlined.SwapHoriz, red) { open(RepackRoutes.TO_EDEN) } }
-            item { MenuTile("Edit", "Add or remove updates and DLC", Icons.Outlined.Layers, blue) { open(RepackRoutes.EDIT) } }
-            item { MenuTile("Compress", "Shrink a .nup in place", Icons.Outlined.Compress, amber) { open(RepackRoutes.COMPRESS) } }
+            // two per row, like a home screen: easier to spot at a glance (the game lists' status is in Settings)
+            item { TileRow(
+                { GridTile("Eden installs", "From Eden", Icons.Outlined.Inventory2, red) { open(RepackRoutes.EDEN) } },
+                { GridTile("Game files", "Switch 1 files", Icons.Outlined.SportsEsports, red) { open(RepackRoutes.GAME) } }) }
+            item { TileRow(
+                { GridTile("Dump folder", "Switch 2 dumps", Icons.Outlined.FolderZip, blue) { open(RepackRoutes.FOLDER) } },
+                { GridTile("Convert files", ".nup ⇄ .nsz and more", Icons.Outlined.SwapHoriz, red) { open(RepackRoutes.TO_EDEN) } }) }
+            item { TileRow(
+                { GridTile("Edit", "Updates and DLC", Icons.Outlined.Layers, blue) { open(RepackRoutes.EDIT) } },
+                { GridTile("Compress", "Shrink a .nup", Icons.Outlined.Compress, amber) { open(RepackRoutes.COMPRESS) } }) }
         }
     }
 }
@@ -125,6 +125,29 @@ object RepackRoutes {
     const val COMPRESS = "repack/compress"
     const val EDIT = "repack/edit"
     const val TO_EDEN = "repack/to-eden"
+}
+
+@Composable
+private fun TileRow(a: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit, b: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { a(); b() }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.GridTile(title: String, subtitle: String, icon: ImageVector, accent: Color, onClick: () -> Unit) {
+    Card(
+        Modifier.weight(1f).heightIn(min = 128.dp).handheldClickable(MaterialTheme.shapes.large, onClick = onClick),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Box(Modifier.size(44.dp).clip(CircleShape).background(accent.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+                Icon(icon, null, tint = accent)
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
 }
 
 @Composable
@@ -150,7 +173,7 @@ private fun MenuTile(title: String, subtitle: String, icon: ImageVector, accent:
 
 /** One line per game list ("Peanuts Native · 153 games · checked 2 h ago"), with Update now. */
 @Composable
-private fun GameListStatus(lists: List<Pair<String, com.nszconverter.nup.GameList.Status>>, onUpdate: () -> Unit) {
+fun GameListStatus(lists: List<Pair<String, com.nszconverter.nup.GameList.Status>>, onUpdate: () -> Unit) {
     Card(
         Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,

@@ -662,7 +662,12 @@ private fun TitleRow(t: GameTitle, red: Color, blue: Color, amber: Color, needs:
         Pill(t.kindLabel, when (t.kind) { 0 -> red; 1 -> blue; else -> amber })
         Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f)) {
-            Text(t.name.ifEmpty { t.titleId.uppercase() }, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // DLC: their proper title (looked up once, see DlcNames), not the game's name again
+            val dlcNames by com.nszconverter.nup.DlcNames.names.collectAsStateWithLifecycle()
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            if (t.kind == 2) androidx.compose.runtime.LaunchedEffect(t.titleId) { com.nszconverter.nup.DlcNames.request(ctx, listOf(t.titleId)) }
+            Text(if (t.kind == 2) com.nszconverter.nup.DlcNames.label(dlcNames, t.titleId, t.name) else t.name.ifEmpty { t.titleId.uppercase() },
+                style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(if (needs != null) "🔒 needs update $needs" else "${t.titleId.uppercase()} · ${t.displayVersion.ifEmpty { "v${t.version}" }} · ${t.size.humanBytes()} · ${File(t.file).name}",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -680,7 +685,10 @@ private fun PkgRow(p: NupPkg, keep: Boolean, enabled: Boolean, red: Color, blue:
         Pill(when (p.kind) { 0 -> "Base"; 1 -> "Update"; else -> "DLC" }, when (p.kind) { 0 -> red; 1 -> blue; else -> amber })
         Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f)) {
-            Text(p.display.ifEmpty { "v${p.version}" } + if (p.kind == 2) " · ${p.titleId.uppercase()}" else "",
+            val dlcNames by com.nszconverter.nup.DlcNames.names.collectAsStateWithLifecycle()
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            if (p.kind == 2) androidx.compose.runtime.LaunchedEffect(p.titleId) { com.nszconverter.nup.DlcNames.request(ctx, listOf(p.titleId)) }
+            Text(if (p.kind == 2) com.nszconverter.nup.DlcNames.label(dlcNames, p.titleId, p.name) else p.display.ifEmpty { "v${p.version}" },
                 style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             // an update in a .nup holds the whole game; swapped for another, only what changed goes (shared data stays)
             Text(when { keep -> p.size.humanBytes(); replaced -> "replaced by the new update · shared data stays"; else -> "${p.size.humanBytes()} · will be removed" },

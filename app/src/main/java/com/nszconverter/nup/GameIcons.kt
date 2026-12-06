@@ -47,9 +47,13 @@ object GameIcons {
         .joinToString("") { "%02x".format(it) }
 
     /** The icon of [path] (titleId: which title in a multi-game file; "" = the first), or null. Reads files: call from a coroutine. */
-    suspend fun load(ctx: Context, path: String, titleId: String = ""): ImageBitmap? = withContext(Dispatchers.IO) {
+    suspend fun load(ctx: Context, path: String, titleId: String = "", game: String? = null): ImageBitmap? = withContext(Dispatchers.IO) {
         val f = File(path)
-        if (!f.isFile) return@withContext null
+        // a file that's gone (renamed, deleted): the game's icon kept from an earlier read, for History
+        val byGame = game?.takeIf { it.isNotBlank() }?.let { File(File(ctx.cacheDir, "icons").apply { mkdirs() }, "game-${it.lowercase()}.img") }
+        if (!f.isFile) return@withContext byGame?.takeIf { it.isFile }?.let { g ->
+            mem["g" + g.name] ?: runCatching { BitmapFactory.decodeFile(g.absolutePath)?.asImageBitmap() }.getOrNull()?.also { mem["g" + g.name] = it }
+        }
         val k = key(f) + titleId.lowercase()
         mem[k]?.let { return@withContext it }
         val dir = File(ctx.cacheDir, "icons").apply { mkdirs() }
@@ -73,15 +77,16 @@ object GameIcons {
             if (ok && tmp.length() > 0) tmp.renameTo(img) else { tmp.delete(); none.createNewFile() }
         }
         if (!img.exists()) return@withContext null
+        if (byGame != null && !byGame.isFile) runCatching { img.copyTo(byGame) }
         runCatching { BitmapFactory.decodeFile(img.absolutePath)?.asImageBitmap() }.getOrNull()?.also { mem[k] = it }
     }
 }
 
 /** A game's icon as a rounded square, or a controller glyph while it loads or when the file has none. */
 @Composable
-fun GameIcon(path: String?, modifier: Modifier = Modifier, size: Dp = 40.dp, titleId: String = "") {
+fun GameIcon(path: String?, modifier: Modifier = Modifier, size: Dp = 40.dp, titleId: String = "", game: String? = null) {
     val ctx = LocalContext.current
-    val bmp by produceState<ImageBitmap?>(null, path, titleId) { value = path?.let { GameIcons.load(ctx, it, titleId) } }
+    val bmp by produceState<ImageBitmap?>(null, path, titleId, game) { value = (path ?: "").let { GameIcons.load(ctx, it, titleId, game) } }
     val shape = RoundedCornerShape(size / 5)
     Box(modifier.size(size).clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHighest), contentAlignment = Alignment.Center) {
         val b = bmp

@@ -64,6 +64,9 @@ object TaskQueue {
         val after: Long = 0,
         /** The running step can stop at any point and carry on from there later (Dump folder, compressing in place). */
         val resumable: Boolean = false,
+        /** The game it was about (its application id) and the file it made, for History's cards (icon, Show in Library). */
+        val game: String? = null,
+        val output: String? = null,
     ) {
         /** Bytes saved by a finished job, or 0. */
         val saved get() = if (state == State.DONE && before > after && after > 0) before - after else 0L
@@ -115,6 +118,21 @@ object TaskQueue {
         if (t?.resumable != true) return
         requeueId = t.id
         cancelNative(); current?.cancel()
+    }
+
+    /** Called by a job: which game it is about and the file it made (History shows the game's icon and offers Show in Library). */
+    fun tag(game: String? = null, output: String? = null) {
+        val id = local.get() ?: return
+        edit(id) { it.copy(game = game?.lowercase() ?: it.game, output = output ?: it.output) }
+    }
+
+    /** Failed or stopped jobs of this session can run again with the same settings (their code is kept until the app closes). */
+    private val retryBlocks = mutableMapOf<String, Pair<Task, suspend () -> Unit>>()
+    fun canRetry(id: String) = synchronized(retryBlocks) { id in retryBlocks }
+    fun retry(id: String): Boolean {
+        val (t, b) = synchronized(retryBlocks) { retryBlocks.remove(id) } ?: return false
+        add(t.title, t.kind, b)
+        return true
     }
 
     /** Called by a job when it enters a step that can stop and continue later. */
@@ -191,6 +209,9 @@ object TaskQueue {
             appendLine("Kumquat $ver — Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}), ${Build.MANUFACTURER} ${Build.MODEL}, ${Build.SUPPORTED_ABIS.firstOrNull()}")
             appendLine("Job: ${t.title}")
             appendLine("Kind: ${t.kind}   Result: ${t.state}")
+            appendLine("Id: ${t.id}")
+            t.game?.let { appendLine("Game: $it") }
+            t.output?.let { appendLine("Output: $it") }
             if (t.before > 0 && t.after > 0) appendLine("Size: ${t.before} → ${t.after} bytes")
             appendLine("Added: ${f.format(t.added)}" + (t.started?.let { "   Started: ${f.format(it)}" } ?: "") + (t.finished?.let { "   Finished: ${f.format(it)}" } ?: ""))
             appendLine()
@@ -203,6 +224,21 @@ object TaskQueue {
         val i = l.indexOfFirst { it.id == id }
         if (i <= 0 || l[i].state != State.WAITING || l[i - 1].state != State.WAITING) l
         else l.toMutableList().also { m -> val x = m[i]; m[i] = m[i - 1]; m[i - 1] = x }
+    }
+
+    fun moveDown(id: String) = _tasks.update { l ->
+        val i = l.indexOfFirst { it.id == id }
+        if (i < 0 || i >= l.lastIndex || l[i].state != State.WAITING || l[i + 1].state != State.WAITING) l
+        else l.toMutableList().also { m -> val x = m[i]; m[i] = m[i + 1]; m[i + 1] = x }
+    }
+
+    /** A short buzz when a job ends while Kumquat is on screen: one for done, two for failed. */
+    private fun buzz(failed: Boolean) = runCatching {
+        val v = if (Build.VERSION.SDK_INT >= 31) (app.getSystemService(android.os.VibratorManager::class.java))?.defaultVibrator
+            else @Suppress("DEPRECATION") app.getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator
+        if (v?.hasVibrator() != true) return@runCatching
+        val e = if (failed) android.os.VibrationEffect.createWaveform(longArrayOf(0, 60, 90, 60), -1) else android.os.VibrationEffect.createOneShot(40, android.os.VibrationEffect.DEFAULT_AMPLITUDE)
+        v.vibrate(e)
     }
 
     /** Jobs of this kind waiting or running. */
@@ -265,6 +301,7 @@ object TaskQueue {
                 }
                 runningId = null
                 current = null
+                if (failed != null || stopped) _tasks.value.firstOrNull { it.id == next.id }?.let { t -> synchronized(retryBlocks) { retryBlocks[t.id] = t to block } }
                 if (::app.isInitialized) _tasks.value.firstOrNull { it.id == next.id }?.let { t ->
                     if (t.saved > 0) {
                         val p = app.getSharedPreferences("queue", Context.MODE_PRIVATE)
@@ -273,6 +310,7 @@ object TaskQueue {
                         _savedTotal.value = total
                     }
                     LogStore.save(app, t)
+                    if (visible) buzz(t.state == State.FAILED)
                     notifyFinished(t)
                 }
             }

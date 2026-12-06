@@ -22,6 +22,7 @@ class NSZConverterApp : Application(), Configuration.Provider {
         initPython()
         createNotificationChannel()
         com.nszconverter.tasks.TaskQueue.init(this)
+        com.nszconverter.ui.cleanup.CleanupSummary.init(this)
     }
 
     private fun initPython() {

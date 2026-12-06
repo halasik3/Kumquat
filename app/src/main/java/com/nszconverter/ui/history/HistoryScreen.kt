@@ -1,8 +1,12 @@
 package com.nszconverter.ui.history
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,122 +14,320 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.DeleteSweep
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.StopCircle
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.nszconverter.tasks.HistoryCard
+import com.nszconverter.nup.GameIcon
+import com.nszconverter.tasks.LogStore
 import com.nszconverter.tasks.TaskQueue
-import com.nszconverter.tasks.logFileName
+import com.nszconverter.tasks.shareLogFile
+import com.nszconverter.ui.theme.Amber
+import com.nszconverter.util.ago
+import com.nszconverter.util.dayLabel
+import com.nszconverter.util.durationText
 import com.nszconverter.util.humanBytes
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+
+/** Which half of History: what was made, or what was deleted. */
+enum class HistoryKind { REPACKS, CLEANUP }
 
 /**
- * Jobs that left the queue: done, failed or stopped, newest first, each with its log to read, copy,
- * share or save. Kept in memory only — closing the app clears it.
+ * Finished jobs, kept when the app closes (their logs, see [LogStore]): searchable, grouped by day, each card opening into its log.
+ * Repacks show the game, the sizes and what to do next; Clean up shows every deleted file with why it went.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HistoryScreen(padding: PaddingValues, onOpenLogs: () -> Unit = {}) {
+fun HistoryPane(kind: HistoryKind, onShowInLibrary: (String) -> Unit, modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
     val tasks by TaskQueue.tasks.collectAsStateWithLifecycle()
-    var failedOnly by rememberSaveable { mutableStateOf(false) }
-    val finished = tasks.filter { !it.active }.sortedByDescending { it.finished ?: it.added }
-    val shown = if (failedOnly) finished.filter { it.state == TaskQueue.State.FAILED } else finished
-
-    // what "Save…" writes: one job's log, or all of them
-    var toSave by remember { mutableStateOf<List<TaskQueue.Task>>(emptyList()) }
+    val finishedNow = tasks.count { !it.active }
+    var refresh by remember { mutableIntStateOf(0) }
+    var query by rememberSaveable(kind) { mutableStateOf("") }
+    var failedOnly by rememberSaveable(kind) { mutableStateOf(false) }
+    var confirmClear by remember { mutableStateOf(false) }
+    val all by produceState<List<LogStore.Entry>?>(null, refresh, finishedNow, kind) {
+        value = withContext(Dispatchers.IO) { LogStore.entries(ctx).filter { (kind == HistoryKind.CLEANUP) == it.cleanup } }
+    }
+    var toSave by remember { mutableStateOf<File?>(null) }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
-        if (uri != null && toSave.isNotEmpty()) runCatching {
-            ctx.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { w ->
-                toSave.forEachIndexed { i, t -> if (i > 0) w.write("\n\n" + "=".repeat(60) + "\n\n"); w.write(TaskQueue.report(t)) }
-            }
+        val f = toSave
+        if (uri != null && f != null) runCatching {
+            ctx.contentResolver.openOutputStream(uri)?.use { out -> f.inputStream().use { it.copyTo(out) } }
             Toast.makeText(ctx, "Log saved", Toast.LENGTH_SHORT).show()
         }.onFailure { Toast.makeText(ctx, "Couldn't save: ${it.message}", Toast.LENGTH_LONG).show() }
-        toSave = emptyList()
+        toSave = null
     }
 
-    Scaffold(
-        modifier = Modifier.padding(padding),
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text("History", style = MaterialTheme.typography.titleLarge) },
-                navigationIcon = { if (finished.isNotEmpty()) TextButton(onClick = TaskQueue::clearFinished) { Text("Clear") } },
-                actions = {
-                    TextButton(onClick = onOpenLogs) {
-                        Icon(Icons.Outlined.Description, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)); Text("Logs")
-                    }
-                },
+    val list = all ?: return
+    val q = query.trim().lowercase()
+    val shown = list.filter { e ->
+        (!failedOnly || e.failed) && (q.isEmpty() || e.title.lowercase().contains(q) || LogStore.lines(e).any { it.lowercase().contains(q) })
+    }
+
+    if (list.isEmpty()) { EmptyHistory(kind, modifier); return }
+
+    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item {
+            OutlinedTextField(
+                query, { query = it }, Modifier.fillMaxWidth().padding(top = 4.dp),
+                placeholder = { Text(if (kind == HistoryKind.REPACKS) "Search games or files" else "Search deleted files") },
+                leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Outlined.Close, "Clear search") } },
+                singleLine = true, shape = MaterialTheme.shapes.extraLarge,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             )
-        },
-    ) { inner ->
-        if (finished.isEmpty()) {
-            Column(
-                Modifier.padding(inner).fillMaxSize().padding(32.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Icon(Icons.Outlined.History, null, Modifier.size(64.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(12.dp))
-                Text("Nothing finished yet", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "Finished jobs show up here.",
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
-                )
-            }
-            return@Scaffold
-        }
-        LazyColumn(Modifier.padding(inner).fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
-            item {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    val failed = finished.count { it.state == TaskQueue.State.FAILED }
-                    FilterChip(selected = !failedOnly, onClick = { failedOnly = false }, label = { Text("All (${finished.size})") })
-                    Spacer(Modifier.size(8.dp))
-                    FilterChip(selected = failedOnly, onClick = { failedOnly = true }, label = { Text("Failed ($failed)") })
-                    Spacer(Modifier.weight(1f))
-                    TextButton(onClick = { toSave = shown; save.launch("kumquat-logs.txt") }) { Text("Save all logs") }
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (kind == HistoryKind.REPACKS) {
+                    val failed = list.count { it.failed }
+                    FilterChip(!failedOnly, { failedOnly = false }, { Text("All ${list.size}") })
+                    Spacer(Modifier.width(8.dp))
+                    if (failed > 0) FilterChip(failedOnly, { failedOnly = true }, { Text("Failed $failed") })
+                } else {
+                    Text(summaryFreed(list), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                 }
-                val savedNow = finished.sumOf { it.saved }
-                val savedAll by TaskQueue.savedTotalFlow.collectAsStateWithLifecycle()
-                if (savedAll > 0) Text(
-                    buildString {
-                        if (savedNow > 0) append("Saved ${savedNow.humanBytes()} in this list · ")
-                        append("${savedAll.humanBytes()} since you installed Kumquat")
-                    },
-                    style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                )
-                Text(
-                    "Cleared when the app closes · logs stay under Logs",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                )
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = { confirmClear = true }) { Text("Clear") }
             }
-            items(shown, key = { it.id }) { t -> HistoryCard(t, onSave = { toSave = listOf(it); save.launch(logFileName(it)) }) }
+            if (kind == HistoryKind.REPACKS) {
+                val savedAll by TaskQueue.savedTotalFlow.collectAsStateWithLifecycle()
+                if (savedAll > 0) Text("${savedAll.humanBytes()} saved since you installed Kumquat",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+            }
+        }
+        if (shown.isEmpty()) item {
+            Text("Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 24.dp).fillMaxWidth(), textAlign = TextAlign.Center)
+        }
+        var day = ""
+        shown.forEach { e ->
+            val d = e.finished.dayLabel()
+            if (d != day) {
+                day = d
+                item(key = "day-$d-${e.file.name}") {
+                    Text(d.uppercase(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 10.dp, start = 4.dp))
+                }
+            }
+            item(key = e.file.name) {
+                if (kind == HistoryKind.REPACKS) RepackCard(e, onShowInLibrary, onSave = { toSave = it.file; save.launch(it.file.name) }, onDeleted = { refresh++ })
+                else CleanupCard(e, onSave = { toSave = it.file; save.launch(it.file.name) }, onDeleted = { refresh++ })
+            }
+        }
+    }
+
+    if (confirmClear) AlertDialog(
+        onDismissRequest = { confirmClear = false },
+        title = { Text(if (kind == HistoryKind.REPACKS) "Clear repack history?" else "Clear the record of deletions?") },
+        text = { Text("Removes ${list.size} entr${if (list.size == 1) "y" else "ies"} and their logs. Your files aren't touched.") },
+        confirmButton = { TextButton(onClick = { list.forEach { LogStore.delete(ctx, it) }; confirmClear = false; refresh++ }) { Text("Clear") } },
+        dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancel") } },
+    )
+}
+
+private fun summaryFreed(list: List<LogStore.Entry>): String {
+    val items = list.sumOf { e -> cleanupItems(e).size }
+    return "$items item${if (items == 1) "" else "s"} deleted in ${list.size} run${if (list.size == 1) "" else "s"}"
+}
+
+/** What a tool's kind is called on a card. */
+private fun kindLabel(kind: String) = when (kind) {
+    "GAME" -> "Game files"; "EDIT" -> "Edit"; "FOLDER" -> "Dump folder"; "COMPRESS" -> "Compress"; "TO_EDEN", "CONVERT" -> "Convert files"
+    "EDEN" -> "Eden installs"; "CLEANUP" -> "Clean up"; else -> kind.lowercase().replaceFirstChar { it.uppercase() }
+}
+
+@Composable
+private fun EmptyHistory(kind: HistoryKind, modifier: Modifier) {
+    Column(modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(if (kind == HistoryKind.REPACKS) Icons.Outlined.History else Icons.Outlined.DeleteSweep, null, Modifier.size(56.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(12.dp))
+        Text(if (kind == HistoryKind.REPACKS) "No finished jobs yet" else "Nothing deleted yet", style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            if (kind == HistoryKind.REPACKS) "Builds, edits and conversions show up here when they finish, and stay after you close the app."
+            else "Everything Clean up deletes or removes from Eden is listed here, with why it went.",
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun RepackCard(e: LogStore.Entry, onShowInLibrary: (String) -> Unit, onSave: (LogStore.Entry) -> Unit, onDeleted: () -> Unit) {
+    var open by rememberSaveable(e.file.name) { mutableStateOf(false) }
+    val c = MaterialTheme.colorScheme
+    Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = if (e.failed) c.errorContainer.copy(alpha = 0.35f) else c.surfaceContainer)) {
+        Column(Modifier.padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 4.dp)) {
+            Row(verticalAlignment = Alignment.Top) {
+                GameIcon(e.output, size = 44.dp, game = e.game)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(e.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    val sizes = if (e.before > 0 && e.after > 0) " · ${e.before.humanBytes()} → ${e.after.humanBytes()}" else ""
+                    Text(kindLabel(e.kind) + sizes, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
+                    if (e.saved > 0) Text("Saved ${e.saved.humanBytes()}", style = MaterialTheme.typography.bodySmall, color = c.primary, fontWeight = FontWeight.Medium)
+                    if (e.failed) e.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.error, maxLines = 3, overflow = TextOverflow.Ellipsis) }
+                }
+                ResultIcon(e.result)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val took = e.started?.let { (e.finished - it).takeIf { d -> d > 0 }?.durationText() }
+                Text(listOfNotNull(e.finished.ago(), took).joinToString(" · "), style = MaterialTheme.typography.labelSmall,
+                    color = c.onSurfaceVariant, modifier = Modifier.padding(start = 56.dp).weight(1f))
+                val out = e.output?.let { File(it) }?.takeIf { it.isFile && (it.extension == "nup" || it.extension == "nsz") }
+                if (out != null) TextButton(onClick = { onShowInLibrary(out.absolutePath) }) { Text("Library") }
+                if ((e.failed || e.result == "STOPPED") && TaskQueue.canRetry(e.id)) TextButton(onClick = { TaskQueue.retry(e.id) }) { Text("Try again") }
+                TextButton(onClick = { open = !open }) { Text(if (open) "Log ▴" else "Log ▾") }
+            }
+            AnimatedVisibility(open) { LogView(e, onSave, onDeleted) }
+        }
+    }
+}
+
+/** One deleted item, from a Clean up log line ("Deleted <path> · <size> · <why>" or "From Eden: <what> · <size>"). */
+private data class Gone(val name: String, val where: String, val size: String, val why: String)
+
+private fun cleanupItems(e: LogStore.Entry): List<Gone> = LogStore.lines(e).mapNotNull { l ->
+    when {
+        l.startsWith("Deleted ") -> {
+            val p = l.removePrefix("Deleted ").split(" · ")
+            val f = File(p[0]); Gone(f.name, f.parent.orEmpty(), p.getOrNull(1).orEmpty(), p.drop(2).joinToString(" · "))
+        }
+        l.startsWith("✓ Deleted ") -> {   // deleting base game files after a build: "✓ Deleted <name> · freed <size>"
+            val p = l.removePrefix("✓ Deleted ").split(" · ")
+            Gone(p[0], "", p.getOrNull(1)?.removePrefix("freed ").orEmpty(), "Base game file, after building it into a .nup")
+        }
+        l.startsWith("From Eden: ") -> { val p = l.removePrefix("From Eden: ").split(" · "); Gone(p[0], "Eden", p.getOrNull(1).orEmpty(), "") }
+        else -> null
+    }
+}
+
+@Composable
+private fun CleanupCard(e: LogStore.Entry, onSave: (LogStore.Entry) -> Unit, onDeleted: () -> Unit) {
+    var open by rememberSaveable(e.file.name) { mutableStateOf(false) }
+    var log by rememberSaveable(e.file.name) { mutableStateOf(false) }
+    val c = MaterialTheme.colorScheme
+    val items = remember(e.file.name) { cleanupItems(e) }
+    Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = if (e.failed) c.errorContainer.copy(alpha = 0.35f) else c.surfaceContainer)) {
+        Column(Modifier.padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.DeleteSweep, null, Modifier.size(28.dp), tint = c.secondary)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(e.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(listOfNotNull(e.freed?.let { "Freed $it" }, "${items.size} item${if (items.size == 1) "" else "s"}").joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall, color = c.primary)
+                    if (e.failed) e.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.error) }
+                }
+                ResultIcon(e.result)
+            }
+            AnimatedVisibility(open) {
+                Column(Modifier.padding(start = 40.dp, top = 6.dp, end = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items.forEach { g ->
+                        Column {
+                            Row { Text(g.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(g.size, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant) }
+                            if (g.where.isNotEmpty()) Text(g.where, style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (g.why.isNotEmpty()) Text(g.why, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(e.finished.ago(), style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant, modifier = Modifier.padding(start = 40.dp).weight(1f))
+                if (items.isNotEmpty()) TextButton(onClick = { open = !open }) { Text(if (open) "Items ▴" else "Items ▾") }
+                TextButton(onClick = { log = !log }) { Text(if (log) "Log ▴" else "Log ▾") }
+            }
+            AnimatedVisibility(log) { LogView(e, onSave, onDeleted) }
+        }
+    }
+}
+
+@Composable
+private fun ResultIcon(result: String) {
+    val c = MaterialTheme.colorScheme
+    when (result) {
+        "DONE" -> Icon(Icons.Outlined.CheckCircle, "Done", tint = c.primary, modifier = Modifier.padding(horizontal = 8.dp))
+        "FAILED" -> Icon(Icons.Outlined.ErrorOutline, "Failed", tint = c.error, modifier = Modifier.padding(horizontal = 8.dp))
+        else -> Icon(Icons.Outlined.StopCircle, "Stopped", tint = c.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp))
+    }
+}
+
+/** The log, colored: ✓ green, ✗ red, ⚠ amber; with Copy, Share, Save and Delete. */
+@Composable
+private fun LogView(e: LogStore.Entry, onSave: (LogStore.Entry) -> Unit, onDeleted: () -> Unit) {
+    val ctx = LocalContext.current
+    val c = MaterialTheme.colorScheme
+    val lines = remember(e.file.name) { LogStore.lines(e).takeLast(1500) }
+    Column(Modifier.padding(end = 8.dp, top = 4.dp)) {
+        Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = c.surfaceContainerLowest) {
+            Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()).padding(10.dp)) {
+                lines.forEach { l ->
+                    val col = when {
+                        l.startsWith("✗") -> c.error
+                        l.startsWith("⚠") -> Amber
+                        l.startsWith("✓") -> c.primary
+                        else -> c.onSurface
+                    }
+                    Text(l, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, color = col)
+                }
+                if (lines.isEmpty()) Text("(empty log)", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = {
+                (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Kumquat log", e.file.readText()))
+                Toast.makeText(ctx, "Log copied", Toast.LENGTH_SHORT).show()
+            }) { Text("Copy") }
+            TextButton(onClick = { shareLogFile(ctx, e.file) }) { Text("Share") }
+            TextButton(onClick = { onSave(e) }) { Text("Save…") }
+            TextButton(onClick = { LogStore.delete(ctx, e); onDeleted() }, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = c.error)) { Text("Delete") }
         }
     }
 }

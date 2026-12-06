@@ -42,6 +42,21 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
 
     private val viewModel: AppViewModel by viewModels()
+    @javax.inject.Inject lateinit var fileManager: com.nszconverter.util.FileManager
+
+    /** "Open with Kumquat": a game file or .nup from a file manager, handed to the right tool (see [OpenWith]). */
+    private fun handleOpen(intent: android.content.Intent?) {
+        val uri = intent?.takeIf { it.action == android.content.Intent.ACTION_VIEW }?.data ?: return
+        val f = runCatching { fileManager.resolveDocumentToPath(uri) }.getOrNull()
+        if (f == null || f.extension.lowercase() !in setOf("nup", "nsp", "nsz", "xci", "xcz")) {
+            android.widget.Toast.makeText(this, if (f == null) "Kumquat can open that file once it's on the phone storage or SD card, with All files access on."
+                else "Kumquat opens .nsp, .nsz, .xci, .xcz and .nup files.", android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
+        OpenWith.pending.value = f.absolutePath
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) { super.onNewIntent(intent); handleOpen(intent) }
 
     // Android 13+: the queue's notifications (progress, finished jobs) need this; asked once, when the first job is queued
     private val askNotify = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {}
@@ -62,6 +77,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         splash.setKeepOnScreenCondition { viewModel.isLoading.value }
+        if (savedInstanceState == null) handleOpen(intent)
 
         // the screen stays on while jobs run and Kumquat is open (in the background a wake lock keeps the work going)
         lifecycleScope.launch {
@@ -103,6 +119,9 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** A file opened with Kumquat, waiting for the app's screens: a .nup opens its Library page, a game file Game files. */
+object OpenWith { val pending = kotlinx.coroutines.flow.MutableStateFlow<String?>(null) }
+
 /** L1 / R1 from [MainActivity.onKeyDown] to the tab bar. */
 object TabKeys { val events = kotlinx.coroutines.flow.MutableSharedFlow<Int>(extraBufferCapacity = 4) }
 
@@ -113,12 +132,13 @@ private fun AppScaffold(start: String) {
     val currentRoute = entry?.destination?.route
 
     val showBottomBar = currentRoute in setOf(
-        Destination.Home.route, Destination.Library.route, Destination.History.route, Destination.Repack.route, Destination.Cleanup.route, Destination.Settings.route,
+        Destination.Home.route, Destination.Library.route, Destination.Repack.route, Destination.Cleanup.route, Destination.Settings.route,
     ) || currentRoute?.startsWith(Destination.Repack.route + "/") == true
 
     com.nszconverter.tasks.SpaceDialog()
     com.nszconverter.ui.eden.EdenFreeDialog()
-    val tabs = listOf(Destination.Home, Destination.Library, Destination.History, Destination.Repack, Destination.Cleanup, Destination.Settings)
+    // five tabs, in the order of the work: what you have, making it, running it, tidying up, settings (History is inside the Queue)
+    val tabs = listOf(Destination.Library, Destination.Repack, Destination.Home, Destination.Cleanup, Destination.Settings)
     val routeNow by androidx.compose.runtime.rememberUpdatedState(currentRoute)
     val barNow by androidx.compose.runtime.rememberUpdatedState(showBottomBar)
     val appCtx = androidx.compose.ui.platform.LocalContext.current.applicationContext
@@ -126,6 +146,21 @@ private fun AppScaffold(start: String) {
     val finishedJobs by com.nszconverter.tasks.TaskQueue.tasks.collectAsStateWithLifecycle()
     val doneCount = finishedJobs.count { !it.active }
     androidx.compose.runtime.LaunchedEffect(doneCount) { runCatching { com.nszconverter.nup.UpdateFinder.scan(appCtx) } }
+    val opened by OpenWith.pending.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(opened, showBottomBar) {
+        opened?.let { p ->
+            if (!showBottomBar) return@let   // first start: after setup
+            OpenWith.pending.value = null
+            if (p.endsWith(".nup", true)) {
+                com.nszconverter.ui.library.LibraryNav.open(p)
+                navController.navigate(Destination.Library.route) { popUpTo(Destination.Home.route) { inclusive = false; saveState = true }; launchSingleTop = true; restoreState = true }
+            } else {
+                com.nszconverter.ui.library.NupLaunch.game = p
+                navController.navigate(Destination.Repack.route) { popUpTo(Destination.Home.route) { inclusive = false; saveState = true }; launchSingleTop = true }
+                navController.navigate(com.nszconverter.ui.repack.RepackRoutes.GAME)
+            }
+        }
+    }
     androidx.compose.runtime.LaunchedEffect(navController) {
         TabKeys.events.collect { step ->
             if (!barNow) return@collect
@@ -143,12 +178,13 @@ private fun AppScaffold(start: String) {
             if (showBottomBar) {
                 NavigationBar {
                     val tasks by com.nszconverter.tasks.TaskQueue.tasks.collectAsStateWithLifecycle()
-                    NavBarItem(navController, currentRoute, Destination.Home, Icons.Filled.FormatListNumbered, R.string.nav_home, badge = tasks.count { it.active })
                     val offers by com.nszconverter.nup.UpdateFinder.found.collectAsStateWithLifecycle()
                     NavBarItem(navController, currentRoute, Destination.Library, Icons.Filled.VideoLibrary, R.string.nav_library, badge = offers.size)
-                    NavBarItem(navController, currentRoute, Destination.History, Icons.Filled.History, R.string.nav_history)
                     NavBarItem(navController, currentRoute, Destination.Repack, Icons.Filled.Layers, R.string.nav_repack)
-                    NavBarItem(navController, currentRoute, Destination.Cleanup, Icons.Filled.CleaningServices, R.string.nav_cleanup)
+                    NavBarItem(navController, currentRoute, Destination.Home, Icons.Filled.FormatListNumbered, R.string.nav_home, badge = tasks.count { it.active })
+                    val reclaim by com.nszconverter.ui.cleanup.CleanupSummary.reclaimable.collectAsStateWithLifecycle()
+                    NavBarItem(navController, currentRoute, Destination.Cleanup, Icons.Filled.CleaningServices, R.string.nav_cleanup,
+                        badgeText = reclaim.takeIf { it >= 100L shl 20 }?.let { com.nszconverter.ui.cleanup.CleanupSummary.short(it) })
                     NavBarItem(navController, currentRoute, Destination.Settings, Icons.Filled.Settings, R.string.nav_settings)
                 }
             }
@@ -167,6 +203,7 @@ private fun RowScope.NavBarItem(
     icon: ImageVector,
     labelRes: Int,
     badge: Int = 0,
+    badgeText: String? = null,
 ) {
     NavigationBarItem(
         selected = currentRoute == destination.route || currentRoute?.startsWith(destination.route + "/") == true,
@@ -178,7 +215,8 @@ private fun RowScope.NavBarItem(
             }
         },
         icon = {
-            if (badge > 0) androidx.compose.material3.BadgedBox(badge = { androidx.compose.material3.Badge { Text("$badge") } }) { Icon(icon, null) }
+            val b = badgeText ?: badge.takeIf { it > 0 }?.toString()
+            if (b != null) androidx.compose.material3.BadgedBox(badge = { androidx.compose.material3.Badge { Text(b) } }) { Icon(icon, null) }
             else Icon(icon, null)
         },
         label = { Text(stringResource(labelRes)) },

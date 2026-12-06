@@ -534,6 +534,7 @@ class EdenExportViewModel @Inject constructor(
     private fun queueNup(name: String, out: File, outDir: File, baseFile: String, appId: String, todo: List<EdenTitle>, extraFiles: List<String>, nsz: Boolean = false) {
         // nsz: a game off the .nup lists — the .nup is a hidden step, turned into one Eden .nsz and removed
         com.nszconverter.tasks.TaskQueue.add(if (nsz) name.removeSuffix(".nup") + " → .nsz" else name, "EDEN") { kotlinx.coroutines.coroutineScope {
+            com.nszconverter.tasks.TaskQueue.tag(appId, if (nsz) null else out.absolutePath)
             _state.update { s -> s.copy(busy = true, itemState = s.itemState + todo.associate { it.metaId to ItemState.QUEUED }) }
             val tmp = File(outDir, ".eden_tmp").apply { mkdirs() }
             val nsps = mutableListOf<File>()

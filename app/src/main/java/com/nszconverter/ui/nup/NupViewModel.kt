@@ -296,6 +296,7 @@ class NupViewModel @Inject constructor(
             if (!nszOnly && out.exists()) { log("${out.name} exists already in that folder — skipped."); continue }
             val title = (if (nszOnly) nupName.removeSuffix(".nup") + " → .nsz" else nupName) + if (output == "both") " + .nsz" else ""
             launchTool(NupTool.GAME, title) {
+                com.nszconverter.tasks.TaskQueue.tag(app, if (nszOnly) null else out.absolutePath)
                 out.takeIf { nszOnly }?.delete()
                 val need = titles.sumOf { it.size } / 2
                 val free = freeAt(outDir)
@@ -435,6 +436,7 @@ class NupViewModel @Inject constructor(
         when (tool) {
             NupTool.EDIT -> com.nszconverter.ui.library.NupLaunch.edit?.let { com.nszconverter.ui.library.NupLaunch.edit = null; openEdit(it) }
             NupTool.COMPRESS -> com.nszconverter.ui.library.NupLaunch.compress?.let { com.nszconverter.ui.library.NupLaunch.compress = null; addNups(listOf(it)) }
+            NupTool.GAME -> com.nszconverter.ui.library.NupLaunch.game?.let { com.nszconverter.ui.library.NupLaunch.game = null; addGamePaths(listOf(it)) }
             else -> {}
         }
     }
@@ -1238,6 +1240,7 @@ class NupViewModel @Inject constructor(
                     else -> log("Not renamed: Android refused renaming to $newName")
                 }
             } else log("Couldn't read the finished .nup back to name it: ${d.optString("error")}")
+            com.nszconverter.tasks.TaskQueue.tag(st.editPkgs.firstOrNull { it.kind != 2 }?.titleId?.let { it.dropLast(3) + "000" }, finalPath)
             _state.update { it.copy(editFile = finalPath, editRemove = emptySet(), editAdd = emptyList(), editAddFiles = emptyList(), editBase = null, editSrc = null, editResume = false) }
             loadEdit()
         }

@@ -29,3 +29,37 @@ fun Int.humanSeconds(): String {
 
 fun Long.formatTimestamp(pattern: String = "yyyy-MM-dd HH:mm"): String =
     SimpleDateFormat(pattern, Locale.getDefault()).format(Date(this))
+
+/** "just now", "5 min ago", "2 h ago", or the time ("14:05") for older ones today; the date for earlier days. */
+fun Long.ago(now: Long = System.currentTimeMillis()): String {
+    val d = (now - this) / 1000
+    return when {
+        d < 60 -> "just now"
+        d < 3600 -> "${d / 60} min ago"
+        d < 6 * 3600 -> "${d / 3600} h ago"
+        android.text.format.DateUtils.isToday(this) -> formatTimestamp("HH:mm")
+        else -> formatTimestamp("d MMM, HH:mm")
+    }
+}
+
+/** A day heading: "Today", "Yesterday", "3 Dec" (with the year when it isn't this one). */
+fun Long.dayLabel(now: Long = System.currentTimeMillis()): String {
+    val c = java.util.Calendar.getInstance().apply { timeInMillis = this@dayLabel }
+    val n = java.util.Calendar.getInstance().apply { timeInMillis = now }
+    val sameYear = c.get(java.util.Calendar.YEAR) == n.get(java.util.Calendar.YEAR)
+    val dayDiff = if (sameYear) n.get(java.util.Calendar.DAY_OF_YEAR) - c.get(java.util.Calendar.DAY_OF_YEAR) else 999
+    return when (dayDiff) { 0 -> "Today"; 1 -> "Yesterday"; else -> formatTimestamp(if (sameYear) "EEE, d MMM" else "d MMM yyyy") }
+}
+
+/** A duration in plain words: "40 s", "3 min", "1 h 12 min". */
+fun Long.durationText(): String {
+    val s = this / 1000
+    return when {
+        s < 60 -> "$s s"
+        s < 3600 -> "${s / 60} min"
+        else -> "${s / 3600} h ${(s % 3600) / 60} min"
+    }
+}
+
+/** [humanBytes] for callers that have a `human` of their own in scope. */
+fun humanBytesOf(b: Long) = b.humanBytes()

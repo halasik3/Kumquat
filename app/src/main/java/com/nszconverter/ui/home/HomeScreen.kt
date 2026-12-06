@@ -53,6 +53,7 @@ fun HomeScreen(
     onJobClicked: (String) -> Unit,
     onOpenHistory: () -> Unit = {},
     onOpenEdit: () -> Unit = {},
+    onShowInLibrary: (String) -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -75,16 +76,34 @@ fun HomeScreen(
         },
     ) { inner ->
         Column(modifier = Modifier.padding(inner).fillMaxSize()) {
+            // Now: what runs and waits · Repacks / Clean up: what's finished (History), kept after closing the app
+            var section by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
+            androidx.compose.material3.SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                listOf("Now", "Repacks", "Clean up").forEachIndexed { i, label ->
+                    androidx.compose.material3.SegmentedButton(
+                        selected = section == i, onClick = { section = i },
+                        shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(i, 3),
+                        label = { Text(if (i == 0 && tasks.any { it.active }) "Now · ${tasks.count { it.active }}" else label, maxLines = 1) },
+                    )
+                }
+            }
+            if (section != 0) {
+                com.nszconverter.ui.history.HistoryPane(
+                    if (section == 1) com.nszconverter.ui.history.HistoryKind.REPACKS else com.nszconverter.ui.history.HistoryKind.CLEANUP,
+                    onShowInLibrary = onShowInLibrary, modifier = Modifier.weight(1f),
+                )
+                return@Column
+            }
             com.nszconverter.ui.components.GuideCard(
                 title = "How the queue works",
                 intro = "Jobs from Repack run here one at a time, also in the background.",
                 steps = listOf(
                     "Start jobs in Repack — as many as you like; they line up here.",
-                    "Reorder with Move up, or Cancel a job that hasn't started. Stop ends the running one.",
-                    "When a job ends — done, failed or stopped — it moves to History. Its log is kept in History → Logs, even after you close the app.",
+                    "Reorder with ▲ ▼, or Cancel a job that hasn't started. Stop ends the running one.",
+                    "When a job ends — done, failed or stopped — it moves to Repacks (or Clean up, for deletions), with its log. They stay after you close the app.",
                 ),
                 tips = listOf(
-                    "Something failed? History → Logs → Share, and send that file with your report.",
+                    "Something failed? Repacks → its Log → Share, and send that file with your report.",
                 ),
                 startOpen = false,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
@@ -98,10 +117,9 @@ fun HomeScreen(
                 LazyColumn(modifier = Modifier.weight(1f, fill = true), contentPadding = PaddingValues(bottom = 16.dp)) {
                     item {
                         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("Queue", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                             val waiting = active.count { it.state == com.nszconverter.tasks.TaskQueue.State.WAITING }
-                            if (active.isNotEmpty()) Text(if (waiting > 0) "$waiting waiting" else "running", style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 4.dp))
+                            Text(when { active.isEmpty() -> ""; waiting > 0 -> "1 running · $waiting waiting"; else -> "1 running" },
+                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                             val canPauseHere = active.any { it.state == com.nszconverter.tasks.TaskQueue.State.RUNNING && it.resumable }
                             if (waiting > 0 || paused || canPauseHere) androidx.compose.material3.TextButton(
                                 onClick = { if (paused) com.nszconverter.tasks.TaskQueue.resume() else com.nszconverter.tasks.TaskQueue.pauseNow() },
@@ -117,15 +135,30 @@ fun HomeScreen(
                         )
                     }
                     if (active.isEmpty()) item {
-                        Text("Nothing waiting. Start a job in Repack.", style = MaterialTheme.typography.bodyMedium,
+                        // the last run, at a glance
+                        val done = tasks.filter { !it.active }
+                        val ok = done.count { it.state == com.nszconverter.tasks.TaskQueue.State.DONE }
+                        val bad = done.count { it.state == com.nszconverter.tasks.TaskQueue.State.FAILED }
+                        val saved = done.sumOf { it.saved }
+                        if (done.isNotEmpty()) androidx.compose.material3.Card(
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), shape = MaterialTheme.shapes.large,
+                            colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                        ) {
+                            Column(Modifier.padding(16.dp)) {
+                                Text("All done", style = MaterialTheme.typography.titleMedium)
+                                Text(listOfNotNull("$ok finished", saved.takeIf { it > 0 }?.let { "saved ${it.humanBytes()}" }, bad.takeIf { it > 0 }?.let { "$it failed" }).joinToString(" · "),
+                                    style = MaterialTheme.typography.bodyMedium, color = if (bad > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSecondaryContainer)
+                                androidx.compose.material3.TextButton(onClick = { section = 1 }, contentPadding = PaddingValues(0.dp)) { Text("See them in Repacks") }
+                            }
+                        } else Text("Nothing waiting. Start a job in Repack.", style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
                     }
                     var place = 0
                     val places = active.associate { it.id to (if (it.state == com.nszconverter.tasks.TaskQueue.State.WAITING) ++place else 0) }
-                    items(active, key = { "t" + it.id }) { t -> com.nszconverter.tasks.TaskCard(t, places[t.id] ?: 0) }
-                    if (finished > 0) item {
-                        androidx.compose.material3.TextButton(onClick = onOpenHistory, modifier = Modifier.padding(horizontal = 8.dp)) {
-                            Text("$finished finished — see History")
+                    items(active, key = { "t" + it.id }) { t -> com.nszconverter.tasks.TaskCard(t, places[t.id] ?: 0, last = t.id == active.lastOrNull()?.id) }
+                    if (finished > 0 && active.isNotEmpty()) item {
+                        androidx.compose.material3.TextButton(onClick = { section = 1 }, modifier = Modifier.padding(horizontal = 8.dp)) {
+                            Text("$finished finished — see Repacks")
                         }
                     }
                     // conversions started by an older version of the app, still in its database

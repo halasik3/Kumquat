@@ -26,6 +26,21 @@ import org.json.JSONObject
 import java.io.File
 import javax.inject.Inject
 
+/**
+ * What the last scan found that can safely go (its pre-ticked suggestions), for the Clean up tab's badge. Kept between app starts;
+ * refreshed by every scan (the tab scans when it opens).
+ */
+object CleanupSummary {
+    val reclaimable = MutableStateFlow(0L)
+    fun init(ctx: android.content.Context) { reclaimable.value = ctx.getSharedPreferences("cleanup", android.content.Context.MODE_PRIVATE).getLong("reclaimable", 0) }
+    fun set(ctx: android.content.Context, bytes: Long) {
+        reclaimable.value = bytes
+        ctx.getSharedPreferences("cleanup", android.content.Context.MODE_PRIVATE).edit().putLong("reclaimable", bytes).apply()
+    }
+    /** "12 GB", "800 MB": short enough for a tab badge. */
+    fun short(b: Long) = if (b >= 1L shl 30) "${(b + (1L shl 29)) shr 30} GB" else "${b shr 20} MB"
+}
+
 /** One title inside a file / .nup / Eden install. kind: 0 base, 1 update, 2 DLC. */
 data class Held(val kind: Int, val titleId: String, val appId: String, val version: Long, val name: String = "", val display: String = "")
 
@@ -177,6 +192,7 @@ class CleanupViewModel @Inject constructor(
                     holders.take(30).forEach { h -> log("Checked ${h.label}: " + h.titles.joinToString(", ") { t -> "${when (t.kind) { 0 -> "base"; 1 -> "update"; else -> "DLC" }} ${t.titleId.uppercase()} v${t.version}" }) }
                     if (_state.value.edenUri == null) log("Eden isn't included — pick it above to also find updates / DLC still installed there.")
                 }
+                CleanupSummary.set(context, cands.filter { it.preticked }.sumOf { it.frees })
                 _state.update {
                     it.copy(
                         candidates = cands, selected = cands.filter { c -> c.preticked }.map { c -> c.id }.toSet(), scanned = true, open = emptySet(),
@@ -206,19 +222,16 @@ class CleanupViewModel @Inject constructor(
             _state.update { it.copy(status = "Reading ${n + 1}/${files.size}: ${f.name}") }
             val ext = f.extension.lowercase()
             val titles: List<Held> = if (ext == "nup") {
-                val r = JSONObject(tools.callAttr("nup_contents", f.absolutePath).toString())
+                val r = com.nszconverter.ui.library.LibCache.get(context, f) ?: JSONObject(tools.callAttr("nup_contents", f.absolutePath).toString())
                 if (!r.optBoolean("ok")) { log("${f.name}: ${r.optString("error")}"); continue }
                 if (r.optBoolean("unfinished")) { log("${f.name}: unfinished (packing or compressing) — skipped"); continue }
                 val a = r.getJSONArray("packages")
                 (0 until a.length()).map { a.getJSONObject(it) }.map { o -> Held(o.getInt("kind"), o.getString("title_id"), appOf(o.getInt("kind"), o.getString("title_id")), o.getLong("version")) }
             } else {
                 if (keysErr.isNotEmpty()) continue
-                val r = NupNative.probe(f.absolutePath)
-                if (r.trimStart().startsWith("{")) { log("${f.name}: ${JSONObject(r).optString("error")}"); continue }
-                val a = JSONArray(r)
-                (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
-                    Held(o.getInt("kind"), o.getString("title_id"), o.getString("app_id"), o.getLong("version"), o.optString("name"), o.optString("display_version"))
-                }
+                val ts = com.nszconverter.nup.FileFinder.titlesOf(f.absolutePath)   // probed once per file version, shared with the rest of the app
+                if (ts.isEmpty()) { log("${f.name}: couldn't be read"); continue }
+                ts.map { t -> Held(t.kind, t.titleId, t.appId, t.version, t.name, t.displayVersion) }
             }
             if (titles.isNotEmpty()) out += Holder("f:" + f.absolutePath, f.name, ext, f.absolutePath, emptyList(), f.length(), titles)
         }
@@ -410,9 +423,5 @@ class CleanupViewModel @Inject constructor(
         }
     }
 
-    fun human(b: Long): String = when {
-        b >= 1L shl 30 -> "%.2f GB".format(b / (1L shl 30).toDouble())
-        b >= 1L shl 20 -> "%.0f MB".format(b / (1L shl 20).toDouble())
-        else -> "${b / 1024} KB"
-    }
+    fun human(b: Long): String = com.nszconverter.util.humanBytesOf(b)
 }

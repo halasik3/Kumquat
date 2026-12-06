@@ -65,6 +65,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nszconverter.ui.components.GuideCard
 import com.nszconverter.ui.theme.handheldClickable
+import com.nszconverter.util.humanBytes
 import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -86,6 +87,8 @@ fun CleanupScreen(padding: PaddingValues, vm: CleanupViewModel = hiltViewModel()
     val addFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let(vm::addFolder) }
     val pickEden = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let(vm::setEden) }
 
+    // scans by itself when the tab opens (the files' contents are remembered, so it's quick); Scan again is still there
+    androidx.compose.runtime.LaunchedEffect(Unit) { if (!st.scanned && !st.busy && com.nszconverter.ui.components.setupDone(ctx)) vm.scan() }
     val (count, frees) = vm.selectedSummary(st)
     val red = MaterialTheme.colorScheme.error
     val amber = MaterialTheme.colorScheme.tertiary
@@ -121,7 +124,7 @@ fun CleanupScreen(padding: PaddingValues, vm: CleanupViewModel = hiltViewModel()
                         "updates/DLC still installed in Eden, and Eden updates/DLC of games you no longer have. You see every suggestion and why — nothing is removed until you confirm.",
                     steps = listOf(
                         "Add the folders where your games are (and your Eden app, to include what's installed there).",
-                        "Tap Scan. Suggestions are grouped by game: tick a game to take all of it, or open it (the arrow) to pick single items. Safe ones come pre-ticked; risky ones have a yellow note and stay unticked.",
+                        "It scans by itself when you open it (Scan again after changing files). Suggestions are grouped by game: tick a game to take all of it, or open it (the arrow) to pick single items. Safe ones come pre-ticked; risky ones have a yellow note and stay unticked.",
                         "Check the list, then Clean up… and confirm.",
                     ),
                     tips = listOf(
@@ -306,10 +309,12 @@ private fun CandidateRow(c: Candidate, checked: Boolean, enabled: Boolean, modif
                 }
                 Text(c.holder.label, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(c.reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                // the longer explanation only on request: one line per item keeps the list readable
                 c.warning?.let {
-                    Row(Modifier.padding(top = 4.dp)) {
+                    var why by androidx.compose.runtime.saveable.rememberSaveable(c.id) { androidx.compose.runtime.mutableStateOf(false) }
+                    Row(Modifier.padding(top = 2.dp).handheldClickable(MaterialTheme.shapes.small) { why = !why }.padding(vertical = 4.dp), verticalAlignment = Alignment.Top) {
                         Icon(Icons.Outlined.WarningAmber, null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.padding(end = 6.dp))
-                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+                        Text(if (why) it else "Read this first ▾", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
                     }
                 }
                 c.holder.path?.let { Text(File(it).parent?.removePrefix("/storage/emulated/0").orEmpty(), style = MaterialTheme.typography.labelSmall,
@@ -319,8 +324,5 @@ private fun CandidateRow(c: Candidate, checked: Boolean, enabled: Boolean, modif
     }
 }
 
-private fun human(b: Long): String = when {
-    b >= 1L shl 30 -> "%.2f GB".format(b / (1L shl 30).toDouble())
-    b >= 1L shl 20 -> "%.0f MB".format(b / (1L shl 20).toDouble())
-    else -> "${b / 1024} KB"
-}
+/** The same size format as everywhere else in the app ("16.4 GB"). */
+private fun human(b: Long): String = b.humanBytes()

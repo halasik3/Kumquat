@@ -47,7 +47,7 @@ import java.util.Locale
 
 /** A waiting or running job in the Queue tab: its place in line, progress, latest log line, and controls. */
 @Composable
-fun TaskCard(t: TaskQueue.Task, place: Int, modifier: Modifier = Modifier) {
+fun TaskCard(t: TaskQueue.Task, place: Int, modifier: Modifier = Modifier, last: Boolean = false) {
     var open by remember(t.id) { mutableStateOf(false) }
     val running = t.state == TaskQueue.State.RUNNING
     Card(
@@ -63,7 +63,14 @@ fun TaskCard(t: TaskQueue.Task, place: Int, modifier: Modifier = Modifier) {
                     color = if (running) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.width(10.dp))
+                if (t.game != null || t.output != null) { com.nszconverter.nup.GameIcon(t.output, size = 32.dp, game = t.game); Spacer(Modifier.width(10.dp)) }
                 Text(t.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                if (!running) {
+                    if (place > 1) androidx.compose.material3.IconButton(onClick = { TaskQueue.moveUp(t.id) }) {
+                        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.KeyboardArrowUp, "Move up") }
+                    if (!last) androidx.compose.material3.IconButton(onClick = { TaskQueue.moveDown(t.id) }) {
+                        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.KeyboardArrowDown, "Move down") }
+                }
             }
             if (running) {
                 Spacer(Modifier.height(8.dp))
@@ -88,10 +95,7 @@ fun TaskCard(t: TaskQueue.Task, place: Int, modifier: Modifier = Modifier) {
                 if (t.log.isNotEmpty()) TextButton(onClick = { open = !open }) { Text(if (open) "Hide log" else "Log (${t.log.size})") }
                 Spacer(Modifier.weight(1f))
                 if (running) TextButton(onClick = { TaskQueue.stop(t.id) }) { Text("Stop") }
-                else {
-                    if (place > 1) TextButton(onClick = { TaskQueue.moveUp(t.id) }) { Text("Move up") }
-                    TextButton(onClick = { TaskQueue.stop(t.id) }) { Text("Cancel") }
-                }
+                else TextButton(onClick = { TaskQueue.stop(t.id) }) { Text("Cancel") }
             }
         }
     }

@@ -12,7 +12,6 @@ import com.nszconverter.ui.nup.NupTool
 import com.nszconverter.ui.cleanup.CleanupScreen
 import com.nszconverter.ui.repack.RepackRoutes
 import com.nszconverter.ui.repack.RepackScreen
-import com.nszconverter.ui.history.HistoryScreen
 import com.nszconverter.ui.home.HomeScreen
 import com.nszconverter.ui.onboarding.OnboardingScreen
 import com.nszconverter.ui.settings.SettingsScreen
@@ -40,20 +39,17 @@ fun NavGraph(
             HomeScreen(
                 padding = padding,
                 onJobClicked = { id -> navController.navigate(Destination.JobDetail.build(id)) },
-                onOpenEdit = { navController.navigate(RepackRoutes.EDIT) },
-                onOpenHistory = {
-                    navController.navigate(Destination.History.route) {
+                onOpenEdit = { openInRepack(navController, RepackRoutes.EDIT) },
+                // a finished job's file: its page in the Library
+                onShowInLibrary = { path ->
+                    com.nszconverter.ui.library.LibraryNav.open(path)
+                    navController.navigate(Destination.Library.route) {
                         popUpTo(Destination.Home.route) { inclusive = false; saveState = true }
                         launchSingleTop = true
+                        restoreState = true
                     }
                 },
             )
-        }
-        composable(Destination.History.route) {
-            HistoryScreen(padding = padding, onOpenLogs = { navController.navigate(Destination.Logs.route) })
-        }
-        composable(Destination.Logs.route) {
-            com.nszconverter.ui.history.LogsScreen(padding = padding, onBack = { navController.popBackStack() })
         }
         composable(Destination.Library.route) {
             com.nszconverter.ui.library.LibraryScreen(
