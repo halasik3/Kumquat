@@ -54,7 +54,7 @@ bite, peel and all.)
    - NSP / NSZ / XCI files of a Switch 1 game → **Game files**;
    - a Switch 2 dump → **Dump folder**.
 4. **Check the popup**: it says which games the native ports can play, and makes the others `.nsz` for Eden.
-5. **Play.** Jobs run in the **Queue** tab, also with the app in the background.
+5. **Let it build** in the **Queue** tab; you can leave the app meanwhile. Then add the file in Peanuts Native, BananaNative or Eden and play.
 
 ### Where will you play it?
 
