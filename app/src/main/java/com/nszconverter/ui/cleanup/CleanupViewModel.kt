@@ -365,35 +365,44 @@ class CleanupViewModel @Inject constructor(
         return c.size to c.sumOf { it.frees }
     }
 
+    /**
+     * Deletes the ticked items as a queue job, so every deletion is in History → Logs afterwards (which file, why it was
+     * suggested, its size), not only on this screen.
+     */
     fun apply() {
         val st = _state.value
         val chosen = st.candidates.filter { it.id in st.selected }
         if (chosen.isEmpty() || st.busy) return
-        viewModelScope.launch {
-            _state.update { it.copy(busy = true) }
+        val remaining = edenTitles
+        _state.update { it.copy(busy = true, candidates = emptyList(), selected = emptySet(), scanned = false) }
+        log("Deleting ${chosen.size} item(s) — see the Queue; the log stays in History → Logs.")
+        com.nszconverter.tasks.TaskQueue.add("Clean up: delete ${chosen.size} item(s)", "CLEANUP") {
+            val q = com.nszconverter.tasks.TaskQueue
             var freed = 0L
             try {
                 withContext(Dispatchers.IO) {
-                    for (c in chosen.filter { it.action == Action.DELETE && it.holder.isFile }) {
+                    val files = chosen.filter { it.action == Action.DELETE && it.holder.isFile }
+                    for ((n, c) in files.withIndex()) {
+                        q.progress(n.toFloat() / files.size.coerceAtLeast(1), "Deleting files")
                         val f = File(c.holder.path ?: continue)
                         val sz = f.length()
-                        if (f.delete()) { freed += sz; log("Deleted ${f.name}") } else log("✗ Couldn't delete ${f.name}")
+                        if (f.delete()) { freed += sz; q.log("Deleted ${f.absolutePath} · ${human(sz)} · ${c.reason}") }
+                        else q.log("✗ Couldn't delete ${f.absolutePath}")
                     }
                     val edenGone = chosen.filter { it.action == Action.DELETE && it.holder.format == "eden" }.map { it.holder }
                     if (edenGone.isNotEmpty()) {
+                        q.progress(0.9f, "Removing from Eden")
                         // keep NCAs another remaining Eden title still uses
                         val goneKeys = edenGone.map { it.key }.toSet()
-                        val stillUsed = edenTitles.filter { it.key !in goneKeys }.flatMap { it.edenNcas }.map { it.lowercase() }.toSet()
+                        val stillUsed = remaining.filter { it.key !in goneKeys }.flatMap { it.edenNcas }.map { it.lowercase() }.toSet()
                         val ids = edenGone.flatMap { it.edenNcas }.map { it.lowercase() }.filter { it !in stillUsed }.distinct()
-                        _state.update { it.copy(status = "Removing ${edenGone.size} item(s) from Eden…") }
+                        edenGone.forEach { q.log("From Eden: ${it.label} · ${human(it.size)}") }
                         val n = eden.deleteNcas(ids)
-                        if (n == ids.size) { freed += edenGone.sumOf { it.size }; log("Removed ${edenGone.size} item(s) from Eden") }
-                        else log("⚠ Removed $n of ${ids.size} Eden files — is Eden closed? Was the folder picked with write access?")
+                        if (n == ids.size) { freed += edenGone.sumOf { it.size }; q.log("Removed ${edenGone.size} item(s) from Eden") }
+                        else q.log("⚠ Removed $n of ${ids.size} Eden files — is Eden closed? Was the folder picked with write access?")
                     }
                 }
-                log("Freed about ${human(freed)}")
-            } catch (e: Exception) {
-                log("✗ ${e.message}")
+                q.log("Freed about ${human(freed)}")
             } finally {
                 _state.update { it.copy(busy = false) }
                 scan()
