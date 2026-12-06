@@ -124,7 +124,7 @@ Each DLC records the oldest game version it's made for. A DLC newer than the gam
 
 ## Compress
 
-Makes an uncompressed `.nup` smaller — e.g. one Peanuts Native's importer made. It compresses a small sample first and estimates the
+Makes an uncompressed `.nup` smaller — e.g. one your native port imported. It compresses a small sample first and estimates the
 saving: at least 500 MB or 15 % of the file is queued, less only if you tick it. *Find uncompressed .nups in my folders* lists them
 all. It works inside the file, so it needs no room for a second copy. Files over the size limit (64 MB by default) stay uncompressed
 on purpose: the ports read a compressed file whole into memory.
