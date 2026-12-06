@@ -39,6 +39,12 @@ NXIMPORT_API int nximport_keys(const char *prod_keys_path);
 NXIMPORT_API int nximport_probe(const char *nsp_or_xci, NxImportInfo *out, int max, int *count);
 // The control NACP's icon (English, else the first) of that title → a PNG file. title_id may be NULL for the first title that has one.
 NXIMPORT_API int nximport_icon(const char *file, const char *title_id, const char *out_png);
+// Kumquat: updates without the base file (nx_basemap.c). make_kmap: an update's index, from its file alone. set_vbase: before write_nup, a
+// resolved index and the .nup it points into become the base of an update whose base isn't among the inputs ("" to clear). vbase_check: whether the
+// .nup holds every base byte an update reads (JSON into out)
+NXIMPORT_API int nximport_make_kmap(const char *update_file, const char *out_path);
+NXIMPORT_API int nximport_set_vbase(const char *resolved_index, const char *nup);
+NXIMPORT_API int nximport_vbase_check(const char *update_file, const char *resolved_index, const char *nup, char *out, size_t cap);
 // Kumquat: how much of a base's RomFS an update reuses (its BKTR relocation table; nx_basemap.c); JSON into out
 NXIMPORT_API int nximport_bktr_coverage(const char *base_file, const char *update_file, char *out, size_t cap);
 // Kumquat: what rebuilding a base's RomFS section from a .nup would take (nx_basemap.c); JSON into out

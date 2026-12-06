@@ -682,7 +682,14 @@ int nximport_write_nup_take(const char *out_nup, const char **inputs, int n_inpu
             NxNca *pn = job_nca(j, t, t->program, t->program_sha, t->program_size); if (!pn) goto out;
             int ex = nx_nca_find_section(pn, NX_FS_PFS0), ro = nx_nca_find_section(pn, NX_FS_ROMFS);
             if (ro >= 0 && pn->sec[ro].crypt_type == 4) {
-                if (!base_prog) NX_FAIL("the update v%u patches the base game's RomFS: the base %s must be among the inputs", t->version, base_title_id);
+                if (!base_prog) {
+                    // Kumquat: a virtual base (the .nup the update goes into, through an index) stands in for the base file
+                    int va = nx_vbase_attach(pn, ro, base_tid);
+                    if (va < 0) goto out;
+                    if (va > 0) NX_FAIL("the update v%u patches the base game's RomFS: the base %s must be among the inputs", t->version, base_title_id);
+                    if (!j->ncz[j->nncas - 1]) { char what[320]; title_what(t, what, sizeof what); if (nx_sec_verify(pn, ro, what)) goto out; }
+                    goto vbase_done;
+                }
                 // PEANUTS: a base whose program NCA has no RomFS section (Batman: Arkham Knight's 7 MB base, only ExeFS and a logo) gives the patch no base: its
                 // relocations must then all point into the update's own data. One that points into the base is refused here, before the check below would
                 // read it and call the update damaged
@@ -695,6 +702,7 @@ int nximport_write_nup_take(const char *out_nup, const char **inputs, int n_inpu
                 // PEANUTS: over a base with no RomFS every byte it checks is the update's own
                 if (!j->ncz[j->nncas - 1]) { char what[320]; title_what(t, what, sizeof what); if (nx_sec_verify(pn, ro, what)) goto out; }
             }
+            vbase_done:;
             NxNode *exefs = ex >= 0 ? nx_pfs0_tree(pn, ex) : NULL; if (ex >= 0 && !exefs) goto out;
             NxNode *romfs = ro >= 0 ? nx_romfs_tree(pn, ro) : NULL; if (ro >= 0 && !romfs) { nx_node_free(exefs); goto out; }
             if (add_pkg(j, t, 1, t->title_id, t->version, exefs, romfs)) goto out;

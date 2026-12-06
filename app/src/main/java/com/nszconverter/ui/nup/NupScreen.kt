@@ -91,6 +91,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
     val pickConv = rememberLauncherForActivityResult(com.nszconverter.util.OpenFilesIn(com.nszconverter.util.StartIn.SWITCH1)) { if (it.isNotEmpty()) vm.pickConvFiles(it) }
     val pickToEdenOut = rememberLauncherForActivityResult(com.nszconverter.util.OpenFolderIn(com.nszconverter.util.StartIn.SWITCH1)) { it?.let(vm::pickToEdenOut) }
     val pickEditFolder = rememberLauncherForActivityResult(com.nszconverter.util.OpenFolderIn(com.nszconverter.util.StartIn.SWITCH2)) { it?.let(vm::pickEditFolder) }
+    val pickIndexUpd = rememberLauncherForActivityResult(com.nszconverter.util.OpenFileIn(com.nszconverter.util.StartIn.SWITCH1)) { it?.let(vm::pickIndexUpdate) }
     val pickEditBase = rememberLauncherForActivityResult(com.nszconverter.util.OpenFileIn(com.nszconverter.util.StartIn.SWITCH1)) { it?.let(vm::pickEditBase) }
 
     val red = MaterialTheme.colorScheme.primary
@@ -455,13 +456,25 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                             vm::addEditFound, { vm.addFinderFolder(it, NupTool.EDIT) }, { vm.findFor(NupTool.EDIT) })
                         // always shown: adding an update needs it (picking it together with the update in Add works too)
                         Spacer(Modifier.height(6.dp))
-                        val needBase = st.editAdd.any { it.kind == 1 && it.file != st.editSrc }
+                        val needBase = st.editAdd.any { it.kind == 1 && it.file != st.editSrc } && !st.editIndexReady
                         Text("Base game file (the original NSP / NSZ / XCI) — needed only to add an update",
                             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(st.editBase?.let { File(it).name } ?: if (needBase) "Not picked — needed for the update above" else "Not picked",
                             style = MaterialTheme.typography.bodyMedium,
                             color = if (st.editBase == null && needBase) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
                         OutlinedButton(onClick = { pickEditBase.launch(arrayOf("*/*")) }, enabled = !st.busy) { Text(if (st.editBase == null) "Pick base game file" else "Change base game file") }
+                        // updates without the base file: an index of the update this .nup holds
+                        st.editHasUpd?.let { (_, v) ->
+                            Spacer(Modifier.height(4.dp))
+                            if (st.editIndexReady) Text("No base file needed for updates: this .nup's update (v$v) has its index.",
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+                            else {
+                                Text("Or, without the base file: pick the update file this .nup was built with (v$v) once — Kumquat makes an index of it, and later updates take the base data from the .nup itself.",
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                OutlinedButton(onClick = { pickIndexUpd.launch(arrayOf("*/*")) }, enabled = !st.busy) { Text("Pick that update file") }
+                            }
+                            if (st.editIndexNote.isNotEmpty()) Text(st.editIndexNote, style = MaterialTheme.typography.bodySmall)
+                        }
                         // test build: measures whether future updates could go in without this base file (reads the whole base once)
                         if (st.editBase != null && st.editFile?.endsWith(".nup", true) == true && !st.editIsNsz) {
                             val upd = st.editAdd.firstOrNull { it.kind == 1 }

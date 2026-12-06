@@ -570,6 +570,8 @@ class EdenExportViewModel @Inject constructor(
                 }
                 poll.cancel()
                 if (err.isNotEmpty()) error(err)
+                // the update's index (seconds; files without an update are skipped): later updates need no base file for this .nup
+                if (!nsz) withContext(Dispatchers.IO) { (extraFiles + nsps.map { it.absolutePath }).forEach { com.nszconverter.nup.Kmaps.make(context, it) } }
                 val inSize = (listOf(baseFile) + extraFiles).sumOf { File(it).length() } + nsps.sumOf { it.length() }
                 var outSize = out.length()
                 if (nsz) {

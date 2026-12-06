@@ -115,6 +115,10 @@ data class NupUiState(
     val editIsNsz: Boolean = false,
     /** For a .nup: how compressed it is (Compress a .nup's check). */
     val editComp: NupCompInfo? = null,
+    /** The .nup's current update (app id, version) and whether its index exists: then an update goes in without the base file. */
+    val editHasUpd: Pair<String, Long>? = null,
+    val editIndexReady: Boolean = false,
+    val editIndexNote: String = "",
     // shared
     val capMb: Int = 64,
 )
@@ -292,6 +296,8 @@ class NupViewModel @Inject constructor(
                 if (err.isNotEmpty()) error(err)
                 val inSize = inputs.sumOf { File(it).length() }
                 if (!nszOnly) { log("✓ ${out.name}: ${human(out.length())} (inputs ${human(inSize)})"); com.nszconverter.tasks.TaskQueue.sizes(inSize, out.length()) }
+                // the update's index (seconds): later updates can then go into this .nup without the base file
+                if (!nszOnly) titles.filter { it.kind == 1 }.map { it.file }.distinct().forEach { com.nszconverter.nup.Kmaps.make(context, it) }
                 try {
                     if (output != "nup") makeEdenNsz(out, outDir).let { if (nszOnly && it > 0) com.nszconverter.tasks.TaskQueue.sizes(inSize, it) }
                 } finally {
@@ -822,8 +828,9 @@ class NupViewModel @Inject constructor(
             }
             val older = offerUpdate?.let { nv -> pk.filter { it.kind == 1 && it.version != nv }.map { it.index }.toSet() }.orEmpty()
             offerUpdate = null
-            _state.update { it.copy(editPkgs = pk, editResume = false, editComp = null, editRemove = it.editRemove + older) }
+            _state.update { it.copy(editPkgs = pk, editResume = false, editComp = null, editRemove = it.editRemove + older, editIndexNote = "") }
             findFor(NupTool.EDIT)
+            if (p.endsWith(".nup", true)) withContext(Dispatchers.IO) { refreshIndex(p) }
             if (p.endsWith(".nup", true)) {
                 val c = withContext(Dispatchers.IO) { compInfo(p) }
                 if (_state.value.editFile == p) _state.update { it.copy(editComp = c) }
@@ -976,7 +983,34 @@ class NupViewModel @Inject constructor(
             ?: st.editAdd.firstOrNull()?.appId
     }
 
-    fun editNeedsBase(st: NupUiState) = st.editAdd.any { it.kind == 1 && it.file != st.editSrc } && st.editBase == null
+    fun editNeedsBase(st: NupUiState) = st.editAdd.any { it.kind == 1 && it.file != st.editSrc } && st.editBase == null && !st.editIndexReady
+
+    /** The .nup's current update and whether an index for it exists (updates without the base file). */
+    private fun refreshIndex(p: String) {
+        val r = runCatching { JSONObject(tools.callAttr("nup_update_version", p).toString()) }.getOrNull()
+        val app = r?.optString("title_id").orEmpty(); val ver = r?.optLong("version") ?: 0L
+        val ready = ver > 0 && com.nszconverter.nup.Kmaps.has(context, app, ver)
+        _state.update { it.copy(editHasUpd = if (ver > 0) app to ver else null, editIndexReady = ready) }
+    }
+
+    /** Picks the update file the .nup was built with and makes its index (seconds), so later updates need no base file. */
+    fun pickIndexUpdate(uri: Uri) {
+        val p = pathOf(uri, dir = false) ?: run { log("That file can't be read as a path — pick it on the phone storage or SD card."); return }
+        val nup = _state.value.editFile ?: return
+        _state.update { it.copy(editIndexNote = "Making the index…") }
+        viewModelScope.launch {
+            val err = withContext(Dispatchers.IO) {
+                NupNative.loadKeys(fileManager.keysFile().absolutePath).ifEmpty { null } ?: com.nszconverter.nup.Kmaps.make(context, p)
+            }
+            withContext(Dispatchers.IO) { refreshIndex(nup) }
+            val st = _state.value
+            _state.update { it.copy(editIndexNote = when {
+                err != null -> "Couldn't make it: $err"
+                st.editIndexReady -> "Index ready — updates can go in without the base file."
+                else -> "That's not the update this .nup holds (v${st.editHasUpd?.second ?: "?"}) — pick that one."
+            }) }
+        }
+    }
 
     /** "Title (Update x) + n DLCs.nup" for exactly these packages (a finished .nup's own list). */
     private fun nameOf(pkgs: List<NupPkg>, fallback: String): String {
@@ -1056,7 +1090,31 @@ class NupViewModel @Inject constructor(
                     val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 6)
                     val poll = viewModelScope.launch { while (isActive) { pollNative(); delay(400) } }
                     val inputs = listOfNotNull(st.editBase) + st.editAddFiles
-                    val e = NupNative.writeNup(tmp.absolutePath, inputs.toTypedArray(), app, false, 3, st.capMb.toLong() shl 20, threads, unpack.absolutePath)
+                    // no base file but an index of the .nup's update: the base data the new update reads comes out of the .nup itself
+                    val noBase = st.editBase == null && st.editAdd.any { it.kind == 1 && it.file != st.editSrc }
+                    if (noBase) {
+                        val (iapp, iver) = st.editHasUpd ?: run { poll.cancel(); error("This .nup has no update, so an update needs the base game file.") }
+                        val kmap = com.nszconverter.nup.Kmaps.fileFor(context, iapp, iver)
+                        if (!kmap.isFile) { poll.cancel(); error("Adding an update needs the base game file — or the index of the update this .nup holds.") }
+                        val resolved = File(context.cacheDir, "kmap-resolved.txt")
+                        val rr = JSONObject(tools.callAttr("resolve_kmap", kmap.absolutePath, path, resolved.absolutePath).toString())
+                        if (!rr.optBoolean("ok")) { poll.cancel(); error(rr.optString("error")) }
+                        if (rr.optInt("found") < rr.optInt("files")) log("Note: ${rr.optInt("files") - rr.optInt("found")} of the update's files aren't in the .nup as they were (${rr.optJSONArray("missing")})")
+                        for (u in st.editAdd.filter { it.kind == 1 && it.file != st.editSrc }.map { it.file }.distinct()) {
+                            com.nszconverter.tasks.TaskQueue.progress(0f, "Checking the .nup has the base data the update needs")
+                            val c = JSONObject(NupNative.vbaseCheck(u, resolved.absolutePath, path))
+                            if (c.has("error")) { poll.cancel(); error(c.getString("error")) }
+                            val miss = c.optLong("missing")
+                            log("The update reads ${human(c.optLong("need"))} of the base; ${if (miss == 0L) "all of it is in the .nup" else "${human(miss)} of that isn't in the .nup"}.")
+                            if (miss > 0) { poll.cancel(); error("This update needs ${human(miss)} of base data the .nup doesn't hold — pick the base game file for it.") }
+                        }
+                        val sv = NupNative.setVbase(resolved.absolutePath, path)
+                        if (sv.isNotEmpty()) { poll.cancel(); error(sv) }
+                        log("No base file needed: the base data comes out of the .nup (checked against the update's own hashes while building).")
+                    }
+                    val e = try {
+                        NupNative.writeNup(tmp.absolutePath, inputs.toTypedArray(), app, false, 3, st.capMb.toLong() shl 20, threads, unpack.absolutePath)
+                    } finally { if (noBase) NupNative.setVbase("", "") }
                     poll.cancel()
                     unpack.deleteRecursively()
                     if (e.isNotEmpty()) { tmp.delete(); error(e) }
@@ -1070,6 +1128,10 @@ class NupViewModel @Inject constructor(
             }
             if (!r.optBoolean("ok")) error(r.optString("error"))
             tmp.delete()
+            // the update that went in: its index, so the next one needs no base file either
+            st.editAdd.filter { it.kind == 1 && it.file != st.editSrc }.map { it.file }.distinct().forEach { u ->
+                com.nszconverter.nup.Kmaps.make(context, u)?.let { log("(No index for later updates: $it)") }
+            }
             log("✓ ${f.name}: +${r.optInt("added")} / −${r.optInt("removed")} packages, ${human(r.optLong("before"))} → ${human(r.optLong("after"))}")
             r.optJSONArray("added_list")?.let { a -> for (i in 0 until a.length()) log("  added ${a.getString(i)}") }
             r.optJSONArray("skipped_list")?.let { a -> for (i in 0 until a.length()) log("  skipped ${a.getString(i)}: already inside") }

@@ -832,6 +832,70 @@ def nup_blocks(path, out) -> str:
         return json.dumps({"ok": False, "error": str(ex)})
 
 
+def nup_update_version(path) -> str:
+    """The update a .nup holds (the newest, if several): {"ok", "title_id", "version"} (version 0: none)."""
+    try:
+        import nup_edit
+        _s, pkgs = nup_edit._load(path)
+        ups = [p for p in pkgs if p["kind"] == 1]
+        base = next((p for p in pkgs if p["kind"] == 0), None)
+        tid = (base or (ups[0] if ups else pkgs[0]))["title_id"] & ~0xFFF
+        u = max(ups, key=lambda p: p["version"]) if ups else None
+        return json.dumps({"ok": True, "title_id": f"{tid:016x}", "version": int(u["version"]) if u else 0})
+    except Exception as ex:  # noqa
+        return json.dumps({"ok": False, "error": str(ex)})
+
+
+def resolve_kmap(kmap, nup, out) -> str:
+    """Turns an update's index (F lines: its RomFS files and their offsets) into E lines pointing at where those files are in
+    this .nup (the update package of that version): E virt size nup_off stored codec. The R lines are copied.
+    {"ok", "files", "found", "missing": [paths, up to 5]}"""
+    try:
+        import nup_edit
+        with open(kmap) as f:
+            lines = f.read().splitlines()
+        if not lines or not lines[0].startswith("KMAP"):
+            raise ValueError("not an index file")
+        head = lines[1].split()
+        tid, ver = int(head[1], 16), int(head[3])
+        _s, pkgs = nup_edit._load(nup)
+        pk = next((p for p in pkgs if p["kind"] == 1 and p["version"] == ver and (p["title_id"] & ~0xFFF) == tid), None)
+        if pk is None:
+            raise ValueError(f"the .nup has no update v{ver} for this game — the index is for that update")
+        files = {}
+        stack = [(pk["romfs"], "")] if pk.get("romfs") is not None else []
+        while stack:
+            d, pre = stack.pop()
+            for k in d.kids:
+                nm = k.name.decode("utf-8", "replace") if isinstance(k.name, bytes) else k.name
+                if hasattr(k, "kids"):
+                    stack.append((k, pre + nm + "/"))
+                else:
+                    files[pre + nm] = k
+        n = found = 0
+        missing = []
+        with open(out, "w") as fo:
+            fo.write(lines[0] + "\n" + lines[1] + "\n")
+            for ln in lines[2:]:
+                if ln.startswith("R "):
+                    fo.write(ln + "\n")
+                elif ln.startswith("F "):
+                    n += 1
+                    _f, off, size, path = ln.split(" ", 3)
+                    k = files.get(path)
+                    if k is None or k.size != int(size):
+                        if len(missing) < 5:
+                            missing.append(path)
+                        continue
+                    if not k.size:
+                        continue
+                    found += 1
+                    fo.write(f"E {off} {size} {k.off} {k.stored} {k.codec}\n")
+        return json.dumps({"ok": True, "files": n, "found": found, "missing": missing})
+    except Exception as ex:  # noqa
+        return json.dumps({"ok": False, "error": str(ex)})
+
+
 def nup_icon(path, out) -> str:
     """The game's icon from a .nup's meta block (the base package's, else the first that has one), written to `out`
     as it's stored (a JPEG): {"ok", "found"}."""

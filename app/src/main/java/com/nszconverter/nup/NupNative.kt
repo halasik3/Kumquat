@@ -26,6 +26,13 @@ object NupNative {
     @JvmStatic external fun icon(path: String, titleId: String, outPng: String): String
 
     /** The updates-without-the-base check (cpp nx_basemap.c): JSON, or {"error": ...}. Reads the whole base. */
+    /** Updates without the base file: an update's index from its file alone ("" or the reason). */
+    @JvmStatic external fun makeKmap(updateFile: String, outPath: String): String
+    /** The next writeNup's virtual base: a resolved index and the .nup it points into ("" , "" to clear). "" or the reason. */
+    @JvmStatic external fun setVbase(resolvedIndex: String, nup: String): String
+    /** Does the .nup hold every base byte this update reads? {"need","missing"} or {"error"}. */
+    @JvmStatic external fun vbaseCheck(updateFile: String, resolvedIndex: String, nup: String): String
+
     /** How much of the base's RomFS an update reuses (its patch table only; seconds): JSON, or {"error": ...}. */
     @JvmStatic external fun bktrCoverage(baseFile: String, updateFile: String): String
 

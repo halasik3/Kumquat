@@ -65,6 +65,8 @@ typedef struct NxSection {
     uint8_t ctr[16];             // the section's counter template (bytes 0..8; 8..16 come from the offset)
     uint64_t data_off;           // the PFS0 header's or the RomFS header's offset in the section
     NxBktr *bktr; struct NxNca *base; int base_sec;
+    // Kumquat: a virtual base (nx_nca_set_vbase): the base's raw RomFS bytes from somewhere else (a .nup, through an index); used instead of base
+    int (*vread)(void *user, uint64_t off, void *buf, size_t len); void *vuser;
     int compressed;              // the header has a compression table (loaded on the first read: for a BKTR section it lives in the patched bytes)
     NxComp *comp;
     NxSparse *sparse;            // PEANUTS: the sparse layer's table (nx_nca_open), below everything else
@@ -95,7 +97,11 @@ int nx_nca_open(NxNca *n, const NxContainer *c, const NxEntry *e);
 int nx_nca_open_store(NxNca *n, const NxContainer *c, const NxEntry *e, NxStore *store);
 void nx_nca_close(NxNca *n);
 int nx_nca_find_section(const NxNca *n, int fs_type);   // the first section of that type (an ExeFS is the lowest PFS0), -1 none
-int nx_nca_set_base(NxNca *patch, int sec, NxNca *base, int base_sec);   // a BKTR section's base RomFS section; loads the tables
+int nx_nca_set_base(NxNca *patch, int sec, NxNca *base, int base_sec);
+// Kumquat: the writer's virtual base if one is set (nximport_set_vbase): 1 none set, 0 attached, -1 error
+int nx_vbase_attach(struct NxNca *pn, int ro, uint64_t base_tid);
+// Kumquat: the same with a virtual base: read(user, off, buf, len) gives the base RomFS section's raw bytes; 0 ok, -1 with nx_err when it can't
+int nx_nca_set_vbase(NxNca *patch, int sec, int (*read)(void *user, uint64_t off, void *buf, size_t len), void *user);   // a BKTR section's base RomFS section; loads the tables
 // the section's bytes: decrypted, virtual for BKTR, and for a compressed section the data level [data_off, data_off + the decompressed size) decompressed
 // (the hash layers before data_off stay raw, so the trees' data_off-relative offsets hold for every section)
 int nx_sec_read(NxNca *n, int sec, uint64_t off, void *buf, size_t len);

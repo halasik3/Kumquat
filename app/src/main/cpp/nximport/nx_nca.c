@@ -369,6 +369,13 @@ static int sec_read_plain(NxNca *n, int s, uint64_t off, uint8_t *buf, size_t le
 static int cmp_reloc(const void *a, const void *b) { const NxReloc *x = a, *y = b; return x->virt < y->virt ? -1 : x->virt > y->virt; }
 static int cmp_sub(const void *a, const void *b) { const NxSubsec *x = a, *y = b; return x->off < y->off ? -1 : x->off > y->off; }
 
+// Kumquat: a virtual base — the tables as nx_nca_set_base loads them (its base check passes with no base), base reads through read()
+int nx_nca_set_vbase(NxNca *p, int s, int (*read)(void *user, uint64_t off, void *buf, size_t len), void *user) {
+    if (nx_nca_set_base(p, s, NULL, -1)) return -1;
+    p->sec[s].vread = read; p->sec[s].vuser = user;
+    return 0;
+}
+
 int nx_nca_set_base(NxNca *p, int s, NxNca *base, int base_sec) {
     NxSection *S = &p->sec[s]; uint8_t *rb = NULL, *sb = NULL; NxBktr *b = NULL;
     if (S->crypt_type != 4) { nx_err("%s: section %d is not a patch (BKTR) section", p->id, s); return -1; }
@@ -428,7 +435,8 @@ static int bktr_read(NxNca *n, int s, uint64_t off, uint8_t *buf, size_t len) {
         if (!r || off >= r->end) { nx_err("%s: offset %llu is outside the patch's relocation table", n->id, (unsigned long long)off); return -1; }
         size_t k = len; if (off + k > r->end) k = (size_t)(r->end - off);
         uint64_t phys = r->phys + (off - r->virt);
-        if (!r->patch) { if (!S->base) { nx_err("%s: patch section %d has no base", n->id, s); return -1; } if (nx_sec_read_raw(S->base, S->base_sec, phys, buf, k)) return -1; }   // the base's raw bytes: its compression (if any) is below the patch's
+        if (!r->patch && S->vread) { if (S->vread(S->vuser, phys, buf, k)) return -1; }   // Kumquat: the virtual base
+        else if (!r->patch) { if (!S->base) { nx_err("%s: patch section %d has no base", n->id, s); return -1; } if (nx_sec_read_raw(S->base, S->base_sec, phys, buf, k)) return -1; }   // the base's raw bytes: its compression (if any) is below the patch's
         else {
             if (!n->key_ok) { nx_err("%s: %s", n->id, n->key_why); return -1; }
             size_t done = 0;

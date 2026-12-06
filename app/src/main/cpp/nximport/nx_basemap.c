@@ -11,6 +11,9 @@
 #include <string.h>
 #include <strings.h>
 #include <zstd.h>
+#include <fcntl.h>
+#include <pthread.h>
+#include <unistd.h>
 
 typedef struct { uint64_t off, size; const NxNode *n; } Rng;
 
@@ -214,5 +217,247 @@ fail:
     free(bt); free(ut);
     if (uco) nx_container_close(&uc);
     if (bco) nx_container_close(&bc);
+    return rc;
+}
+
+// ---------------------------------------------------------------- updates without the base file
+// An index ("kmap") of one update U1, made from U1's file alone: the base ranges its patch reuses (R virt phys len: U1-section virt holds
+// base bytes phys..phys+len) and where its patched RomFS's files sit (F off size path). A .nup built with U1 holds those files, so a later
+// update U2 can read the base bytes it needs from the .nup: base offset → U1 offset (R) → file (F) → that file's bytes in the .nup.
+// The app resolves F against a .nup into E lines (E virt size nup_off stored codec) and hands the result to the reader below.
+
+static int vb_none(void *user, uint64_t off, void *buf, size_t len) {
+    (void)user; (void)buf; (void)len;
+    nx_err("reads base data at %llu", (unsigned long long)off);
+    return -1;
+}
+
+static void put_paths(FILE *f, const NxNode *d, char *path, size_t plen) {
+    for (int i = 0; i < d->nkids; i++) {
+        const NxNode *k = d->kids[i];
+        size_t l = strlen(k->name);
+        if (plen + l + 2 >= 4096) continue;
+        memcpy(path + plen, k->name, l); path[plen + l] = 0;
+        if (k->is_dir) { path[plen + l] = '/'; path[plen + l + 1] = 0; put_paths(f, k, path, plen + l + 1); }
+        else fprintf(f, "F %llu %llu %s\n", (unsigned long long)k->off, (unsigned long long)k->size, path);
+    }
+}
+
+NXIMPORT_API int nximport_make_kmap(const char *update_file, const char *out_path) {
+    NxContainer uc; int uco = 0; NxTitle *ut = NULL; int nut = 0; NxNca un; int uno = 0; NxNcz *uz = NULL; NxNode *root = NULL; FILE *f = NULL; int rc = -1;
+    char *path = NULL;
+    if (!nx_keys.loaded) { nx_err("keys not loaded"); return -1; }
+    if (nx_container_open(&uc, update_file)) goto fail;
+    uco = 1;
+    if (nx_container_titles(&uc, &ut, &nut)) goto fail;
+    const NxTitle *u = NULL;
+    for (int i = 0; i < nut; i++) if (ut[i].kind == 1 && ut[i].program[0]) { u = &ut[i]; break; }
+    if (!u) NX_FAIL("no update in %s", update_file);
+    if (open_prog(&un, u, &uz)) goto fail;
+    uno = 1;
+    int us = nx_nca_find_section(&un, NX_FS_ROMFS);
+    if (us < 0) NX_FAIL("the update has no RomFS");
+    if (un.sec[us].crypt_type != 4) NX_FAIL("this update carries the whole game itself: a .nup built with it needs no base for it, and no index");
+    if (nx_nca_set_vbase(&un, us, vb_none, NULL)) goto fail;
+    if (!(root = nx_romfs_tree(&un, us))) {
+        char why[600]; snprintf(why, sizeof why, "%s", nximport_last_error());
+        NX_FAIL("the update's file list itself lies in the base's data (%s): an index can't be made from the update alone", why);
+    }
+    if (!(f = fopen(out_path, "w"))) NX_FAIL("can't write %s", out_path);
+    fprintf(f, "KMAP 1\ntitle %016llx update %u size %llu\n", (unsigned long long)(u->title_id & ~0xFFFull), u->version, (unsigned long long)un.sec[us].size);
+    const NxBktr *k = un.sec[us].bktr;
+    for (uint32_t i = 0; i < k->nr; i++) if (!k->r[i].patch && k->r[i].end > k->r[i].virt)
+        fprintf(f, "R %llu %llu %llu\n", (unsigned long long)k->r[i].virt, (unsigned long long)k->r[i].phys, (unsigned long long)(k->r[i].end - k->r[i].virt));
+    if (!(path = malloc(4096))) NX_FAIL("out of memory");
+    path[0] = 0;
+    put_paths(f, root, path, 0);
+    if (fclose(f)) { f = NULL; NX_FAIL("can't write %s", out_path); }
+    f = NULL;
+    rc = 0;
+fail:
+    if (f) fclose(f);
+    free(path); nx_node_free(root);
+    if (uno) nx_nca_close(&un);
+    if (uz) nx_ncz_close(uz);
+    free(ut); if (uco) nx_container_close(&uc);
+    return rc;
+}
+
+typedef struct { uint64_t virt, phys, len; } KR;
+typedef struct { uint64_t virt, size, noff, stored; int codec; } KE;
+typedef struct {
+    KR *r; size_t nr; KE *e; size_t ne; int fd;
+    uint8_t *cache; size_t ccap; uint64_t cache_off; int cached;   // the last zstd file, decompressed
+    uint64_t tid; uint32_t ver;
+    pthread_mutex_t mu;   // the writer reads with several threads: the cache is shared
+} VBase;
+
+static int kr_by_phys(const void *a, const void *b) { const KR *x = a, *y = b; return x->phys < y->phys ? -1 : x->phys > y->phys; }
+static int ke_by_virt(const void *a, const void *b) { const KE *x = a, *y = b; return x->virt < y->virt ? -1 : x->virt > y->virt; }
+
+static void vb_free(VBase *v) {
+    if (!v) return;
+    free(v->r); free(v->e); free(v->cache);
+    if (v->fd >= 0) close(v->fd);
+    pthread_mutex_destroy(&v->mu);
+    free(v);
+}
+
+// the resolved index (R and E lines) and the .nup it points into
+static VBase *vb_load(const char *resolved, const char *nup) {
+    VBase *v = calloc(1, sizeof *v); FILE *f = NULL; char line[4400]; size_t rc = 0, ec = 0;
+    if (!v) { nx_err("out of memory"); return NULL; }
+    v->fd = -1;
+    pthread_mutex_init(&v->mu, NULL);
+    if (!(f = fopen(resolved, "r"))) { nx_err("can't read the index %s", resolved); goto fail; }
+    while (fgets(line, sizeof line, f)) {
+        unsigned long long a, b, c, d; int cd;
+        if (line[0] == 'R' && sscanf(line + 1, "%llu %llu %llu", &a, &b, &c) == 3) {
+            if (v->nr == rc) { rc = rc ? rc * 2 : 4096; v->r = realloc(v->r, rc * sizeof(KR)); }
+            v->r[v->nr++] = (KR){ a, b, c };
+        } else if (line[0] == 'E' && sscanf(line + 1, "%llu %llu %llu %llu %d", &a, &b, &c, &d, &cd) == 5) {
+            if (v->ne == ec) { ec = ec ? ec * 2 : 1024; v->e = realloc(v->e, ec * sizeof(KE)); }
+            v->e[v->ne++] = (KE){ a, b, c, d, cd };
+        } else if (!strncmp(line, "title ", 6)) {
+            unsigned long long t; unsigned u;
+            if (sscanf(line + 6, "%llx update %u", &t, &u) == 2) { v->tid = t; v->ver = u; }
+        }
+    }
+    fclose(f); f = NULL;
+    if (!v->nr || !v->ne) { nx_err("the index is empty"); goto fail; }
+    qsort(v->r, v->nr, sizeof(KR), kr_by_phys);
+    qsort(v->e, v->ne, sizeof(KE), ke_by_virt);
+    if ((v->fd = open(nup, O_RDONLY)) < 0) { nx_err("can't open %s", nup); goto fail; }
+    return v;
+fail:
+    if (f) fclose(f);
+    vb_free(v);
+    return NULL;
+}
+
+// the KR whose base range holds off (the one starting last at or before off that still reaches it), or NULL
+static const KR *vb_find_r(const VBase *v, uint64_t off) {
+    size_t lo = 0, hi = v->nr;
+    while (lo < hi) { size_t m = (lo + hi) / 2; if (v->r[m].phys <= off) lo = m + 1; else hi = m; }
+    for (size_t i = lo; i > 0 && lo - i < 64; i--) { const KR *x = &v->r[i - 1]; if (off < x->phys + x->len) return x; }
+    return NULL;
+}
+
+static const KE *vb_find_e(const VBase *v, uint64_t virt) {
+    size_t lo = 0, hi = v->ne;
+    while (lo < hi) { size_t m = (lo + hi) / 2; if (v->e[m].virt <= virt) lo = m + 1; else hi = m; }
+    if (!lo) return NULL;
+    const KE *e = &v->e[lo - 1];
+    return virt < e->virt + e->size ? e : NULL;
+}
+
+static int vb_read(void *user, uint64_t off, void *out, size_t len) {
+    VBase *v = user; uint8_t *buf = out;
+    while (len) {
+        const KR *r = vb_find_r(v, off);
+        if (!r) { nx_err("this update needs base data (at %llu) that the .nup doesn't have: the base game file is needed", (unsigned long long)off); return -1; }
+        uint64_t virt = r->virt + (off - r->phys);
+        size_t k = len; if (off + k > r->phys + r->len) k = (size_t)(r->phys + r->len - off);
+        size_t done = 0;
+        while (done < k) {
+            const KE *e = vb_find_e(v, virt + done);
+            if (!e) { nx_err("this update needs base data (at %llu) that the .nup doesn't hold in a file: the base game file is needed", (unsigned long long)(off + done)); return -1; }
+            uint64_t in = virt + done - e->virt;
+            size_t m = k - done; if (in + m > e->size) m = (size_t)(e->size - in);
+            if (e->codec == 0) {
+                if (nx_pread_all(v->fd, buf + done, m, e->noff + in)) { nx_err("can't read the .nup"); return -1; }
+            } else {
+                pthread_mutex_lock(&v->mu);
+                if (!v->cached || v->cache_off != e->noff) {
+                    int bad = 0; uint8_t *z = NULL;
+                    if (e->size > (512ull << 20)) { nx_err("a compressed file in the .nup is too big"); bad = 1; }
+                    if (!bad && !(z = malloc((size_t)e->stored))) { nx_err("out of memory"); bad = 1; }
+                    if (!bad && v->ccap < e->size) { free(v->cache); v->ccap = (size_t)e->size; if (!(v->cache = malloc(v->ccap))) { v->ccap = 0; nx_err("out of memory"); bad = 1; } }
+                    if (!bad && nx_pread_all(v->fd, z, (size_t)e->stored, e->noff)) { nx_err("can't read the .nup"); bad = 1; }
+                    if (!bad) { size_t got = ZSTD_decompress(v->cache, (size_t)e->size, z, (size_t)e->stored); if (ZSTD_isError(got) || got != e->size) { nx_err("a file in the .nup doesn't decompress"); bad = 1; } }
+                    free(z);
+                    v->cached = !bad; v->cache_off = e->noff;
+                    if (bad) { pthread_mutex_unlock(&v->mu); return -1; }
+                }
+                memcpy(buf + done, v->cache + in, m);
+                pthread_mutex_unlock(&v->mu);
+            }
+            done += m;
+        }
+        buf += k; off += k; len -= k;
+    }
+    return 0;
+}
+
+// the writer's virtual base (nximport.c): set before nximport_write_nup, cleared after
+static VBase *g_vbase;
+NXIMPORT_API int nximport_set_vbase(const char *resolved, const char *nup) {
+    vb_free(g_vbase); g_vbase = NULL;
+    if (!resolved || !*resolved) return 0;
+    return (g_vbase = vb_load(resolved, nup)) ? 0 : -1;
+}
+int nx_vbase_attach(NxNca *pn, int ro, uint64_t base_tid) {
+    if (!g_vbase) return 1;   // none set: the caller's own error
+    if (g_vbase->tid && g_vbase->tid != (base_tid & ~0xFFFull)) { nx_err("the index is for another game"); return -1; }
+    return nx_nca_set_vbase(pn, ro, vb_read, g_vbase);
+}
+
+// before building: does the .nup hold every base byte update U2 reads? {"need", "missing"} in bytes
+NXIMPORT_API int nximport_vbase_check(const char *update_file, const char *resolved, const char *nup, char *out, size_t cap) {
+    NxContainer uc; int uco = 0; NxTitle *ut = NULL; int nut = 0; NxNca un; int uno = 0; NxNcz *uz = NULL; VBase *v = NULL; Span *cov = NULL; size_t nc = 0, ccap = 0; int rc = -1;
+    if (!nx_keys.loaded) { nx_err("keys not loaded"); return -1; }
+    if (!(v = vb_load(resolved, nup))) return -1;
+    // what the .nup holds, in base offsets: each R range, cut to the parts of it inside a file of the .nup
+    for (size_t i = 0; i < v->nr; i++) {
+        uint64_t a = v->r[i].virt, end = a + v->r[i].len;
+        while (a < end) {
+            const KE *e = vb_find_e(v, a);
+            uint64_t b2;
+            if (!e) {   // skip to the next file start
+                size_t lo = 0, hi = v->ne; while (lo < hi) { size_t m = (lo + hi) / 2; if (v->e[m].virt <= a) lo = m + 1; else hi = m; }
+                if (lo >= v->ne) break;
+                a = v->e[lo].virt; continue;
+            }
+            b2 = e->virt + e->size < end ? e->virt + e->size : end;
+            if (nc == ccap) { ccap = ccap ? ccap * 2 : 4096; cov = realloc(cov, ccap * sizeof(Span)); }
+            cov[nc++] = (Span){ v->r[i].phys + (a - v->r[i].virt), v->r[i].phys + (b2 - v->r[i].virt) };
+            a = b2;
+        }
+    }
+    qsort(cov, nc, sizeof(Span), by_a);
+    { size_t w = 0; for (size_t i = 0; i < nc; i++) { if (w && cov[i].a <= cov[w - 1].b) { if (cov[i].b > cov[w - 1].b) cov[w - 1].b = cov[i].b; } else cov[w++] = cov[i]; } nc = w; }
+    if (nx_container_open(&uc, update_file)) goto fail;
+    uco = 1;
+    if (nx_container_titles(&uc, &ut, &nut)) goto fail;
+    const NxTitle *u = NULL;
+    for (int i = 0; i < nut; i++) if (ut[i].kind == 1 && ut[i].program[0]) { u = &ut[i]; break; }
+    if (!u) NX_FAIL("no update in %s", update_file);
+    if (v->tid && v->tid != (u->title_id & ~0xFFFull)) NX_FAIL("the update is for another game than the .nup");
+    if (open_prog(&un, u, &uz)) goto fail;
+    uno = 1;
+    int us = nx_nca_find_section(&un, NX_FS_ROMFS);
+    uint64_t need = 0, missing = 0;
+    if (us >= 0 && un.sec[us].crypt_type == 4) {
+        if (nx_nca_set_vbase(&un, us, vb_none, NULL)) goto fail;
+        const NxBktr *k = un.sec[us].bktr;
+        for (uint32_t i = 0; i < k->nr; i++) {
+            if (k->r[i].patch || k->r[i].end <= k->r[i].virt) continue;
+            uint64_t a = k->r[i].phys, b = a + (k->r[i].end - k->r[i].virt);
+            need += b - a;
+            // the part of [a, b) no covered span holds
+            size_t lo = 0, hi = nc; while (lo < hi) { size_t m = (lo + hi) / 2; if (cov[m].b <= a) lo = m + 1; else hi = m; }
+            uint64_t p = a;
+            for (size_t j = lo; j < nc && cov[j].a < b && p < b; j++) { if (cov[j].a > p) missing += cov[j].a - p; if (cov[j].b > p) p = cov[j].b; }
+            if (p < b) missing += b - p;
+        }
+    }
+    snprintf(out, cap, "{\"need\":%llu,\"missing\":%llu,\"update_version\":%u,\"index_version\":%u}",
+             (unsigned long long)need, (unsigned long long)missing, u->version, v->ver);
+    rc = 0;
+fail:
+    free(cov); vb_free(v);
+    if (uno) nx_nca_close(&un);
+    if (uz) nx_ncz_close(uz);
+    free(ut); if (uco) nx_container_close(&uc);
     return rc;
 }
