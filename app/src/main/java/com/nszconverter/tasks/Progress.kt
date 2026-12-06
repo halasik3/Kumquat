@@ -43,7 +43,10 @@ object Progress {
             step == "probe" -> "Reading files"
             else -> step
         }
-        return (if (total > 0) done.toFloat() / total else 0f) to (if (total > 0) "$what · ${human(done)} of ${human(total)}" else what)
+        // the writer's threads also report steps with no size (checks, file lists): those would blank the bytes and reset the bar
+        // between two updates of the real step, so the card keeps the last measured line instead
+        if (total <= 0) return null
+        return done.toFloat() / total to "$what · ${human(done)} of ${human(total)}"
     }
 
     /** A Python module with get_progress() → {"phase", "fraction", "detail"?}; [labels] turns a phase into words. */

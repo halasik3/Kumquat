@@ -287,6 +287,7 @@ typedef struct { uint64_t virt, phys, len; } KR;
 typedef struct { uint64_t virt, size, noff, stored; int codec; } KE;
 typedef struct {
     KR *r; size_t nr; KE *e; size_t ne; int fd;
+    size_t *pmax;   // pmax[i]: of r[0..i] (sorted by phys), the one reaching furthest — so the range holding an offset is found however far back it starts
     uint8_t *cache; size_t ccap; uint64_t cache_off; int cached;   // the last zstd file, decompressed
     uint64_t tid; uint32_t ver;
     pthread_mutex_t mu;   // the writer reads with several threads: the cache is shared
@@ -299,7 +300,7 @@ static int ke_by_virt(const void *a, const void *b) { const KE *x = a, *y = b; r
 
 static void vb_free(VBase *v) {
     if (!v) return;
-    free(v->r); free(v->e); free(v->cache);
+    free(v->r); free(v->e); free(v->cache); free(v->pmax);
     if (v->fd >= 0) close(v->fd);
     pthread_mutex_destroy(&v->mu);
     free(v);
@@ -329,6 +330,11 @@ static VBase *vb_load(const char *resolved, const char *nup) {
     if (!v->nr || !v->ne) { nx_err("the index is empty"); goto fail; }
     qsort(v->r, v->nr, sizeof(KR), kr_by_phys);
     qsort(v->e, v->ne, sizeof(KE), ke_by_virt);
+    if (!(v->pmax = malloc(v->nr * sizeof(size_t)))) { nx_err("out of memory"); goto fail; }
+    for (size_t i = 0; i < v->nr; i++) {
+        size_t best = i ? v->pmax[i - 1] : 0;
+        v->pmax[i] = (!i || v->r[i].phys + v->r[i].len > v->r[best].phys + v->r[best].len) ? i : best;
+    }
     if ((v->fd = open(nup, O_RDONLY)) < 0) { nx_err("can't open %s", nup); goto fail; }
     return v;
 fail:
@@ -337,12 +343,23 @@ fail:
     return NULL;
 }
 
-// the KR whose base range holds off (the one starting last at or before off that still reaches it), or NULL
+static const KE *vb_find_e(const VBase *v, uint64_t virt);
+
+// a KR whose base range holds off, preferring one whose bytes are inside a file of the .nup; NULL when none holds it
 static const KR *vb_find_r(const VBase *v, uint64_t off) {
     size_t lo = 0, hi = v->nr;
     while (lo < hi) { size_t m = (lo + hi) / 2; if (v->r[m].phys <= off) lo = m + 1; else hi = m; }
-    for (size_t i = lo; i > 0 && lo - i < 64; i--) { const KR *x = &v->r[i - 1]; if (off < x->phys + x->len) return x; }
-    return NULL;
+    if (!lo) return NULL;
+    const KR *far = &v->r[v->pmax[lo - 1]];
+    if (off >= far->phys + far->len) return NULL;   // nothing that starts at or before off reaches it
+    if (vb_find_e(v, far->virt + (off - far->phys))) return far;
+    // the furthest-reaching one lands between files: another range over off may land inside one
+    for (size_t i = lo; i > 0 && lo - i < 100000; i--) {
+        const KR *x = &v->r[i - 1];
+        if (off < x->phys + x->len && vb_find_e(v, x->virt + (off - x->phys))) return x;
+        if (v->r[v->pmax[i - 1]].phys + v->r[v->pmax[i - 1]].len <= off) break;   // nothing further back reaches off
+    }
+    return far;
 }
 
 static const KE *vb_find_e(const VBase *v, uint64_t virt) {
