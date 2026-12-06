@@ -10,7 +10,7 @@ The in-app updater only offers published version releases.
 
 ### New
 - **Updates without the base file.** Swap a .nup's update for a newer or an older one — e.g. back to the version Peanuts
-  Native supports — without the base game file. When a .nup is built or edited with an update, Kumquat saves a small index
+  Native or Banana Native supports — without the base game file. When a .nup is built or edited with an update, Kumquat saves a small index
   of it (or indexes update files in your folders on its own). Edit checks first that the .nup holds the base data the new
   update needs, and every byte is checked against the update's own hashes. When you use a base file, Kumquat also notes its
   layout, so later updates don't have to guess it. The Library shows which .nups are indexed.
