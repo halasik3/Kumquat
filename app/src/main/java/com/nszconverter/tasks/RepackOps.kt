@@ -21,7 +21,7 @@ object RepackOps {
         if (f in 0 until need) error("Not enough free space in ${File(outDir).name}: about ${human(need)} needed, ${human(f)} free.")
         val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 8)
         val r = kotlinx.coroutines.runBlocking {
-            Progress.polling({ Progress.python("nup_tools") { if (it == "convert") "Making the .nsz" else it } }) {
+            Progress.polling(Progress::nupTools) {
                 JSONObject(Python.getInstance().getModule("nup_to_nsz").callAttr("convert", nup.absolutePath, outDir, 18, threads, keysPath).toString())
             }
         }

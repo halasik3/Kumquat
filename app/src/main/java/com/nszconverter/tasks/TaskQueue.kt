@@ -154,6 +154,12 @@ object TaskQueue {
 
     /** The running job's progress (one job runs at a time). */
     fun progress(fraction: Float, phase: String? = null) {
+        lastOwn = System.currentTimeMillis()
+        set(fraction, phase)
+    }
+    /** When the running job last reported its own progress: the queue's fallback poller stays quiet while it does. */
+    @Volatile private var lastOwn = 0L
+    private fun set(fraction: Float, phase: String? = null) {
         val id = runningId ?: return
         edit(id) { it.copy(progress = fraction.coerceIn(0f, 1f), phase = phase ?: it.phase) }
     }
@@ -279,41 +285,20 @@ object TaskQueue {
         val py = runCatching { Python.getInstance() }.getOrNull()
         while (kotlinx.coroutines.currentCoroutineContext().isActive) {
             runCatching {
-                val n = NupNative.progress().split('\t')
-                if (n.size == 3 && n[0].isNotEmpty()) {
-                    val d = n[1].toLongOrNull() ?: 0; val t = n[2].toLongOrNull() ?: 0
-                    progress(if (t > 0) d.toFloat() / t else 0f, nativeLabel(n[0]))
-                    return@runCatching
-                }
+                // only a fallback for jobs that don't report their own progress: two readers with different words take turns,
+                // and the card's lines jump (the GB line vanishing, "Adding packages" and its detail swapping places)
+                if (System.currentTimeMillis() - lastOwn < 2000) return@runCatching
+                if (NupNative.progress().substringBefore('\t').isNotEmpty()) { Progress.native()?.let { (f, l) -> set(f, l) }; return@runCatching }
                 py ?: return@runCatching
-                val o = JSONObject(py.getModule("nup_tools").callAttr("get_progress").toString())
-                if (o.optString("phase", "idle") !in setOf("", "idle")) {
-                    progress(o.optDouble("fraction", 0.0).toFloat(), o.optString("detail").ifEmpty { pyLabel(o.optString("phase")) })
-                    return@runCatching
-                }
+                Progress.nupTools()?.let { (f, l) -> set(f, l); return@runCatching }
                 val c = py.getModule("converter").callAttr("get_progress")
                 val cp = c.callAttr("get", "phase")?.toString() ?: "idle"
-                if (cp != "idle") { progress(c.callAttr("get", "fraction")?.toFloat() ?: 0f, if (cp == "verifying") "Checking" else "Compressing"); return@runCatching }
+                if (cp != "idle") { set(c.callAttr("get", "fraction")?.toFloat() ?: 0f, if (cp == "verifying") "Checking" else "Compressing"); return@runCatching }
                 val e = JSONObject(py.getModule("eden_export").callAttr("get_progress").toString())
-                if (e.optString("phase", "idle") != "idle") progress(e.optDouble("fraction", 0.0).toFloat(), "Taking it out of Eden")
+                if (e.optString("phase", "idle") != "idle") set(e.optDouble("fraction", 0.0).toFloat(), "Taking it out of Eden")
             }
             delay(500)
         }
-    }
-
-    private fun nativeLabel(step: String) = when {
-        step.startsWith("unpack/") -> "Unpacking a solid NSZ"
-        step.startsWith("check/") -> "Checking compressed data"
-        step.endsWith("/romfs") -> "Writing game data"
-        step.endsWith("/exefs") -> "Writing code"
-        step == "toc" -> "Finishing"
-        step == "probe" -> "Reading files"
-        else -> step
-    }
-
-    private fun pyLabel(p: String) = when (p) {
-        "scan" -> "Reading the folder"; "pack" -> "Packing"; "compress" -> "Compressing"; "finish" -> "Finishing"
-        "verify" -> "Checking"; "shift" -> "Making room"; "append" -> "Adding packages"; "convert" -> "Building the .nsz"; else -> p
     }
 
     @android.annotation.SuppressLint("MissingPermission")   // without it Android simply shows nothing

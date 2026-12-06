@@ -49,6 +49,18 @@ object Progress {
         return done.toFloat() / total to "$what · ${human(done)} of ${human(total)}"
     }
 
+    /** The .nup tools (nup_tools.get_progress): "step · detail". The same words for every reader of it, so the card never alternates. */
+    fun nupTools(): Pair<Float, String>? {
+        val o = JSONObject(Python.getInstance().getModule("nup_tools").callAttr("get_progress").toString())
+        val ph = when (o.optString("phase")) {
+            "scan" -> "Reading the folder"; "pack" -> "Packing"; "compress" -> "Compressing"; "finish" -> "Finishing"; "verify" -> "Checking"
+            "shift" -> "Making room"; "append" -> "Adding packages"; "blocks" -> "Indexing the .nup"; "convert" -> "Building the .nsz"; else -> ""
+        }
+        if (ph.isEmpty()) return null
+        val d = o.optString("detail").substringAfterLast('/').take(60)
+        return o.optDouble("fraction", 0.0).toFloat() to (ph + if (d.isNotEmpty()) " · $d" else "")
+    }
+
     /** A Python module with get_progress() → {"phase", "fraction", "detail"?}; [labels] turns a phase into words. */
     fun python(module: String, labels: (String) -> String = { it }): Pair<Float, String>? {
         val o = JSONObject(Python.getInstance().getModule(module).callAttr("get_progress").toString().let { s ->

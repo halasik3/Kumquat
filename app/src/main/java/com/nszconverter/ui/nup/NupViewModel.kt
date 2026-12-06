@@ -1250,10 +1250,9 @@ class NupViewModel @Inject constructor(
             while (isActive) {
                 runCatching {
                     val o = JSONObject(tools.callAttr("get_progress").toString())
-                    val ph = when (o.optString("phase")) { "scan" -> "Reading the folder"; "pack" -> "Packing"; "compress" -> "Compressing"; "finish" -> "Finishing"; "verify" -> "Checking"; "shift" -> "Making room"; "append" -> "Adding packages"; "blocks" -> "Indexing the .nup"; else -> "" }
-                    _state.update { it.copy(phase = ph, detail = o.optString("detail"), progress = o.optDouble("fraction", 0.0).toFloat()) }
-                    val d = o.optString("detail").substringAfterLast('/').take(60)
-                    if (ph.isNotEmpty()) com.nszconverter.tasks.TaskQueue.progress(o.optDouble("fraction", 0.0).toFloat(), ph + if (d.isNotEmpty()) " · $d" else "")
+                    val p = com.nszconverter.tasks.Progress.nupTools()
+                    _state.update { it.copy(phase = p?.second?.substringBefore(" · ") ?: "", detail = o.optString("detail"), progress = o.optDouble("fraction", 0.0).toFloat()) }
+                    p?.let { (f, l) -> com.nszconverter.tasks.TaskQueue.progress(f, l) }
                 }
                 delay(400)
             }
