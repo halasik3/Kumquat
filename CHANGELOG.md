@@ -6,6 +6,29 @@ The in-app updater only offers published version releases.
 
 ## [Unreleased]
 
+## [1.2.0] — 2026-12-06
+
+### New
+- **A new layout.** Five tabs: Library, Repack, Queue, Clean up, Settings. History now lives in the Queue: Now | Repacks | Clean up.
+- **History that stays.** Finished jobs are kept after closing the app: searchable, grouped by day, with sizes, time taken, the
+  error of a failed job, colored logs (copy / share / save), Try again and a link to the game in the Library.
+- **A record of every deletion.** Clean up, removing from Eden and deleting base game files are listed file by file, with
+  where it was, its size and why it went.
+- **Library:** one tile per game (its .nup, .nsz and game files together); search and sort; a page per game with what's inside,
+  what plays it, each file's actions and the game's history. Game files (.nsp / .xci) not built yet show up with a Build button.
+- **DLC by name**, looked up once each from the open Nlib title database (only the DLC's id is sent; off in Settings).
+- **Extract a .nup to a folder** (Convert files, or Extract on a game's page): base/, updates/, dlc/ with exefs and romfs, every file
+  checked; packs back with Dump folder — e.g. for mods.
+- **Open with Kumquat** from a file manager: a .nup opens its Library page, a game file opens Game files.
+
+### Improved
+- Landscape: Repack, Library and History use as many columns as fit; forms and lists keep a readable width.
+- The Library opens much faster (what's inside each .nup is remembered until the file changes).
+- Clean up scans by itself when opened, shows what can go on its tab, and folds long notes away.
+- Queue: game icons, ▲▼ to reorder, an "All done" summary; a short vibration when a job ends.
+- Undo after hiding an update offer; game lists moved to Settings; the same size format everywhere.
+
+
 ## [1.1.0] — 2026-12-06
 
 ### New
