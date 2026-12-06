@@ -376,7 +376,7 @@ class EdenExportViewModel @Inject constructor(
                 val r = NupNative.probe(f.absolutePath)
                 if (r.trimStart().startsWith("{")) { log("${f.name}: ${JSONObject(r).optString("error")}"); emptyList() }
                 else org.json.JSONArray(r).let { a -> (0 until a.length()).map { i -> a.getJSONObject(i) }.map { o ->
-                    GameTitle(o.getString("title_id"), o.getString("app_id"), o.getInt("kind"), o.getLong("version"), o.optString("name"), o.optLong("size"), f.absolutePath, o.optString("display_version"))
+                    GameTitle(o.getString("title_id"), o.getString("app_id"), o.getInt("kind"), o.getLong("version"), o.optString("name"), o.optLong("size"), f.absolutePath, o.optString("display_version"), required = o.optLong("required"))
                 } }
             }
             if (titles.none { it.kind == 0 }) { log("${f.name} has no base game in it."); return@launch }
@@ -395,7 +395,7 @@ class EdenExportViewModel @Inject constructor(
         val r = NupNative.probe(f.absolutePath)
         if (r.trimStart().startsWith("{")) { log("${f.name}: ${JSONObject(r).optString("error")}"); emptyList() }
         else org.json.JSONArray(r).let { a -> (0 until a.length()).map { i -> a.getJSONObject(i) }.map { o ->
-            GameTitle(o.getString("title_id"), o.getString("app_id"), o.getInt("kind"), o.getLong("version"), o.optString("name"), o.optLong("size"), f.absolutePath, o.optString("display_version"))
+            GameTitle(o.getString("title_id"), o.getString("app_id"), o.getInt("kind"), o.getLong("version"), o.optString("name"), o.optLong("size"), f.absolutePath, o.optString("display_version"), required = o.optLong("required"))
         } }
     }
 

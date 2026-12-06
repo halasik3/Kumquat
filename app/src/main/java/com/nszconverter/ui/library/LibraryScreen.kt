@@ -218,19 +218,14 @@ private fun LibRow(g: LibGame, offer: UpdateFinder.Found?, onEdit: () -> Unit, o
                     Text("${g.storage} · ${g.folder}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            // Switch 2 games (title ids 04…) are checked against BananaNative's list, Switch 1 games against Peanuts Native's
-            val port = if (g.appId.startsWith("04")) "BananaNative" else "Peanuts Native"
-            val (nText, nColor) = when (g.native) {
-                "supported" -> "Supported in $port" to MaterialTheme.colorScheme.secondary
-                "mismatch" -> "$port's profile is for another version — ${g.nativeNote}" to MaterialTheme.colorScheme.error
-                "experimental" -> "Experimental in $port" to MaterialTheme.colorScheme.tertiary
-                else -> "No $port profile — not supported there" to MaterialTheme.colorScheme.onSurfaceVariant
+            // 🥜 Peanuts Native (Switch 1) / 🍌 BananaNative (Switch 2), ✓ ✗ ~, and the badge for base-free updates
+            Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (g.appId.isNotEmpty()) com.nszconverter.ui.components.PortBadge(g.appId, g.updateVersion, g.update.removePrefix("v").takeIf { !it.all(Char::isDigit) })
+                if (g.format == "nup" && g.updateVersion > 0) Badge(
+                    if (g.indexed) "Indexed" else "Not indexed · needs base",
+                    if (g.indexed) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
+                )
             }
-            Text(nText, style = MaterialTheme.typography.bodySmall, color = nColor, modifier = Modifier.padding(top = 4.dp), maxLines = 3, overflow = TextOverflow.Ellipsis)
-            if (g.format == "nup" && g.updateVersion > 0) Badge(
-                if (g.indexed) "Indexed" else "Not indexed · needs base",
-                if (g.indexed) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
-            )
             when (g.compression) {
                 "none" -> "Not compressed"
                 "some" -> "Partly compressed"
@@ -258,7 +253,7 @@ private fun LibRow(g: LibGame, offer: UpdateFinder.Found?, onEdit: () -> Unit, o
 /** A small rounded label, e.g. whether a .nup's update is indexed (updates then go in without the base file). */
 @Composable
 private fun Badge(text: String, color: androidx.compose.ui.graphics.Color) {
-    androidx.compose.material3.Surface(color = color, shape = androidx.compose.foundation.shape.RoundedCornerShape(50), modifier = Modifier.padding(top = 6.dp)) {
+    androidx.compose.material3.Surface(color = color, shape = androidx.compose.foundation.shape.RoundedCornerShape(50)) {
         Text(text, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp))
     }
 }

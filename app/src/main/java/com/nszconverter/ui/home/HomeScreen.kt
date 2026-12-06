@@ -220,6 +220,7 @@ private fun UpdateOffers(offers: List<com.nszconverter.nup.UpdateFinder.Found>, 
                     com.nszconverter.nup.GameIcon(f.nup, Modifier.padding(end = 10.dp), size = 40.dp)
                     Column(Modifier.weight(1f)) {
                         Text(f.game, style = MaterialTheme.typography.titleSmall, maxLines = 2)
+                        f.update?.let { u -> com.nszconverter.ui.components.PortBadge(f.appId, u.version, u.displayVersion, Modifier.padding(vertical = 2.dp)) }
                         Text(
                             listOfNotNull(
                                 f.update?.let { u -> "update ${u.displayVersion.ifEmpty { "v${u.version}" }}" + if (f.matchesProfile) " (the version ${if (f.appId.startsWith("04")) "BananaNative" else "Peanuts Native"} supports)" else "" },

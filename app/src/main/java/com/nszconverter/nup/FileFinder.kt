@@ -82,7 +82,7 @@ object FileFinder {
             val r = NupNative.probe(f.absolutePath)
             if (r.trimStart().startsWith("{")) emptyList()
             else JSONArray(r).let { a -> (0 until a.length()).map { i -> a.getJSONObject(i) }.map { o: JSONObject ->
-                GameTitle(o.getString("title_id"), o.getString("app_id"), o.getInt("kind"), o.getLong("version"), o.optString("name"), o.optLong("size"), f.absolutePath, o.optString("display_version"))
+                GameTitle(o.getString("title_id"), o.getString("app_id"), o.getInt("kind"), o.getLong("version"), o.optString("name"), o.optLong("size"), f.absolutePath, o.optString("display_version"), required = o.optLong("required"))
             } }
         }.getOrDefault(emptyList())
     }
@@ -107,7 +107,7 @@ object FileFinder {
                     val r = NupNative.probe(f.absolutePath)
                     if (r.trimStart().startsWith("{")) emptyList()
                     else JSONArray(r).let { a -> (0 until a.length()).map { i -> a.getJSONObject(i) }.map { o: JSONObject ->
-                        GameTitle(o.getString("title_id"), o.getString("app_id"), o.getInt("kind"), o.getLong("version"), o.optString("name"), o.optLong("size"), f.absolutePath, o.optString("display_version"))
+                        GameTitle(o.getString("title_id"), o.getString("app_id"), o.getInt("kind"), o.getLong("version"), o.optString("name"), o.optLong("size"), f.absolutePath, o.optString("display_version"), required = o.optLong("required"))
                     } }
                 }.getOrDefault(emptyList())
             }

@@ -32,7 +32,9 @@ enum class NupTool { GAME, FOLDER, COMPRESS, EDIT, TO_EDEN }
 /** A package inside a .nup (Edit a .nup). kind: 0 base, 1 update, 2 DLC. */
 data class NupPkg(val index: Int, val kind: Int, val titleId: String, val version: Long, val display: String, val name: String, val size: Long)
 
-data class GameTitle(val titleId: String, val appId: String, val kind: Int, val version: Long, val name: String, val size: Long, val file: String, val displayVersion: String = "") {
+data class GameTitle(val titleId: String, val appId: String, val kind: Int, val version: Long, val name: String, val size: Long, val file: String, val displayVersion: String = "",
+    /** A DLC: the oldest game version (update number) it's made for; 0 unknown or none. */
+    val required: Long = 0) {
     val kindLabel get() = when (kind) { 0 -> "Base"; 1 -> "Update"; else -> "DLC" }
 }
 
@@ -194,7 +196,7 @@ class NupViewModel @Inject constructor(
                     val r = NupNative.probe(p)
                     if (r.trimStart().startsWith("{")) { log("${File(p).name}: ${JSONObject(r).optString("error")}"); emptyList() }
                     else JSONArray(r).let { a -> (0 until a.length()).map { i -> a.getJSONObject(i) }.map { o ->
-                        GameTitle(o.getString("title_id"), o.getString("app_id"), o.getInt("kind"), o.getLong("version"), o.optString("name"), o.optLong("size"), p, o.optString("display_version"))
+                        GameTitle(o.getString("title_id"), o.getString("app_id"), o.getInt("kind"), o.getLong("version"), o.optString("name"), o.optLong("size"), p, o.optString("display_version"), required = o.optLong("required"))
                     } }
                 }
             }
@@ -570,7 +572,7 @@ class NupViewModel @Inject constructor(
         val r = NupNative.probe(p)
         if (r.trimStart().startsWith("{")) return ConvFile(p, JSONObject(r).optString("error"), false, false)
         val t = JSONArray(r).let { a -> (0 until a.length()).map { i -> a.getJSONObject(i) }.map { o ->
-            GameTitle(o.getString("title_id"), o.getString("app_id"), o.getInt("kind"), o.getLong("version"), o.optString("name"), o.optLong("size"), p, o.optString("display_version"))
+            GameTitle(o.getString("title_id"), o.getString("app_id"), o.getInt("kind"), o.getLong("version"), o.optString("name"), o.optLong("size"), p, o.optString("display_version"), required = o.optLong("required"))
         } }
         val apps = t.map { it.appId }.distinct()
         val game = apps.size == 1 && t.any { it.kind == 0 || it.kind == 1 }
@@ -838,6 +840,9 @@ class NupViewModel @Inject constructor(
         }
     }
 
+    /** Keep or remove several packages at once (the folded DLC row). */
+    fun setRemove(indexes: List<Int>, remove: Boolean) = _state.update { it.copy(editRemove = if (remove) it.editRemove + indexes else it.editRemove - indexes.toSet()) }
+
     fun toggleRemove(index: Int) = _state.update { it.copy(editRemove = if (index in it.editRemove) it.editRemove - index else it.editRemove + index) }
 
     fun addEditFiles(uris: List<Uri>) {
@@ -866,7 +871,7 @@ class NupViewModel @Inject constructor(
                     val r = NupNative.probe(p)
                     if (r.trimStart().startsWith("{")) { log("${File(p).name}: ${JSONObject(r).optString("error")}"); emptyList() }
                     else JSONArray(r).let { a -> (0 until a.length()).map { i -> a.getJSONObject(i) }.map { o ->
-                        GameTitle(o.getString("title_id"), o.getString("app_id"), o.getInt("kind"), o.getLong("version"), o.optString("name"), o.optLong("size"), p, o.optString("display_version"))
+                        GameTitle(o.getString("title_id"), o.getString("app_id"), o.getInt("kind"), o.getLong("version"), o.optString("name"), o.optLong("size"), p, o.optString("display_version"), required = o.optLong("required"))
                     } }
                 }
             }
@@ -966,7 +971,7 @@ class NupViewModel @Inject constructor(
                 return (when (kind) { 1 -> v and 0x800uL.inv(); 2 -> (v - 0x1000uL) and 0xFFFuL.inv(); else -> v }).toString(16).padStart(16, '0')
             }
             val titles = pk.filter { it.getInt("kind") != 0 }.map { o ->
-                GameTitle(o.getString("title_id"), appOf(o.getInt("kind"), o.getString("title_id")), o.getInt("kind"), o.getLong("version"), "", 0L, p, o.optString("display_version"))
+                GameTitle(o.getString("title_id"), appOf(o.getInt("kind"), o.getString("title_id")), o.getInt("kind"), o.getLong("version"), "", 0L, p, o.optString("display_version"), required = o.optLong("required"))
             }
             if (titles.any { it.titleId.trimStart('0').isEmpty() }) { log("${File(p).name}: can't tell which game it belongs to (no main.npdm in it) — not added."); return@launch }
             if (titles.isEmpty()) { log("${File(p).name}: no update or DLC in it${if (pk.any { it.getInt("kind") == 0 }) " (only a base game)" else ""}."); return@launch }

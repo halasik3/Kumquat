@@ -906,6 +906,7 @@ int nx_container_titles(NxContainer *c, NxTitle **out, int *count) {
         t.title_id = u64(b); t.version = u32(b + 8); int type = b[0xC]; uint16_t ext = u16(b + 0xE), cc = u16(b + 0x10);
         t.kind = type == 0x80 ? 0 : type == 0x81 ? 1 : type == 0x82 ? 2 : -1;
         t.app_id = t.kind == 0 ? t.title_id : (ext >= 8 && cf->size >= 0x28 ? u64(b + 0x20) : 0);
+        if (t.kind == 2 && ext >= 0xC && cf->size >= 0x2C) t.required = u32(b + 0x28);   // Kumquat: AddOnContentMetaExtendedHeader.RequiredApplicationVersion
         for (uint32_t k = 0; k < cc; k++) {
             size_t ro = 0x20 + ext + 0x38 * k; if (ro + 0x38 > cf->size) break;
             const uint8_t *r = b + ro; int ct = r[0x36];

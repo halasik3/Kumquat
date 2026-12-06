@@ -30,6 +30,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -45,6 +47,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -416,7 +419,33 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                     if (st.editPkgs.isNotEmpty()) {
                         Spacer(Modifier.height(8.dp))
                         Text("Inside — untick to remove", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        st.editPkgs.forEach { p ->
+                        // DLC folded into one row when there are several (Smash has 99): tap the row to open, the switch keeps / removes them all
+                        val dlcs = st.editPkgs.filter { it.kind == 2 }
+                        var dlcOpen by androidx.compose.runtime.saveable.rememberSaveable(st.editFile) { androidx.compose.runtime.mutableStateOf(false) }
+                        val fold = dlcs.size > 3
+                        (st.editPkgs.filter { it.kind != 2 || !fold }).forEach { p -> PkgRow(p, p.index !in st.editRemove, !st.busy, red, blue, amber) { vm.toggleRemove(p.index) } }
+                        if (fold) {
+                            val kept = dlcs.count { it.index !in st.editRemove }
+                            Row(
+                                Modifier.fillMaxWidth().handheldClickable(MaterialTheme.shapes.medium, !st.busy) { dlcOpen = !dlcOpen }.padding(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                androidx.compose.material3.TriStateCheckbox(
+                                    state = when (kept) { dlcs.size -> androidx.compose.ui.state.ToggleableState.On; 0 -> androidx.compose.ui.state.ToggleableState.Off; else -> androidx.compose.ui.state.ToggleableState.Indeterminate },
+                                    onClick = { vm.setRemove(dlcs.map { it.index }, remove = kept == dlcs.size) }, enabled = !st.busy,
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Pill("DLC", amber)
+                                Spacer(Modifier.width(8.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text("${dlcs.size} DLC" + if (kept < dlcs.size) " · $kept kept" else "", style = MaterialTheme.typography.titleSmall)
+                                    Text("${dlcs.sumOf { it.size }.humanBytes()} · ${if (dlcOpen) "tap to fold" else "tap to see them"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                Icon(if (dlcOpen) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, contentDescription = null)
+                            }
+                            if (dlcOpen) dlcs.forEach { p -> PkgRow(p, p.index !in st.editRemove, !st.busy, red, blue, amber, Modifier.padding(start = 24.dp)) { vm.toggleRemove(p.index) } }
+                        }
+                        if (false) st.editPkgs.forEach { p ->
                             val keep = p.index !in st.editRemove
                             Row(
                                 Modifier.fillMaxWidth().handheldClickable(MaterialTheme.shapes.medium, !st.busy) { vm.toggleRemove(p.index) }.padding(6.dp),
@@ -591,6 +620,25 @@ private fun SwitchRow(title: String, sub: String, checked: Boolean, enabled: Boo
             Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+    }
+}
+
+@Composable
+private fun PkgRow(p: NupPkg, keep: Boolean, enabled: Boolean, red: Color, blue: Color, amber: Color, modifier: Modifier = Modifier, onToggle: () -> Unit) {
+    Row(
+        modifier.fillMaxWidth().handheldClickable(MaterialTheme.shapes.medium, enabled, onToggle).padding(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Switch(checked = keep, onCheckedChange = null, enabled = enabled)
+        Spacer(Modifier.width(10.dp))
+        Pill(when (p.kind) { 0 -> "Base"; 1 -> "Update"; else -> "DLC" }, when (p.kind) { 0 -> red; 1 -> blue; else -> amber })
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.weight(1f)) {
+            Text(p.display.ifEmpty { "v${p.version}" } + if (p.kind == 2) " · ${p.titleId.uppercase()}" else "",
+                style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("${p.size.humanBytes()}${if (!keep) " · will be removed" else ""}", style = MaterialTheme.typography.bodySmall,
+                color = if (keep) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
+        }
     }
 }
 
