@@ -35,6 +35,10 @@ The in-app updater only offers published version releases.
 - Swapping a .nup's update no longer shows the whole file as removed.
 - Offers said "Newer content found" even for an older update.
 
+### Hotfix (same version, build 80)
+- The queue card's progress lines no longer swap places or vanish: two readers wrote the progress in different words and
+  took turns; the queue's own one is now only a fallback for jobs that report nothing.
+
 ## [1.0.5] — 2026-12-05
 
 ### Fixed
