@@ -76,7 +76,7 @@ Kumquat checks this for you. Playing a game in both? Make both, or convert later
 | **Eden installs** | Takes updates and DLC out of Eden. With the game's base file: one `.nup` for the native ports, or one `.nsz` for Eden. Or on their own, as `.nsz` / `.nsp` files. Can free Eden's copy afterwards. |
 | **Game files** | Switch 1 NSP / NSZ / XCI / XCZ files into one `.nup`, one `.nsz`, or both. |
 | **Dump folder** | A Switch 2 dump into a `.nup` for Banana Native, freeing space as it packs. |
-| **Convert files** | Changes a file's format, several files at once: a `.nup` into an `.nsz` for Eden, a game file into a `.nup`, or compressed / uncompressed (`.nsp` ⇄ `.nsz`, `.xci` ⇄ `.xcz`). |
+| **Convert files** | Changes a file's format, several files at once: a `.nup` into an `.nsz` for Eden or back out into a folder (e.g. for mods), a game file into a `.nup`, or compressed / uncompressed (`.nsp` ⇄ `.nsz`, `.xci` ⇄ `.xcz`). |
 | **Edit** | Add or remove updates and DLC in a `.nup` or `.nsz`, or swap the update for a newer or older one. No base file needed when the update installed is indexed. |
 | **Compress** | Shrinks an uncompressed `.nup` in place, e.g. one your native port imported. |
 | **Clean up** | Finds leftovers: files already in a `.nup`, older updates, duplicates, copies still in Eden. Nothing is deleted until you confirm. |

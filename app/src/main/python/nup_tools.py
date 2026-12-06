@@ -960,3 +960,83 @@ def verify(path):
     if not ok:
         raise RuntimeError("; ".join(msgs[:5]) or "verify failed")
     return {"output": path}
+
+
+def extract_nup(path, out_dir) -> str:
+    """A .nup's files back out into a folder, in the dump layout Dump folder packs again:
+    base/, updates/<version>/, dlc/<title id>/<n>/ — each with its exefs/ and romfs/ as in the .nup.
+    Every file is decompressed and checked against its SHA-256. Files already there with the right size are
+    kept, so a stopped run continues where it left off. {"ok", "files", "bytes", "skipped", "out"} or {"ok": false, "error"}"""
+    import nup_edit
+    _stop.clear()
+    try:
+        _s, pkgs = nup_edit._load(path)
+        jobs = []                                       # (target path, file)
+        dlc_n = {}
+        for p in pkgs:
+            kind = int(p["kind"])
+            if kind == F.KIND_BASE:
+                rel = "base"
+            elif kind == F.KIND_UPDATE:
+                rel = os.path.join("updates", str(int(p["version"])))
+            else:
+                tid = f"{p['title_id']:016x}"
+                n = dlc_n.get(tid, 0)
+                dlc_n[tid] = n + 1
+                rel = os.path.join("dlc", tid, str(n))
+            stack = [(p["root"], os.path.join(out_dir, rel))]
+            while stack:
+                d, at = stack.pop()
+                for k in d.kids:
+                    nm = bytes(k.name).decode("utf-8", "surrogateescape")
+                    if nm in ("", ".", "..") or "/" in nm:
+                        raise RuntimeError(f"unsafe name in the .nup: {nm!r}")
+                    if hasattr(k, "kids"):
+                        stack.append((k, os.path.join(at, nm)))
+                    else:
+                        jobs.append((os.path.join(at, nm), k))
+        total = sum(k.size for _, k in jobs) or 1
+        left = sum(k.size for t, k in jobs if not (os.path.isfile(t) and os.path.getsize(t) == k.size))
+        os.makedirs(out_dir, exist_ok=True)
+        st = os.statvfs(out_dir)
+        free = st.f_bavail * st.f_frsize
+        if left > free:
+            return json.dumps({"ok": False, "error": f"Not enough free space: {_human(left)} needed, {_human(free)} free."})
+        import nup_to_nsz as N
+        done = files = skipped = 0
+        for target, k in jobs:
+            _check_stop()
+            if os.path.isfile(target) and os.path.getsize(target) == k.size:
+                if os.path.exists(target + ".part"):
+                    os.remove(target + ".part")       # left from an earlier stopped run
+                done += k.size; skipped += 1
+                _set("extract", done, total, f"{_human(done)} of {_human(total)}")
+                continue
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            part = target + ".part"
+            h = hashlib.sha256()
+            with open(part, "wb") as out:
+                for chunk in N._file_chunks(k):
+                    _check_stop()
+                    out.write(chunk); h.update(chunk)
+                    done += len(chunk)
+                    _set("extract", done, total, f"{_human(done)} of {_human(total)}")
+            if h.digest() != bytes(k.sha):
+                os.remove(part)
+                raise RuntimeError(f"{target}: doesn't match its checksum in the .nup — the .nup may be damaged")
+            os.replace(part, target)
+            files += 1
+        _set("idle", 0, 0)
+        return json.dumps({"ok": True, "files": files, "skipped": skipped, "bytes": total, "out": out_dir})
+    except Stopped:
+        _set("idle", 0, 0)
+        return json.dumps({"ok": False, "stopped": True, "error": "Stopped — start it again to continue"})
+    except Exception as ex:  # noqa
+        _set("idle", 0, 0)
+        return json.dumps({"ok": False, "error": str(ex)})
+    finally:
+        try:
+            import nup_to_nsz as N2
+            N2._close_fds()
+        except Exception:  # noqa
+            pass

@@ -9,6 +9,7 @@ The details behind the [README](../README.md): how each tool works, what it chec
 - [Updates without the base file](#updates-without-the-base-file)
 - [Keeping update files](#keeping-update-files)
 - [DLC and game versions](#dlc-and-game-versions)
+- [Extracting a .nup](#extracting-a-nup)
 - [Compress](#compress)
 - [The Queue](#the-queue)
 - [Clean up](#clean-up)
@@ -122,6 +123,14 @@ Each DLC records the oldest game version it's made for. A DLC newer than the gam
   copy of the original `.nup`.
 - Kumquat remembers each DLC's needed version when it reads one, so this works after the DLC's file is cleaned up.
 
+## Extracting a .nup
+
+**Convert files** (".nup files become: A folder") or **Extract** on a game's page in the Library puts a `.nup`'s files back into a
+folder: `base/`, `updates/<version>/` and `dlc/<title id>/<n>/`, each with its `exefs/` and `romfs/`. Every file is decompressed and
+checked against its checksum. It needs the game's full uncompressed size free; a stopped run continues where it left off. The folder
+is the layout **Dump folder** reads, so after changing files (mods) it packs back into a `.nup`. A Switch 1 `.nup` usually holds only
+the update package — the whole game as patched — so that's what comes out, not a separate untouched base game.
+
 ## Compress
 
 Makes an uncompressed `.nup` smaller — e.g. one your native port imported. It compresses a small sample first and estimates the
@@ -207,5 +216,6 @@ which can't update an installed copy. A fork needs its own key, and its own app 
 | `tools/test_nup_tools.py` | Dump folder and in-place compression, killed and resumed at many points |
 | `tools/test_nup_edit.py` | Edit (add / remove), killed and resumed, compared with a fresh pack |
 | `tools/test_base_gaps.c` | a base game's layout, noted and read back exactly (build line at the top of the file) |
+| `tools/test_nup_extract.py` | a `.nup` extracted to a folder: identical to the dump it came from, continued after a stop, and packed back again |
 | `tools/test_nup_to_nsz.py` | `.nup → .nsz`: the NCZ read back with nsz's own reader, every hash, ExeFS, RomFS and CNMT |
 | `tools/test_roundtrip_importer.py` | `.nup → .nsz → .nup` through Peanuts Native's importer, built as a host library |

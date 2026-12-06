@@ -79,6 +79,8 @@ data class NupUiState(
     /** Convert files: the picked files, and what a game file becomes: "nup" (a .nup) or "zip" (compress / decompress). */
     val convFiles: List<ConvFile> = emptyList(),
     val convMode: String = "nup",
+    /** What a .nup becomes in Convert files: "nsz" (one file for Eden) or "folder" (its files, extracted). */
+    val convNupTo: String = "nsz",
     // 2. folder -> .nup
     val folder: String? = null,
     val folders: List<String> = emptyList(),
@@ -437,6 +439,7 @@ class NupViewModel @Inject constructor(
             NupTool.EDIT -> com.nszconverter.ui.library.NupLaunch.edit?.let { com.nszconverter.ui.library.NupLaunch.edit = null; openEdit(it) }
             NupTool.COMPRESS -> com.nszconverter.ui.library.NupLaunch.compress?.let { com.nszconverter.ui.library.NupLaunch.compress = null; addNups(listOf(it)) }
             NupTool.GAME -> com.nszconverter.ui.library.NupLaunch.game?.let { com.nszconverter.ui.library.NupLaunch.game = null; addGamePaths(listOf(it)) }
+            NupTool.TO_EDEN -> com.nszconverter.ui.library.NupLaunch.extract?.let { com.nszconverter.ui.library.NupLaunch.extract = null; addConvPath(it, "folder") }
             else -> {}
         }
     }
@@ -564,6 +567,15 @@ class NupViewModel @Inject constructor(
     fun removeConvFile(path: String) = _state.update { it.copy(convFiles = it.convFiles.filter { f -> f.path != path }) }
     fun clearConvFiles() = _state.update { it.copy(convFiles = emptyList()) }
     fun setConvMode(m: String) = _state.update { it.copy(convMode = m) }
+    fun setConvNupTo(m: String) = _state.update { it.copy(convNupTo = m) }
+
+    /** Library → Extract: Convert files with this .nup picked, set to a folder. */
+    private fun addConvPath(p: String, nupTo: String) {
+        viewModelScope.launch {
+            val added = withContext(Dispatchers.IO) { listOf(p).filter { q -> _state.value.convFiles.none { it.path == q } }.map { describeConv(it) } }
+            _state.update { it.copy(convFiles = it.convFiles + added, convNupTo = nupTo, toEdenOut = it.toEdenOut ?: File(p).parent) }
+        }
+    }
 
     /** What a picked file holds (blocking). */
     private fun describeConv(p: String): ConvFile {
@@ -625,6 +637,9 @@ class NupViewModel @Inject constructor(
             val file = File(f.path)
             val ext = file.extension.lowercase()
             when {
+                f.isNup && st.convNupTo == "folder" -> launchTool(NupTool.TO_EDEN, "${file.name} → folder") {
+                    com.nszconverter.tasks.RepackOps.extract(file, out)
+                }
                 f.isNup -> launchTool(NupTool.TO_EDEN, "${file.name} → .nsz") {
                     val need = file.length() + (256L shl 20)
                     if (freeAt(out) in 0 until need) error("Not enough free space in ${File(out).name}: about ${human(need)} needed, ${human(freeAt(out))} free.")

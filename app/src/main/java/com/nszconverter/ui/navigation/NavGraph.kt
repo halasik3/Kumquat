@@ -58,6 +58,7 @@ fun NavGraph(
                 onEdit = { openInRepack(navController, RepackRoutes.EDIT) },
                 onCompress = { openInRepack(navController, RepackRoutes.COMPRESS) },
                 onBuild = { openInRepack(navController, RepackRoutes.GAME) },
+                onConvert = { openInRepack(navController, RepackRoutes.TO_EDEN) },
             )
         }
         composable(Destination.Repack.route) {

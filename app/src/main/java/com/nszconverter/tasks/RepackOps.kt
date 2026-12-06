@@ -9,6 +9,25 @@ import java.io.File
 
 /** Repack → Convert files: a .nup into an Eden .nsz, a game file into a .nup, and NSP ⇄ NSZ / XCI ⇄ XCZ. Run inside a queued job. */
 object RepackOps {
+    /**
+     * A .nup's files out into a folder next to the output: base/, updates/<version>/, dlc/<id>/<n>/, each with exefs/ and romfs/ —
+     * the layout Dump folder packs again. Every file decompressed and checked; a stopped run continues where it left off.
+     */
+    fun extract(file: java.io.File, outDir: String) {
+        val dest = java.io.File(outDir, file.nameWithoutExtension)
+        TaskQueue.markResumable()
+        val r = org.json.JSONObject(kotlinx.coroutines.runBlocking {
+            Progress.polling(Progress::nupTools) {
+                com.chaquo.python.Python.getInstance().getModule("nup_tools").callAttr("extract_nup", file.absolutePath, dest.absolutePath).toString()
+            }
+        })
+        TaskQueue.markResumable(false)
+        if (!r.optBoolean("ok")) error(r.optString("error"))
+        TaskQueue.log("✓ ${dest.absolutePath} · ${r.optInt("files")} files written" + (if (r.optInt("skipped") > 0) ", ${r.optInt("skipped")} already there" else "") +
+            " · ${human(r.optLong("bytes"))}")
+        TaskQueue.log("Packs back into a .nup with Repack → Dump folder.")
+    }
+
     private fun human(b: Long) = if (b >= 1L shl 30) "%.2f GB".format(b / (1L shl 30).toDouble()) else "%.0f MB".format(b / (1L shl 20).toDouble())
 
     private fun free(dir: String) = runCatching { android.os.StatFs(dir).availableBytes }.getOrDefault(-1L)

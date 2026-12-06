@@ -131,6 +131,8 @@ object NupLaunch {
     @Volatile var compress: String? = null
     /** A game file opened with Kumquat: Game files with it picked. */
     @Volatile var game: String? = null
+    /** A .nup to extract: Convert files with it picked, set to a folder. */
+    @Volatile var extract: String? = null
 }
 
 class LibraryViewModel(app: android.app.Application) : androidx.lifecycle.AndroidViewModel(app) {
@@ -222,7 +224,7 @@ class LibraryViewModel(app: android.app.Application) : androidx.lifecycle.Androi
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LibraryScreen(padding: PaddingValues, onEdit: () -> Unit, onCompress: () -> Unit, onBuild: () -> Unit = {}, vm: LibraryViewModel = viewModel()) {
+fun LibraryScreen(padding: PaddingValues, onEdit: () -> Unit, onCompress: () -> Unit, onBuild: () -> Unit = {}, onConvert: () -> Unit = {}, vm: LibraryViewModel = viewModel()) {
     val st by vm.state.collectAsStateWithLifecycle()
     val offers by UpdateFinder.found.collectAsStateWithLifecycle()
     val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -251,7 +253,7 @@ fun LibraryScreen(padding: PaddingValues, onEdit: () -> Unit, onCompress: () -> 
         androidx.activity.compose.BackHandler { openPath = null }
         GamePage(g, padding, offer = offers.firstOrNull { o -> g.all.any { it.path == o.nup } }, onBack = { openPath = null },
             onEdit = { p -> NupLaunch.edit = p; onEdit() }, onCompress = { p -> NupLaunch.compress = p; onCompress() }, onOffer = add,
-            onBuild = { p -> NupLaunch.game = p; onBuild() })
+            onBuild = { p -> NupLaunch.game = p; onBuild() }, onExtract = { p -> NupLaunch.extract = p; onConvert() })
         return
     }
 
@@ -447,7 +449,7 @@ private fun LibRow(g: LibGame, offer: UpdateFinder.Found?, onOpen: () -> Unit, o
 /** One game's page: what's inside (with DLC names), what it plays in, its actions, and everything that happened to it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun GamePage(g: LibGame, padding: PaddingValues, offer: UpdateFinder.Found?, onBack: () -> Unit, onEdit: (String) -> Unit, onCompress: (String) -> Unit, onOffer: (UpdateFinder.Found) -> Unit, onBuild: (String) -> Unit) {
+private fun GamePage(g: LibGame, padding: PaddingValues, offer: UpdateFinder.Found?, onBack: () -> Unit, onEdit: (String) -> Unit, onCompress: (String) -> Unit, onOffer: (UpdateFinder.Found) -> Unit, onBuild: (String) -> Unit, onExtract: (String) -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val c = MaterialTheme.colorScheme
     // what's inside: the .nup's packages (with sizes), or the .nsz's titles
@@ -527,6 +529,7 @@ private fun GamePage(g: LibGame, padding: PaddingValues, offer: UpdateFinder.Fou
                                 if (f.raw) TextButton(onClick = { onBuild(f.path) }) { Text("Build .nup / .nsz") }
                                 else TextButton(onClick = { onEdit(f.path) }) { Text("Edit") }
                                 if (f.format == "nup" && (f.compression == "none" || f.compression == "some")) TextButton(onClick = { onCompress(f.path) }) { Text("Compress") }
+                                if (f.format == "nup") TextButton(onClick = { onExtract(f.path) }) { Text("Extract") }
                             }
                         }
                     }

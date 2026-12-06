@@ -54,7 +54,7 @@ object Progress {
         val o = JSONObject(Python.getInstance().getModule("nup_tools").callAttr("get_progress").toString())
         val ph = when (o.optString("phase")) {
             "scan" -> "Reading the folder"; "pack" -> "Packing"; "compress" -> "Compressing"; "finish" -> "Finishing"; "verify" -> "Checking"
-            "shift" -> "Making room"; "append" -> "Adding packages"; "blocks" -> "Indexing the .nup"; "convert" -> "Building the .nsz"; else -> ""
+            "shift" -> "Making room"; "append" -> "Adding packages"; "blocks" -> "Indexing the .nup"; "convert" -> "Building the .nsz"; "extract" -> "Extracting"; else -> ""
         }
         if (ph.isEmpty()) return null
         val d = o.optString("detail").substringAfterLast('/').take(60)

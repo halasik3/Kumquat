@@ -365,6 +365,16 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                         ),
                     )
                     Spacer(Modifier.height(10.dp))
+                    if (st.convFiles.any { it.isNup }) {
+                        Text(".nup files become:", style = MaterialTheme.typography.labelLarge)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(selected = st.convNupTo == "nsz", onClick = { vm.setConvNupTo("nsz") }, label = { Text(".nsz for Eden") }, enabled = !st.busy)
+                            FilterChip(selected = st.convNupTo == "folder", onClick = { vm.setConvNupTo("folder") }, label = { Text("A folder (extract)") }, enabled = !st.busy)
+                        }
+                        if (st.convNupTo == "folder") Text("Its files, uncompressed, in base/ updates/ dlc/ — e.g. for mods. Needs the game's full size free; Dump folder packs it back.",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.height(6.dp))
+                    }
                     val games = st.convFiles.count { !it.isNup }
                     if (games > 0) {
                         Text("Game files (.nsp / .nsz / .xci / .xcz) become:", style = MaterialTheme.typography.labelLarge)
@@ -378,7 +388,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                             Column(Modifier.weight(1f)) {
                                 Text("${File(f.path).name} · ${File(f.path).length().humanBytes()}", style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 val what = when {
-                                    f.isNup -> f.info
+                                    f.isNup -> (if (st.convNupTo == "folder") "→ folder · " else "→ .nsz · ") + f.info
                                     st.convMode == "zip" -> "→ " + com.nszconverter.util.Formats.outputName(File(f.path).name).substringAfterLast('.').let { "." + it } + (if (f.ok) " · ${f.info}" else "")
                                     else -> (if (f.game) "→ .nup · " else "") + f.info
                                 }

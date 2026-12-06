@@ -102,7 +102,7 @@ fun RepackScreen(padding: PaddingValues, open: (String) -> Unit) {
                         "An uncompressed .nup: Compress.",
                         "A .nup that needs another update or DLC: Edit.",
                         "A Switch 2 .nup that needs a new update: dump just that, then Edit → Add a dump folder.",
-                        "A .nup for Eden, or .nsp ⇄ .nsz: Convert files.",
+                        "A .nup for Eden, a .nup's files in a folder (e.g. for mods), or .nsp ⇄ .nsz: Convert files.",
                         "Every tool adds its work to the Queue tab: line up several games and leave it running.",
                     ),
                 )
