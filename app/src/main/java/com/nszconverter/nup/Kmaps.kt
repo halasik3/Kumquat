@@ -9,7 +9,21 @@ import java.io.File
  * the base data it needs from the .nup instead of the base file. The same for everyone with that update; kept in the app's storage.
  */
 object Kmaps {
-    private fun dir(ctx: Context) = File(ctx.filesDir, "kmaps").apply { mkdirs() }
+    /**
+     * Documents/Kumquat/indexes on the phone storage (kept when Kumquat is uninstalled or its data cleared, and easy to copy to another
+     * device), or the app's own storage without All files access. Indexes made before are moved there once.
+     */
+    fun dir(ctx: Context): File {
+        val inner = File(ctx.filesDir, "kmaps")
+        if (com.nszconverter.util.GlobalFolders.allFilesAccess()) {
+            val out = File(android.os.Environment.getExternalStorageDirectory(), "Documents/Kumquat/indexes")
+            if (out.isDirectory || out.mkdirs()) {
+                inner.listFiles()?.forEach { f -> val d = File(out, f.name); if (!d.exists() && !f.renameTo(d)) runCatching { f.copyTo(d); f.delete() } }
+                return out
+            }
+        }
+        return inner.apply { mkdirs() }
+    }
 
     fun fileFor(ctx: Context, appId: String, version: Long) = File(dir(ctx), "${appId.lowercase().padStart(16, '0')}-$version.kmap")
 

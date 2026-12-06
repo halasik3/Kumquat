@@ -227,9 +227,9 @@ private fun LibRow(g: LibGame, offer: UpdateFinder.Found?, onEdit: () -> Unit, o
                 else -> "No $port profile — not supported there" to MaterialTheme.colorScheme.onSurfaceVariant
             }
             Text(nText, style = MaterialTheme.typography.bodySmall, color = nColor, modifier = Modifier.padding(top = 4.dp), maxLines = 3, overflow = TextOverflow.Ellipsis)
-            if (g.format == "nup" && g.updateVersion > 0) Text(
-                if (g.indexed) "Updates go in without the base file" else "Updates need the base file (or the update v${g.update} file once, in Edit)",
-                style = MaterialTheme.typography.bodySmall, color = if (g.indexed) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
+            if (g.format == "nup" && g.updateVersion > 0) Badge(
+                if (g.indexed) "Indexed" else "Not indexed · needs base",
+                if (g.indexed) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
             )
             when (g.compression) {
                 "none" -> "Not compressed"
@@ -251,5 +251,14 @@ private fun LibRow(g: LibGame, offer: UpdateFinder.Found?, onEdit: () -> Unit, o
             }
             Spacer(Modifier.size(0.dp))
         }
+    }
+}
+
+
+/** A small rounded label, e.g. whether a .nup's update is indexed (updates then go in without the base file). */
+@Composable
+private fun Badge(text: String, color: androidx.compose.ui.graphics.Color) {
+    androidx.compose.material3.Surface(color = color, shape = androidx.compose.foundation.shape.RoundedCornerShape(50), modifier = Modifier.padding(top = 6.dp)) {
+        Text(text, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp))
     }
 }
