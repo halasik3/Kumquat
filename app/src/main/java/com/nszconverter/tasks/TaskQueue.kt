@@ -62,7 +62,7 @@ object TaskQueue {
         /** Size of what went in and of what came out, for "space saved" (0 when the job doesn't make a smaller copy). */
         val before: Long = 0,
         val after: Long = 0,
-        /** The running step can stop at any point and carry on from there later (Dump folder → .nup, compressing in place). */
+        /** The running step can stop at any point and carry on from there later (Dump folder, compressing in place). */
         val resumable: Boolean = false,
     ) {
         /** Bytes saved by a finished job, or 0. */

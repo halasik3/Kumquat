@@ -324,7 +324,7 @@ class CleanupViewModel @Inject constructor(
                     "Eden can play it from that file instead: add its folder in Eden (external content / game folders). Close Eden before deleting.", true, gameOf(e), e.size)
                 nup != null -> out += Candidate(e.key, e, Action.DELETE, "Installed in Eden — inside ${nup.label}",
                     "Eden can't read .nup files: after removing this, Eden plays the game without this ${kindName(t)}" +
-                        (if (t.kind == 2) " — the DLC disappears in Eden. Make a game .nsz with the DLC inside first (Repack → .nup → Eden)." else ".") + " Close Eden before deleting.",
+                        (if (t.kind == 2) " — the DLC disappears in Eden. Make a game .nsz with the DLC inside first (Repack → Convert files)." else ".") + " Close Eden before deleting.",
                     false, gameOf(e), e.size)
             }
         }

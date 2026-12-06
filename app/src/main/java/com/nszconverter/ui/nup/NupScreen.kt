@@ -138,7 +138,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        when (tool) { NupTool.GAME -> "Game files → .nup / .nsz"; NupTool.FOLDER -> "Dump folder → .nup"; NupTool.COMPRESS -> "Compress a .nup"; NupTool.EDIT -> "Edit a .nup / .nsz"; NupTool.TO_EDEN -> "Convert files" },
+                        when (tool) { NupTool.GAME -> "Game files"; NupTool.FOLDER -> "Dump folder"; NupTool.COMPRESS -> "Compress"; NupTool.EDIT -> "Edit"; NupTool.TO_EDEN -> "Convert files" },
                         style = MaterialTheme.typography.titleLarge,
                     )
                 },
@@ -157,8 +157,8 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                     intro = "One file that holds a whole game: base, update and DLC, already decrypted and compressed file by file. " +
                         "Peanuts Native and BananaNative play a .nup straight away — no import step, so no second copy of the game on your storage.",
                     tips = listOf(
-                        "Switch 1 games (Peanuts Native): use \"Game files → .nup\".",
-                        "Switch 2 dump folders (BananaNative): use \"Dump folder → .nup\".",
+                        "Switch 1 games (Peanuts Native): use \"Game files\".",
+                        "Switch 2 dump folders (BananaNative): use \"Dump folder\".",
                         "Already have a big .nup that Peanuts made? \"Compress a .nup\" shrinks it, even with no free space.",
                         "Files over the size limit below stay uncompressed: the game loads a compressed file whole into RAM.",
                     ),
@@ -181,14 +181,14 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                 }
             }
             if (!st.keysOk) item {
-                Text("prod.keys isn't set up — add it in Settings (needed for Game files → .nup).", color = MaterialTheme.colorScheme.error)
+                Text("prod.keys isn't set up — add it in Settings (needed for Game files).", color = MaterialTheme.colorScheme.error)
             }
 
             if (st.busy) item { ProgressCard(st, onStop = vm::stop) }
 
             // ---------------------------------------------------------------- 1
             if (tool == NupTool.GAME) item {
-                ToolTile("Game files → .nup / .nsz", "Switch 1 · .nup for Peanuts, .nsz for Eden", Icons.Outlined.SportsEsports, red) {
+                ToolTile("Game files", "Switch 1 · .nup for Peanuts, .nsz for Eden", Icons.Outlined.SportsEsports, red) {
                     GuideCard(
                         title = "How to use",
                         intro = "Turns a game's NSP / NSZ / XCI / XCZ files — base, update and DLC — into one compressed .nup.",
@@ -268,7 +268,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
 
             // ---------------------------------------------------------------- 2
             if (tool == NupTool.FOLDER) item {
-                ToolTile("Dump folder → .nup", "Switch 2 · for BananaNative", Icons.Outlined.FolderZip, blue) {
+                ToolTile("Dump folder", "Switch 2 · for BananaNative", Icons.Outlined.FolderZip, blue) {
                     GuideCard(
                         title = "How to use",
                         intro = "Packs a dump folder (base/, updates/<version>/, dlc/…, each with exefs/ and romfs/) into one compressed .nup.",
@@ -301,7 +301,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
 
             // ---------------------------------------------------------------- 3
             if (tool == NupTool.COMPRESS) item {
-                ToolTile("Compress a .nup", "Shrink a raw .nup in place", Icons.Outlined.Compress, amber) {
+                ToolTile("Compress", "Shrink a raw .nup in place", Icons.Outlined.Compress, amber) {
                     GuideCard(
                         title = "How to use",
                         intro = "Some .nup files are stored uncompressed — for example the ones Peanuts Native writes when it imports an NSP / NSZ / XCI. This compresses one you have, so it takes less space.",
@@ -401,7 +401,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
 
             // ---------------------------------------------------------------- 4
             if (tool == NupTool.EDIT) item {
-                ToolTile("Edit a .nup / .nsz", "Add an update or DLC · remove old updates", Icons.Outlined.Layers, blue) {
+                ToolTile("Edit", "Add an update or DLC · remove old updates", Icons.Outlined.Layers, blue) {
                     GuideCard(
                         title = "How to use",
                         intro = "Changes what's inside a .nup without making it again and without needing free space for a second copy.",
@@ -447,7 +447,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                     st.editComp?.takeIf { !st.editIsNsz }?.let { c ->
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            if (c.nothing) c.line else "${c.line} — Compress a .nup does that",
+                            if (c.nothing) c.line else "${c.line} — use Compress",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

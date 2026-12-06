@@ -90,13 +90,13 @@ fun RepackScreen(padding: PaddingValues, open: (String) -> Unit) {
                     intro = "Repack turns your games into other forms. One .nup = a whole game (base + update + DLC) in one compressed file, " +
                         "which Peanuts Native and BananaNative play directly.",
                     tips = listOf(
-                        "Updates/DLC installed in Eden → Eden installs.",
-                        "NSP / NSZ / XCI files of a Switch 1 game → Game files → .nup.",
-                        "A Switch 2 dump folder → Dump folder → .nup.",
-                        "An uncompressed .nup → Compress a .nup.",
-                        "A .nup that needs a newer update or another DLC → Edit a .nup.",
-                        "A Switch 2 .nup that needs a new update or DLC: dump just that, then Edit a .nup → Add a dump folder.",
-                        "A .nup you also want in Eden, a single game file as a .nup, or .nsp ⇄ .nsz → Convert files.",
+                        "Updates / DLC installed in Eden: Eden installs.",
+                        "Switch 1 game files (NSP / NSZ / XCI): Game files.",
+                        "A Switch 2 dump folder: Dump folder.",
+                        "An uncompressed .nup: Compress.",
+                        "A .nup that needs another update or DLC: Edit.",
+                        "A Switch 2 .nup that needs a new update: dump just that, then Edit → Add a dump folder.",
+                        "A .nup for Eden, or .nsp ⇄ .nsz: Convert files.",
                         "Every tool adds its work to the Queue tab: line up several games and leave it running.",
                     ),
                 )
@@ -107,12 +107,12 @@ fun RepackScreen(padding: PaddingValues, open: (String) -> Unit) {
                     scope.launch(kotlinx.coroutines.Dispatchers.IO) { com.nszconverter.nup.GameLists.refreshAll(ctx, force = true) }
                 }
             }
-            item { MenuTile("Eden installs → .nup / .nsz", "Updates & DLC from Eden → .nup or files", Icons.Outlined.Inventory2, red) { open(RepackRoutes.EDEN) } }
-            item { MenuTile("Game files → .nup / .nsz", "Switch 1 files → .nup / .nsz", Icons.Outlined.SportsEsports, red) { open(RepackRoutes.GAME) } }
-            item { MenuTile("Dump folder → .nup", "Switch 2 dump → .nup", Icons.Outlined.FolderZip, blue) { open(RepackRoutes.FOLDER) } }
+            item { MenuTile("Eden installs", "Updates & DLC from Eden → .nup or files", Icons.Outlined.Inventory2, red) { open(RepackRoutes.EDEN) } }
+            item { MenuTile("Game files", "Switch 1 files → .nup / .nsz", Icons.Outlined.SportsEsports, red) { open(RepackRoutes.GAME) } }
+            item { MenuTile("Dump folder", "Switch 2 dump → .nup", Icons.Outlined.FolderZip, blue) { open(RepackRoutes.FOLDER) } }
             item { MenuTile("Convert files", ".nup → .nsz · .nsp ⇄ .nsz · several at once", Icons.Outlined.SwapHoriz, red) { open(RepackRoutes.TO_EDEN) } }
-            item { MenuTile("Edit a .nup / .nsz", "Add or remove updates and DLC", Icons.Outlined.Layers, blue) { open(RepackRoutes.EDIT) } }
-            item { MenuTile("Compress a .nup", "Shrink a .nup in place", Icons.Outlined.Compress, amber) { open(RepackRoutes.COMPRESS) } }
+            item { MenuTile("Edit", "Add or remove updates and DLC", Icons.Outlined.Layers, blue) { open(RepackRoutes.EDIT) } }
+            item { MenuTile("Compress", "Shrink a .nup in place", Icons.Outlined.Compress, amber) { open(RepackRoutes.COMPRESS) } }
         }
     }
 }

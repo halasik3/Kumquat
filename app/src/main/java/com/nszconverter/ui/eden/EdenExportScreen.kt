@@ -118,7 +118,7 @@ fun EdenExportScreen(
         modifier = Modifier.padding(padding),
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Eden installs → .nup / .nsz", style = MaterialTheme.typography.titleLarge) },
+                title = { Text("Eden installs", style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = { com.nszconverter.ui.repack.BackArrow(onBack) },
                 actions = {
                     IconButton(onClick = { viewModel.refresh(); viewModel.scan() }, enabled = !state.busy) {
@@ -273,7 +273,7 @@ fun EdenExportScreen(
                         if (state.asNup) {
                             Spacer(Modifier.height(8.dp))
                             if (!state.allFiles) {
-                                Text("Needs All files access (Game files → .nup page → Open setting).", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                                Text("Needs All files access (Game files page → Open setting).", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                             }
                             Text("Base game file", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             val base = state.baseTitles.firstOrNull { it.kind == 0 }
@@ -380,7 +380,7 @@ fun EdenExportScreen(
                     state.busy && state.titles.isEmpty() -> "Reading Eden…"
                     state.titles.isEmpty() && !(state.asNup && state.baseFile != null) -> "Nothing installed found in Eden — see the log below"
                     state.outputUri == null && !(state.asNup && state.defaultDir != null) -> "Step 2: choose an output folder"
-                    state.asNup && !state.allFiles -> "Turn on All files access (Repack → Game files → .nup)"
+                    state.asNup && !state.allFiles -> "Turn on All files access (Repack → Game files)"
                     state.asNup && state.baseFile == null -> "Pick the base game file"
                     !state.asNup && state.selected.none { id -> state.visibleTitles.any { it.metaId == id } } -> "Tick what to export"
                     else -> null

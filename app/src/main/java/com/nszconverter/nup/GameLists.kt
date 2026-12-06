@@ -275,7 +275,7 @@ class GameList(
         }
         if (!matches) {
             val have = listOfNotNull(d.ifEmpty { null }, ncmVersion?.takeIf { it > 0 }?.let { "v$it" }).joinToString(" / ").ifEmpty { "the base version" }
-            return "$label plays ${g.name} only at ${g.versions} — this .nup would be $have, so the game may draw wrongly or not start. You can patch it later in the app: Repack → Edit a .nup / .nsz → add that update."
+            return "$label plays ${g.name} only at ${g.versions} — this .nup would be $have, so the game may draw wrongly or not start. You can patch it later in the app: Repack → Edit → add that update."
         }
         return null
     }

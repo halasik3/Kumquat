@@ -64,7 +64,7 @@ data class NupUiState(
     val gameInputs: List<String> = emptyList(),
     val gameTitles: List<GameTitle> = emptyList(),
     val gameOutDir: String? = null,
-    /** This game's files found in Download / ROM folders: for Game files → .nup and for Edit a .nup. */
+    /** This game's files found in Download / ROM folders: for Game files and for Edit a .nup. */
     val gameFound: List<GameTitle> = emptyList(),
     val editFound: List<GameTitle> = emptyList(),
     val finding: Boolean = false,
@@ -499,7 +499,7 @@ class NupViewModel @Inject constructor(
         if (!r.optBoolean("ok")) return NupCompInfo("Couldn't read it: ${r.optString("error")}")
         when (r.optString("unfinished")) {
             "inplace" -> return NupCompInfo("Compressing was stopped partway — this continues it")
-            "pack" -> return NupCompInfo("This .nup wasn't finished being built — finish it in Dump folder → .nup first", nothing = true)
+            "pack" -> return NupCompInfo("This .nup wasn't finished being built — finish it in Dump folder first", nothing = true)
         }
         val comp = r.optLong("compressible"); val done = r.optLong("compressed"); val big = r.optLong("big")
         val bigNote = if (big > 0) " · ${human(big)} in files over ${_state.value.capMb} MB stays raw on purpose" else ""
@@ -940,7 +940,7 @@ class NupViewModel @Inject constructor(
         }
     }
 
-    /** Found files worth offering for Game files → .nup: not picked yet, newer than what's picked. */
+    /** Found files worth offering for Game files: not picked yet, newer than what's picked. */
     fun gameSuggestions(st: NupUiState): List<GameTitle> = st.gameFound.filter { f ->
         f.file !in st.gameInputs && when (f.kind) {
             0 -> st.gameTitles.none { it.kind == 0 }
