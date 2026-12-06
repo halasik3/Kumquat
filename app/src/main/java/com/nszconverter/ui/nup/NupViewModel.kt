@@ -121,6 +121,9 @@ data class NupUiState(
     val editHasUpd: Pair<String, Long>? = null,
     val editIndexReady: Boolean = false,
     val editIndexNote: String = "",
+    /** DLC inside the .nup made for a newer game version than the edit leaves it with: asked about before queueing. */
+    val editDlcAsk: List<NupPkg> = emptyList(),
+    val editDlcAskNote: String = "",
     // shared
     val capMb: Int = 64,
 )
@@ -274,8 +277,13 @@ class NupViewModel @Inject constructor(
 
     private fun queueGames(st: NupUiState, groups: List<List<GameTitle>>, outDir: String, asNup: Set<String>?, mismOf: Map<String, String?>) {
         fun off(app: String) = st.gameOutput != "nsz" && (!com.nszconverter.nup.GameLists.listed(context, app) || mismOf[app] != null)
-        for (titles in groups) {
-            val app = titles.first().appId
+        for (all in groups) {
+            val app = all.first().appId
+            // DLC made for a newer game version than this build's update would stop the game starting: left out (their files stay)
+            val upd = all.filter { it.kind == 1 }.maxOfOrNull { it.version } ?: 0L
+            val tooNew = all.filter { it.kind == 2 && it.required > upd }
+            tooNew.forEach { log("${it.name.ifEmpty { it.titleId.uppercase() }}: DLC ${it.titleId.uppercase()} left out — it needs game version ${it.required} or newer, this build has ${if (upd > 0) "update v$upd" else "no update"}.") }
+            val titles = all - tooNew.toSet()
             val inputs = titles.map { it.file }.distinct()
             val nupName = nupNameFor(titles)
             // a game off the .nup lists: .nsz only, unless the user asked for the .nup anyway
@@ -1070,11 +1078,64 @@ class NupViewModel @Inject constructor(
             if (_state.value.editSrc != null) { log("A .nup or a dump folder can only be added to a .nup — for an .nsz, add NSP / NSZ / XCI / XCZ files."); return }
             startEditNsz(); return
         }
+        // DLC made for a newer game version than the .nup will have stops the game starting: never put in, and taken out (asked first)
+        viewModelScope.launch {
+            val st0 = _state.value
+            val cur = st0.editPkgs.filter { it.kind == 1 }.maxOfOrNull { it.version } ?: 0L
+            val newUpd = (st0.editPkgs.filter { it.kind == 1 && it.index !in st0.editRemove }.map { it.version } +
+                st0.editAdd.filter { it.kind == 1 }.map { it.version }).maxOrNull() ?: 0L
+            val badAdd = st0.editAdd.filter { it.kind == 2 && it.required > newUpd }
+            if (badAdd.isNotEmpty()) {
+                badAdd.forEach { log("DLC ${it.titleId.uppercase()} not added: it needs game version ${it.required} or newer, the .nup will have ${if (newUpd > 0) "v$newUpd" else "no update"}.") }
+                val badFiles = badAdd.map { it.file }.toSet().filter { f -> st0.editAdd.filter { it.file == f }.all { it in badAdd } }.toSet()
+                _state.update { it.copy(editAdd = it.editAdd - badAdd.toSet(), editAddFiles = it.editAddFiles - badFiles) }
+            }
+            // the DLC already inside: only when the update changes; their required version comes from their files in your folders
+            val inside = st0.editPkgs.filter { it.kind == 2 && it.index !in st0.editRemove }
+            val badIn = if (newUpd == cur || inside.isEmpty()) emptyList() else withContext(Dispatchers.IO) {
+                val keys = fileManager.keysFile()
+                val known = if (keys.isFile) com.nszconverter.nup.FileFinder.allTitles(context, keys.absolutePath).filter { it.kind == 2 } else emptyList()
+                inside.filter { p ->
+                    val req = known.filter { it.titleId.equals(p.titleId, true) }.let { l -> (l.firstOrNull { it.version == p.version } ?: l.maxByOrNull { it.required })?.required }
+                    req != null && req > newUpd
+                }
+            }
+            if (badIn.isNotEmpty()) {
+                _state.update { it.copy(editDlcAsk = badIn, editDlcAskNote = "the .nup will have ${if (newUpd > 0) "update v$newUpd" else "no update"}") }
+                return@launch
+            }
+            queueEdit(copyFirst = false)
+        }
+    }
+
+    /** The answer to the DLC question: remove them (keeping a copy of the original .nup first, or not), or cancel the edit. */
+    fun answerDlcAsk(go: Boolean, copyFirst: Boolean) {
+        val bad = _state.value.editDlcAsk
+        _state.update { it.copy(editDlcAsk = emptyList()) }
+        if (!go) { log("Edit not queued."); return }
+        _state.update { it.copy(editRemove = it.editRemove + bad.map { p -> p.index }) }
+        log("${bad.size} DLC will be taken out: they need a newer game version than the .nup will have.")
+        queueEdit(copyFirst)
+    }
+
+    private fun queueEdit(copyFirst: Boolean) {
         val st = _state.value
         val path = st.editFile ?: return
         val f = File(path)
         val tmp = File(f.parentFile, ".${f.nameWithoutExtension}.add.nup")
         launchTool(NupTool.EDIT, "Edit ${f.name}") {
+            if (copyFirst && !st.editResume) {
+                // a copy of the original .nup next to it, before anything changes
+                val copy = File(f.parentFile, f.nameWithoutExtension + " (before edit).nup")
+                val free = runCatching { android.os.StatFs(f.parent!!).availableBytes }.getOrDefault(-1L)
+                if (free in 0 until f.length() + (256L shl 20)) error("Not enough free space for a copy of the .nup (${human(f.length())} needed, ${human(free)} free) — nothing was changed.")
+                log("Keeping a copy: ${copy.name}")
+                f.inputStream().use { inp -> copy.outputStream().use { out ->
+                    val buf = ByteArray(8 shl 20); var done = 0L; val total = f.length()
+                    while (true) { val n = inp.read(buf); if (n < 0) break; out.write(buf, 0, n); done += n
+                        com.nszconverter.tasks.TaskQueue.progress(done.toFloat() / total, "Copying the original · ${human(done)} of ${human(total)}") }
+                } }
+            }
             if (!st.editResume) {
                 if (st.editAdd.isEmpty() && st.editRemove.isEmpty()) error("Nothing to change: add files or untick a package.")
                 if (st.editRemove.size == st.editPkgs.size && st.editAdd.isEmpty()) error("That would leave the .nup empty.")

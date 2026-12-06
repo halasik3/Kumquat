@@ -328,7 +328,22 @@ class CleanupViewModel @Inject constructor(
                     false, gameOf(e), e.size)
             }
         }
-        return out.sortedWith(compareBy({ it.game.lowercase() }, { it.holder.label }))
+        // update files to keep (Settings → Keep update files): the newest of each game, and/or the one its native profile is made for.
+        // They stay listed, unticked, so they can still be removed by hand
+        val keepNew = com.nszconverter.util.UpdateKeep.keepsNewest(context); val keepNat = com.nszconverter.util.UpdateKeep.keepsNative(context)
+        val kept = out.map { cnd ->
+            val h = cnd.holder
+            val u = h.titles.singleOrNull()?.takeIf { it.kind == 1 && h.isFile } ?: return@map cnd
+            val app = u.appId
+            val allUpd = all.flatMap { x -> x.titles.filter { it.kind == 1 && it.appId.equals(app, true) } }
+            val newest = allUpd.maxOfOrNull { it.version } ?: 0L
+            val native = com.nszconverter.nup.GameLists.listed(context, app) &&
+                com.nszconverter.nup.GameLists.mismatch(context, app, u.version, u.display.ifEmpty { null }) == null
+            val why = listOfNotNull("the newest update".takeIf { keepNew && u.version == newest },
+                "${if (app.startsWith("04")) "BananaNative" else "Peanuts Native"}'s version".takeIf { keepNat && native })
+            if (why.isEmpty()) cnd else cnd.copy(preticked = false, reason = "Kept: ${why.joinToString(" and ")} (Settings → Keep update files) · ${cnd.reason}")
+        }
+        return kept.sortedWith(compareBy({ it.game.lowercase() }, { it.holder.label }))
     }
 
     // ---------------------------------------------------------------- doing it

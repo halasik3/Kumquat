@@ -128,6 +128,11 @@ fun SettingsScreen(
             Divider()
 
             // -------- Extra folders searched for game files
+            Section("Keep update files") {
+                val ctx2 = androidx.compose.ui.platform.LocalContext.current
+                var keep by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.nszconverter.util.UpdateKeep.get(ctx2)) }
+                com.nszconverter.ui.components.UpdateKeepChooser(keep) { keep = it; com.nszconverter.util.UpdateKeep.set(ctx2, it) }
+            }
             Section("Other folders to search") {
                 com.nszconverter.ui.components.SearchFoldersEditor()
             }

@@ -89,6 +89,8 @@ class MainActivity : ComponentActivity() {
                     AppScaffold(
                         start = if (prefs.onboardingComplete) Destination.Home.route else Destination.Onboarding.route,
                     )
+                    // after updating Kumquat: asked once (new installs answer it on the first-start pages)
+                    if (prefs.onboardingComplete) com.nszconverter.ui.components.UpdateKeepQuestion()
                 }
             }
         }

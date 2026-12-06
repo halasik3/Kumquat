@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -73,6 +75,28 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
     val st by vm.state.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
     androidx.compose.runtime.LaunchedEffect(Unit) { if (tool == NupTool.EDIT) vm.takeUpdateOffer(); vm.takeLaunch(tool) }
+    if (st.editDlcAsk.isNotEmpty()) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { vm.answerDlcAsk(go = false, copyFirst = false) },
+        title = { Text("Some DLC won't work with this version") },
+        text = {
+            Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                Text("${st.editDlcAsk.size} DLC inside need a newer game version than ${st.editDlcAskNote}. Left in, the game may not start, so they'll be taken out. Their files in your folders stay.",
+                    style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(8.dp))
+                st.editDlcAsk.take(20).forEach { Text("• ${it.name.ifEmpty { it.titleId.uppercase() }} (v${it.version})", style = MaterialTheme.typography.bodySmall) }
+                if (st.editDlcAsk.size > 20) Text("… and ${st.editDlcAsk.size - 20} more", style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.height(8.dp))
+                Text("Keep a copy of the original .nup first? It needs as much free space as the .nup.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = { TextButton(onClick = { vm.answerDlcAsk(go = true, copyFirst = true) }) { Text("Keep a copy") } },
+        dismissButton = {
+            Row {
+                TextButton(onClick = { vm.answerDlcAsk(go = false, copyFirst = false) }) { Text("Cancel") }
+                TextButton(onClick = { vm.answerDlcAsk(go = true, copyFirst = false) }) { Text("No copy") }
+            }
+        },
+    )
 
     // back from the All files access screen → check again
     val owner = LocalLifecycleOwner.current

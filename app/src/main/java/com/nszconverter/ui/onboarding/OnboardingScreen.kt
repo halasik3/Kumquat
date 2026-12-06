@@ -125,6 +125,12 @@ fun OnboardingScreen(
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(12.dp))
                     com.nszconverter.ui.components.SetupCard(title = "Setup")
+                    Spacer(Modifier.height(12.dp))
+                    val ctx = androidx.compose.ui.platform.LocalContext.current
+                    var keep by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.nszconverter.util.UpdateKeep.get(ctx) ?: com.nszconverter.util.UpdateKeep.BOTH) }
+                    androidx.compose.runtime.LaunchedEffect(Unit) { if (com.nszconverter.util.UpdateKeep.get(ctx) == null) com.nszconverter.util.UpdateKeep.set(ctx, keep) }
+                    Text("Keep update files", style = MaterialTheme.typography.titleMedium)
+                    com.nszconverter.ui.components.UpdateKeepChooser(keep) { keep = it; com.nszconverter.util.UpdateKeep.set(ctx, it) }
                 }
             }
         }
