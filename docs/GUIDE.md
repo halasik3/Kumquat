@@ -30,7 +30,7 @@ profile**, which is made for one version of the game. Before building a `.nup`, 
 | **Not supported** | no game profile | `.nsz` for Eden |
 
 Each game can be switched between `.nup` and `.nsz`, or all at once. When your update isn't the version the profile is made for,
-the popup says so; build anyway and put the right update in later with **Edit**. In the Library and the Queue the same check shows
+the popup says so; build anyway and put the right update in later with **Edit**. In the Library the same check shows
 as a badge: 🥜 Peanuts Native (Switch 1) or 🍌 BananaNative (Switch 2), with ✓, ✗ (made for another version) or ~ (experimental). Games without a profile get no badge.
 
 **Why not just an `.nsz`?** The native ports don't play an `.nsz` as it is: they import it into a `.nup` first, with the game's
@@ -128,7 +128,7 @@ on purpose: the ports read a compressed file whole into memory.
 
 ## The Queue
 
-Jobs run one at a time, top to bottom, also in the background (the screen stays on while Kumquat is open). Each shows its step, how
+Jobs run one at a time, top to bottom, also in the background (the screen stays on while a job runs with Kumquat open). Each shows its step, how
 far it is and roughly how long is left. Free space is checked before a job is queued. The queue can be paused: Dump folder and
 compressing in place stop partway and continue from there; other jobs finish first. A notification says when a job is done and how
 much space it saved. Finished jobs move to **History** (cleared when the app closes); every log is kept under **History → Logs**.
@@ -160,7 +160,7 @@ deleted until you confirm.
 
 ## Testing in detail
 
-**Tested on a device** (AYN Thor and Odin 3, Peanuts Native 0.1.11, Eden Nightly):
+**Tested on a device** (AYN Thor and Odin 3, Peanuts Native 0.1.11, BananaNative, Eden Nightly):
 
 - **Eden installs → one `.nup`**: Mario Kart 8 Deluxe and Super Mario Odyssey, played in Peanuts Native (6,113 compressed files read
   on the fly). **Queue all games**, the game check popup, removing Eden leftovers, freeing Eden's copy after a build.
@@ -169,7 +169,7 @@ deleted until you confirm.
 - **Edit**: an MK8D `.nup` moved from 3.0.5 to 4.0.1 in place; an `.nsz` edited; Xenoblade Chronicles 3 moved from 3.0.0 back to 2.2.1
   **without the base file** — the hash check passed and the game reaches the main menu.
 - **Convert files**: the MK8D `.nup` as one `.nsz` plays in Eden, Booster Course Pass included.
-- Queue, History, Logs, Library, Update found, Clean up by game, setup, signed builds and in-app updates.
+- Queue, History, Logs, Library, Clean up by game, setup, signed builds and in-app updates.
 
 **Same code as the tested parts, not yet tried on a device:** Eden installs → updates and DLC only; Game files → `.nsz` / both;
 `.nsz` → `.nup`; Edit → add DLC / remove packages; Compress (host-tested with forced kills).

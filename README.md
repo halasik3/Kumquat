@@ -71,7 +71,7 @@ Kumquat checks this for you. Playing a game in both? Make both, or convert later
 | | |
 |---|---|
 | **Queue** | Your jobs, one after another, with progress and time left. Can be paused. |
-| **Library** | Every `.nup` and `.nsz` you have, with 🥜 / 🍌 badges for whether Peanuts Native / BananaNative can play it, and offers when a newer update or DLC is in your folders. **Indexed** means updates go in without the base file. |
+| **Library** | Every `.nup` and `.nsz` you have, with 🥜 / 🍌 badges for whether Peanuts Native / BananaNative can play it, and offers when an update or DLC for it is in your folders. **Indexed** means updates go in without the base file. |
 | **Eden installs** | Takes updates and DLC out of Eden. With the game's base file: one `.nup` for the native ports, or one `.nsz` for Eden. Or on their own, as `.nsz` / `.nsp` files. Can free Eden's copy afterwards. |
 | **Game files** | Switch 1 NSP / NSZ / XCI / XCZ files into one `.nup`, one `.nsz`, or both. |
 | **Dump folder** | A Switch 2 dump into a `.nup` for BananaNative, freeing space as it packs. |
@@ -93,7 +93,7 @@ Early software. Tested on an AYN Thor and Odin 3 with Peanuts Native 0.1.11, Ban
 - **Eden installs**, one game and **Queue all games**: Mario Kart 8 Deluxe, Super Mario Odyssey — played
 - **Game files**: Breath of the Wild 1.9.0 with DLC — played
 - **Dump folder** (Switch 2): Fire Emblem: Fortune's Weave — played in BananaNative
-- **Edit**: Mario Kart 8 Deluxe moved to update 4.0.1; Xenoblade Chronicles 3 moved back to 2.2.1 without the base file — plays
+- **Edit**: Mario Kart 8 Deluxe moved to update 4.0.1; Xenoblade Chronicles 3 moved back to 2.2.1 without the base file — reaches the main menu
 - **Convert files**: `.nup` → `.nsz`, Mario Kart 8 Deluxe with DLC — played in Eden
 - Queue, Library, Clean up, setup, in-app updates
 
@@ -127,7 +127,7 @@ It also builds on:
 - [nsz](https://github.com/nicoboss/nsz) by nicoboss: NSZ / XCZ compression.
 - **The native ports:** [nxnative](https://github.com/seedds/nxnative) by seedds runs Switch games natively on Mac, iPhone and iPad. [Banana Native](https://git.eden-emu.dev/Wick3dPhant0m/BananaNative), by moceure and now maintained by Wick3dPhant0m, is its Android port. [Peanuts Native](https://github.com/igawa6/peanuts-native) by igawa6 is a fork of Banana Native for Switch 1 games.
   - Kumquat includes **Peanuts Native's game importer** (`app/src/main/cpp/nximport`, MIT, © seedds and contributors): the C code that decrypts NSP / NSZ / XCI files, applies updates and writes the `.nup`. Kumquat adds zstd compression, reading an update's base data from an existing `.nup` (`nx_basemap.c`), and reading each DLC's required game version.
-  - The **supported-games lists** for the version warning come from Peanuts Native and Banana Native.
+  - The **game lists** behind the game check and badges come from Peanuts Native and Banana Native.
 - [nup](https://github.com/a55uka/nup) by a55uka: the specification and reference reader / writer of the `.nup` format (MIT), which the nxnative-based ports read. The desktop emulators Lichii and Eglantine open `.nup` files too.
 - [Eden](https://git.eden-emu.dev/eden-emu/eden) and the yuzu family: the NAND layout and file provider that the Eden installs tool reads.
 - [hactool](https://github.com/SciresM/hactool) and [switchbrew](https://switchbrew.org/): the documentation of the Switch formats (BKTR patches, CNMT) the index and DLC checks follow.
@@ -140,7 +140,7 @@ Kumquat is not affiliated with Nintendo, Eden, nxnative, Banana Native or Peanut
 
 Most of the code added in this fork was written by an AI model, **Claude (Anthropic)**, working
 under the maintainer's direction. That covers the Eden installs tool, the `.nup` and `.nsz` tools, Clean up,
-the version check, setup, updates and the UI theme.
+the game check, updates without the base file, setup, updates and the UI theme.
 
 - The maintainer decided what to build, tested it on a device, and sent back logs and screenshots. [Testing in detail](docs/GUIDE.md#testing-in-detail) says exactly what has been tested.
 - AI-written code can be wrong in ways that look right. **Keep a backup** of anything you can't easily dump again before you delete, edit in place, or use "free space as it packs".
