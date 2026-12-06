@@ -438,6 +438,7 @@ int nx_vbase_attach(NxNca *pn, int ro, uint64_t base_tid) {
 // before building: does the .nup hold every base byte update U2 reads? {"need", "missing"} in bytes
 NXIMPORT_API int nximport_vbase_check(const char *update_file, const char *resolved, const char *nup, char *out, size_t cap) {
     NxContainer uc; int uco = 0; NxTitle *ut = NULL; int nut = 0; NxNca un; int uno = 0; NxNcz *uz = NULL; VBase *v = NULL; Span *cov = NULL; size_t nc = 0, ccap = 0; int rc = -1;
+    Span *gap = NULL; size_t ng = 0, gcap = 0;   // the missing parts, in the update's own (patched) offsets: where the guessed zeros land
     if (!nx_keys.loaded) { nx_err("keys not loaded"); return -1; }
     if (!(v = vb_load(resolved, nup))) return -1;
     // what the .nup holds, in base offsets: each R range, cut to the parts of it inside a file of the .nup
@@ -470,6 +471,9 @@ NXIMPORT_API int nximport_vbase_check(const char *update_file, const char *resol
     uno = 1;
     int us = nx_nca_find_section(&un, NX_FS_ROMFS);
     uint64_t need = 0, missing = 0;
+#define GAP_ADD(va, len_) do { if (ng == gcap) { gcap = gcap ? gcap * 2 : 256; Span *g2 = realloc(gap, gcap * sizeof(Span)); if (!g2) NX_FAIL("out of memory"); gap = g2; } \
+                               gap[ng++] = (Span){ (va), (va) + (len_) }; } while (0)
+    int guess_ok = -1; char guess_why[400] = "";
     if (us >= 0 && un.sec[us].crypt_type == 4) {
         if (nx_nca_set_vbase(&un, us, vb_none, NULL)) goto fail;
         const NxBktr *k = un.sec[us].bktr;
@@ -480,16 +484,40 @@ NXIMPORT_API int nximport_vbase_check(const char *update_file, const char *resol
             // the part of [a, b) no covered span holds
             size_t lo = 0, hi = nc; while (lo < hi) { size_t m = (lo + hi) / 2; if (cov[m].b <= a) lo = m + 1; else hi = m; }
             uint64_t p = a;
-            for (size_t j = lo; j < nc && cov[j].a < b && p < b; j++) { if (cov[j].a > p) missing += cov[j].a - p; if (cov[j].b > p) p = cov[j].b; }
-            if (p < b) missing += b - p;
+            uint64_t va = k->r[i].virt;
+            for (size_t j = lo; j < nc && cov[j].a < b && p < b; j++) {
+                if (cov[j].a > p) { missing += cov[j].a - p; GAP_ADD(va + (p - a), cov[j].a - p); }
+                if (cov[j].b > p) p = cov[j].b;
+            }
+            if (p < b) { missing += b - p; GAP_ADD(va + (p - a), b - p); }
+        }
+        // A little missing is read as zeros while building. Check that guess now, before the long build: read just the update's data blocks that hold
+        // those bytes, through the same reader, against the update's own hashes. A wrong guess is then known in seconds, and nothing has been written.
+        if (missing && missing <= VB_GUESS_MAX) {
+            uint8_t *buf = malloc(1 << 20);
+            if (!buf) NX_FAIL("out of memory");
+            guess_ok = 1;
+            if (nx_nca_set_vbase(&un, us, vb_read, v) || nx_sec_verify(&un, us, "the update")) guess_ok = 0;
+            for (size_t g = 0; guess_ok && g < ng; g++)
+                for (uint64_t o = gap[g].a; o < gap[g].b; ) {
+                    size_t n = (size_t)(gap[g].b - o < (1u << 20) ? gap[g].b - o : (1u << 20));
+                    if (nx_sec_read(&un, us, o, buf, n)) { guess_ok = 0; break; }
+                    o += n;
+                }
+            if (!guess_ok) snprintf(guess_why, sizeof guess_why, "%s", nximport_last_error());
+            free(buf);
         }
     }
-    snprintf(out, cap, "{\"need\":%llu,\"missing\":%llu,\"update_version\":%u,\"index_version\":%u}",
-             (unsigned long long)need, (unsigned long long)missing, u->version, v->ver);
+#undef GAP_ADD
+    { char why[480] = ""; size_t w = 0;   // the reason, JSON-escaped
+      for (const char *c = guess_why; *c && w + 3 < sizeof why; c++) { if (*c == '"' || *c == '\\') why[w++] = '\\'; why[w++] = (unsigned char)*c < 0x20 ? ' ' : *c; }
+      snprintf(out, cap, "{\"need\":%llu,\"missing\":%llu,\"guess_ok\":%d,\"guess_why\":\"%s\",\"update_version\":%u,\"index_version\":%u}",
+               (unsigned long long)need, (unsigned long long)missing, guess_ok, why, u->version, v->ver); }
     rc = 0;
 fail:
-    free(cov); vb_free(v);
-    if (uno) nx_nca_close(&un);
+    free(gap); free(cov);
+    if (uno) nx_nca_close(&un);   // before the index it may read through
+    uno = 0; vb_free(v);
     if (uz) nx_ncz_close(uz);
     free(ut); if (uco) nx_container_close(&uc);
     return rc;
