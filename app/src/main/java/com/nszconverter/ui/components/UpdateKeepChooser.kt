@@ -22,17 +22,17 @@ import com.nszconverter.ui.theme.handheldClickable
 import com.nszconverter.util.UpdateKeep
 
 private val OPTIONS = listOf(
-    UpdateKeep.BOTH to "Both — the newest and the native port's version (one file when they're the same)",
-    UpdateKeep.NEWEST to "The newest only (e.g. for Eden)",
-    UpdateKeep.NATIVE to "The native port's version only (Peanuts Native / BananaNative)",
-    UpdateKeep.NEITHER to "Neither — Clean up may suggest removing every update file inside a .nup",
+    UpdateKeep.BOTH to "Both: newest + native port's",
+    UpdateKeep.NEWEST to "Newest only",
+    UpdateKeep.NATIVE to "Native port's version only",
+    UpdateKeep.NEITHER to "Neither",
 )
 
 /** What "Keep update files" means, and the four choices. [value] null: nothing picked yet. */
 @Composable
 fun UpdateKeepChooser(value: String?, onPick: (String) -> Unit) {
     Column {
-        Text("An update file lets you switch a .nup to that version later, without the base file. Clean up leaves the ones you keep unticked.",
+        Text("Kept updates let you switch versions later. Clean up leaves them.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         OPTIONS.forEach { (k, label) ->
             Row(Modifier.fillMaxWidth().handheldClickable(MaterialTheme.shapes.small) { onPick(k) }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {

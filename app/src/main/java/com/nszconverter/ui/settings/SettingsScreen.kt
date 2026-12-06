@@ -103,8 +103,7 @@ fun SettingsScreen(
                     }
                 }
                 Text(
-                    "Your console's title.keys (e.g. from Lockpick_RCM). Needed for games whose keys Kumquat can't find in Eden — " +
-                        "for example when Eden's NAND is on an SD card, or the game came with a personalized ticket.",
+                    "Only if Kumquat says a game's title key is missing.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(4.dp))

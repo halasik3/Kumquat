@@ -65,17 +65,17 @@ fun SetupCard(modifier: Modifier = Modifier, title: String = "Setup") {
             Spacer(Modifier.height(8.dp))
             Step(
                 done = all, n = 1, name = "All files access",
-                what = "Lets the app read and write game files where they are (.nup, compress in place, Clean up, the folders below).",
+                what = "To work on game files where they are.",
                 value = if (all) "Allowed" else "Not allowed",
             ) { Button(onClick = { ctx.startActivity(GlobalFolders.allFilesIntent(ctx)) }) { Text("Allow") } }
             Step(
                 done = s1 != null, n = 2, name = "Switch 1 games folder",
-                what = "Where your NSP / NSZ / XCI / .nup files are (Peanuts Native, Eden). New .nups are saved here; Clean up and the file pickers start here.",
+                what = "Your Switch 1 games. New .nups go here.",
                 value = s1 ?: "Not set",
             ) { OutlinedButton(onClick = { pick1.launch(null) }, enabled = all) { Text(if (s1 == null) "Choose" else "Change") } }
             Step(
                 done = s2 != null, n = 3, name = "Switch 2 games / dumps folder (optional)",
-                what = "Where BananaNative games and dump folders are. Dump folder → .nup saves here.",
+                what = "Your Switch 2 games and dumps.",
                 value = s2 ?: "Not set",
             ) {
                 Row {
@@ -85,7 +85,7 @@ fun SetupCard(modifier: Modifier = Modifier, title: String = "Setup") {
             }
             Step(
                 done = se != null, n = 4, name = "Eden games folder (optional)",
-                what = "Where .nsz files for Eden are saved — e.g. a folder Eden lists games from. Not set: next to the .nup, in the folder you build into.",
+                what = "Where .nsz files for Eden go.",
                 value = se ?: "Not set",
             ) {
                 Row {

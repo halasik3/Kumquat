@@ -156,9 +156,7 @@ fun EdenExportScreen(
                         Text("1. Your Eden", style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            "Tap your Eden app below. The first time, Android's picker opens on Eden: tap \"Use this folder\" there. " +
-                                "If it shows your phone storage instead, tap ☰ (top left), choose Eden, then \"Use this folder\". After that, a tap is enough. " +
-                                "Kumquat reads Eden's settings: a NAND you moved (e.g. to an SD card) is found on its own.",
+                            "Tap your Eden app. First time: in the picker, tap \"Use this folder\" (if it opens on your storage: ☰ → Eden).",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -266,8 +264,7 @@ fun EdenExportScreen(
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
                                 Column(Modifier.weight(1f)) {
                                     Text("Remove from Eden as it goes", style = MaterialTheme.typography.bodyMedium)
-                                    Text("Each update / DLC is deleted from Eden as soon as its file is written, so big ones (several GB) don't need room twice. " +
-                                        "Close Eden first. Afterwards Eden finds them only if you add the output folder as an External Content folder.",
+                                    Text("Saves space while it works. Close Eden first.",
                                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 androidx.compose.material3.Switch(checked = state.removeFromEden, onCheckedChange = viewModel::setRemoveFromEden, enabled = !state.busy)
@@ -288,8 +285,6 @@ fun EdenExportScreen(
                             OutlinedButton(onClick = { pickBase.launch(arrayOf("*/*")) }, enabled = !state.busy) { Text(if (base == null) "Pick base game" else "Change") }
                             if (state.titles.isNotEmpty() && state.allFiles) {
                                 Spacer(Modifier.height(6.dp))
-                                Text("Several games: one .nup job each for every game in Eden whose base file is in your folders (Switch 1 games folder, Clean up's folders, Download).",
-                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 OutlinedButton(onClick = { viewModel.queueAllGames() }, enabled = !state.busy && !state.finding) {
                                     Text(if (state.finding) "Looking for base files…" else "Queue all games with a base file")
                                 }
@@ -297,7 +292,7 @@ fun EdenExportScreen(
                             if (base != null) {
                                 Spacer(Modifier.height(8.dp))
                                 Text("Update / DLC files from outside Eden", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text("Optional — e.g. a newer update or DLC you have as NSP / NSZ / XCI / XCZ. Goes in together with Eden's; when both have the same thing, the newer version is used.",
+                                Text("Optional. The newer version wins.",
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 val used = state.chosenPackages
                                 state.extraTitles.groupBy { it.file }.forEach { (file, ts) ->

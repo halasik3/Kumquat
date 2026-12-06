@@ -170,7 +170,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer), shape = MaterialTheme.shapes.large) {
                     Column(Modifier.padding(16.dp)) {
                         Text("Allow All files access", style = MaterialTheme.typography.titleMedium)
-                        Text("These tools read and write game files where they are, instead of copying gigabytes through the file picker.", style = MaterialTheme.typography.bodyMedium)
+                        Text("Needed to work on game files where they are.", style = MaterialTheme.typography.bodyMedium)
                         Spacer(Modifier.height(10.dp))
                         Button(onClick = {
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -518,14 +518,14 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                             if (st.editAdd.isNotEmpty()) OutlinedButton(onClick = vm::clearEditAdds, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Clear") }
                         }
                         OutlinedButton(onClick = { pickEditFolder.launch(null) }, enabled = !st.busy && !st.editIsNsz, modifier = Modifier.heightIn(min = 48.dp)) { Text("Add a dump folder (Switch 2)") }
-                        Text("Files: NSP / NSZ / XCI / XCZ, or a .nup with the update / DLC. A dump folder: e.g. a Switch 2 update you dumped (updates/<version>/). A .nup or folder needs no base game file.",
+                        Text("NSP / NSZ / XCI / XCZ, a .nup, or a Switch 2 update dump.",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (st.allFiles) com.nszconverter.ui.components.FoundFiles(vm.editSuggestions(st), st.finding, vm.finderFolders(), !st.busy,
                             vm::addEditFound, { vm.addFinderFolder(it, NupTool.EDIT) }, { vm.findFor(NupTool.EDIT) })
                         // always shown: adding an update needs it (picking it together with the update in Add works too)
                         Spacer(Modifier.height(6.dp))
                         val needBase = st.editAdd.any { it.kind == 1 && it.file != st.editSrc } && !st.editIndexReady
-                        Text("Base game file (the original NSP / NSZ / XCI) — needed only to add an update",
+                        Text("Base game file (for updates)",
                             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(st.editBase?.let { File(it).name } ?: if (needBase) "Not picked — needed for the update above" else "Not picked",
                             style = MaterialTheme.typography.bodyMedium,
@@ -534,10 +534,10 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                         // updates without the base file: an index of the update this .nup holds
                         st.editHasUpd?.let { (_, v) ->
                             Spacer(Modifier.height(4.dp))
-                            if (st.editIndexReady) Text("No base file needed for updates: this .nup's update (v$v) has its index.",
+                            if (st.editIndexReady) Text("Indexed — updates need no base file",
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
                             else {
-                                Text("Or, without the base file: pick the update file this .nup was built with (v$v) once — Kumquat makes an index of it, and later updates take the base data from the .nup itself.",
+                                Text("No base? Pick this .nup's update file (v$v) once to index it.",
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 OutlinedButton(onClick = { pickIndexUpd.launch(arrayOf("*/*")) }, enabled = !st.busy) { Text("Pick that update file") }
                             }
@@ -700,7 +700,6 @@ private fun PkgRow(p: NupPkg, keep: Boolean, enabled: Boolean, red: Color, blue:
 private fun CapPicker(capMb: Int, enabled: Boolean, onSet: (Int) -> Unit) {
     Column(Modifier.padding(top = 6.dp, bottom = 4.dp)) {
         Text("Compression size limit: $capMb MB", style = MaterialTheme.typography.titleSmall)
-        Text("Bigger files stay uncompressed so the game never has to hold them whole in RAM.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
             listOf(32, 64, 128).forEach { mb ->
                 if (capMb == mb) Button(onClick = { onSet(mb) }, enabled = enabled) { Text("$mb MB") }

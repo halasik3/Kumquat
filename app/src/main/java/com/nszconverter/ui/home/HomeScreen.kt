@@ -66,9 +66,8 @@ fun HomeScreen(
             CenterAlignedTopAppBar(
                 title = { com.nszconverter.ui.components.KumquatWordmark() },
                 actions = {
-                    KeysStatusBadge(
-                        status = state.keysStatus,
-                        onClick = { /* navega a settings, manejado por bottom bar */ },
+                    com.nszconverter.ui.components.StorageChips(
+                        keysOk = state.keysStatus is com.nszconverter.domain.model.KeysStatus.Valid,
                         modifier = Modifier.padding(end = 12.dp),
                     )
                 },
@@ -78,8 +77,7 @@ fun HomeScreen(
         Column(modifier = Modifier.padding(inner).fillMaxSize()) {
             com.nszconverter.ui.components.GuideCard(
                 title = "How the queue works",
-                intro = "Every job you start in Repack waits in this list and runs one at a time, top to bottom. " +
-                    "It keeps going in the background with the screen off; the notification shows how far it is.",
+                intro = "Jobs from Repack run here one at a time, also in the background.",
                 steps = listOf(
                     "Start jobs in Repack — as many as you like; they line up here.",
                     "Reorder with Move up, or Cancel a job that hasn't started. Stop ends the running one.",
@@ -112,8 +110,8 @@ fun HomeScreen(
                     }
                     if (paused) item {
                         Text(
-                            if (active.any { it.state == com.nszconverter.tasks.TaskQueue.State.RUNNING }) "Paused — this job can't stop partway, so it finishes first; the rest waits until you tap Resume."
-                            else "Paused — nothing runs until you tap Resume. A job paused partway carries on from where it stopped. Closing the app ends the pause (and drops the waiting jobs; a job paused partway can be added again and continues).",
+                            if (active.any { it.state == com.nszconverter.tasks.TaskQueue.State.RUNNING }) "Paused — the running job finishes first."
+                            else "Paused.",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary,
                             modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp),
                         )

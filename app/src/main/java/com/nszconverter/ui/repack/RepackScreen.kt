@@ -107,12 +107,12 @@ fun RepackScreen(padding: PaddingValues, open: (String) -> Unit) {
                     scope.launch(kotlinx.coroutines.Dispatchers.IO) { com.nszconverter.nup.GameLists.refreshAll(ctx, force = true) }
                 }
             }
-            item { MenuTile("Eden installs → .nup / .nsz", "Get installed updates & DLC out of Eden — as one .nup or as files", Icons.Outlined.Inventory2, red) { open(RepackRoutes.EDEN) } }
-            item { MenuTile("Game files → .nup / .nsz", "Switch 1 · NSP / NSZ / XCI / XCZ → .nup for Peanuts, .nsz for Eden, or both", Icons.Outlined.SportsEsports, red) { open(RepackRoutes.GAME) } }
-            item { MenuTile("Dump folder → .nup", "Switch 2 · BananaNative · frees space as it packs · new updates go in with Edit", Icons.Outlined.FolderZip, blue) { open(RepackRoutes.FOLDER) } }
-            item { MenuTile("Convert files", ".nup → .nsz for Eden · game file → .nup · .nsp ⇄ .nsz — several at once", Icons.Outlined.SwapHoriz, red) { open(RepackRoutes.TO_EDEN) } }
-            item { MenuTile("Edit a .nup / .nsz", "Add an update or DLC (Switch 1 files, a .nup, or a Switch 2 dump folder) · remove old ones", Icons.Outlined.Layers, blue) { open(RepackRoutes.EDIT) } }
-            item { MenuTile("Compress a .nup", "Shrink a raw .nup — works even with no free space", Icons.Outlined.Compress, amber) { open(RepackRoutes.COMPRESS) } }
+            item { MenuTile("Eden installs → .nup / .nsz", "Updates & DLC from Eden → .nup or files", Icons.Outlined.Inventory2, red) { open(RepackRoutes.EDEN) } }
+            item { MenuTile("Game files → .nup / .nsz", "Switch 1 files → .nup / .nsz", Icons.Outlined.SportsEsports, red) { open(RepackRoutes.GAME) } }
+            item { MenuTile("Dump folder → .nup", "Switch 2 dump → .nup", Icons.Outlined.FolderZip, blue) { open(RepackRoutes.FOLDER) } }
+            item { MenuTile("Convert files", ".nup → .nsz · .nsp ⇄ .nsz · several at once", Icons.Outlined.SwapHoriz, red) { open(RepackRoutes.TO_EDEN) } }
+            item { MenuTile("Edit a .nup / .nsz", "Add or remove updates and DLC", Icons.Outlined.Layers, blue) { open(RepackRoutes.EDIT) } }
+            item { MenuTile("Compress a .nup", "Shrink a .nup in place", Icons.Outlined.Compress, amber) { open(RepackRoutes.COMPRESS) } }
         }
     }
 }

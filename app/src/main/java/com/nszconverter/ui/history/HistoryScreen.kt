@@ -93,8 +93,7 @@ fun HistoryScreen(padding: PaddingValues, onOpenLogs: () -> Unit = {}) {
                 Text("Nothing finished yet", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Jobs move here from the Queue when they're done, fail or are stopped — with their logs, to read, copy, share or save. " +
-                        "This list is cleared when you close the app; the logs stay under Logs (top right).",
+                    "Finished jobs show up here.",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
                 )
             }
@@ -121,7 +120,7 @@ fun HistoryScreen(padding: PaddingValues, onOpenLogs: () -> Unit = {}) {
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
                 Text(
-                    "This list is cleared when you close the app; every log is also kept under Logs (top right). Something went wrong? Share or save the log and attach it to a bug report.",
+                    "Cleared when the app closes · logs stay under Logs",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )

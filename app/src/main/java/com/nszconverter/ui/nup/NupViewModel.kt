@@ -504,13 +504,13 @@ class NupViewModel @Inject constructor(
         val comp = r.optLong("compressible"); val done = r.optLong("compressed"); val big = r.optLong("big")
         val bigNote = if (big > 0) " · ${human(big)} in files over ${_state.value.capMb} MB stays raw on purpose" else ""
         return when {
-            comp == 0L -> NupCompInfo("Already compressed — nothing to gain$bigNote", nothing = true)
+            comp == 0L -> NupCompInfo("Already compressed", nothing = true)
             else -> {
                 val saved = r.optLong("saved"); val total = r.optLong("total").coerceAtLeast(1)
                 val pct = (saved * 100 / total).toInt()
-                val what = if (done == 0L) "Not compressed (e.g. made by Peanuts Native's importer)" else "Partly compressed (an update or DLC added uncompressed)"
-                if (saved >= WORTH || saved >= total * WORTH_PART) NupCompInfo("$what · about ${human(saved)} would be saved ($pct %)$bigNote")
-                else NupCompInfo("$what · only about ${human(saved)} would be saved ($pct %) — small gain for rewriting the whole file; tick to compress anyway$bigNote", optional = true)
+                val what = if (done == 0L) "Not compressed" else "Partly compressed"
+                if (saved >= WORTH || saved >= total * WORTH_PART) NupCompInfo("$what · saves ~${human(saved)} ($pct %)")
+                else NupCompInfo("$what · only ~${human(saved)} ($pct %) — tick to compress anyway", optional = true)
             }
         }
     }
