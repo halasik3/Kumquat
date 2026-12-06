@@ -139,14 +139,15 @@ dumping tool, not from NSP / NSZ files: **Repack → Dump folder → .nup** pack
 
 | Tab | What it's for |
 |---|---|
-| **Queue** | Where every job runs: one after another, top to bottom, in the background, with a notification, so you can line up many games and put the phone down. Every Repack tool adds its jobs here. Finished, failed and stopped jobs move to **History** (cleared when the app closes). Every job's log is also kept under **History → Logs**, to view, share or save with a bug report, even after a restart. |
+| **Queue** | Where every job runs: one after another, top to bottom, in the background, so you can line up many games and put the phone down. Each job shows what it's doing, how far it is ("Writing game data · 6.2 GB of 13.6 GB") and roughly how long is left; a notification says when it's done and how much space it saved. The queue can be paused — Dump folder → .nup and compressing in place stop partway and carry on from there. Free space is checked before a job is queued. When Kumquat finds an update or DLC in your folders for a `.nup` you have, it's offered here (**Add update x.x.x**). Finished jobs move to **History** (cleared when the app closes), with the space each one saved; every log is kept under **History → Logs**. |
+| **Library** | Every `.nup` and `.nsz` in your folders: icon, update, DLC, size, where it is (phone storage or SD card), whether it could still be compressed, a 🥜 Peanuts Native / 🍌 BananaNative badge (✓ supported at this version, ✗ not, or made for another version), and **Indexed** when updates can go in without the base file. Edit and Compress open with the file picked. |
 | **Repack → Eden installs → .nup / .nsz** | Works with Eden's NAND moved to an SD card too (found from Eden's settings). Gets the updates and DLC you installed into Eden's NAND (**Manage Eden data → Install game content**; stable, nightly, Duo, other yuzu forks) back out of it as files. Either only the updates and DLC, as `.nsz` or `.nsp`, one file per game or one file each; they can be removed from Eden as each file is written, so even big ones (several GB) don't need room twice. Or together with the game's base file as one `.nup` — one game, or **Queue all games**: every game whose base file is in your folders, listed for a yes first. Update and DLC files in your folders are used too; each game is offered its newest update that matches its native game profile; you can pick another update from disk instead, or Skip the game. Updates and DLC of games that are gone (not in Eden, not in your folders) are offered for removal. If the folder picker opens on your phone storage, tap ☰ and choose Eden. |
 | **Repack → Game files → .nup / .nsz** | A game's NSP / NSZ / XCI / XCZ files (base, update, DLC) made into one `.nup`, one `.nsz`, or both. Add several games' files at once: they're sorted by game and each becomes its own job. |
 | **Repack → Convert files** | Several files at once, each its own job: a `.nup` into one `.nsz` for Eden (game with its update built in, DLC inside); a game's `.nsp` / `.nsz` / `.xci` / `.xcz` into a `.nup`, or compressed / decompressed (`.nsp` ⇄ `.nsz`, `.xci` ⇄ `.xcz`). |
 | **Repack → Dump folder → .nup** | A Switch 2 dump folder compressed into a `.nup` for BananaNative. Each source file is deleted as soon as it's safely packed, so you don't need room for two copies. |
 | **Repack → Edit a .nup / .nsz** | Adds a newer update or DLC to a `.nup` or `.nsz`, or takes packages out. What to add: NSP / NSZ / XCI / XCZ files, or (to a `.nup`) another `.nup` or a Switch 2 dump folder. See [How editing works](#how-editing-works). |
-| **Repack → Compress a .nup** | Makes an uncompressed `.nup` smaller. It works inside the file itself, so it needs no free space for a second copy. |
-| **Clean up** | Checks for redundant game dumps, updates and DLC still installed in Eden's NAND that you already have as files (or inside a `.nup`), and ones in Eden's NAND for games you no longer have. Results are grouped by game: tick a whole game, or open it to pick single items. Nothing is deleted until you confirm. |
+| **Repack → Compress a .nup** | Makes an uncompressed `.nup` smaller (e.g. one Peanuts Native's importer made). It compresses a small sample first and says what you'd save; at least 500 MB or 15 % is queued, less only if you tick it. **Find uncompressed .nups in my folders** lists them all at once. It works inside the file itself, so it needs no free space for a second copy. |
+| **Clean up** | Checks for redundant game dumps, updates and DLC still installed in Eden's NAND that you already have as files (or inside a `.nup`), and ones in Eden's NAND for games you no longer have. Results are grouped by game: tick a whole game, or open it to pick single items. Update files you chose to keep (**Settings → Keep update files**: the newest, the native port's version, both or neither) stay unticked. Nothing is deleted until you confirm. |
 
 Packing, compressing and editing can be continued after a crash or a forced stop.
 
@@ -158,14 +159,38 @@ that replaces the old one once it's complete (needs about twice its size free wh
 
 - **Adding** builds the new update or DLC from your files into a temporary `.nup` next to it, appends
   its data to the end of your `.nup`, and rewrites the table of contents to include it.
-- **An update needs the game's original NSP / NSZ / XCI, every time.** An update only holds what
-  changed since the base game, so it's applied to the base game's files on the way in, and a `.nup`
-  doesn't keep the base game. Keep that file. DLC doesn't need it.
+- **An update needs the base game's data.** An update only holds what changed since the base game,
+  so it's applied to the base game's data on the way in. That data comes from the base NSP / NSZ / XCI,
+  or — with an index — from the `.nup` itself. See [Updates without the base file](#updates-without-the-base-file).
+  DLC doesn't need either.
+- **DLC that needs a newer game version** than the `.nup` will have (each DLC's metadata says which) is
+  never put in, and when an older update goes in, such DLC already inside is taken out — Kumquat asks
+  first, and can keep a copy of the original `.nup`.
 - **Removing** takes the package out of the table of contents, then closes up the space it used.
 - The first edit makes room at the start of the file (32 MB) by moving the game data once; later
   edits only write into that room and at the end.
 - Every step is written to a journal (`.edit` / `.editlog` next to the `.nup`) before it happens.
   If an edit stops, pick the same `.nup` and continue. Don't open the game while an edit is unfinished.
+
+### Updates without the base file
+
+Every Switch update patches the original base game: it reuses most of the base's data and brings only
+what changed. A `.nup` built with an update still holds all the base data that update reuses — usually
+most of the game (86.9 % of Smash Bros. Ultimate's with update 13.0.5).
+
+So when a `.nup` is built or edited with an update, Kumquat saves a small **index** of that update (made
+from the update file alone, in seconds): which base data it reuses and where that sits in its files.
+A later update then takes the base data it needs straight out of the `.nup`:
+
+1. Edit first checks that the `.nup` holds all the base data the new update reads. If anything's
+   missing, it stops before changing anything and asks for the base file.
+2. While building, every byte is checked against the new update's own hashes, so a wrong guess ends in
+   an error, never in a broken game.
+
+For a `.nup` you already have, pick the update file it was built with once in Edit — or keep it in your
+folders: Kumquat indexes it on its own. Indexes are kept in **Documents/Kumquat/indexes**, so they
+survive reinstalling Kumquat and can be copied to another device. They hold no game data, only
+positions and file names. The Library shows **Indexed** / **Not indexed · needs base** per `.nup`.
 
 ## Status
 
@@ -177,6 +202,7 @@ Played in Peanuts Native from a `.nup` made with **Eden installs → .nup / .nsz
 Made with **Game files → .nup**: **The Legend of Zelda: Breath of the Wild** 1.9.0 with DLC.
 Made with **Dump folder → .nup** (Switch 2) and played in BananaNative: **Fire Emblem: Fortune's Weave**.
 Converted and cleaned up, not played yet: **Super Smash Bros. Ultimate**.
+Updated **without the base file** (index of the update inside, AYN Odin 3): **Xenoblade Chronicles 3**, moved from update 3.0.0 back to 2.2.1 (the version Peanuts Native supports) — the update's hash check passed and the game reaches the main menu.
 
 - **Eden installs → One .nup**: the update and DLC were read from Eden Nightly and packed with the base NSP. Peanuts Native loads the `.nup`, with 6,113 compressed files read on the fly.
 - **Edit a .nup → add an update**: a 3.0.5 `.nup` was moved to update 4.0.1 (v1507328) in place, then renamed to match. Peanuts Native reads it as 4.0.1 with the DLC.
@@ -195,6 +221,9 @@ Converted and cleaned up, not played yet: **Super Smash Bros. Ultimate**.
 - **Edit a .nup → add DLC / remove packages**: the same in-place edit engine as the tested update edit. Host tests kill and resume it at dozens of points and compare the result package by package.
 - **Compress a .nup**: host-tested the same way, including forced kills.
 - **Update / DLC files from outside Eden** and **Found in your folders**: the same file reader and `.nup` writer as above.
+
+**🆕 New, not yet tried on a device**
+- **Keep update files** (setup step, one-time question, Clean up keeping them), the **DLC safeguard** (too-new DLC left out, taken out with a keep-a-copy question), the 🥜 / 🍌 badges, folded DLC lists in Edit, and indexing `.nup`s automatically from update files in your folders.
 
 Please report what works and what doesn't in the issues, with the app's log.
 
