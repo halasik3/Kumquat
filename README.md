@@ -35,7 +35,7 @@ the format of the app you play it in: `.nup` for Peanuts Native and BananaNative
 
 - **Less space.** Games are compressed. Some shrink by half, others only a little.
 - **A tidier library.** One file per game. Finished a game? Delete one file. **Clean up** finds what's left over.
-- **Eden to native in a few taps.** Updates and DLC installed in Eden go into a `.nup`, one game or your whole library.
+- **Eden to native in a few taps.** Updates and DLC installed in Eden are packed together with the game's base file into one `.nup` — one game or your whole library.
 - **Change versions later.** Put in a newer update, or go back to the one a native port supports — usually without the base game file.
 
 Everything happens on your phone, no PC needed. (The name: a kumquat is the citrus you eat in one
@@ -72,23 +72,38 @@ Kumquat checks this for you. Playing a game in both? Make both, or convert later
 |---|---|
 | **Queue** | Your jobs, one after another, with progress and time left. Can be paused. |
 | **Library** | Every `.nup` and `.nsz` you have, with 🥜 / 🍌 badges for whether Peanuts Native / BananaNative can play it, and offers when a newer update or DLC is in your folders. **Indexed** means updates go in without the base file. |
-| **Eden installs** | Takes updates and DLC out of Eden: into a `.nup` with the game, or as files. Can free Eden's copy afterwards. |
+| **Eden installs** | Takes updates and DLC out of Eden. With the game's base file: one `.nup` for the native ports, or one `.nsz` for Eden. Or on their own, as `.nsz` / `.nsp` files. Can free Eden's copy afterwards. |
 | **Game files** | Switch 1 NSP / NSZ / XCI / XCZ files into one `.nup`, one `.nsz`, or both. |
 | **Dump folder** | A Switch 2 dump into a `.nup` for BananaNative, freeing space as it packs. |
-| **Convert files** | `.nup` to `.nsz` for Eden, a game file to `.nup`, `.nsp` ⇄ `.nsz` — several at once. |
-| **Edit** | Add or remove updates and DLC in a `.nup` or `.nsz`, or swap the update for a newer or older one. Without the base file once the `.nup` is indexed. DLC that need a newer game version are kept out. |
+| **Convert files** | Changes a file's format, several files at once: a `.nup` into an `.nsz` for Eden, a game file into a `.nup`, or compressed / uncompressed (`.nsp` ⇄ `.nsz`, `.xci` ⇄ `.xcz`). |
+| **Edit** | Add or remove updates and DLC in a `.nup` or `.nsz`, or swap the update for a newer or older one. No base file needed when the update inside is indexed. |
 | **Compress** | Shrinks an uncompressed `.nup` in place, e.g. one made by Peanuts Native. |
 | **Clean up** | Finds leftovers: files already in a `.nup`, older updates, duplicates, copies still in Eden. Nothing is deleted until you confirm. |
+
+Everywhere, DLC that needs a newer game version than the file will have is left out, so the game still starts.
 
 The details — how editing and indexes work, what's checked, where things are kept — are in the
 **[reference guide](docs/GUIDE.md)**.
 
 ## Status
 
-Early software, tested on an AYN Thor and Odin 3 with Peanuts Native, BananaNative and Eden.
-Played from Kumquat files: **Mario Kart 8 Deluxe**, **Super Mario Odyssey**, **Breath of the Wild** (with DLC),
-**Fire Emblem: Fortune's Weave** (Switch 2), and **Xenoblade Chronicles 3**, moved back to update 2.2.1 without the base file.
-What exactly has been tested is in the [guide](docs/GUIDE.md#testing-in-detail). Please report what works and what doesn't.
+Early software. Tested on an AYN Thor and Odin 3 with Peanuts Native 0.1.11, BananaNative and Eden Nightly.
+
+**✅ Tested on a device**
+- **Eden installs**, one game and **Queue all games**: Mario Kart 8 Deluxe, Super Mario Odyssey — played
+- **Game files**: Breath of the Wild 1.9.0 with DLC — played
+- **Dump folder** (Switch 2): Fire Emblem: Fortune's Weave — played in BananaNative
+- **Edit**: Mario Kart 8 Deluxe moved to update 4.0.1; Xenoblade Chronicles 3 moved back to 2.2.1 without the base file — plays
+- **Convert files**: `.nup` → `.nsz`, Mario Kart 8 Deluxe with DLC — played in Eden
+- Queue, Library, Clean up, setup, in-app updates
+
+**🟡 Should work, not tried on a device yet**
+- Eden installs as separate files, Game files → `.nsz`, Edit → add DLC / remove, Compress
+
+**🆕 New**
+- Keep update files, DLC version checks, automatic indexing
+
+Details in the [guide](docs/GUIDE.md#testing-in-detail). Please report what works and what doesn't.
 
 ## Download
 
@@ -111,10 +126,11 @@ on-device nsz runtime all start there. Thank you!
 It also builds on:
 - [nsz](https://github.com/nicoboss/nsz) by nicoboss: NSZ / XCZ compression.
 - **The native ports:** [nxnative](https://github.com/seedds/nxnative) by seedds runs Switch games natively on Mac, iPhone and iPad. [Banana Native](https://git.eden-emu.dev/Wick3dPhant0m/BananaNative), by moceure and now maintained by Wick3dPhant0m, is its Android port. [Peanuts Native](https://github.com/igawa6/peanuts-native) by igawa6 is a fork of Banana Native for Switch 1 games.
-  - Kumquat includes **Peanuts Native's game importer** (`app/src/main/cpp/nximport`, MIT, © seedds and contributors): the C code that decrypts NSP / NSZ / XCI files, applies updates and writes the `.nup`. Kumquat only adds zstd compression to it.
+  - Kumquat includes **Peanuts Native's game importer** (`app/src/main/cpp/nximport`, MIT, © seedds and contributors): the C code that decrypts NSP / NSZ / XCI files, applies updates and writes the `.nup`. Kumquat adds zstd compression, reading an update's base data from an existing `.nup` (`nx_basemap.c`), and reading each DLC's required game version.
   - The **supported-games lists** for the version warning come from Peanuts Native and Banana Native.
 - [nup](https://github.com/a55uka/nup) by a55uka: the specification and reference reader / writer of the `.nup` format (MIT), which the nxnative-based ports read. The desktop emulators Lichii and Eglantine open `.nup` files too.
 - [Eden](https://git.eden-emu.dev/eden-emu/eden) and the yuzu family: the NAND layout and file provider that the Eden installs tool reads.
+- [hactool](https://github.com/SciresM/hactool) and [switchbrew](https://switchbrew.org/): the documentation of the Switch formats (BKTR patches, CNMT) the index and DLC checks follow.
 - Fonts: [Fredoka](https://github.com/hafontia/Fredoka-One) and [Nunito](https://github.com/googlefonts/nunito), SIL Open Font License 1.1 (see `licenses/`).
 - [zstd](https://github.com/facebook/zstd) (BSD), [stb](https://github.com/nothings/stb) (public domain / MIT), [Chaquopy](https://chaquo.com/chaquopy/), [PyCryptodome](https://www.pycryptodome.org/), [python-zstandard](https://github.com/indygreg/python-zstandard).
 
