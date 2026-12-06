@@ -75,9 +75,15 @@ object FileFinder {
         folders(ctx).forEach { walk(it, 0, files) }
         if (files.isEmpty() || NupNative.loadKeys(keysPath).isNotEmpty()) return emptyList()
         return files.distinctBy { it.absolutePath }.flatMap { f -> probeCached(f) }
+            .also { l -> DlcNeeds.remember(ctx, l.filter { it.kind == 2 }.map { Triple(it.titleId, it.version, it.required) }) }
     }
 
-    private fun probeCached(f: File): List<GameTitle> = cache.getOrPut("${f.absolutePath}|${f.length()}|${f.lastModified()}") {
+    private fun probeCached(f: File): List<GameTitle> = probeCached0(f)
+
+    /** What's in one file (probed once per file version; keys loaded first). Blocking. */
+    fun titlesOf(path: String): List<GameTitle> = probeCached(File(path))
+
+    private fun probeCached0(f: File): List<GameTitle> = cache.getOrPut("${f.absolutePath}|${f.length()}|${f.lastModified()}") {
         runCatching {
             val r = NupNative.probe(f.absolutePath)
             if (r.trimStart().startsWith("{")) emptyList()

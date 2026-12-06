@@ -281,6 +281,7 @@ class NupViewModel @Inject constructor(
             val app = all.first().appId
             // DLC made for a newer game version than this build's update would stop the game starting: left out (their files stay)
             val upd = all.filter { it.kind == 1 }.maxOfOrNull { it.version } ?: 0L
+            com.nszconverter.nup.DlcNeeds.remember(context, all.filter { it.kind == 2 }.map { Triple(it.titleId, it.version, it.required) })
             val tooNew = all.filter { it.kind == 2 && it.required > upd }
             tooNew.forEach { log("${it.name.ifEmpty { it.titleId.uppercase() }}: DLC ${it.titleId.uppercase()} left out — it needs game version ${it.required} or newer, this build has ${if (upd > 0) "update v$upd" else "no update"}.") }
             val titles = all - tooNew.toSet()
@@ -1085,8 +1086,9 @@ class NupViewModel @Inject constructor(
             val newUpd = (st0.editPkgs.filter { it.kind == 1 && it.index !in st0.editRemove }.map { it.version } +
                 st0.editAdd.filter { it.kind == 1 }.map { it.version }).maxOrNull() ?: 0L
             val badAdd = st0.editAdd.filter { it.kind == 2 && it.required > newUpd }
+            com.nszconverter.nup.DlcNeeds.remember(context, st0.editAdd.filter { it.kind == 2 }.map { Triple(it.titleId, it.version, it.required) })
             if (badAdd.isNotEmpty()) {
-                badAdd.forEach { log("DLC ${it.titleId.uppercase()} not added: it needs game version ${it.required} or newer, the .nup will have ${if (newUpd > 0) "v$newUpd" else "no update"}.") }
+                log("${badAdd.size} DLC stay out: they need a newer update than ${if (newUpd > 0) "v$newUpd" else "none"}.")
                 val badFiles = badAdd.map { it.file }.toSet().filter { f -> st0.editAdd.filter { it.file == f }.all { it in badAdd } }.toSet()
                 _state.update { it.copy(editAdd = it.editAdd - badAdd.toSet(), editAddFiles = it.editAddFiles - badFiles) }
             }
@@ -1097,6 +1099,7 @@ class NupViewModel @Inject constructor(
                 val known = if (keys.isFile) com.nszconverter.nup.FileFinder.allTitles(context, keys.absolutePath).filter { it.kind == 2 } else emptyList()
                 inside.filter { p ->
                     val req = known.filter { it.titleId.equals(p.titleId, true) }.let { l -> (l.firstOrNull { it.version == p.version } ?: l.maxByOrNull { it.required })?.required }
+                        ?: com.nszconverter.nup.DlcNeeds.needs(context, p.titleId, p.version)   // its file may be cleaned up already
                     req != null && req > newUpd
                 }
             }
@@ -1107,6 +1110,10 @@ class NupViewModel @Inject constructor(
             queueEdit(copyFirst = false)
         }
     }
+
+    /** The newest update the .nup will have after this edit (0: none). */
+    fun editNewUpdate(st: NupUiState): Long = (st.editPkgs.filter { it.kind == 1 && it.index !in st.editRemove }.map { it.version } +
+        st.editAdd.filter { it.kind == 1 }.map { it.version }).maxOrNull() ?: 0L
 
     /** The answer to the DLC question: remove them (keeping a copy of the original .nup first, or not), or cancel the edit. */
     fun answerDlcAsk(go: Boolean, copyFirst: Boolean) {

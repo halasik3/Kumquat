@@ -51,6 +51,8 @@ data class EdenTitle(
     val personalizedKeys: Int = 0,
     /** Every NCA of this title in Eden's NAND (its CNMT's own included), for removing it. */
     val ncas: List<String> = emptyList(),
+    /** A DLC: the oldest game version (update number) it's made for; 0 none or unknown. */
+    val required: Long = 0,
 )
 
 /** One update / DLC headed into the .nup; from = "Eden" or the file it's in; metaId set for Eden's. */
@@ -329,8 +331,10 @@ class EdenExportViewModel @Inject constructor(
                         missingTitleKeys = o.getJSONArray("missing_titlekeys").length(),
                         personalizedKeys = o.optJSONArray("personalized")?.length() ?: 0,
                         ncas = o.optJSONArray("ncas")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty(),
+                        required = o.optLong("required"),
                     )
                 }
+                com.nszconverter.nup.DlcNeeds.remember(context, titles.filter { it.type == "DLC" }.map { Triple(it.titleId, it.version.toLong(), it.required) })
                 val warn = res.optJSONArray("warnings")
                 if (warn != null) for (i in 0 until warn.length()) log("⚠ ${warn.getString(i)}")
                 val st0 = _state.value.copy(titles = titles)
@@ -785,9 +789,18 @@ class EdenExportViewModel @Inject constructor(
             val nsz = p.app !in asNup
             val out = File(outDir, if (nsz) ".$name.tmp" else name)
             if (!nsz && out.exists()) { log("$name exists already — skipped."); continue }
-            // the chosen update only: Eden's other updates stay out, a file's goes in as an extra file
-            val todo = p.edenDlc + listOfNotNull(u?.eden)
-            val extra = p.fileDlc + listOfNotNull(u?.file)
+            // the chosen update only: Eden's other updates stay out, a file's goes in as an extra file.
+            // DLC made for a newer game version than that update would stop the game starting: they stay out (Eden keeps them)
+            val uv = u?.version ?: 0L
+            val edenDlc = p.edenDlc.filter { d -> (d.required > uv).also { if (it) log("${p.gameName}: DLC ${d.titleId} stays out — it needs update v${d.required} or newer, this build has ${if (uv > 0) "v$uv" else "none"}.") }.not() }
+            val fileDlc = p.fileDlc.filter { f ->
+                val ts = runCatching { com.nszconverter.nup.FileFinder.titlesOf(f) }.getOrDefault(emptyList())
+                val tooNew = ts.isNotEmpty() && ts.all { it.kind == 2 && it.required > uv }
+                if (tooNew) log("${p.gameName}: ${File(f).name} stays out — its DLC needs a newer update than ${if (uv > 0) "v$uv" else "none"}.")
+                !tooNew
+            }
+            val todo = edenDlc + listOfNotNull(u?.eden)
+            val extra = fileDlc + listOfNotNull(u?.file)
             jobs += name to { queueNup(name, out, outDir, p.base.file, p.base.appId, todo, extra, nsz) }
             need += edenNeed(todo, listOf(p.base.file) + extra, nsz)
         }

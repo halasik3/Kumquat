@@ -317,8 +317,10 @@ def _parse_cnmt(data):
         ctype = rec[0x36]
         contents.append({"nca_id": nca_id, "size": size, "type": CONTENT_TYPES.get(ctype, str(ctype))})
     app_id = struct.unpack_from("<Q", ext, 0)[0] if len(ext) >= 8 else None
+    # Kumquat: a DLC's RequiredApplicationVersion — the oldest game version it's made for
+    required = struct.unpack_from("<I", ext, 8)[0] if mtype == 0x82 and len(ext) >= 12 else 0
     return {"title_id": title_id, "version": version, "type": mtype,
-            "app_id": app_id, "contents": contents}
+            "app_id": app_id, "contents": contents, "required": required}
 
 
 def _nacp_info(nacp):
@@ -483,6 +485,7 @@ def scan(request_json: str, prod_keys_path: str) -> str:
                 "name": names.get(app, ""),
                 "type": META_TYPES.get(meta["type"], hex(meta["type"])),
                 "version": meta["version"],
+                "required": meta.get("required", 0),
                 "display_version": meta.get("display_version", ""),
                 "size": size,
                 "missing": missing,

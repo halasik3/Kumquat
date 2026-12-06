@@ -52,6 +52,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -203,16 +204,27 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                     )
                     Spacer(Modifier.height(10.dp))
                     if (st.gameTitles.isNotEmpty()) {
-                        st.gameTitles.forEach { t ->
-                            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Pill(t.kindLabel, when (t.kind) { 0 -> red; 1 -> blue; else -> amber })
-                                Spacer(Modifier.width(8.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(t.name.ifEmpty { t.titleId.uppercase() }, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text("${t.titleId.uppercase()} · v${t.version} · ${t.size.humanBytes()} · ${File(t.file).name}", style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        // per game: DLC made for a newer version than the update going in stay out (locked) until a compatible update is added;
+                        // many DLC fold into one row
+                        st.gameTitles.groupBy { it.appId.lowercase() }.values.forEach { g ->
+                            val upd = g.filter { it.kind == 1 }.maxOfOrNull { it.version } ?: 0L
+                            fun verName(v: Long) = st.gameTitles.firstOrNull { it.kind == 1 && it.version == v }?.displayVersion?.ifEmpty { null } ?: "v$v"
+                            g.filter { it.kind != 2 }.forEach { t -> TitleRow(t, red, blue, amber, null) }
+                            val dlc = g.filter { it.kind == 2 }
+                            val locked = dlc.count { it.required > upd }
+                            if (dlc.size > 3) {
+                                var open by androidx.compose.runtime.saveable.rememberSaveable(g.first().appId) { androidx.compose.runtime.mutableStateOf(false) }
+                                Row(Modifier.fillMaxWidth().handheldClickable(MaterialTheme.shapes.medium) { open = !open }.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Pill("DLC", amber)
+                                    Spacer(Modifier.width(8.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text("${dlc.size} DLC" + if (locked > 0) " · $locked stay out (need a newer update)" else "", style = MaterialTheme.typography.titleSmall)
+                                        Text("${dlc.sumOf { it.size }.humanBytes()} · ${if (open) "tap to fold" else "tap to see them"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    Icon(if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, contentDescription = null)
                                 }
-                            }
+                                if (open) dlc.forEach { t -> TitleRow(t, red, blue, amber, t.required.takeIf { it > upd }?.let { verName(it) }, Modifier.padding(start = 24.dp)) }
+                            } else dlc.forEach { t -> TitleRow(t, red, blue, amber, t.required.takeIf { it > upd }?.let { verName(it) }) }
                         }
                     } else if (st.gameInputs.isNotEmpty()) Text("Reading ${st.gameInputs.size} file(s)…", style = MaterialTheme.typography.bodySmall)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -490,11 +502,14 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                         Spacer(Modifier.height(8.dp))
                         if (st.editAdd.isNotEmpty()) {
                             Text("To add", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            val newUpd = vm.editNewUpdate(st)
                             st.editAdd.forEach { t ->
-                                Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                                val lockedOut = t.kind == 2 && t.required > newUpd
+                                Row(Modifier.padding(vertical = 3.dp).then(if (lockedOut) Modifier.alpha(0.5f) else Modifier), verticalAlignment = Alignment.CenterVertically) {
                                     Pill(t.kindLabel, if (t.kind == 1) blue else amber)
                                     Spacer(Modifier.width(8.dp))
-                                    Text("${t.displayVersion.ifEmpty { "v${t.version}" }} · ${File(t.file).name}", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(if (lockedOut) "🔒 ${t.titleId.uppercase()} · needs update v${t.required} — stays out until one is added"
+                                         else "${t.displayVersion.ifEmpty { "v${t.version}" }} · ${File(t.file).name}", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                         }
@@ -644,6 +659,21 @@ private fun SwitchRow(title: String, sub: String, checked: Boolean, enabled: Boo
             Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+    }
+}
+
+/** A title in a file list; [needs]: a DLC that stays out, locked, until an update this new (or newer) goes in. */
+@Composable
+private fun TitleRow(t: GameTitle, red: Color, blue: Color, amber: Color, needs: String?, modifier: Modifier = Modifier) {
+    val dim = needs != null
+    Row(modifier.fillMaxWidth().padding(vertical = 3.dp).then(if (dim) Modifier.alpha(0.5f) else Modifier), verticalAlignment = Alignment.CenterVertically) {
+        Pill(t.kindLabel, when (t.kind) { 0 -> red; 1 -> blue; else -> amber })
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.weight(1f)) {
+            Text(t.name.ifEmpty { t.titleId.uppercase() }, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(if (needs != null) "🔒 needs update $needs — stays out until one is added" else "${t.titleId.uppercase()} · ${t.displayVersion.ifEmpty { "v${t.version}" }} · ${t.size.humanBytes()} · ${File(t.file).name}",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
