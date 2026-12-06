@@ -4,7 +4,7 @@ import android.content.Context
 
 /**
  * Which update files Clean up keeps for each game, so you can switch a .nup between versions later without hunting for files:
- * the newest one (e.g. for Eden), the one Peanuts Native / BananaNative supports, both (one file when they're the same), or neither.
+ * the newest one (e.g. for Eden), the one Peanuts Native / Banana Native supports, both (one file when they're the same), or neither.
  * Unset until the user answers (first start, or a one-time question after updating Kumquat).
  */
 object UpdateKeep {

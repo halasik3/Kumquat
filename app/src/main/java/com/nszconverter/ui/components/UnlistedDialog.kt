@@ -46,7 +46,7 @@ data class Unlisted(
 
 /**
  * Before a .nup is built: games that may not play from one. Each game is named, says why it's asked about,
- * and has two choices — .nup or .nsz — with what each means. Experimental games (a BananaNative
+ * and has two choices — .nup or .nsz — with what each means. Experimental games (a Banana Native
  * profile, not verified) start on .nup; not supported games (no game profile for native play) start on .nsz. [onDone] gets the keys to build as .nup.
  */
 @Composable
@@ -78,7 +78,7 @@ fun UnlistedDialog(
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(Modifier.height(6.dp))
-                Text("• .nup — for BananaNative / Peanuts Native", style = MaterialTheme.typography.bodySmall)
+                Text("• .nup — for Banana Native / Peanuts Native", style = MaterialTheme.typography.bodySmall)
                 Text("• .nsz — $nszNote; plays in Eden", style = MaterialTheme.typography.bodySmall)
                 if (games.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 4.dp)) {
                     TextButton(onClick = { asNup = games.map { it.key }.toSet() }) { Text("All .nup") }
@@ -96,11 +96,11 @@ fun UnlistedDialog(
                         Text("OTHER VERSION — $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 2.dp))
                     }
                     if (g.supported) Text(
-                        "Supported — game profile in ${g.profiles ?: "Peanuts Native / BananaNative"}.",
+                        "Supported — game profile in ${g.profiles ?: "Peanuts Native / Banana Native"}.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary, modifier = Modifier.padding(top = 2.dp),
                     ) else Text(
-                        if (g.experimental) "EXPERIMENTAL — game profile in ${g.profiles ?: "BananaNative"}, not verified as playable. As a .nup it may play in BananaNative, with glitches, or not start."
-                        else "NOT SUPPORTED — no game profile for native play: neither Peanuts Native nor BananaNative has one for this game, so a .nup will most likely not play.",
+                        if (g.experimental) "EXPERIMENTAL — game profile in ${g.profiles ?: "Banana Native"}, not verified as playable. As a .nup it may play in Banana Native, with glitches, or not start."
+                        else "NOT SUPPORTED — no game profile for native play: neither Peanuts Native nor Banana Native has one for this game, so a .nup will most likely not play.",
                         style = MaterialTheme.typography.bodySmall,
                         color = if (g.experimental) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error,
                         modifier = Modifier.padding(top = 2.dp),

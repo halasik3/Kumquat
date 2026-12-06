@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.nszconverter.nup.GameLists
 
 /**
- * Whether the native port has a profile for this game, as a round badge: 🥜 Peanuts Native for Switch 1 games, 🍌 BananaNative for Switch 2
+ * Whether the native port has a profile for this game, as a round badge: 🥜 Peanuts Native for Switch 1 games, 🍌 Banana Native for Switch 2
  * (title ids 04…), with ✓ (supported at this version), ✗ (profile for another version — then which), or ~ (experimental).
  * Games the port has no profile for get no badge at all.
  */

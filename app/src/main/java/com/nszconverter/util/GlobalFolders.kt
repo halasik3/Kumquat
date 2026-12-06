@@ -13,7 +13,7 @@ import java.io.File
 
 /**
  * The two game folders set once in setup / Settings: Switch 1 games (NSP / NSZ / XCI / .nup — Peanuts Native,
- * Eden) and Switch 2 games and dumps (BananaNative). Used as the default output, searched by Clean up and
+ * Eden) and Switch 2 games and dumps (Banana Native). Used as the default output, searched by Clean up and
  * "Found in your folders", and where the file pickers open.
  */
 object GlobalFolders {

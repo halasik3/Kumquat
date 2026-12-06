@@ -138,7 +138,7 @@ class HomeViewModel @Inject constructor(
             }
             // "Make .nup": a game off the .nup game lists becomes an .nsz / .xcz instead, unless the user says otherwise
             val offList = HashMap<String, String>()   // file path -> game name
-            val expList = HashSet<String>()           // of those: experimental (BananaNative profile, not verified)
+            val expList = HashSet<String>()           // of those: experimental (Banana Native profile, not verified)
             val appOf = HashMap<String, String>()     // file path -> app id
             val mismOf = HashMap<String, String>()    // file path -> its profile is for another version
             if (current.toNup) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {

@@ -70,7 +70,7 @@ data class NupUiState(
     val finding: Boolean = false,
     val keepBase: Boolean = false,
     val deleteInputs: Boolean = false,
-    /** What Game files makes: "nup" (Peanuts / BananaNative), "nsz" (Eden: game + update + DLC in one file) or "both". */
+    /** What Game files makes: "nup" (Peanuts / Banana Native), "nsz" (Eden: game + update + DLC in one file) or "both". */
     val gameOutput: String = "nup",
     /** Games not on the .nup game lists, waiting for the user's answer (built as .nsz unless ticked). */
     val unlisted: List<com.nszconverter.ui.components.Unlisted> = emptyList(),
@@ -663,7 +663,7 @@ class NupViewModel @Inject constructor(
         openEdit(f.nup)
         addEditPaths(f.files)
         log("${f.game}: " + listOfNotNull(
-            f.update?.let { "update ${it.displayVersion.ifEmpty { "v${it.version}" }} added" + (if (f.matchesProfile) " (the version ${if (f.appId.startsWith("04")) "BananaNative" else "Peanuts Native"} supports)" else "") + if (f.haveVersion > 0) ", the update it had unticked" else "" },
+            f.update?.let { "update ${it.displayVersion.ifEmpty { "v${it.version}" }} added" + (if (f.matchesProfile) " (the version ${if (f.appId.startsWith("04")) "Banana Native" else "Peanuts Native"} supports)" else "") + if (f.haveVersion > 0) ", the update it had unticked" else "" },
             f.dlc.size.takeIf { it > 0 }?.let { "$it DLC added" },
         ).joinToString(", ") + ". Check the list, then add it to the queue.")
     }

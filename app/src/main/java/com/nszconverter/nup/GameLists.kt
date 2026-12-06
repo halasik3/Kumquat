@@ -38,13 +38,13 @@ object GameLists {
     /** Switch 2 titles (04…) are Banana Native's; Switch 1 titles are Peanuts Native's. */
     fun forTitle(titleId: String): GameList = if (titleId.trim().startsWith("04")) banana else peanuts
 
-    /** BananaNative marks it verified: status "Supported" on its game list (its profile index has no status). */
+    /** Banana Native marks it verified: status "Supported" on its game list (its profile index has no status). */
     fun bananaVerified(ctx: Context, appId: String): Boolean =
         banana.load(ctx)[appId.trim().lowercase()]?.status?.let { it.equals("Supported", true) || it.equals("Yes", true) } == true
 
     /**
      * Supported — safe to build as .nup by default (any version): a Switch 1 game on Peanuts Native's list, or
-     * a Switch 2 game BananaNative has verified. Everything else is asked about first: [experimental] games
+     * a Switch 2 game Banana Native has verified. Everything else is asked about first: [experimental] games
      * (Switch 2, profile not verified) default to .nup, games with no profile to .nsz.
      */
     fun listed(ctx: Context, appId: String): Boolean {
@@ -52,7 +52,7 @@ object GameLists {
         return if (id.startsWith("04")) bananaVerified(ctx, id) else id in peanuts.load(ctx)
     }
 
-    /** Which native ports have a game profile for it, with the versions they list: "Peanuts Native (13.0.5) and BananaNative (13.0.5)". */
+    /** Which native ports have a game profile for it, with the versions they list: "Peanuts Native (13.0.5) and Banana Native (13.0.5)". */
     fun profiles(ctx: Context, appId: String): String? {
         val id = appId.trim().lowercase()
         val parts = listOfNotNull(
@@ -63,7 +63,7 @@ object GameLists {
                     g.status.isNotBlank() -> g.status.lowercase()
                     else -> "not verified"
                 }
-                "BananaNative (" + listOfNotNull(g.versions.takeIf { it.isNotBlank() }, how).joinToString(", ") + ")"
+                "Banana Native (" + listOfNotNull(g.versions.takeIf { it.isNotBlank() }, how).joinToString(", ") + ")"
             },
         )
         return parts.takeIf { it.isNotEmpty() }?.joinToString(" and ")
@@ -73,7 +73,7 @@ object GameLists {
     fun mismatch(ctx: Context, appId: String, ncmVersion: Long?, display: String?): String? =
         forTitle(appId).mismatch(ctx, appId.trim().lowercase(), ncmVersion, display)
 
-    /** Experimental: a Switch 2 game BananaNative has a game profile for but hasn't verified. */
+    /** Experimental: a Switch 2 game Banana Native has a game profile for but hasn't verified. */
     fun experimental(ctx: Context, appId: String): Boolean {
         val id = appId.trim().lowercase()
         return !listed(ctx, id) && id in banana.load(ctx)
@@ -84,7 +84,7 @@ object GameLists {
     /** A warning for a .nup of this game at this version (null: fine or can't tell). */
     fun warning(ctx: Context, appId: String, ncmVersion: Long?, display: String?): String? {
         if (appId.trim().startsWith("04")) return banana.warning(ctx, appId, ncmVersion, display)
-            ?: if (experimental(ctx, appId)) "Experimental: BananaNative has a game profile for it but hasn't verified it — it may not be fully playable yet." else null
+            ?: if (experimental(ctx, appId)) "Experimental: Banana Native has a game profile for it but hasn't verified it — it may not be fully playable yet." else null
         // Switch 1: Peanuts Native's list only
         return peanuts.warning(ctx, appId, ncmVersion, display)
     }

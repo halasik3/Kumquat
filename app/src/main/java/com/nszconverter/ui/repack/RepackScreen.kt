@@ -88,7 +88,7 @@ fun RepackScreen(padding: PaddingValues, open: (String) -> Unit) {
                 GuideCard(
                     title = "Which one do I need?",
                     intro = "Repack turns your games into other forms. One .nup = a whole game (base + update + DLC) in one compressed file, " +
-                        "which Peanuts Native and BananaNative play directly.",
+                        "which Peanuts Native and Banana Native play directly.",
                     tips = listOf(
                         "Updates / DLC installed in Eden: Eden installs.",
                         "Switch 1 game files (NSP / NSZ / XCI): Game files.",

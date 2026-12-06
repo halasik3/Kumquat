@@ -23,12 +23,12 @@ The in-app updater only offers published version releases.
   converting to and from .nsz. It now shows the real progress — what's being done, how far (e.g. "Writing game data ·
   3.1 GB of 9.4 GB"), and roughly how long is left.
 - The Queue tab's offer card said "Newer content found", though it can offer an older update (the one Peanuts Native /
-  BananaNative supports). It now says "An update or DLC found for a .nup" and explains which update it offers.
+  Banana Native supports). It now says "An update or DLC found for a .nup" and explains which update it offers.
 
 ## [1.0.5] — 2026-12-05
 
 ### Fixed
-- Update found offered only the newest update. For a game with a Peanuts Native / BananaNative profile it now offers the
+- Update found offered only the newest update. For a game with a Peanuts Native / Banana Native profile it now offers the
   version that profile supports, even when it's older than the .nup's (e.g. Xenoblade Chronicles 3: 2.2.1, not 3.0.0),
   and offers no update when the .nup already holds that version. Edit unticks the .nup's other update.
 
@@ -36,7 +36,7 @@ The in-app updater only offers published version releases.
 
 ### New
 - Library tab: every .nup / .nsz in your folders with its icon, update, DLC, size, where it is (phone storage or SD card),
-  compression and support in Peanuts Native (Switch 1) / BananaNative (Switch 2). Filters for
+  compression and support in Peanuts Native (Switch 1) / Banana Native (Switch 2). Filters for
   not compressed, other version and update found; Edit and Compress open with the file already picked.
 - Update found: on start and after each job, Kumquat looks for newer updates and DLC in your folders for the .nups you
   have. The Queue tab and the Library offer them; "Add update x.x.x" opens Edit with the new files added and the older update
@@ -110,7 +110,7 @@ First release as **Kumquat** (formerly NSZ Tool, a fork of ArticunoFruna's nsz-t
   files from outside Eden can go in too, and the game's files found in your folders are offered.
 - **Repack → Game files → .nup / .nsz**: one game's NSP / NSZ / XCI / XCZ into a compressed `.nup`
   (Peanuts Native's own importer), an Eden `.nsz` with game, update and DLC in one file, or both.
-- **Repack → Dump folder → .nup** for BananaNative, freeing space as it packs.
+- **Repack → Dump folder → .nup** for Banana Native, freeing space as it packs.
 - **Repack → Edit a .nup / .nsz**: add an update or DLC (from NSP / NSZ / XCI / XCZ files, or — to a
   `.nup` — from another `.nup` or a Switch 2 dump folder, no base game file needed), remove packages; a `.nup` in place, an
   `.nsz` through a work `.nup`. Renames the file to match what's inside.
@@ -126,15 +126,15 @@ First release as **Kumquat** (formerly NSZ Tool, a fork of ArticunoFruna's nsz-t
 - **Clean up**: finds files already inside a `.nup`, older updates, duplicates, and Eden installs
   you no longer need — including Eden updates / DLC of games that are gone — grouped by game: tick a whole game (half tick when only some are on) or open it. Risky ones are never pre-ticked; Eden DLC comes with a warning.
 - Before a `.nup` is built (Game files, Eden installs, Convert files), a popup checks the games. **Supported**:
-  a Switch 1 game on Peanuts Native's list, or a Switch 2 game BananaNative has verified.
-  **Experimental**: a Switch 2 game BananaNative has a profile for but hasn't verified — built as `.nup`
+  a Switch 1 game on Peanuts Native's list, or a Switch 2 game Banana Native has verified.
+  **Experimental**: a Switch 2 game Banana Native has a profile for but hasn't verified — built as `.nup`
   unless you switch it. **Not supported**: no game profile for native play — built as `.nsz` for Eden
   unless you switch it. "Queue all games" lists every game for a yes first.
 - **Eden installs → Queue all games** uses update / DLC files from your folders too, offers each game its
   newest update that matches its native game profile (or one you pick from disk, or Skip), and offers to remove the updates / DLC of games that are gone (not in
   Eden, not in your folders).
 - **Setup**: All files access and your Switch 1 / Switch 2 game folders, used by every tool.
-- **Game list check** against Peanuts Native's and BananaNative's supported versions.
+- **Game list check** against Peanuts Native's and Banana Native's supported versions.
 - **Updates in the app** from signed builds (Settings → Updates).
 - New name, icon and handheld-friendly look.
 

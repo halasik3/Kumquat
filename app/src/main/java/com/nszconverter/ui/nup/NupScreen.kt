@@ -155,10 +155,10 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                 GuideCard(
                     title = "What's a .nup?",
                     intro = "One file that holds a whole game: base, update and DLC, already decrypted and compressed file by file. " +
-                        "Peanuts Native and BananaNative play a .nup straight away — no import step, so no second copy of the game on your storage.",
+                        "Peanuts Native and Banana Native play a .nup straight away — no import step, so no second copy of the game on your storage.",
                     tips = listOf(
                         "Switch 1 games (Peanuts Native): use \"Game files\".",
-                        "Switch 2 dump folders (BananaNative): use \"Dump folder\".",
+                        "Switch 2 dump folders (Banana Native): use \"Dump folder\".",
                         "Already have a big .nup that Peanuts made? \"Compress a .nup\" shrinks it, even with no free space.",
                         "Files over the size limit below stay uncompressed: the game loads a compressed file whole into RAM.",
                     ),
@@ -253,8 +253,8 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                     }
                     Text(when (st.gameOutput) {
                         "nsz" -> "For Eden: one .nsz with the game, update and DLC."
-                        "both" -> "A .nup for Peanuts Native / BananaNative and an .nsz for Eden (twice the space)."
-                        else -> "For Peanuts Native / BananaNative."
+                        "both" -> "A .nup for Peanuts Native / Banana Native and an .nsz for Eden (twice the space)."
+                        else -> "For Peanuts Native / Banana Native."
                     }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     OutputRow(st.gameOutDir, enabled = !st.busy) { pickGameOut.launch(null) }
                     if (st.gameOutput != "nsz") SwitchRow("Keep the base package", "Only to also play version 1.0 from the .nup", st.keepBase, !st.busy, vm::setKeepBase)
@@ -268,14 +268,14 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
 
             // ---------------------------------------------------------------- 2
             if (tool == NupTool.FOLDER) item {
-                ToolTile("Dump folder", "Switch 2 · for BananaNative", Icons.Outlined.FolderZip, blue) {
+                ToolTile("Dump folder", "Switch 2 · for Banana Native", Icons.Outlined.FolderZip, blue) {
                     GuideCard(
                         title = "How to use",
                         intro = "Packs a dump folder (base/, updates/<version>/, dlc/…, each with exefs/ and romfs/) into one compressed .nup.",
                         steps = listOf(
                             "Pick the game's dump folder (the one holding base/).",
                             "Leave \"Free space as it packs\" on if your storage can't hold the folder and the .nup at once.",
-                            "Pack, then add the .nup in BananaNative (or Peanuts Native for a Switch 1 dump folder).",
+                            "Pack, then add the .nup in Banana Native (or Peanuts Native for a Switch 1 dump folder).",
                         ),
                         tips = listOf(
                             "With \"Free space as it packs\", each file is deleted only after its copy in the .nup is safely written, so you never need room for both.",
@@ -354,7 +354,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                         intro = "Pick as many files as you like; each becomes its own job in the Queue. The files you pick aren't changed.",
                         steps = listOf(
                             "A .nup → one .nsz for Eden: the game with its update built in, DLC inside.",
-                            "A game's .nsp / .nsz / .xci / .xcz → a .nup for Peanuts Native / BananaNative (Make .nup), or compressed / decompressed: .nsp ⇄ .nsz, .xci ⇄ .xcz.",
+                            "A game's .nsp / .nsz / .xci / .xcz → a .nup for Peanuts Native / Banana Native (Make .nup), or compressed / decompressed: .nsp ⇄ .nsz, .xci ⇄ .xcz.",
                             "Check the output folder (your Switch 1 games folder by default) and tap Add to the queue.",
                         ),
                         tips = listOf(
@@ -410,7 +410,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                             "Untick what to remove (an old update, say). Add new update / DLC files with Add files.",
                             "Adding an update from NSP / NSZ / XCI files also needs the base game's file. DLC needs nothing else.",
                             "Switch 2 (or any .nup): Add a dump folder — e.g. a new update you dumped (updates/<version>/) — or a .nup holding the update / DLC. No base file needed.",
-                            "Apply. The file is renamed to its new contents; add it in Peanuts Native / BananaNative again.",
+                            "Apply. The file is renamed to its new contents; add it in Peanuts Native / Banana Native again.",
                         ),
                     )
                     Spacer(Modifier.height(8.dp))

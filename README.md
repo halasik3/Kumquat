@@ -22,6 +22,7 @@ Game, updates and DLC go in — one compressed file comes out.
   <a href="#what-it-does">What it does</a> •
   <a href="#status">Status</a> •
   <a href="#download">Download</a> •
+  <a href="#reporting-a-bug">Reporting a bug</a> •
   <a href="docs/GUIDE.md">Reference guide</a> •
   <a href="#credits">Credits</a> •
   <a href="#ai-generated-code">AI-generated code</a> •
@@ -31,7 +32,7 @@ Game, updates and DLC go in — one compressed file comes out.
 ---
 
 Kumquat turns each of your Switch games — base game, update and DLC — into one compressed file, in
-the format of the app you play it in: `.nup` for Peanuts Native and BananaNative, `.nsz` for Eden.
+the format of the app you play it in: `.nup` for Peanuts Native and Banana Native, `.nsz` for Eden.
 
 - **Less space.** Games are compressed. Some shrink by half, others only a little.
 - **A tidier library.** One file per game. Finished a game? Delete one file. **Clean up** finds what's left over.
@@ -54,14 +55,14 @@ bite, peel and all.)
    - NSP / NSZ / XCI files of a Switch 1 game → **Game files**;
    - a Switch 2 dump → **Dump folder**.
 4. **Check the popup**: it says which games the native ports can play, and makes the others `.nsz` for Eden.
-5. **Let it build** in the **Queue** tab; you can leave the app meanwhile. Then add the file in Peanuts Native, BananaNative or Eden and play.
+5. **Let it build** in the **Queue** tab; you can leave the app meanwhile. Then add the file in Peanuts Native, Banana Native or Eden and play.
 
 ### Where will you play it?
 
 | You play it in | Make | |
 |---|---|---|
 | **Eden** and other yuzu forks | `.nsz` | Eden can't read `.nup` |
-| **Peanuts Native / BananaNative** | `.nup` | plays as it is, still compressed |
+| **Peanuts Native / Banana Native** | `.nup` | plays as it is, still compressed |
 
 The native ports only play games they have a **game profile** for, made for one version of the game.
 Kumquat checks this for you. Playing a game in both? Make both, or convert later with **Convert files**.
@@ -71,10 +72,10 @@ Kumquat checks this for you. Playing a game in both? Make both, or convert later
 | | |
 |---|---|
 | **Queue** | Your jobs, one after another, with progress and time left. Can be paused. |
-| **Library** | Every `.nup` and `.nsz` you have, with 🥜 / 🍌 badges for whether Peanuts Native / BananaNative can play it, and offers when an update or DLC for it is in your folders. **Indexed** means updates go in without the base file. |
+| **Library** | Every `.nup` and `.nsz` you have, with 🥜 / 🍌 badges for whether Peanuts Native / Banana Native can play it, and offers when an update or DLC for it is in your folders. **Indexed** means updates go in without the base file. |
 | **Eden installs** | Takes updates and DLC out of Eden. With the game's base file: one `.nup` for the native ports, or one `.nsz` for Eden. Or on their own, as `.nsz` / `.nsp` files. Can free Eden's copy afterwards. |
 | **Game files** | Switch 1 NSP / NSZ / XCI / XCZ files into one `.nup`, one `.nsz`, or both. |
-| **Dump folder** | A Switch 2 dump into a `.nup` for BananaNative, freeing space as it packs. |
+| **Dump folder** | A Switch 2 dump into a `.nup` for Banana Native, freeing space as it packs. |
 | **Convert files** | Changes a file's format, several files at once: a `.nup` into an `.nsz` for Eden, a game file into a `.nup`, or compressed / uncompressed (`.nsp` ⇄ `.nsz`, `.xci` ⇄ `.xcz`). |
 | **Edit** | Add or remove updates and DLC in a `.nup` or `.nsz`, or swap the update for a newer or older one. No base file needed when the update installed is indexed. |
 | **Compress** | Shrinks an uncompressed `.nup` in place, e.g. one made by Peanuts Native. |
@@ -87,12 +88,12 @@ The details — how editing and indexes work, what's checked, where things are k
 
 ## Status
 
-Early software. Tested on an AYN Thor and Odin 3 with Peanuts Native 0.1.11, BananaNative and Eden Nightly.
+Early software. Tested on an AYN Thor and Odin 3 with Peanuts Native 0.1.11, Banana Native and Eden Nightly.
 
 **✅ Tested on a device**
 - **Eden installs**, one game and **Queue all games**: Mario Kart 8 Deluxe, Super Mario Odyssey — played
 - **Game files**: Breath of the Wild 1.9.0 with DLC — played
-- **Dump folder** (Switch 2): Fire Emblem: Fortune's Weave — played in BananaNative
+- **Dump folder** (Switch 2): Fire Emblem: Fortune's Weave — played in Banana Native
 - **Edit**: Mario Kart 8 Deluxe moved to update 4.0.1; Xenoblade Chronicles 3 moved back to 2.2.1 without the base file — reaches the main menu
 - **Convert files**: `.nup` → `.nsz`, Mario Kart 8 Deluxe with DLC — played in Eden
 - Queue, Library, Clean up, setup, in-app updates
@@ -101,7 +102,7 @@ Early software. Tested on an AYN Thor and Odin 3 with Peanuts Native 0.1.11, Ban
 - Eden installs as separate files, Game files → `.nsz`, Edit → add DLC / remove, Compress
 
 **🆕 New**
-- Keep update files, DLC version checks, automatic indexing
+- Keep update files, DLC version checks, automatic indexing, 🥜 / 🍌 badges, offers in the Library, free space in the top bar
 
 Details in the [guide](docs/GUIDE.md#testing-in-detail). Please report what works and what doesn't.
 

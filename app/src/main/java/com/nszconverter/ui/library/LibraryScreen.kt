@@ -291,7 +291,7 @@ private fun LibRow(g: LibGame, offer: UpdateFinder.Found?, onEdit: () -> Unit, o
                     Text("${g.storage} · ${g.folder}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            // 🥜 Peanuts Native (Switch 1) / 🍌 BananaNative (Switch 2), ✓ ✗ ~, and the badge for base-free updates
+            // 🥜 Peanuts Native (Switch 1) / 🍌 Banana Native (Switch 2), ✓ ✗ ~, and the badge for base-free updates
             Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (g.appId.isNotEmpty()) com.nszconverter.ui.components.PortBadge(g.appId, g.updateVersion, g.update.removePrefix("v").takeIf { !it.all(Char::isDigit) })
                 if (g.format == "nup" && g.updateVersion > 0) Badge(

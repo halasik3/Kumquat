@@ -19,19 +19,19 @@ The details behind the [README](../README.md): how each tool works, what it chec
 
 ## Which games play as .nup
 
-Peanuts Native and BananaNative don't emulate a Switch: they run each game's own code with fixes made for that game, its **game
+Peanuts Native and Banana Native don't emulate a Switch: they run each game's own code with fixes made for that game, its **game
 profile**, which is made for one version of the game. Before building a `.nup`, Kumquat checks every game against their game lists
 (refreshed daily) and shows a popup:
 
 | Status | Means | Starts as |
 |---|---|---|
-| **Supported** | Switch 1: on Peanuts Native's list. Switch 2: marked supported by BananaNative | `.nup` |
-| **Experimental** | a Switch 2 game BananaNative has a profile for but hasn't verified | `.nup` |
+| **Supported** | Switch 1: on Peanuts Native's list. Switch 2: marked supported by Banana Native | `.nup` |
+| **Experimental** | a Switch 2 game Banana Native has a profile for but hasn't verified | `.nup` |
 | **Not supported** | no game profile | `.nsz` for Eden |
 
 Each game can be switched between `.nup` and `.nsz`, or all at once. When your update isn't the version the profile is made for,
 the popup says so; build anyway and put the right update in later with **Edit**. In the Library the same check shows
-as a badge: 🥜 Peanuts Native (Switch 1) or 🍌 BananaNative (Switch 2), with ✓, ✗ (made for another version) or ~ (experimental). Games without a profile get no badge.
+as a badge: 🥜 Peanuts Native (Switch 1) or 🍌 Banana Native (Switch 2), with ✓, ✗ (made for another version) or ~ (experimental). Games without a profile get no badge.
 
 **Why not just an `.nsz`?** The native ports don't play an `.nsz` as it is: they import it into a `.nup` first, with the game's
 files stored uncompressed, so you end up with two files, one of them full size. A Kumquat `.nup` is one file and stays compressed.
@@ -57,7 +57,7 @@ tap ☰ and choose Eden.
 
 ## Switch 2 games
 
-Switch 2 games go to **BananaNative** as a `.nup`, made from a **dump folder** (from a Switch 2 dumping tool), not NSP / NSZ files.
+Switch 2 games go to **Banana Native** as a `.nup`, made from a **dump folder** (from a Switch 2 dumping tool), not NSP / NSZ files.
 
 - The folder can hold the whole game — `base/`, `updates/<version>/`, `dlc/<title ID>/<n>/` — or one `exefs/` + `romfs/` folder.
 - *Free space as it packs* deletes each dumped file once it's safely in the `.nup`, so the dump and the `.nup` never need room side
@@ -156,16 +156,16 @@ deleted until you confirm.
 | All files access | to read and write game files where they are: `.nup` files are written and edited in place, Clean up deletes duplicates, and your folders are searched |
 | Notifications | the Queue's progress, and when a job finishes |
 | Install apps | only for updates: Android asks you to confirm each one |
-| Internet | to refresh the Peanuts Native / BananaNative game lists and check for updates. Nothing is uploaded |
+| Internet | to refresh the Peanuts Native / Banana Native game lists and check for updates. Nothing is uploaded |
 
 ## Testing in detail
 
-**Tested on a device** (AYN Thor and Odin 3, Peanuts Native 0.1.11, BananaNative, Eden Nightly):
+**Tested on a device** (AYN Thor and Odin 3, Peanuts Native 0.1.11, Banana Native, Eden Nightly):
 
 - **Eden installs → one `.nup`**: Mario Kart 8 Deluxe and Super Mario Odyssey, played in Peanuts Native (6,113 compressed files read
   on the fly). **Queue all games**, the game check popup, removing Eden leftovers, freeing Eden's copy after a build.
 - **Game files**: The Legend of Zelda: Breath of the Wild 1.9.0 with DLC, played.
-- **Dump folder** (Switch 2): Fire Emblem: Fortune's Weave, played in BananaNative.
+- **Dump folder** (Switch 2): Fire Emblem: Fortune's Weave, played in Banana Native.
 - **Edit**: an MK8D `.nup` moved from 3.0.5 to 4.0.1 in place; an `.nsz` edited; Xenoblade Chronicles 3 moved from 3.0.0 back to 2.2.1
   **without the base file** — the hash check passed and the game reaches the main menu.
 - **Convert files**: the MK8D `.nup` as one `.nsz` plays in Eden, Booster Course Pass included.
@@ -174,7 +174,8 @@ deleted until you confirm.
 **Same code as the tested parts, not yet tried on a device:** Eden installs → updates and DLC only; Game files → `.nsz` / both;
 `.nsz` → `.nup`; Edit → add DLC / remove packages; Compress (host-tested with forced kills).
 
-**New, not yet tried on a device:** keeping update files, the DLC version checks, automatic indexing from update files in your folders.
+**New, not yet tried on a device:** keeping update files, the DLC version checks, automatic indexing from update files in your folders,
+the 🥜 / 🍌 badges, offers in the Library, free space in the top bar.
 
 ## Building
 

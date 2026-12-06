@@ -14,7 +14,7 @@
                                   a write-ahead copy first, so a crash or a kill can always be
                                   resumed by running it again.
 
-Files above `cap` bytes stay raw: Peanuts Native / BananaNative decompress a zstd file whole
+Files above `cap` bytes stay raw: Peanuts Native / Banana Native decompress a zstd file whole
 into memory when the game opens it, so a multi-GB archive must stay raw.
 
 Every public function returns a JSON string {"ok": bool, ...}. Progress: get_progress();

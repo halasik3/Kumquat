@@ -340,7 +340,7 @@ class CleanupViewModel @Inject constructor(
             val native = com.nszconverter.nup.GameLists.listed(context, app) &&
                 com.nszconverter.nup.GameLists.mismatch(context, app, u.version, u.display.ifEmpty { null }) == null
             val why = listOfNotNull("the newest update".takeIf { keepNew && u.version == newest },
-                "${if (app.startsWith("04")) "BananaNative" else "Peanuts Native"}'s version".takeIf { keepNat && native })
+                "${if (app.startsWith("04")) "Banana Native" else "Peanuts Native"}'s version".takeIf { keepNat && native })
             if (why.isEmpty()) cnd else cnd.copy(preticked = false, reason = "Kept: ${why.joinToString(" and ")} (Settings → Keep update files) · ${cnd.reason}")
         }
         return kept.sortedWith(compareBy({ it.game.lowercase() }, { it.holder.label }))

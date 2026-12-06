@@ -28,7 +28,7 @@ object UpdateFinder {
         val update: GameTitle?,
         /** DLC in files that the .nup doesn't have, or has older. */
         val dlc: List<GameTitle>,
-        /** The offered update is the one the native profile is made for (Peanuts Native / BananaNative). */
+        /** The offered update is the one the native profile is made for (Peanuts Native / Banana Native). */
         val matchesProfile: Boolean,
     ) {
         /** Files to add, one per path. */
@@ -74,7 +74,7 @@ object UpdateFinder {
                 // the update this .nup holds, if its file is in the folders: its index (seconds), so later updates need no base file
                 if (have > 0 && !Kmaps.has(ctx, app, have))
                     mine.firstOrNull { it.kind == 1 && it.version == have }?.let { runCatching { Kmaps.make(ctx, it.file) } }
-                // the update to offer: for a game with a Peanuts Native / BananaNative profile, the version that profile is
+                // the update to offer: for a game with a Peanuts Native / Banana Native profile, the version that profile is
                 // made for (even older than the .nup's, e.g. 2.2.1 instead of 3.0.0); none when the .nup already holds it.
                 // Without a profile, or no file of that version: simply the newest one newer than the .nup's.
                 val listed = GameLists.listed(ctx, app)
