@@ -687,7 +687,8 @@ int nximport_write_nup_take(const char *out_nup, const char **inputs, int n_inpu
                     int va = nx_vbase_attach(pn, ro, base_tid);
                     if (va < 0) goto out;
                     if (va > 0) NX_FAIL("the update v%u patches the base game's RomFS: the base %s must be among the inputs", t->version, base_title_id);
-                    if (!j->ncz[j->nncas - 1]) { char what[320]; title_what(t, what, sizeof what); if (nx_sec_verify(pn, ro, what)) goto out; }
+                    // always checked here, an NSZ update too: the base bytes come from the .nup (and a few as zeros), so the update's own hashes must confirm them
+                    { char what[320]; title_what(t, what, sizeof what); if (nx_sec_verify(pn, ro, what)) goto out; }
                     goto vbase_done;
                 }
                 // PEANUTS: a base whose program NCA has no RomFS section (Batman: Arkham Knight's 7 MB base, only ExeFS and a logo) gives the patch no base: its

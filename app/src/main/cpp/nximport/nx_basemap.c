@@ -290,7 +290,9 @@ typedef struct {
     uint8_t *cache; size_t ccap; uint64_t cache_off; int cached;   // the last zstd file, decompressed
     uint64_t tid; uint32_t ver;
     pthread_mutex_t mu;   // the writer reads with several threads: the cache is shared
+    uint64_t guessed;     // base bytes the .nup doesn't hold, read as zeros (padding between files); the update's hash check confirms them
 } VBase;
+#define VB_GUESS_MAX (1ull << 20)   // more than this missing: not padding — the base file is needed
 
 static int kr_by_phys(const void *a, const void *b) { const KR *x = a, *y = b; return x->phys < y->phys ? -1 : x->phys > y->phys; }
 static int ke_by_virt(const void *a, const void *b) { const KE *x = a, *y = b; return x->virt < y->virt ? -1 : x->virt > y->virt; }
@@ -355,13 +357,27 @@ static int vb_read(void *user, uint64_t off, void *out, size_t len) {
     VBase *v = user; uint8_t *buf = out;
     while (len) {
         const KR *r = vb_find_r(v, off);
-        if (!r) { nx_err("this update needs base data (at %llu) that the .nup doesn't have: the base game file is needed", (unsigned long long)off); return -1; }
+        if (!r) {   // base data the old update didn't reuse: a few bytes of padding at most (zeros, checked by the update's hashes)
+            size_t k = len;
+            { size_t lo = 0, hi = v->nr; while (lo < hi) { size_t m = (lo + hi) / 2; if (v->r[m].phys <= off) lo = m + 1; else hi = m; }
+              if (lo < v->nr && v->r[lo].phys - off < k) k = (size_t)(v->r[lo].phys - off); }
+            pthread_mutex_lock(&v->mu); v->guessed += k; uint64_t g = v->guessed; pthread_mutex_unlock(&v->mu);
+            if (g > VB_GUESS_MAX) { nx_err("this update needs base data (at %llu) that the .nup doesn't have: the base game file is needed", (unsigned long long)off); return -1; }
+            memset(buf, 0, k); buf += k; off += k; len -= k; continue;
+        }
         uint64_t virt = r->virt + (off - r->phys);
         size_t k = len; if (off + k > r->phys + r->len) k = (size_t)(r->phys + r->len - off);
         size_t done = 0;
         while (done < k) {
             const KE *e = vb_find_e(v, virt + done);
-            if (!e) { nx_err("this update needs base data (at %llu) that the .nup doesn't hold in a file: the base game file is needed", (unsigned long long)(off + done)); return -1; }
+            if (!e) {   // between the old update's files: padding (zeros), up to the next file
+                size_t m = k - done;
+                { size_t lo = 0, hi = v->ne; while (lo < hi) { size_t q = (lo + hi) / 2; if (v->e[q].virt <= virt + done) lo = q + 1; else hi = q; }
+                  if (lo < v->ne && v->e[lo].virt - (virt + done) < m) m = (size_t)(v->e[lo].virt - (virt + done)); }
+                pthread_mutex_lock(&v->mu); v->guessed += m; uint64_t g = v->guessed; pthread_mutex_unlock(&v->mu);
+                if (g > VB_GUESS_MAX) { nx_err("this update needs base data (at %llu) that the .nup doesn't hold in a file: the base game file is needed", (unsigned long long)(off + done)); return -1; }
+                memset(buf + done, 0, m); done += m; continue;
+            }
             uint64_t in = virt + done - e->virt;
             size_t m = k - done; if (in + m > e->size) m = (size_t)(e->size - in);
             if (e->codec == 0) {

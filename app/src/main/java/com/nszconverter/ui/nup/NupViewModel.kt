@@ -1106,7 +1106,9 @@ class NupViewModel @Inject constructor(
                             if (c.has("error")) { poll.cancel(); error(c.getString("error")) }
                             val miss = c.optLong("missing")
                             log("The update reads ${human(c.optLong("need"))} of the base; ${if (miss == 0L) "all of it is in the .nup" else "${human(miss)} of that isn't in the .nup"}.")
-                            if (miss > 0) { poll.cancel(); error("This update needs ${human(miss)} of base data the .nup doesn't hold — pick the base game file for it.") }
+                            // a little missing: the padding between files (zeros) — filled in, and the update's own hashes confirm it while building
+                            if (miss > (1L shl 20)) { poll.cancel(); error("This update needs ${human(miss)} of base data the .nup doesn't hold — pick the base game file for it.") }
+                            if (miss > 0) log("Those ${human(miss)} are padding between files: filled in as zeros, and checked against the update's own hashes while building.")
                         }
                         val sv = NupNative.setVbase(resolved.absolutePath, path)
                         if (sv.isNotEmpty()) { poll.cancel(); error(sv) }
