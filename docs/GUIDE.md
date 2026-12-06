@@ -94,9 +94,14 @@ alone in seconds: which base data it reuses and where that sits in its files. A 
 data it needs straight out of the `.nup`:
 
 1. Edit first checks that the `.nup` holds all the base data the new update reads. If anything is missing, it stops before changing
-   anything and asks for the base file. (Up to 1 MB of padding between files is filled in as zeros.)
+   anything and asks for the base file.
 2. While building, every byte is checked against the new update's own hashes, so a wrong guess ends in an error, never in a broken
    game.
+
+The few parts of a game that sit between its files (its file tables and padding) aren't in any file, so they aren't in the `.nup`
+either. Whenever you use your base file, Kumquat keeps those small parts privately inside the app, so later updates read them exactly.
+Without them, up to 1 MB is filled in as zeros and checked against the update's own hashes before building starts; if that doesn't
+match, Edit asks for the base file once.
 
 For a `.nup` you already have, pick the update file it was built with once in Edit — or just keep that file in your folders:
 Kumquat indexes it on its own. The Library shows **Indexed** or **Not indexed · needs base** for each `.nup`.
@@ -148,6 +153,7 @@ deleted until you confirm.
 | Update indexes, DLC versions | `Documents/Kumquat/` — kept when Kumquat is uninstalled, and can be copied to another device |
 | Logs | inside the app; **History → Logs** to view, share or save |
 | `prod.keys`, `title.keys` | inside the app only |
+| The parts between a game's files (see above) | inside the app only, left out of backups; removed with the app |
 
 ## Permissions
 
@@ -167,7 +173,8 @@ deleted until you confirm.
 - **Game files**: The Legend of Zelda: Breath of the Wild 1.9.0 with DLC, played.
 - **Dump folder** (Switch 2): Fire Emblem: Fortune's Weave, played in Banana Native.
 - **Edit**: an MK8D `.nup` moved from 3.0.5 to 4.0.1 in place; an `.nsz` edited; Xenoblade Chronicles 3 moved from 3.0.0 back to 2.2.1
-  **without the base file** — the hash check passed and the game reaches the main menu.
+  **without the base file** — the hash check passed and the game reaches the main menu; Super Smash Bros. Ultimate swapped from 13.0.5 to
+  13.0.4 with the base file, then back to 13.0.5 without it, using the parts kept from the first edit — played.
 - **Convert files**: the MK8D `.nup` as one `.nsz` plays in Eden, Booster Course Pass included.
 - Queue, History, Logs, Library, Clean up by game, setup, signed builds and in-app updates.
 
@@ -198,5 +205,6 @@ which can't update an installed copy. A fork needs its own key, and its own app 
 | `tools/test_eden_export.py` | Eden installs' NCA reading and NSP export, on synthetic encrypted NCAs |
 | `tools/test_nup_tools.py` | Dump folder and in-place compression, killed and resumed at many points |
 | `tools/test_nup_edit.py` | Edit (add / remove), killed and resumed, compared with a fresh pack |
+| `tools/test_base_gaps.c` | the parts between a base game's files, kept and read back exactly (build line at the top of the file) |
 | `tools/test_nup_to_nsz.py` | `.nup → .nsz`: the NCZ read back with nsz's own reader, every hash, ExeFS, RomFS and CNMT |
 | `tools/test_roundtrip_importer.py` | `.nup → .nsz → .nup` through Peanuts Native's importer, built as a host library |

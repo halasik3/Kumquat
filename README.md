@@ -94,7 +94,7 @@ Early software. Tested on an AYN Thor and Odin 3 with Peanuts Native 0.1.11, Ban
 - **Eden installs**, one game and **Queue all games**: Mario Kart 8 Deluxe, Super Mario Odyssey — played
 - **Game files**: Breath of the Wild 1.9.0 with DLC — played
 - **Dump folder** (Switch 2): Fire Emblem: Fortune's Weave — played in Banana Native
-- **Edit**: Mario Kart 8 Deluxe moved to update 4.0.1; Xenoblade Chronicles 3 moved back to 2.2.1 without the base file — reaches the main menu
+- **Edit**: Mario Kart 8 Deluxe moved to update 4.0.1; Xenoblade Chronicles 3 moved back to 2.2.1 without the base file — reaches the main menu; Super Smash Bros. Ultimate swapped between 13.0.4 and 13.0.5 without the base file — played
 - **Convert files**: `.nup` → `.nsz`, Mario Kart 8 Deluxe with DLC — played in Eden
 - Queue, Library, Clean up, setup, in-app updates
 
