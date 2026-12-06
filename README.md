@@ -76,7 +76,7 @@ Kumquat checks this for you. Playing a game in both? Make both, or convert later
 | **Game files** | Switch 1 NSP / NSZ / XCI / XCZ files into one `.nup`, one `.nsz`, or both. |
 | **Dump folder** | A Switch 2 dump into a `.nup` for BananaNative, freeing space as it packs. |
 | **Convert files** | Changes a file's format, several files at once: a `.nup` into an `.nsz` for Eden, a game file into a `.nup`, or compressed / uncompressed (`.nsp` ⇄ `.nsz`, `.xci` ⇄ `.xcz`). |
-| **Edit** | Add or remove updates and DLC in a `.nup` or `.nsz`, or swap the update for a newer or older one. No base file needed when the update inside is indexed. |
+| **Edit** | Add or remove updates and DLC in a `.nup` or `.nsz`, or swap the update for a newer or older one. No base file needed when the update installed is indexed. |
 | **Compress** | Shrinks an uncompressed `.nup` in place, e.g. one made by Peanuts Native. |
 | **Clean up** | Finds leftovers: files already in a `.nup`, older updates, duplicates, copies still in Eden. Nothing is deleted until you confirm. |
 
