@@ -63,6 +63,13 @@ class MainActivity : ComponentActivity() {
 
         splash.setKeepOnScreenCondition { viewModel.isLoading.value }
 
+        // the screen stays on while jobs run and Kumquat is open (in the background a wake lock keeps the work going)
+        lifecycleScope.launch {
+            com.nszconverter.tasks.TaskQueue.tasks.collect { l ->
+                if (l.any { it.active }) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+        }
         if (android.os.Build.VERSION.SDK_INT >= 33) lifecycleScope.launch {
             val p = getSharedPreferences("queue", MODE_PRIVATE)
             com.nszconverter.tasks.TaskQueue.tasks.collect { l ->

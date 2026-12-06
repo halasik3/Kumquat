@@ -6,6 +6,18 @@ The in-app updater only offers published version releases.
 
 ## [Unreleased]
 
+### New
+- Updates without the base file. When a .nup is built or edited with an update, Kumquat saves a small index of that update
+  (made from the update file alone). A later update then takes the base data it needs straight out of the .nup: Edit checks
+  first that the .nup holds all of it, and every byte is checked against the new update's own hashes while building. For a
+  .nup you already have, pick the update file it was built with once in Edit — or keep it in your folders: Kumquat indexes it
+  on its own. The Library shows which .nups can take updates without the base.
+
+### Improved
+- The screen stays on while jobs run and Kumquat is open.
+- The queue card's progress has fixed places — step and percentage, then the amount or file and the time left — so nothing
+  jumps or flickers; the time left follows the speed of the last minute or so.
+
 ### Fixed
 - The queue card showed only a moving bar for most jobs: building from game files or Eden, Edit, Compress, Dump folder,
   converting to and from .nsz. It now shows the real progress — what's being done, how far (e.g. "Writing game data ·

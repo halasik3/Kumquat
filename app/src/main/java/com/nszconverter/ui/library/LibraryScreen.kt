@@ -69,6 +69,8 @@ data class LibGame(
     val nativeNote: String?,
     val storage: String,
     val folder: String,
+    /** An index of its update exists: later updates go in without the base file. */
+    val indexed: Boolean = false,
 )
 
 /** Where Library sends the user: Edit or Compress with this file picked. Taken once by the Repack screen. */
@@ -133,7 +135,8 @@ class LibraryViewModel(app: android.app.Application) : androidx.lifecycle.Androi
             }
             val (nat, note) = if (app.isEmpty()) "unsupported" to null else native(app, ver, disp)
             out += LibGame(f.absolutePath, "nup", r.optString("name").ifEmpty { f.nameWithoutExtension }, app, disp, ver,
-                pk.count { it.getInt("kind") == 2 }, f.length(), comp, nat, note, storageOf(f.absolutePath), f.parentFile?.name.orEmpty())
+                pk.count { it.getInt("kind") == 2 }, f.length(), comp, nat, note, storageOf(f.absolutePath), f.parentFile?.name.orEmpty(),
+                indexed = com.nszconverter.nup.Kmaps.has(ctx, app, ver))
         }
         // .nsz / .xcz: what's in each file (probed once, cached)
         val keys = File(ctx.filesDir, "keys/prod.keys")
@@ -224,6 +227,10 @@ private fun LibRow(g: LibGame, offer: UpdateFinder.Found?, onEdit: () -> Unit, o
                 else -> "No $port profile — not supported there" to MaterialTheme.colorScheme.onSurfaceVariant
             }
             Text(nText, style = MaterialTheme.typography.bodySmall, color = nColor, modifier = Modifier.padding(top = 4.dp), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            if (g.format == "nup" && g.updateVersion > 0) Text(
+                if (g.indexed) "Updates go in without the base file" else "Updates need the base file (or the update v${g.update} file once, in Edit)",
+                style = MaterialTheme.typography.bodySmall, color = if (g.indexed) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             when (g.compression) {
                 "none" -> "Not compressed"
                 "some" -> "Partly compressed"

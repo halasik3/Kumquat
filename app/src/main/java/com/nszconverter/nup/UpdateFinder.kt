@@ -71,6 +71,9 @@ object UpdateFinder {
                 val app = appOf(appTid)
                 val have = pk.filter { it.first == 1 }.maxOfOrNull { it.third } ?: 0L
                 val mine = all.filter { it.appId.equals(app, true) }
+                // the update this .nup holds, if its file is in the folders: its index (seconds), so later updates need no base file
+                if (have > 0 && !Kmaps.has(ctx, app, have))
+                    mine.firstOrNull { it.kind == 1 && it.version == have }?.let { runCatching { Kmaps.make(ctx, it.file) } }
                 // the update to offer: for a game with a Peanuts Native / BananaNative profile, the version that profile is
                 // made for (even older than the .nup's, e.g. 2.2.1 instead of 3.0.0); none when the .nup already holds it.
                 // Without a profile, or no file of that version: simply the newest one newer than the .nup's.

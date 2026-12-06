@@ -69,8 +69,17 @@ fun TaskCard(t: TaskQueue.Task, place: Int, modifier: Modifier = Modifier) {
                 Spacer(Modifier.height(8.dp))
                 if (t.progress > 0f) LinearProgressIndicator(progress = { t.progress }, modifier = Modifier.fillMaxWidth()) else LinearProgressIndicator(Modifier.fillMaxWidth())
                 val left = rememberTimeLeft(t)
-                if (t.phase.isNotEmpty()) Text(t.phase + (if (t.progress > 0f) " · ${(t.progress * 100).toInt()} %" else "") + (left?.let { " · about $it left" } ?: ""), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+                // fixed places, so nothing jumps: the step and the percentage, then the amount / file and the time left
+                val step = t.phase.substringBefore(" · "); val info = t.phase.substringAfter(" · ", "")
+                val tab = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum")
+                if (t.phase.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(step, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    if (t.progress > 0f) Text("${(t.progress * 100).toInt()} %", style = tab, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
+                }
+                if (info.isNotEmpty() || left != null) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(info, style = tab, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    if (left != null) Text("about $left left", style = tab, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
+                }
             }
             if (open) LogBox(t) else t.log.lastOrNull()?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
@@ -150,23 +159,33 @@ private fun LogBox(t: TaskQueue.Task) {
 }
 
 /**
- * Time left in the running step, from how fast the bar moved since it last started over (a job's steps each
- * run 0–100 %). Nothing for the first 15 s or while the bar barely moved.
+ * Time left in the running step, from how fast the bar moved over the last ~90 seconds (a job's steps each run 0–100 %, so a jump
+ * back starts over). Shown after 20 s of measuring, refreshed every 5 s, in whole minutes — the current speed, not the slow start.
  */
 @Composable
 private fun rememberTimeLeft(t: TaskQueue.Task): String? {
-    val anchor = remember(t.id) { longArrayOf(0L, 0L) }   // [time ms, progress × 10000]
+    val samples = remember(t.id) { ArrayDeque<Pair<Long, Float>>() }
+    val shown = remember(t.id) { arrayOf<String?>(null); }
+    val lastShown = remember(t.id) { longArrayOf(0L) }
     val now = System.currentTimeMillis()
-    val p = (t.progress * 10000).toLong()
-    if (anchor[0] == 0L || p < anchor[1] - 100) { anchor[0] = now; anchor[1] = p }
-    val dt = now - anchor[0]; val dp = p - anchor[1]
-    if (dt < 15_000 || dp < 200 || p >= 10000) return null
-    val ms = dt * (10000 - p) / dp
-    return when {
-        ms < 60_000 -> "1 min"
-        ms < 3_600_000 -> "${(ms + 30_000) / 60_000} min"
-        else -> "${ms / 3_600_000} h ${(ms % 3_600_000) / 60_000} min"
+    val p = t.progress
+    if (samples.isNotEmpty() && p < samples.last().second - 0.01f) { samples.clear(); shown[0] = null }
+    if (samples.isEmpty() || now - samples.last().first >= 1000) samples.addLast(now to p)
+    while (samples.size > 2 && now - samples.first().first > 90_000) samples.removeFirst()
+    if (now - lastShown[0] < 5000 && shown[0] != null) return shown[0]
+    lastShown[0] = now
+    val (t0, p0) = samples.first()
+    val dt = now - t0; val dp = p - p0
+    shown[0] = if (dt < 20_000 || dp < 0.005f || p >= 1f) null else {
+        val ms = (dt * (1f - p) / dp).toLong()
+        when {
+            ms < 60_000 -> "1 min"
+            ms < 3_600_000 -> "${(ms + 30_000) / 60_000} min"
+            ms < 48 * 3_600_000L -> "${ms / 3_600_000} h ${(ms % 3_600_000) / 60_000} min"
+            else -> null
+        }
     }
+    return shown[0]
 }
 
 private fun duration(ms: Long): String {
