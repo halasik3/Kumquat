@@ -1182,7 +1182,6 @@ class NupViewModel @Inject constructor(
                             if (c.has("error")) { poll.cancel(); error(c.getString("error")) }
                             val miss = c.optLong("missing")
                             log("The update reads ${human(c.optLong("need"))} of the base; ${if (miss == 0L) "all of it is in the .nup" else "${human(miss)} of that isn't in the .nup"}.")
-                            if (c.optInt("saved") == 1) log("Base bytes saved from an earlier build with the base file are used too.")
                             // a little missing: filled in as zeros, and that guess already checked against the update's own hashes (guess_ok) before building
                             if (miss > (1L shl 20)) { poll.cancel(); error("This update needs ${human(miss)} of base data the .nup doesn't hold — pick the base game file for it.") }
                             if (miss > 0) {
@@ -1195,7 +1194,8 @@ class NupViewModel @Inject constructor(
                         }
                         val sv = NupNative.setVbase(resolved.absolutePath, path)
                         if (sv.isNotEmpty()) { poll.cancel(); error(sv) }
-                        log("No base file needed: the base data comes out of the .nup (checked against the update's own hashes while building).")
+                        log("vbase: index ${kmap.name}, base data read from the .nup; saved base bytes: ${com.nszconverter.nup.BaseGaps.fileFor(context, iapp).let { if (it.isFile) "${it.length()} B" else "none" }}")
+                        com.nszconverter.tasks.TaskQueue.progress(0f, "Index detected, build proceeding")
                     }
                     val e = try {
                         NupNative.writeNup(tmp.absolutePath, inputs.toTypedArray(), app, false, 3, st.capMb.toLong() shl 20, threads, unpack.absolutePath)
