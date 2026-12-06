@@ -31,7 +31,7 @@ profile**, which is made for one version of the game. Before building a `.nup`, 
 
 Each game can be switched between `.nup` and `.nsz`, or all at once. When your update isn't the version the profile is made for,
 the popup says so; build anyway and put the right update in later with **Edit**. In the Library and the Queue the same check shows
-as a badge: 🥜 Peanuts Native (Switch 1) or 🍌 BananaNative (Switch 2), with ✓, ✗ or ~.
+as a badge: 🥜 Peanuts Native (Switch 1) or 🍌 BananaNative (Switch 2), with ✓, ✗ (made for another version) or ~ (experimental). Games without a profile get no badge.
 
 **Why not just an `.nsz`?** The native ports don't play an `.nsz` as it is: they import it into a `.nup` first, with the game's
 files stored uncompressed, so you end up with two files, one of them full size. A Kumquat `.nup` is one file and stays compressed.

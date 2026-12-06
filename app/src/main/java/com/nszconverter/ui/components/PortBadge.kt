@@ -16,7 +16,8 @@ import com.nszconverter.nup.GameLists
 
 /**
  * Whether the native port has a profile for this game, as a round badge: 🥜 Peanuts Native for Switch 1 games, 🍌 BananaNative for Switch 2
- * (title ids 04…), with ✓ (supported at this version), ✗ (no profile, or one for another version — then which), or ~ (experimental).
+ * (title ids 04…), with ✓ (supported at this version), ✗ (profile for another version — then which), or ~ (experimental).
+ * Games the port has no profile for get no badge at all.
  */
 @Composable
 fun PortBadge(appId: String, ncmVersion: Long?, display: String?, modifier: Modifier = Modifier) {
@@ -30,16 +31,15 @@ fun PortBadge(appId: String, ncmVersion: Long?, display: String?, modifier: Modi
             listed && mism == null -> "✓" to null
             listed -> "✗" to (vers?.let { "made for $it" } ?: "other version")
             GameLists.experimental(ctx, appId) -> "~" to "experimental"
-            else -> "✗" to null
+            else -> null
         }
     }
-    val (mark, note) = info
+    val (mark, note) = info ?: return
     val c = MaterialTheme.colorScheme
     val (bg, fg) = when {
         mark == "✓" -> c.secondaryContainer to c.onSecondaryContainer
         mark == "~" -> c.tertiaryContainer to c.onTertiaryContainer
-        note != null -> c.errorContainer to c.onErrorContainer
-        else -> c.surfaceContainerHighest to c.onSurfaceVariant
+        else -> c.errorContainer to c.onErrorContainer
     }
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Surface(color = bg, shape = RoundedCornerShape(50)) {
