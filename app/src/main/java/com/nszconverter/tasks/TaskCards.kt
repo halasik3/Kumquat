@@ -1,5 +1,7 @@
 package com.nszconverter.tasks
 
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import com.nszconverter.util.humanBytes
 import android.content.ClipData
 import android.content.ClipboardManager

@@ -1,5 +1,6 @@
 package com.nszconverter.ui.home
 
+import androidx.compose.runtime.setValue
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -78,12 +79,11 @@ fun HomeScreen(
         Column(modifier = Modifier.padding(inner).fillMaxSize()) {
             // Now: what runs and waits · Repacks / Clean up: what's finished (History), kept after closing the app
             var section by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
-            androidx.compose.material3.SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+            androidx.compose.material3.TabRow(selectedTabIndex = section, modifier = Modifier.fillMaxWidth()) {
                 listOf("Now", "Repacks", "Clean up").forEachIndexed { i, label ->
-                    androidx.compose.material3.SegmentedButton(
+                    androidx.compose.material3.Tab(
                         selected = section == i, onClick = { section = i },
-                        shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(i, 3),
-                        label = { Text(if (i == 0 && tasks.any { it.active }) "Now · ${tasks.count { it.active }}" else label, maxLines = 1) },
+                        text = { Text(if (i == 0 && tasks.any { it.active }) "Now · ${tasks.count { it.active }}" else label, maxLines = 1) },
                     )
                 }
             }
