@@ -1,5 +1,6 @@
 package com.nszconverter.ui.library
 
+import com.nszconverter.ui.components.readableWidth
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.automirrored.outlined.Sort
@@ -86,7 +87,12 @@ data class LibGame(
     val indexed: Boolean = false,
     /** When the file last changed (sort: Recently changed). */
     val modified: Long = 0,
-)
+    /** A game file (.nsp / .xci) whose game is already in a .nup / .nsz in your folders. */
+    val alsoPacked: Boolean = false,
+) {
+    /** A game file not packed by Kumquat: .nsp / .xci, shown so it can be built with one tap. */
+    val raw get() = format == "nsp" || format == "xci"
+}
 
 /** "Show in Library" from History: the file whose page to open. */
 object LibraryNav {
@@ -189,9 +195,9 @@ class LibraryViewModel(app: android.app.Application) : androidx.lifecycle.Androi
                 indexed = com.nszconverter.nup.Kmaps.has(ctx, app, ver), modified = f.lastModified())
         }
         LibCache.save(ctx, seen)
-        // .nsz / .xcz: what's in each file (probed once, cached)
+        // .nsz / .xcz, and game files not built yet (.nsp / .xci): what's in each file (probed once, cached)
         val keys = File(ctx.filesDir, "keys/prod.keys")
-        if (keys.isFile) FileFinder.allTitles(ctx, keys.absolutePath).filter { File(it.file).extension.lowercase() in setOf("nsz", "xcz") }
+        if (keys.isFile) FileFinder.allTitles(ctx, keys.absolutePath).filter { File(it.file).extension.lowercase() in setOf("nsz", "xcz", "nsp", "xci") }
             .groupBy { it.file }.forEach { (file, ts) ->
                 val base = ts.firstOrNull { it.kind == 0 } ?: return@forEach   // update- or DLC-only files aren't games on their own
                 val upd = ts.filter { it.kind == 1 }.maxByOrNull { it.version } ?: base.takeIf { it.version > 0 }   // a Kumquat .nsz: update built in
@@ -202,13 +208,15 @@ class LibraryViewModel(app: android.app.Application) : androidx.lifecycle.Androi
                     ts.filter { it.kind == 2 }.map { it.titleId }.distinct().size, fl.length(), "na", nat, note, storageOf(file), fl.parentFile?.name.orEmpty(),
                     modified = fl.lastModified())
             }
-        return out
+        // a game file whose game is already in a .nup / .nsz here: marked, so the ones still to build stand out
+        val packed = out.filter { it.format in setOf("nup", "nsz", "xcz") }.map { it.appId }.toSet()
+        return out.map { g -> if (g.raw && g.appId in packed) g.copy(alsoPacked = true) else g }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LibraryScreen(padding: PaddingValues, onEdit: () -> Unit, onCompress: () -> Unit, vm: LibraryViewModel = viewModel()) {
+fun LibraryScreen(padding: PaddingValues, onEdit: () -> Unit, onCompress: () -> Unit, onBuild: () -> Unit = {}, vm: LibraryViewModel = viewModel()) {
     val st by vm.state.collectAsStateWithLifecycle()
     val offers by UpdateFinder.found.collectAsStateWithLifecycle()
     val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -236,24 +244,30 @@ fun LibraryScreen(padding: PaddingValues, onEdit: () -> Unit, onCompress: () -> 
     st.games.firstOrNull { it.path == openPath }?.let { g ->
         androidx.activity.compose.BackHandler { openPath = null }
         GamePage(g, padding, offer = offers.firstOrNull { it.nup == g.path }, onBack = { openPath = null },
-            onEdit = { NupLaunch.edit = g.path; onEdit() }, onCompress = { NupLaunch.compress = g.path; onCompress() }, onOffer = add)
+            onEdit = { NupLaunch.edit = g.path; onEdit() }, onCompress = { NupLaunch.compress = g.path; onCompress() }, onOffer = add,
+            onBuild = { NupLaunch.game = g.path; onBuild() })
         return
     }
 
     val q = query.trim().lowercase()
     val shown = st.games.filter { g ->
         (q.isEmpty() || g.name.lowercase().contains(q) || File(g.path).name.lowercase().contains(q)) && when (filter) {
-            "raw" -> g.compression == "none" || g.compression == "some"
+            "unc" -> g.compression == "none" || g.compression == "some"
             "version" -> g.native == "mismatch"
             "offers" -> offers.any { it.nup == g.path }
+            "raw" -> g.raw
             else -> true
         }
     }.let { l -> when (sort) { "size" -> l.sortedByDescending { it.size }; "recent" -> l.sortedByDescending { it.modified }; else -> l.sortedBy { it.name.lowercase() } } }
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.padding(padding).fillMaxSize()) {
         val wide = maxWidth >= 720.dp
         Row(Modifier.fillMaxSize()) {
-            LazyColumn(Modifier.weight(1f).fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
-                item {
+            // one column in portrait, two or more side by side in landscape
+            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                columns = androidx.compose.foundation.lazy.grid.GridCells.Adaptive(minSize = 340.dp),
+                modifier = Modifier.weight(1f).fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp),
+            ) {
+                item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { Column {
                     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("Library", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                         if (st.loading) CircularProgressIndicator(Modifier.size(20.dp).padding(end = 4.dp), strokeWidth = 2.dp)
@@ -275,8 +289,10 @@ fun LibraryScreen(padding: PaddingValues, onEdit: () -> Unit, onCompress: () -> 
                     if (!wide && offers.isNotEmpty()) OffersBar(offers, add, dismiss)
                     Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(filter == "all", { filter = "all" }, { Text("All ${st.games.size}") })
-                        val raw = st.games.count { it.compression == "none" || it.compression == "some" }
-                        if (raw > 0) FilterChip(filter == "raw", { filter = "raw" }, { Text("Not compressed $raw") })
+                        val files = st.games.count { it.raw }
+                        if (files > 0) FilterChip(filter == "raw", { filter = "raw" }, { Text("To build $files") })
+                        val unc = st.games.count { it.compression == "none" || it.compression == "some" }
+                        if (unc > 0) FilterChip(filter == "unc", { filter = "unc" }, { Text("Not compressed $unc") })
                         val other = st.games.count { it.native == "mismatch" }
                         if (other > 0) FilterChip(filter == "version", { filter = "version" }, { Text("Other version $other") })
                         val found = st.games.count { g -> offers.any { it.nup == g.path } }
@@ -285,9 +301,10 @@ fun LibraryScreen(padding: PaddingValues, onEdit: () -> Unit, onCompress: () -> 
                     if (st.note.isNotEmpty()) Text(st.note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
                     if (st.games.isEmpty() && !st.loading) LibraryEmpty()
-                }
+                } }
                 items(shown, key = { it.path }) { g ->
-                    LibRow(g, offer = offers.firstOrNull { it.nup == g.path }, onOpen = { openPath = g.path }, onOffer = add)
+                    LibRow(g, offer = offers.firstOrNull { it.nup == g.path }, onOpen = { openPath = g.path }, onOffer = add,
+                        onBuild = { NupLaunch.game = g.path; onBuild() })
                 }
             }
             // wide screens (handhelds in landscape): a side panel, easy to see, easy to fold away
@@ -384,7 +401,7 @@ private fun OffersBar(offers: List<UpdateFinder.Found>, add: (UpdateFinder.Found
 }
 
 @Composable
-private fun LibRow(g: LibGame, offer: UpdateFinder.Found?, onOpen: () -> Unit, onOffer: (UpdateFinder.Found) -> Unit) {
+private fun LibRow(g: LibGame, offer: UpdateFinder.Found?, onOpen: () -> Unit, onOffer: (UpdateFinder.Found) -> Unit, onBuild: () -> Unit) {
     Card(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).handheldClickable(MaterialTheme.shapes.medium) { onOpen() },
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -396,12 +413,13 @@ private fun LibRow(g: LibGame, offer: UpdateFinder.Found?, onOpen: () -> Unit, o
                     Text(g.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(
                         listOfNotNull(
-                            g.update.takeIf { it.isNotEmpty() } ?: "no update",
+                            g.update.takeIf { it.isNotEmpty() } ?: if (g.raw) "base game" else "no update",
                             g.dlc.takeIf { it > 0 }?.let { "+ $it DLC" }, "· ${g.size.humanBytes()}", if (g.format != "nup") "· .${g.format}" else null,
                         ).joinToString(" "),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (g.raw) Badge(if (g.alsoPacked) ".${g.format} · also packed" else ".${g.format} · not built", MaterialTheme.colorScheme.tertiaryContainer)
                         if (g.appId.isNotEmpty()) com.nszconverter.ui.components.PortBadge(g.appId, g.updateVersion, g.update.removePrefix("v").takeIf { !it.all(Char::isDigit) })
                         if (g.format == "nup" && g.updateVersion > 0 && g.indexed) Badge("Indexed", MaterialTheme.colorScheme.secondaryContainer)
                         when (g.compression) { "none" -> "Not compressed"; "some" -> "Partly compressed"; else -> null }
@@ -412,6 +430,7 @@ private fun LibRow(g: LibGame, offer: UpdateFinder.Found?, onOpen: () -> Unit, o
             offer?.let { f ->
                 TextButton(onClick = { onOffer(f) }, contentPadding = PaddingValues(horizontal = 0.dp)) { Text("Add " + offerText(f)) }
             }
+            if (g.raw) TextButton(onClick = onBuild, contentPadding = PaddingValues(horizontal = 0.dp)) { Text(if (g.alsoPacked) "Build again" else "Build") }
         }
     }
 }
@@ -419,7 +438,7 @@ private fun LibRow(g: LibGame, offer: UpdateFinder.Found?, onOpen: () -> Unit, o
 /** One game's page: what's inside (with DLC names), what it plays in, its actions, and everything that happened to it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun GamePage(g: LibGame, padding: PaddingValues, offer: UpdateFinder.Found?, onBack: () -> Unit, onEdit: () -> Unit, onCompress: () -> Unit, onOffer: (UpdateFinder.Found) -> Unit) {
+private fun GamePage(g: LibGame, padding: PaddingValues, offer: UpdateFinder.Found?, onBack: () -> Unit, onEdit: () -> Unit, onCompress: () -> Unit, onOffer: (UpdateFinder.Found) -> Unit, onBuild: () -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val c = MaterialTheme.colorScheme
     // what's inside: the .nup's packages (with sizes), or the .nsz's titles
@@ -446,7 +465,7 @@ private fun GamePage(g: LibGame, padding: PaddingValues, offer: UpdateFinder.Fou
             )
         },
     ) { inner ->
-        LazyColumn(Modifier.padding(inner).fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyColumn(Modifier.padding(inner).readableWidth(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = c.surfaceContainer), shape = MaterialTheme.shapes.large) {
                     Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -455,7 +474,7 @@ private fun GamePage(g: LibGame, padding: PaddingValues, offer: UpdateFinder.Fou
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(portWords(g), style = MaterialTheme.typography.titleSmall,
                                 color = when (g.native) { "supported" -> c.primary; "mismatch" -> c.error; else -> c.onSurface })
-                            Text(listOfNotNull(g.size.humanBytes(), when (g.compression) { "none" -> "not compressed"; "some" -> "partly compressed"; else -> "compressed" },
+                            Text(listOfNotNull(g.size.humanBytes(), when { g.raw -> "game file, not compressed"; g.compression == "none" -> "not compressed"; g.compression == "some" -> "partly compressed"; else -> "compressed" },
                                 "indexed".takeIf { g.indexed }).joinToString(" · "), style = MaterialTheme.typography.bodySmall)
                             Text(g.path, style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
                         }
@@ -485,7 +504,9 @@ private fun GamePage(g: LibGame, padding: PaddingValues, offer: UpdateFinder.Fou
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    androidx.compose.material3.Button(onClick = onEdit) { Text("Edit") }
+                    // a game file: build it (its update and DLC in your folders are found and ticked)
+                    if (g.raw) androidx.compose.material3.Button(onClick = onBuild) { Text("Build .nup / .nsz") }
+                    else androidx.compose.material3.Button(onClick = onEdit) { Text("Edit") }
                     if (g.format == "nup" && (g.compression == "none" || g.compression == "some"))
                         androidx.compose.material3.OutlinedButton(onClick = onCompress) { Text("Compress") }
                 }

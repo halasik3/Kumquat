@@ -112,8 +112,15 @@ fun HistoryPane(kind: HistoryKind, onShowInLibrary: (String) -> Unit, modifier: 
 
     if (list.isEmpty()) { EmptyHistory(kind, modifier); return }
 
-    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item {
+    val full: (androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope) -> androidx.compose.foundation.lazy.grid.GridItemSpan =
+        { androidx.compose.foundation.lazy.grid.GridItemSpan(it.maxLineSpan) }
+    // one column in portrait, two or more in landscape
+    androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+        columns = androidx.compose.foundation.lazy.grid.GridCells.Adaptive(minSize = 380.dp),
+        modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item(span = full) { Column {
             OutlinedTextField(
                 query, { query = it }, Modifier.fillMaxWidth().padding(top = 4.dp),
                 placeholder = { Text(if (kind == HistoryKind.REPACKS) "Search games or files" else "Search deleted files") },
@@ -139,8 +146,8 @@ fun HistoryPane(kind: HistoryKind, onShowInLibrary: (String) -> Unit, modifier: 
                 if (savedAll > 0) Text("${savedAll.humanBytes()} saved since you installed Kumquat",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
             }
-        }
-        if (shown.isEmpty()) item {
+        } }
+        if (shown.isEmpty()) item(span = full) {
             Text("Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 24.dp).fillMaxWidth(), textAlign = TextAlign.Center)
         }
@@ -149,7 +156,7 @@ fun HistoryPane(kind: HistoryKind, onShowInLibrary: (String) -> Unit, modifier: 
             val d = e.finished.dayLabel()
             if (d != day) {
                 day = d
-                item(key = "day-$d-${e.file.name}") {
+                item(key = "day-$d-${e.file.name}", span = full) {
                     Text(d.uppercase(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 10.dp, start = 4.dp))
                 }

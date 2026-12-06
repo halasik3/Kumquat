@@ -1,5 +1,6 @@
 package com.nszconverter.ui.nup
 
+import com.nszconverter.ui.components.readableWidth
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -147,7 +148,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
         },
     ) { inner ->
         LazyColumn(
-            modifier = Modifier.padding(inner).fillMaxSize(),
+            modifier = Modifier.padding(inner).readableWidth(),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {

@@ -80,12 +80,17 @@ fun RepackScreen(padding: PaddingValues, open: (String) -> Unit) {
         topBar = { CenterAlignedTopAppBar(title = { Text("Repack", style = MaterialTheme.typography.titleLarge) }) },
         snackbarHost = { androidx.compose.material3.SnackbarHost(snack) },
     ) { inner ->
-        LazyColumn(
-            Modifier.padding(inner).fillMaxSize(),
+        // as many columns as fit (2 in portrait, 3–4 in landscape), so every tool is on screen at once
+        androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+            columns = androidx.compose.foundation.lazy.grid.GridCells.Adaptive(minSize = 180.dp),
+            modifier = Modifier.padding(inner).fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item {
+            val full: (androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope) -> androidx.compose.foundation.lazy.grid.GridItemSpan =
+                { androidx.compose.foundation.lazy.grid.GridItemSpan(it.maxLineSpan) }
+            item(span = full) {
                 GuideCard(
                     title = "Which one do I need?",
                     intro = "Repack turns your games into other forms. One .nup = a whole game (base + update + DLC) in one compressed file, " +
@@ -102,17 +107,13 @@ fun RepackScreen(padding: PaddingValues, open: (String) -> Unit) {
                     ),
                 )
             }
-            if (!com.nszconverter.ui.components.setupDone(ctx)) item { com.nszconverter.ui.components.SetupCard(title = "Finish setup") }
-            // two per row, like a home screen: easier to spot at a glance (the game lists' status is in Settings)
-            item { TileRow(
-                { GridTile("Eden installs", "From Eden", Icons.Outlined.Inventory2, red) { open(RepackRoutes.EDEN) } },
-                { GridTile("Game files", "Switch 1 files", Icons.Outlined.SportsEsports, red) { open(RepackRoutes.GAME) } }) }
-            item { TileRow(
-                { GridTile("Dump folder", "Switch 2 dumps", Icons.Outlined.FolderZip, blue) { open(RepackRoutes.FOLDER) } },
-                { GridTile("Convert files", ".nup ⇄ .nsz and more", Icons.Outlined.SwapHoriz, red) { open(RepackRoutes.TO_EDEN) } }) }
-            item { TileRow(
-                { GridTile("Edit", "Updates and DLC", Icons.Outlined.Layers, blue) { open(RepackRoutes.EDIT) } },
-                { GridTile("Compress", "Shrink a .nup", Icons.Outlined.Compress, amber) { open(RepackRoutes.COMPRESS) } }) }
+            if (!com.nszconverter.ui.components.setupDone(ctx)) item(span = full) { com.nszconverter.ui.components.SetupCard(title = "Finish setup") }
+            item { GridTile("Eden installs", "From Eden", Icons.Outlined.Inventory2, red) { open(RepackRoutes.EDEN) } }
+            item { GridTile("Game files", "Switch 1 files", Icons.Outlined.SportsEsports, red) { open(RepackRoutes.GAME) } }
+            item { GridTile("Dump folder", "Switch 2 dumps", Icons.Outlined.FolderZip, blue) { open(RepackRoutes.FOLDER) } }
+            item { GridTile("Convert files", ".nup ⇄ .nsz and more", Icons.Outlined.SwapHoriz, red) { open(RepackRoutes.TO_EDEN) } }
+            item { GridTile("Edit", "Updates and DLC", Icons.Outlined.Layers, blue) { open(RepackRoutes.EDIT) } }
+            item { GridTile("Compress", "Shrink a .nup", Icons.Outlined.Compress, amber) { open(RepackRoutes.COMPRESS) } }
         }
     }
 }
@@ -128,14 +129,9 @@ object RepackRoutes {
 }
 
 @Composable
-private fun TileRow(a: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit, b: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { a(); b() }
-}
-
-@Composable
-private fun androidx.compose.foundation.layout.RowScope.GridTile(title: String, subtitle: String, icon: ImageVector, accent: Color, onClick: () -> Unit) {
+private fun GridTile(title: String, subtitle: String, icon: ImageVector, accent: Color, onClick: () -> Unit) {
     Card(
-        Modifier.weight(1f).heightIn(min = 128.dp).handheldClickable(MaterialTheme.shapes.large, onClick = onClick),
+        Modifier.fillMaxWidth().heightIn(min = 112.dp).handheldClickable(MaterialTheme.shapes.large, onClick = onClick),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {

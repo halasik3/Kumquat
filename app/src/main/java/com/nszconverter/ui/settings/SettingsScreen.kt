@@ -33,6 +33,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import kotlinx.coroutines.launch
+import com.nszconverter.ui.components.readableWidth
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,7 +69,7 @@ fun SettingsScreen(
         Column(
             modifier = Modifier
                 .padding(inner)
-                .fillMaxSize()
+                .readableWidth()
                 .verticalScroll(rememberScrollState()),
         ) {
             // -------- Keys

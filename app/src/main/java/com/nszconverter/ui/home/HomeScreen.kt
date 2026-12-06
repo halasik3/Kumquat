@@ -1,5 +1,7 @@
 package com.nszconverter.ui.home
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.setValue
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -114,7 +116,8 @@ fun HomeScreen(
             } else {
                 val active = tasks.filter { it.active }
                 val finished = tasks.count { !it.active }
-                LazyColumn(modifier = Modifier.weight(1f, fill = true), contentPadding = PaddingValues(bottom = 16.dp)) {
+                LazyColumn(modifier = Modifier.weight(1f, fill = true).fillMaxWidth()
+                    .wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 760.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
                     item {
                         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             val waiting = active.count { it.state == com.nszconverter.tasks.TaskQueue.State.WAITING }

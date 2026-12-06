@@ -1,5 +1,6 @@
 package com.nszconverter.ui.cleanup
 
+import com.nszconverter.ui.components.readableWidth
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -113,7 +114,7 @@ fun CleanupScreen(padding: PaddingValues, vm: CleanupViewModel = hiltViewModel()
         },
     ) { inner ->
         LazyColumn(
-            modifier = Modifier.padding(inner).fillMaxSize(),
+            modifier = Modifier.padding(inner).readableWidth(),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

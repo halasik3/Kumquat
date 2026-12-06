@@ -57,6 +57,7 @@ fun NavGraph(
                 // opened in the Repack tab, not on top of the Library: the Library tab then always goes back to the Library itself
                 onEdit = { openInRepack(navController, RepackRoutes.EDIT) },
                 onCompress = { openInRepack(navController, RepackRoutes.COMPRESS) },
+                onBuild = { openInRepack(navController, RepackRoutes.GAME) },
             )
         }
         composable(Destination.Repack.route) {

@@ -1,5 +1,6 @@
 package com.nszconverter.ui.eden
 
+import com.nszconverter.ui.components.readableWidth
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.FilledTonalButton
@@ -129,7 +130,7 @@ fun EdenExportScreen(
         },
     ) { inner ->
         LazyColumn(
-            modifier = Modifier.padding(inner).fillMaxSize(),
+            modifier = Modifier.padding(inner).readableWidth(),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
