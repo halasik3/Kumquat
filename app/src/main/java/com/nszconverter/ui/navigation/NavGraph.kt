@@ -58,8 +58,9 @@ fun NavGraph(
         composable(Destination.Library.route) {
             com.nszconverter.ui.library.LibraryScreen(
                 padding = padding,
-                onEdit = { navController.navigate(RepackRoutes.EDIT) },
-                onCompress = { navController.navigate(RepackRoutes.COMPRESS) },
+                // opened in the Repack tab, not on top of the Library: the Library tab then always goes back to the Library itself
+                onEdit = { openInRepack(navController, RepackRoutes.EDIT) },
+                onCompress = { openInRepack(navController, RepackRoutes.COMPRESS) },
             )
         }
         composable(Destination.Repack.route) {
@@ -85,4 +86,13 @@ fun NavGraph(
             )
         }
     }
+}
+
+/** A Repack tool opened from another tab: switches to the Repack tab first (as its tab button does), then opens the tool there. */
+private fun openInRepack(nav: androidx.navigation.NavHostController, route: String) {
+    nav.navigate(Destination.Repack.route) {
+        popUpTo(Destination.Home.route) { inclusive = false; saveState = true }
+        launchSingleTop = true
+    }
+    nav.navigate(route)
 }

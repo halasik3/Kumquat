@@ -459,7 +459,8 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                         val dlcs = st.editPkgs.filter { it.kind == 2 }
                         var dlcOpen by androidx.compose.runtime.saveable.rememberSaveable(st.editFile) { androidx.compose.runtime.mutableStateOf(false) }
                         val fold = dlcs.size > 3
-                        (st.editPkgs.filter { it.kind != 2 || !fold }).forEach { p -> PkgRow(p, p.index !in st.editRemove, !st.busy, red, blue, amber) { vm.toggleRemove(p.index) } }
+                        val newUpd = st.editAdd.any { it.kind == 1 }   // an update going in: the old one's data it shares stays
+                        (st.editPkgs.filter { it.kind != 2 || !fold }).forEach { p -> PkgRow(p, p.index !in st.editRemove, !st.busy, red, blue, amber, replaced = p.kind == 1 && newUpd) { vm.toggleRemove(p.index) } }
                         if (fold) {
                             val kept = dlcs.count { it.index !in st.editRemove }
                             Row(
@@ -678,7 +679,7 @@ private fun TitleRow(t: GameTitle, red: Color, blue: Color, amber: Color, needs:
 }
 
 @Composable
-private fun PkgRow(p: NupPkg, keep: Boolean, enabled: Boolean, red: Color, blue: Color, amber: Color, modifier: Modifier = Modifier, onToggle: () -> Unit) {
+private fun PkgRow(p: NupPkg, keep: Boolean, enabled: Boolean, red: Color, blue: Color, amber: Color, modifier: Modifier = Modifier, replaced: Boolean = false, onToggle: () -> Unit) {
     Row(
         modifier.fillMaxWidth().handheldClickable(MaterialTheme.shapes.medium, enabled, onToggle).padding(6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -690,7 +691,9 @@ private fun PkgRow(p: NupPkg, keep: Boolean, enabled: Boolean, red: Color, blue:
         Column(Modifier.weight(1f)) {
             Text(p.display.ifEmpty { "v${p.version}" } + if (p.kind == 2) " · ${p.titleId.uppercase()}" else "",
                 style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("${p.size.humanBytes()}${if (!keep) " · will be removed" else ""}", style = MaterialTheme.typography.bodySmall,
+            // an update in a .nup holds the whole game; swapped for another, only what changed goes (shared data stays)
+            Text(when { keep -> p.size.humanBytes(); replaced -> "replaced by the new update · shared data stays"; else -> "${p.size.humanBytes()} · will be removed" },
+                style = MaterialTheme.typography.bodySmall,
                 color = if (keep) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
         }
     }
