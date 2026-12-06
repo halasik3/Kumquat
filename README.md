@@ -96,13 +96,13 @@ Early software. Tested on an AYN Thor and Odin 3 with Peanuts Native 0.1.11, Ban
 - **Dump folder** (Switch 2): Fire Emblem: Fortune's Weave — played in Banana Native
 - **Edit**: Mario Kart 8 Deluxe moved to update 4.0.1; Xenoblade Chronicles 3 moved back to 2.2.1 without the base file — reaches the main menu; Super Smash Bros. Ultimate swapped between 13.0.4 and 13.0.5 without the base file — played
 - **Convert files**: `.nup` → `.nsz`, Mario Kart 8 Deluxe with DLC — played in Eden
-- Queue, Library, Clean up, setup, in-app updates
+- Queue, Library with its 🥜 / 🍌 badges, Clean up, setup, in-app updates
 
 **🟡 Should work, not tried on a device yet**
 - Eden installs as separate files, Game files → `.nsz`, Edit → add DLC / remove, Compress
 
-**🆕 New**
-- Keep update files, DLC version checks, automatic indexing, 🥜 / 🍌 badges, offers in the Library, free space in the top bar
+**🆕 New in 1.1.0, not tried on a device yet**
+- Keep update files, DLC version checks, automatic indexing, offers in the Library
 
 Details in the [guide](docs/GUIDE.md#testing-in-detail). Please report what works and what doesn't.
 

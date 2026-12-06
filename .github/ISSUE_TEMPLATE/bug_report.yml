@@ -19,7 +19,7 @@ body:
     attributes:
       label: Kumquat version
       description: Settings → About
-      placeholder: "e.g. 1.0.1"
+      placeholder: "e.g. 1.1.0"
     validations:
       required: true
   - type: dropdown
@@ -27,13 +27,14 @@ body:
     attributes:
       label: Which tool
       options:
-        - Eden installs → .nup / .nsz
-        - Game files → .nup / .nsz
-        - Dump folder → .nup
+        - Eden installs
+        - Game files
+        - Dump folder
         - Convert files
-        - Edit a .nup / .nsz
-        - Compress a .nup
+        - Edit
+        - Compress
         - Clean up
+        - Library
         - Queue / History / Logs
         - Setup / Settings / updates
         - Something else

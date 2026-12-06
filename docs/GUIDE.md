@@ -174,13 +174,13 @@ deleted until you confirm.
   **without the base file** — the hash check passed and the game reaches the main menu; Super Smash Bros. Ultimate swapped from 13.0.5 to
   13.0.4 with the base file, then back to 13.0.5 without it, using the layout noted in the first edit — played.
 - **Convert files**: the MK8D `.nup` as one `.nsz` plays in Eden, Booster Course Pass included.
-- Queue, History, Logs, Library, Clean up by game, setup, signed builds and in-app updates.
+- Queue, History, Logs, Library with its 🥜 / 🍌 badges, Clean up by game, setup, signed builds and in-app updates.
 
 **Same code as the tested parts, not yet tried on a device:** Eden installs → updates and DLC only; Game files → `.nsz` / both;
 `.nsz` → `.nup`; Edit → add DLC / remove packages; Compress (host-tested with forced kills).
 
-**New, not yet tried on a device:** keeping update files, the DLC version checks, automatic indexing from update files in your folders,
-the 🥜 / 🍌 badges, offers in the Library, free space in the top bar.
+**New in 1.1.0, not yet tried on a device:** keeping update files, the DLC version checks, automatic indexing from update files in
+your folders, offers in the Library.
 
 ## Building
 
