@@ -508,7 +508,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                                 Row(Modifier.padding(vertical = 3.dp).then(if (lockedOut) Modifier.alpha(0.5f) else Modifier), verticalAlignment = Alignment.CenterVertically) {
                                     Pill(t.kindLabel, if (t.kind == 1) blue else amber)
                                     Spacer(Modifier.width(8.dp))
-                                    Text(if (lockedOut) "🔒 ${t.titleId.uppercase()} · needs update v${t.required} — stays out until one is added"
+                                    Text(if (lockedOut) "🔒 ${t.titleId.uppercase()} · needs update v${t.required}"
                                          else "${t.displayVersion.ifEmpty { "v${t.version}" }} · ${File(t.file).name}", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
@@ -671,7 +671,7 @@ private fun TitleRow(t: GameTitle, red: Color, blue: Color, amber: Color, needs:
         Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f)) {
             Text(t.name.ifEmpty { t.titleId.uppercase() }, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(if (needs != null) "🔒 needs update $needs — stays out until one is added" else "${t.titleId.uppercase()} · ${t.displayVersion.ifEmpty { "v${t.version}" }} · ${t.size.humanBytes()} · ${File(t.file).name}",
+            Text(if (needs != null) "🔒 needs update $needs" else "${t.titleId.uppercase()} · ${t.displayVersion.ifEmpty { "v${t.version}" }} · ${t.size.humanBytes()} · ${File(t.file).name}",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
