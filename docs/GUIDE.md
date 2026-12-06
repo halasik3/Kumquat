@@ -134,11 +134,13 @@ on purpose: the ports read a compressed file whole into memory.
 Jobs run one at a time, top to bottom, also in the background (the screen stays on while a job runs with Kumquat open). Each shows its step, how
 far it is and roughly how long is left. Free space is checked before a job is queued. The queue can be paused: Dump folder and
 compressing in place stop partway and continue from there; other jobs finish first. A notification says when a job is done and how
-much space it saved. Finished jobs move to **History** (cleared when the app closes); every log is kept under **History → Logs**.
+much space it saved. Finished jobs move to **Repacks**, and anything that deleted files to **Clean up**, both inside the Queue tab: searchable,
+grouped by day, with each job's log (colored, to copy, share or save), and kept when the app closes (the newest 300 repacks and 500 deletion
+records). A failed job can be tried again with the same settings until the app closes.
 
 ## Clean up
 
-Suggests what you no longer need after repacking: files already inside a `.nup`, older updates, the same game stored twice, updates /
+Scans by itself when you open it, and suggests what you no longer need after repacking: files already inside a `.nup`, older updates, the same game stored twice, updates /
 DLC still installed in Eden that you have as files, and Eden updates / DLC of games that are gone. Grouped by game; safe suggestions
 come pre-ticked, risky ones explain why. A base game file is never pre-ticked. Update files you keep stay unticked. Nothing is
 deleted until you confirm.
@@ -149,7 +151,8 @@ deleted until you confirm.
 |---|---|
 | Your games | the folders you choose in setup, plus Download and **Settings → Other folders to search** |
 | Update indexes, DLC versions | `Documents/Kumquat/` — kept when Kumquat is uninstalled, and can be copied to another device |
-| Logs | inside the app; **History → Logs** to view, share or save |
+| Logs (Repacks, Clean up) | inside the app; **Queue → Repacks / Clean up** to view, share or save |
+| DLC names | inside the app, looked up once each (see Permissions) |
 | `prod.keys`, `title.keys` | inside the app only |
 | Base game layouts (see [Updates without the base file](#updates-without-the-base-file)) | inside the app |
 
@@ -160,7 +163,7 @@ deleted until you confirm.
 | All files access | to read and write game files where they are: `.nup` files are written and edited in place, Clean up deletes duplicates, and your folders are searched |
 | Notifications | the Queue's progress, and when a job finishes |
 | Install apps | only for updates: Android asks you to confirm each one |
-| Internet | to refresh the Peanuts Native / Banana Native game lists and check for updates. Nothing is uploaded |
+| Internet | to refresh the Peanuts Native / Banana Native game lists, check for updates, and look up DLC names: the DLC's title id is sent to the open Nlib title database (api.nlib.cc), once per DLC — off in **Settings → Game lists**. Nothing else leaves the phone |
 
 ## Testing in detail
 
@@ -174,7 +177,7 @@ deleted until you confirm.
   **without the base file** — the hash check passed and the game reaches the main menu; Super Smash Bros. Ultimate swapped from 13.0.5 to
   13.0.4 with the base file, then back to 13.0.5 without it, using the layout noted in the first edit — played.
 - **Convert files**: the MK8D `.nup` as one `.nsz` plays in Eden, Booster Course Pass included.
-- Queue, History, Logs, Library with its 🥜 / 🍌 badges, Clean up by game, setup, signed builds and in-app updates.
+- Queue, finished-job logs, Library with its 🥜 / 🍌 badges, Clean up by game, setup, signed builds and in-app updates.
 
 **Same code as the tested parts, not yet tried on a device:** Eden installs → updates and DLC only; Game files → `.nsz` / both;
 `.nsz` → `.nup`; Edit → add DLC / remove packages; Compress (host-tested with forced kills).

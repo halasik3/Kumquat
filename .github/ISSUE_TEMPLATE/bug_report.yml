@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting! The job's log helps most: in Kumquat, open **History → Logs**, find the job, tap **Save…** and attach the file below.
+        Thanks for reporting! The job's log helps most: in Kumquat, open **Queue → Repacks**, find the job, open its **Log**, tap **Save…** and attach the file below.
         Please don't attach keys, games or Eden's config.ini (it holds a login token).
   - type: input
     id: device
@@ -35,7 +35,7 @@ body:
         - Compress
         - Clean up
         - Library
-        - Queue / History / Logs
+        - Queue / Repacks / Clean up history
         - Setup / Settings / updates
         - Something else
     validations:
@@ -55,7 +55,7 @@ body:
     id: log
     attributes:
       label: Log
-      description: Attach the saved log file (History → Logs → Save…), or paste it here.
+      description: Attach the saved log file (Queue → Repacks → Log → Save…), or paste it here.
   - type: input
     id: play
     attributes:

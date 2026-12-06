@@ -71,8 +71,8 @@ Kumquat checks this for you. Playing a game in both? Make both, or convert later
 
 | | |
 |---|---|
-| **Queue** | Your jobs, one after another, with progress and time left. Can be paused. |
-| **Library** | Every `.nup` and `.nsz` you have, with 🥜 / 🍌 badges for whether Peanuts Native / Banana Native can play it, and offers when an update or DLC for it is in your folders. **Indexed** means updates go in without the base file. |
+| **Queue** | Your jobs, one after another, with progress and time left. Can be paused. Finished ones move to **Repacks** and **Clean up** (everything deleted, and why), searchable and kept after closing the app. |
+| **Library** | Every `.nup` and `.nsz` you have, with 🥜 / 🍌 badges for whether Peanuts Native / Banana Native can play it, and offers when an update or DLC for it is in your folders. Tap a game for what's inside (DLC by name) and its history. **Indexed** means updates go in without the base file. |
 | **Eden installs** | Takes updates and DLC out of Eden. With the game's base file: one `.nup` for the native ports, or one `.nsz` for Eden. Or on their own, as `.nsz` / `.nsp` files. Can free Eden's copy afterwards. |
 | **Game files** | Switch 1 NSP / NSZ / XCI / XCZ files into one `.nup`, one `.nsz`, or both. |
 | **Dump folder** | A Switch 2 dump into a `.nup` for Banana Native, freeing space as it packs. |
@@ -115,7 +115,7 @@ Building it yourself: see the [guide](docs/GUIDE.md#building).
 ## Reporting a bug
 
 Open an [issue](https://github.com/halasik3/Kumquat/issues/new/choose) and pick **Bug report**. Attach the
-job's log: in Kumquat, **History → Logs**, find the job, **Save…** (or **Share**). Don't attach keys, games
+job's log: in Kumquat, **Queue → Repacks**, find the job, open its **Log**, **Save…** (or **Share**). Don't attach keys, games
 or Eden's `config.ini` (it holds a login token).
 
 ## Credits

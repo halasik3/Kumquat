@@ -726,8 +726,9 @@ class EdenExportViewModel @Inject constructor(
             val keep = _state.value.titles.filter { t -> chosen.none { it.metaId == t.metaId } }.flatMap { it.ncas }.map { it.lowercase() }.toSet()
             val ids = chosen.flatMap { it.ncas }.map { it.lowercase() }.filter { it !in keep }.distinct()
             val n = withContext(Dispatchers.IO) { source.deleteNcasKeepOpen(ids) }
-            chosen.groupBy { it.name.ifEmpty { it.appId } }.forEach { (g, l) -> log("$g: ${l.joinToString(", ") { "${it.type} ${it.displayVersion.ifEmpty { "v${it.version}" }}" }}") }
-            if (n == ids.size) log("✓ Removed from Eden — freed about ${chosen.sumOf { it.size }.humanSize()}")
+            // one line per item, for History → Clean up
+            chosen.forEach { t -> log("From Eden: ${t.name.ifEmpty { t.appId }} ${t.type} ${t.displayVersion.ifEmpty { "v${t.version}" }} · ${t.size.humanSize()}") }
+            if (n == ids.size) log("✓ Removed from Eden — Freed about ${chosen.sumOf { it.size }.humanSize()}")
             else error("Removed $n of ${ids.size} files from Eden — is Eden closed?")
             _state.update { s -> s.copy(titles = s.titles.filter { t -> chosen.none { it.metaId == t.metaId } }) }
         }
