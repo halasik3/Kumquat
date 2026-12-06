@@ -1,0 +1,201 @@
+# Kumquat — reference guide
+
+The details behind the [README](../README.md): how each tool works, what it checks, and how it's tested.
+
+- [Which games play as .nup](#which-games-play-as-nup)
+- [Eden installs](#eden-installs)
+- [Switch 2 games](#switch-2-games)
+- [Edit](#edit)
+- [Updates without the base file](#updates-without-the-base-file)
+- [Keeping update files](#keeping-update-files)
+- [DLC and game versions](#dlc-and-game-versions)
+- [Compress](#compress)
+- [The Queue](#the-queue)
+- [Clean up](#clean-up)
+- [Where Kumquat keeps things](#where-kumquat-keeps-things)
+- [Permissions](#permissions)
+- [Testing in detail](#testing-in-detail)
+- [Building](#building)
+
+## Which games play as .nup
+
+Peanuts Native and BananaNative don't emulate a Switch: they run each game's own code with fixes made for that game, its **game
+profile**, which is made for one version of the game. Before building a `.nup`, Kumquat checks every game against their game lists
+(refreshed daily) and shows a popup:
+
+| Status | Means | Starts as |
+|---|---|---|
+| **Supported** | Switch 1: on Peanuts Native's list. Switch 2: marked supported by BananaNative | `.nup` |
+| **Experimental** | a Switch 2 game BananaNative has a profile for but hasn't verified | `.nup` |
+| **Not supported** | no game profile | `.nsz` for Eden |
+
+Each game can be switched between `.nup` and `.nsz`, or all at once. When your update isn't the version the profile is made for,
+the popup says so; build anyway and put the right update in later with **Edit**. In the Library and the Queue the same check shows
+as a badge: 🥜 Peanuts Native (Switch 1) or 🍌 BananaNative (Switch 2), with ✓, ✗ or ~.
+
+**Why not just an `.nsz`?** The native ports don't play an `.nsz` as it is: they import it into a `.nup` first, with the game's
+files stored uncompressed, so you end up with two files, one of them full size. A Kumquat `.nup` is one file and stays compressed.
+(Peanuts Native can also play an uncompressed `.nsp` / `.xci` in place, but then the game stays uncompressed.)
+
+## Eden installs
+
+Reads the updates and DLC you installed into Eden (**Manage Eden data → Install game content**; stable, nightly, Duo and other yuzu
+forks). Eden's settings are read, so a NAND moved to an SD card is found too. If the folder picker opens on your phone storage,
+tap ☰ and choose Eden.
+
+- **With the game's base file, as one `.nup`** (or `.nsz` for a game without a profile). One game, or **Queue all games**: every
+  game in Eden whose base file is in your folders, each listed for a yes first, with the reasons anything is left out (no title
+  key, a personalized ticket, files missing from the NAND). Each game is offered the newest update that matches its profile;
+  you can pick another update from disk, or skip the game.
+- **Just the updates and DLC, as `.nsz` / `.nsp`**, one file per game or one each. *Remove from Eden as it goes* deletes each
+  one from Eden once its file is written, so big ones don't need room twice.
+- Update and DLC files in your folders go in too; when Eden and a file have the same thing, the newer one is used.
+- After a build, Kumquat offers to remove that game's copy from Eden (saves are kept), and the base game file too if you tick it.
+- Updates and DLC in Eden for games you no longer have are offered for removal.
+- Title keys come from Eden's own folder; **Settings → Title keys** takes your console's `title.keys` for games Eden doesn't
+  have keys for.
+
+## Switch 2 games
+
+Switch 2 games go to **BananaNative** as a `.nup`, made from a **dump folder** (from a Switch 2 dumping tool), not NSP / NSZ files.
+
+- The folder can hold the whole game — `base/`, `updates/<version>/`, `dlc/<title ID>/<n>/` — or one `exefs/` + `romfs/` folder.
+- *Free space as it packs* deletes each dumped file once it's safely in the `.nup`, so the dump and the `.nup` never need room side
+  by side. A stopped run continues where it left off; it can also be paused partway.
+- An update-only dump becomes an update-only `.nup`, marked to need its game.
+- **A new update later:** dump just the update, then **Edit** → pick the game's `.nup` → **Add a dump folder**. No base file needed.
+
+## Edit
+
+Adds an update or DLC to a `.nup` or `.nsz`, swaps an update for another one — newer or older — or takes packages out. What to add:
+NSP / NSZ / XCI / XCZ files, or (to a `.nup`) another `.nup` or a Switch 2 dump folder.
+
+- **A `.nup` is changed in place**; there's no copy unless you make one. An `.nsz` is turned into a `.nup` in a work folder next to
+  it, changed there, and written back as a new `.nsz` (needs about twice its size free while it works).
+- **Adding** builds the new package into a temporary `.nup`, appends its data to your `.nup`, and rewrites the table of contents.
+- **Swapping the update:** add the update you want and untick the one inside. Going back to an older one works the same way — for
+  example to the version a native port supports.
+- **An update needs the base game's data**, because it only holds what changed. That data comes from the `.nup` itself when its
+  update is indexed (next section), otherwise from the base NSP / NSZ / XCI. DLC needs neither.
+- **Removing** takes the package out of the table of contents, then closes up the space it used.
+- The first edit makes 32 MB of room at the start of the file by moving the game data once; later edits only write into that room
+  and at the end.
+- Every step goes to a journal (`.edit` / `.editlog` next to the `.nup`) before it happens. If an edit stops, pick the same `.nup`
+  and continue. Don't open the game while an edit is unfinished.
+
+## Updates without the base file
+
+Every Switch update patches the original base game: it reuses most of the base's data and brings only what changed. A `.nup` built
+with an update still holds all the base data that update reuses — usually most of the game (86.9 % of Super Smash Bros. Ultimate's
+with update 13.0.5).
+
+So whenever a `.nup` is built or edited with an update, Kumquat saves a small **index** of that update, made from the update file
+alone in seconds: which base data it reuses and where that sits in its files. A later update — newer or older — then takes the base
+data it needs straight out of the `.nup`:
+
+1. Edit first checks that the `.nup` holds all the base data the new update reads. If anything is missing, it stops before changing
+   anything and asks for the base file. (Up to 1 MB of padding between files is filled in as zeros.)
+2. While building, every byte is checked against the new update's own hashes, so a wrong guess ends in an error, never in a broken
+   game.
+
+For a `.nup` you already have, pick the update file it was built with once in Edit — or just keep that file in your folders:
+Kumquat indexes it on its own. The Library shows **Indexed** or **Not indexed · needs base** for each `.nup`.
+
+Indexes hold no game data: only positions, sizes and file names.
+
+## Keeping update files
+
+An update file lets you switch a `.nup` to that version later (with an index, without the base file). **Settings → Keep update
+files** decides which ones Clean up leaves alone: the newest of each game (e.g. for Eden), the one its native profile is made for,
+both (one file when they're the same), or neither. Asked on first start, and once after updating Kumquat.
+
+## DLC and game versions
+
+Each DLC records the oldest game version it's made for. A DLC newer than the game's update may stop the game starting, so:
+
+- **Game files** and **Edit** show such DLC locked (🔒 needs update x.x.x); they stay out until a compatible update is in the list.
+- Builds from **Eden** leave them out (Eden keeps them).
+- When **Edit** moves a `.nup` to an older update, DLC inside that need a newer one are taken out. Kumquat asks first, and can keep a
+  copy of the original `.nup`.
+- Kumquat remembers each DLC's needed version when it reads one, so this works after the DLC's file is cleaned up.
+
+## Compress
+
+Makes an uncompressed `.nup` smaller — e.g. one Peanuts Native's importer made. It compresses a small sample first and estimates the
+saving: at least 500 MB or 15 % of the file is queued, less only if you tick it. *Find uncompressed .nups in my folders* lists them
+all. It works inside the file, so it needs no room for a second copy. Files over the size limit (64 MB by default) stay uncompressed
+on purpose: the ports read a compressed file whole into memory.
+
+## The Queue
+
+Jobs run one at a time, top to bottom, also in the background (the screen stays on while Kumquat is open). Each shows its step, how
+far it is and roughly how long is left. Free space is checked before a job is queued. The queue can be paused: Dump folder and
+compressing in place stop partway and continue from there; other jobs finish first. A notification says when a job is done and how
+much space it saved. Finished jobs move to **History** (cleared when the app closes); every log is kept under **History → Logs**.
+
+## Clean up
+
+Suggests what you no longer need after repacking: files already inside a `.nup`, older updates, the same game stored twice, updates /
+DLC still installed in Eden that you have as files, and Eden updates / DLC of games that are gone. Grouped by game; safe suggestions
+come pre-ticked, risky ones explain why. A base game file is never pre-ticked. Update files you keep stay unticked. Nothing is
+deleted until you confirm.
+
+## Where Kumquat keeps things
+
+| What | Where |
+|---|---|
+| Your games | the folders you choose in setup, plus Download and **Settings → Other folders to search** |
+| Update indexes, DLC versions | `Documents/Kumquat/` — kept when Kumquat is uninstalled, and can be copied to another device |
+| Logs | inside the app; **History → Logs** to view, share or save |
+| `prod.keys`, `title.keys` | inside the app only |
+
+## Permissions
+
+| Permission | Why |
+|---|---|
+| All files access | to read and write game files where they are: `.nup` files are written and edited in place, Clean up deletes duplicates, and your folders are searched |
+| Notifications | the Queue's progress, and when a job finishes |
+| Install apps | only for updates: Android asks you to confirm each one |
+| Internet | to refresh the Peanuts Native / BananaNative game lists and check for updates. Nothing is uploaded |
+
+## Testing in detail
+
+**Tested on a device** (AYN Thor and Odin 3, Peanuts Native 0.1.11, Eden Nightly):
+
+- **Eden installs → one `.nup`**: Mario Kart 8 Deluxe and Super Mario Odyssey, played in Peanuts Native (6,113 compressed files read
+  on the fly). **Queue all games**, the game check popup, removing Eden leftovers, freeing Eden's copy after a build.
+- **Game files**: The Legend of Zelda: Breath of the Wild 1.9.0 with DLC, played.
+- **Dump folder** (Switch 2): Fire Emblem: Fortune's Weave, played in BananaNative.
+- **Edit**: an MK8D `.nup` moved from 3.0.5 to 4.0.1 in place; an `.nsz` edited; Xenoblade Chronicles 3 moved from 3.0.0 back to 2.2.1
+  **without the base file** — the hash check passed and the game reaches the main menu.
+- **Convert files**: the MK8D `.nup` as one `.nsz` plays in Eden, Booster Course Pass included.
+- Queue, History, Logs, Library, Update found, Clean up by game, setup, signed builds and in-app updates.
+
+**Same code as the tested parts, not yet tried on a device:** Eden installs → updates and DLC only; Game files → `.nsz` / both;
+`.nsz` → `.nup`; Edit → add DLC / remove packages; Compress (host-tested with forced kills).
+
+**New, not yet tried on a device:** keeping update files, the DLC version checks, automatic indexing from update files in your folders.
+
+## Building
+
+```bash
+git clone https://github.com/halasik3/Kumquat
+cd Kumquat
+./gradlew assembleDebug      # app/build/outputs/apk/debug/app-debug.apk
+```
+
+Needs JDK 17, Android SDK 34, NDK 28.2.13676358 and CMake 3.22.1.
+
+**Signed builds.** CI signs release builds when the repository has four Actions secrets: `SIGNING_KEYSTORE_B64`,
+`SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS` and `SIGNING_KEY_PASSWORD`. Without them it makes a debug build with a throwaway key,
+which can't update an installed copy. A fork needs its own key, and its own app ID if it's published.
+
+**Host tests** (no device; `pip install zstandard pycryptodome nsz`):
+
+| Test | Checks |
+|---|---|
+| `tools/test_eden_export.py` | Eden installs' NCA reading and NSP export, on synthetic encrypted NCAs |
+| `tools/test_nup_tools.py` | Dump folder and in-place compression, killed and resumed at many points |
+| `tools/test_nup_edit.py` | Edit (add / remove), killed and resumed, compared with a fresh pack |
+| `tools/test_nup_to_nsz.py` | `.nup → .nsz`: the NCZ read back with nsz's own reader, every hash, ExeFS, RomFS and CNMT |
+| `tools/test_roundtrip_importer.py` | `.nup → .nsz → .nup` through Peanuts Native's importer, built as a host library |
