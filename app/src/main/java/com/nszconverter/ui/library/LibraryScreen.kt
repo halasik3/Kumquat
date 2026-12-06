@@ -302,7 +302,7 @@ fun LibraryScreen(padding: PaddingValues, onEdit: () -> Unit, onCompress: () -> 
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
                     if (st.games.isEmpty() && !st.loading) LibraryEmpty()
                 } }
-                items(shown, key = { it.path }) { g ->
+                androidx.compose.foundation.lazy.grid.items(shown, key = { it.path }) { g ->
                     LibRow(g, offer = offers.firstOrNull { it.nup == g.path }, onOpen = { openPath = g.path }, onOffer = add,
                         onBuild = { NupLaunch.game = g.path; onBuild() })
                 }
