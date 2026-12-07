@@ -1,6 +1,7 @@
 package com.nszconverter.util
 
 import android.content.Context
+import kotlinx.coroutines.launch
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -98,4 +99,56 @@ object TempDirs {
     fun note(ctx: Context, path: String) { val p = prefs(ctx); p.edit().putStringSet("all", p.getStringSet("all", emptySet()).orEmpty() + path).apply() }
     fun all(ctx: Context): Set<String> = prefs(ctx).getStringSet("all", emptySet()).orEmpty()
     fun forget(ctx: Context, paths: Collection<String>) { if (paths.isEmpty()) return; val p = prefs(ctx); p.edit().putStringSet("all", p.getStringSet("all", emptySet()).orEmpty() - paths.toSet()).apply() }
+}
+
+/**
+ * Kumquat's own temporary files left by a job that was cut off (app closed, phone restarted): Eden installs' .eden_tmp folders and the
+ * hidden ".<name>.nup.tmp" a build writes before its .nsz. None of those jobs continue after a restart, so on start, with nothing
+ * queued, they're deleted — and listed in Queue → Clean up like any deletion.
+ */
+object Leftovers {
+    /** Every leftover in the game folders, the extra search folders, any folder picked for output, and the noted temp folders. */
+    fun find(ctx: Context): List<java.io.File> {
+        val picked = ctx.contentResolver.persistedUriPermissions.mapNotNull { GlobalFolders.treeToPath(it.uri) }
+        val roots = (GlobalFolders.all(ctx) + com.nszconverter.nup.FileFinder.extraFolders(ctx) + picked).distinct().map { java.io.File(it) }
+        val found = LinkedHashMap<String, java.io.File>()
+        fun look(d: java.io.File, depth: Int) {
+            val l = d.listFiles() ?: return
+            for (f in l) when {
+                f.isDirectory && f.name == ".eden_tmp" -> found[f.canonicalPath] = f
+                f.isDirectory -> if (depth < 5) look(f, depth + 1)
+                f.name.startsWith(".") && f.name.endsWith(".nup.tmp") -> found[f.canonicalPath] = f
+            }
+        }
+        roots.forEach { look(it, 0) }
+        val noted = TempDirs.all(ctx)
+        noted.map { java.io.File(it) }.filter { it.exists() }.forEach { found[it.canonicalPath] = it }
+        TempDirs.forget(ctx, noted.filter { !java.io.File(it).exists() })
+        return found.values.toList()
+    }
+
+    fun sizeOf(f: java.io.File) = if (f.isDirectory) f.walkTopDown().filter { it.isFile }.sumOf { it.length() } else f.length()
+
+    /** On start: deletes them as a Clean up job (so they're on record), only when nothing is queued. */
+    fun sweepOnStart(ctx: Context) {
+        val app = ctx.applicationContext
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            kotlinx.coroutines.delay(3000)
+            if (com.nszconverter.tasks.TaskQueue.tasks.value.any { it.active }) return@launch
+            val l = runCatching { find(app) }.getOrDefault(emptyList())
+            if (l.isEmpty()) return@launch
+            com.nszconverter.tasks.TaskQueue.add("Clean up: Kumquat's leftover temp files", "CLEANUP") {
+                var freed = 0L
+                for (f in l) {
+                    val sz = sizeOf(f)
+                    if (if (f.isDirectory) f.deleteRecursively() else f.delete()) {
+                        freed += sz
+                        com.nszconverter.tasks.TaskQueue.log("Deleted ${f.absolutePath} · ${com.nszconverter.util.humanBytesOf(sz)} · Temporary files from a job that was cut off")
+                    } else com.nszconverter.tasks.TaskQueue.log("✗ Couldn't delete ${f.absolutePath}")
+                }
+                TempDirs.forget(app, l.map { it.absolutePath })
+                com.nszconverter.tasks.TaskQueue.log("Freed about ${com.nszconverter.util.humanBytesOf(freed)}")
+            }
+        }
+    }
 }

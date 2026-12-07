@@ -181,24 +181,8 @@ class CleanupViewModel @Inject constructor(
      */
     private fun leftovers(): List<Candidate> {
         if (com.nszconverter.tasks.TaskQueue.tasks.value.any { it.active }) return emptyList()
-        // the game folders, plus every folder Kumquat writes to: picked output folders (Eden installs, Convert files…) and the temp folders it noted
-        val picked = context.contentResolver.persistedUriPermissions.mapNotNull { com.nszconverter.util.GlobalFolders.treeToPath(it.uri) }
-        val noted = com.nszconverter.util.TempDirs.all(context)
-        val roots = (com.nszconverter.util.GlobalFolders.all(context) + _state.value.folders + picked + fileManager.workingOutputDir().absolutePath).distinct().map { File(it) }
-        val found = LinkedHashMap<String, File>()
-        fun look(d: File, depth: Int) {
-            val l = d.listFiles() ?: return
-            for (f in l) when {
-                f.isDirectory && f.name == ".eden_tmp" -> found[f.canonicalPath] = f
-                f.isDirectory -> if (depth < 5) look(f, depth + 1)
-                f.name.startsWith(".") && f.name.endsWith(".nup.tmp") -> found[f.canonicalPath] = f
-            }
-        }
-        roots.forEach { look(it, 0) }
-        noted.map { File(it) }.filter { it.exists() }.forEach { found[it.canonicalPath] = it }
-        com.nszconverter.util.TempDirs.forget(context, noted.filter { !File(it).exists() })
-        return found.values.map { f ->
-            val size = if (f.isDirectory) f.walkTopDown().filter { it.isFile }.sumOf { it.length() } else f.length()
+        return com.nszconverter.util.Leftovers.find(context).map { f ->
+            val size = com.nszconverter.util.Leftovers.sizeOf(f)
             Candidate("tmp:" + f.absolutePath, Holder("tmp:" + f.absolutePath, f.name, "tmp", f.absolutePath, emptyList(), size, emptyList()), Action.DELETE,
                 "Temporary files from a job that was cut off (app closed or phone restarted) — no job is running, so nothing uses them.",
                 preticked = true, game = "Kumquat's leftovers", frees = size)
@@ -221,7 +205,7 @@ class CleanupViewModel @Inject constructor(
             _state.update { it.copy(busy = true, status = "Looking for game files…", candidates = emptyList(), selected = emptySet()) }
             try {
                 val holders = withContext(Dispatchers.IO) { collect() }
-                val cands = decide(holders) + leftovers()
+                val cands = decide(holders) + withContext(Dispatchers.IO) { leftovers() }
                 if (cands.isEmpty()) {
                     // say what was looked at, so a miss can be told apart from "really nothing"
                     holders.take(30).forEach { h -> log("Checked ${h.label}: " + h.titles.joinToString(", ") { t -> "${when (t.kind) { 0 -> "base"; 1 -> "update"; else -> "DLC" }} ${t.titleId.uppercase()} v${t.version}" }) }
