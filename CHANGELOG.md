@@ -6,6 +6,15 @@ The in-app updater only offers published version releases.
 
 ## [Unreleased]
 
+## [1.2.1] — 2026-12-07
+
+### Fixed
+- DLC names didn't show up: the lookup now uses both of Nlib's addresses, tries again after a failed attempt, and Settings → Game
+  lists shows how many names are known and why the last lookup failed, if it did.
+- Temporary files left by a job that was cut off (app closed, phone restarted) — Eden installs' `.eden_tmp` folders and hidden
+  `.<name>.nup.tmp` files — are found by Clean up as "Kumquat's leftovers", only while no job is queued or running.
+
+
 ## [1.2.0] — 2026-12-06
 
 ### New

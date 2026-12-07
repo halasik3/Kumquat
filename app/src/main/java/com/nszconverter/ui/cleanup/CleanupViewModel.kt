@@ -174,6 +174,32 @@ class CleanupViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Temporary files Kumquat leaves behind when a job is cut off (app closed, phone restarted): Eden installs' .eden_tmp folders
+     * and the hidden ".<name>.nup.tmp" a build writes before its .nsz. Only offered while nothing is queued or running, so
+     * a job's working files are never suggested.
+     */
+    private fun leftovers(): List<Candidate> {
+        if (com.nszconverter.tasks.TaskQueue.tasks.value.any { it.active }) return emptyList()
+        val roots = (com.nszconverter.util.GlobalFolders.all(context) + _state.value.folders + fileManager.workingOutputDir().absolutePath).distinct().map { File(it) }
+        val found = LinkedHashMap<String, File>()
+        fun look(d: File, depth: Int) {
+            val l = d.listFiles() ?: return
+            for (f in l) when {
+                f.isDirectory && f.name == ".eden_tmp" -> found[f.canonicalPath] = f
+                f.isDirectory -> if (depth < 5) look(f, depth + 1)
+                f.name.startsWith(".") && f.name.endsWith(".nup.tmp") -> found[f.canonicalPath] = f
+            }
+        }
+        roots.forEach { look(it, 0) }
+        return found.values.map { f ->
+            val size = if (f.isDirectory) f.walkTopDown().filter { it.isFile }.sumOf { it.length() } else f.length()
+            Candidate("tmp:" + f.absolutePath, Holder("tmp:" + f.absolutePath, f.name, "tmp", f.absolutePath, emptyList(), size, emptyList()), Action.DELETE,
+                "Temporary files from a job that was cut off (app closed or phone restarted) — no job is running, so nothing uses them.",
+                preticked = true, game = "Kumquat's leftovers", frees = size)
+        }
+    }
+
     private fun appOf(kind: Int, tid: String): String {
         val v = tid.toULongOrNull(16) ?: return tid.lowercase()
         val app = when (kind) { 1 -> v and 0x800uL.inv(); 2 -> (v - 0x1000uL) and 0xFFFuL.inv(); else -> v }
@@ -186,7 +212,7 @@ class CleanupViewModel @Inject constructor(
             _state.update { it.copy(busy = true, status = "Looking for game files…", candidates = emptyList(), selected = emptySet()) }
             try {
                 val holders = withContext(Dispatchers.IO) { collect() }
-                val cands = decide(holders)
+                val cands = decide(holders) + leftovers()
                 if (cands.isEmpty()) {
                     // say what was looked at, so a miss can be told apart from "really nothing"
                     holders.take(30).forEach { h -> log("Checked ${h.label}: " + h.titles.joinToString(", ") { t -> "${when (t.kind) { 0 -> "base"; 1 -> "update"; else -> "DLC" }} ${t.titleId.uppercase()} v${t.version}" }) }
@@ -399,7 +425,9 @@ class CleanupViewModel @Inject constructor(
                         q.progress(n.toFloat() / files.size.coerceAtLeast(1), "Deleting files")
                         val f = File(c.holder.path ?: continue)
                         val sz = f.length()
-                        if (f.delete()) { freed += sz; q.log("Deleted ${f.absolutePath} · ${human(sz)} · ${c.reason}") }
+                        val tree = f.isDirectory
+                        val szAll = if (tree) f.walkTopDown().filter { it.isFile }.sumOf { it.length() } else sz
+                        if (if (tree) f.deleteRecursively() else f.delete()) { freed += szAll; q.log("Deleted ${f.absolutePath} · ${human(szAll)} · ${c.reason}") }
                         else q.log("✗ Couldn't delete ${f.absolutePath}")
                     }
                     val edenGone = chosen.filter { it.action == Action.DELETE && it.holder.format == "eden" }.map { it.holder }

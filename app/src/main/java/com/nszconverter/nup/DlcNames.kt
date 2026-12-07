@@ -24,6 +24,8 @@ object DlcNames {
     val names = _names.asStateFlow()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val asked = java.util.Collections.synchronizedSet(HashSet<String>())
+    /** Why the last lookup failed (shown in Settings), or null. */
+    val lastError = MutableStateFlow<String?>(null)
     @Volatile private var loaded = false
 
     private fun file(ctx: Context) = File(ctx.filesDir, "dlc-names.tsv")
@@ -45,20 +47,39 @@ object DlcNames {
             if (!enabled(app)) return@launch
             val todo = titleIds.map { it.lowercase() }.distinct().filter { it !in _names.value && asked.add(it) }
             for (tid in todo) {
-                val name = runCatching { fetch(tid) }.getOrNull()?.takeIf { it.isNotBlank() } ?: continue
+                val name = runCatching { fetch(tid) }.onFailure { e ->
+                    asked.remove(tid)   // a network hiccup: try again next time it's shown
+                    lastError.value = e.message ?: e.javaClass.simpleName
+                    android.util.Log.w("DlcNames", "$tid: ${e.message}")
+                }.getOrNull()?.takeIf { it.isNotBlank() } ?: continue
+                lastError.value = null
                 _names.update { it + (tid to name) }
                 runCatching { file(app).appendText("$tid\t${name.replace('\t', ' ').replace('\n', ' ')}\n") }
             }
         }
     }
 
+    /** The DLC's name: Nlib's current address first, then its older per-type one. Throws with the reason when neither answers. */
     private fun fetch(tid: String): String? {
-        val c = URL("https://api.nlib.cc/nx/${tid.uppercase()}").openConnection() as HttpURLConnection
-        c.connectTimeout = 8000; c.readTimeout = 8000
-        c.setRequestProperty("User-Agent", "Kumquat (Android)")
-        return try {
-            if (c.responseCode != 200) null else JSONObject(c.inputStream.bufferedReader().use { it.readText() }).optString("name").trim()
-        } finally { c.disconnect() }
+        val id = tid.uppercase()
+        var why = ""
+        for (u in listOf("https://api.nlib.cc/nx/$id?fields=name", "https://api.nlib.cc/nx/dlc/$id")) {
+            val c = URL(u).openConnection() as HttpURLConnection
+            c.connectTimeout = 8000; c.readTimeout = 8000
+            c.setRequestProperty("User-Agent", "Kumquat/${com.nszconverter.BuildConfig.VERSION_NAME} (Android)")
+            c.setRequestProperty("Accept", "application/json")
+            try {
+                val code = c.responseCode
+                if (code == 404) { why = "not in the database"; continue }
+                if (code != 200) { why = "HTTP $code"; continue }
+                val o = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
+                val n = (o.optJSONObject("data") ?: o).optString("name").trim()
+                if (n.isNotEmpty()) return n
+                why = "no name in the answer"
+            } finally { c.disconnect() }
+        }
+        if (why == "not in the database") return null
+        throw java.io.IOException(why.ifEmpty { "no answer" })
     }
 
     /**

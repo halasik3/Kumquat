@@ -161,6 +161,10 @@ fun SettingsScreen(
                     }
                     androidx.compose.material3.Switch(dlcOnline, { dlcOnline = it; com.nszconverter.nup.DlcNames.setEnabled(ctx3, it) })
                 }
+                val known by com.nszconverter.nup.DlcNames.names.collectAsStateWithLifecycle()
+                val err by com.nszconverter.nup.DlcNames.lastError.collectAsStateWithLifecycle()
+                if (dlcOnline) Text("${known.size} DLC names known" + (err?.let { " · last lookup failed: $it" } ?: ""),
+                    style = MaterialTheme.typography.bodySmall, color = if (err != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
             Divider()
