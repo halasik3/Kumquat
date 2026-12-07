@@ -45,6 +45,20 @@ class FileManager @Inject constructor(
         return File(base, "output").apply { mkdirs() }
     }
 
+    /**
+     * A scratch folder on the same storage as [dir] (phone or SD card), inside Kumquat's own app folder (Android/data/…), so temporary
+     * game files never sit among your games, where ROM frontends would list them. Same storage, so space and speed are the same.
+     * Falls back to a hidden folder in [dir] when that storage has no app folder.
+     */
+    fun scratchFor(dir: File, name: String): File {
+        val target = dir.absolutePath
+        val own = context.getExternalFilesDirs(null).filterNotNull().firstOrNull { f ->
+            val vol = f.absolutePath.substringBefore("/Android/data/")
+            target == vol || target.startsWith("$vol/")
+        }
+        return (if (own != null) File(own, name) else File(dir, ".$name")).apply { mkdirs() }
+    }
+
     fun keysFile(): File = File(File(context.filesDir, "keys").apply { mkdirs() }, "prod.keys")
 
     /** All files access (Android 11+), needed by the tools that work on files where they are. */

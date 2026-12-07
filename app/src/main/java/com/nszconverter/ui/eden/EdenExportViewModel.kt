@@ -536,7 +536,7 @@ class EdenExportViewModel @Inject constructor(
         com.nszconverter.tasks.TaskQueue.add(if (nsz) name.removeSuffix(".nup") + " → .nsz" else name, "EDEN") { kotlinx.coroutines.coroutineScope {
             com.nszconverter.tasks.TaskQueue.tag(appId, if (nsz) null else out.absolutePath)
             _state.update { s -> s.copy(busy = true, itemState = s.itemState + todo.associate { it.metaId to ItemState.QUEUED }) }
-            val tmp = File(outDir, ".eden_tmp").apply { mkdirs() }
+            val tmp = fileManager.scratchFor(outDir, "eden_tmp")   // not among your games, where ROM frontends would list the temp files
             com.nszconverter.util.TempDirs.note(context, tmp.absolutePath)
             val nsps = mutableListOf<File>()
             try {
@@ -922,7 +922,7 @@ class EdenExportViewModel @Inject constructor(
      */
     private suspend fun exportCompressed(g: List<EdenTitle>, nspName: String, treeUri: Uri): Pair<String, List<String>> {
         val root = fileManager.resolveTreeToDir(treeUri) ?: fileManager.workingOutputDir()
-        val tmp = File(root, ".eden_tmp").apply { mkdirs() }
+        val tmp = fileManager.scratchFor(root, "eden_tmp")
         com.nszconverter.util.TempDirs.note(context, tmp.absolutePath)
         val nsp = File(tmp, nspName)
         try {
