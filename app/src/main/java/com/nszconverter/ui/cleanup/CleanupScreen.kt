@@ -89,7 +89,10 @@ fun CleanupScreen(padding: PaddingValues, vm: CleanupViewModel = hiltViewModel()
     val pickEden = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let(vm::setEden) }
 
     // scans by itself when the tab opens (the files' contents are remembered, so it's quick); Scan again is still there
-    androidx.compose.runtime.LaunchedEffect(Unit) { if (!st.scanned && !st.busy && com.nszconverter.ui.components.setupDone(ctx)) vm.scan() }
+    // and again when you come back after a while, so what's listed is current
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (!st.busy && com.nszconverter.ui.components.setupDone(ctx) && (!st.scanned || System.currentTimeMillis() - vm.lastScan > 60_000)) vm.scan()
+    }
     val (count, frees) = vm.selectedSummary(st)
     val red = MaterialTheme.colorScheme.error
     val amber = MaterialTheme.colorScheme.tertiary

@@ -181,7 +181,10 @@ class CleanupViewModel @Inject constructor(
      */
     private fun leftovers(): List<Candidate> {
         if (com.nszconverter.tasks.TaskQueue.tasks.value.any { it.active }) return emptyList()
-        val roots = (com.nszconverter.util.GlobalFolders.all(context) + _state.value.folders + fileManager.workingOutputDir().absolutePath).distinct().map { File(it) }
+        // the game folders, plus every folder Kumquat writes to: picked output folders (Eden installs, Convert files…) and the temp folders it noted
+        val picked = context.contentResolver.persistedUriPermissions.mapNotNull { com.nszconverter.util.GlobalFolders.treeToPath(it.uri) }
+        val noted = com.nszconverter.util.TempDirs.all(context)
+        val roots = (com.nszconverter.util.GlobalFolders.all(context) + _state.value.folders + picked + fileManager.workingOutputDir().absolutePath).distinct().map { File(it) }
         val found = LinkedHashMap<String, File>()
         fun look(d: File, depth: Int) {
             val l = d.listFiles() ?: return
@@ -192,6 +195,8 @@ class CleanupViewModel @Inject constructor(
             }
         }
         roots.forEach { look(it, 0) }
+        noted.map { File(it) }.filter { it.exists() }.forEach { found[it.canonicalPath] = it }
+        com.nszconverter.util.TempDirs.forget(context, noted.filter { !File(it).exists() })
         return found.values.map { f ->
             val size = if (f.isDirectory) f.walkTopDown().filter { it.isFile }.sumOf { it.length() } else f.length()
             Candidate("tmp:" + f.absolutePath, Holder("tmp:" + f.absolutePath, f.name, "tmp", f.absolutePath, emptyList(), size, emptyList()), Action.DELETE,
@@ -206,6 +211,10 @@ class CleanupViewModel @Inject constructor(
         return app.toString(16).padStart(16, '0')
     }
 
+    /** When the last scan finished (the tab scans again when opened a minute or more later). */
+    var lastScan = 0L
+        private set
+
     fun scan() {
         if (_state.value.busy) return
         viewModelScope.launch {
@@ -219,6 +228,7 @@ class CleanupViewModel @Inject constructor(
                     if (_state.value.edenUri == null) log("Eden isn't included — pick it above to also find updates / DLC still installed there.")
                 }
                 CleanupSummary.set(context, cands.filter { it.preticked }.sumOf { it.frees })
+                lastScan = System.currentTimeMillis()
                 _state.update {
                     it.copy(
                         candidates = cands, selected = cands.filter { c -> c.preticked }.map { c -> c.id }.toSet(), scanned = true, open = emptySet(),

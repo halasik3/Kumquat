@@ -91,3 +91,11 @@ class OpenFolderIn(private val start: StartIn) : ActivityResultContract<Uri?, Ur
     override fun createIntent(context: Context, input: Uri?): Intent = base.createIntent(context, input ?: GlobalFolders.initialUri(startPath(context, start)))
     override fun parseResult(resultCode: Int, intent: Intent?): Uri? = base.parseResult(resultCode, intent)
 }
+
+/** Temp folders and files Kumquat creates next to your files (Eden installs' .eden_tmp…), noted so Clean up finds them if a job is cut off. */
+object TempDirs {
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences("tempdirs", Context.MODE_PRIVATE)
+    fun note(ctx: Context, path: String) { val p = prefs(ctx); p.edit().putStringSet("all", p.getStringSet("all", emptySet()).orEmpty() + path).apply() }
+    fun all(ctx: Context): Set<String> = prefs(ctx).getStringSet("all", emptySet()).orEmpty()
+    fun forget(ctx: Context, paths: Collection<String>) { if (paths.isEmpty()) return; val p = prefs(ctx); p.edit().putStringSet("all", p.getStringSet("all", emptySet()).orEmpty() - paths.toSet()).apply() }
+}
