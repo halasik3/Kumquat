@@ -6,6 +6,10 @@ The in-app updater only offers published version releases.
 
 ## [Unreleased]
 
+### Fixed
+- 1.3.2 crashed on start (it was taken down). If you installed 1.3.2: it crashes before its updater can run, so install this
+  version by hand from this page.
+
 ## [1.3.2] — 2026-12-08
 
 ### Fixed
