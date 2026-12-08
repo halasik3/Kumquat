@@ -1,5 +1,7 @@
 package com.nszconverter.ui.history
 
+import com.nszconverter.R
+import androidx.compose.ui.res.stringResource
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -123,7 +125,7 @@ fun HistoryPane(kind: HistoryKind, onShowInLibrary: (String) -> Unit, modifier: 
         item(span = full) { Column {
             OutlinedTextField(
                 query, { query = it }, Modifier.fillMaxWidth().padding(top = 4.dp),
-                placeholder = { Text(if (kind == HistoryKind.REPACKS) "Search games or files" else "Search deleted files") },
+                placeholder = { Text(if (kind == HistoryKind.REPACKS) stringResource(R.string.history_search_games_or_files) else stringResource(R.string.history_search_deleted_files)) },
                 leadingIcon = { Icon(Icons.Outlined.Search, null) },
                 trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Outlined.Close, "Clear search") } },
                 singleLine = true, shape = MaterialTheme.shapes.extraLarge,
@@ -132,23 +134,23 @@ fun HistoryPane(kind: HistoryKind, onShowInLibrary: (String) -> Unit, modifier: 
             Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (kind == HistoryKind.REPACKS) {
                     val failed = list.count { it.failed }
-                    FilterChip(!failedOnly, { failedOnly = false }, { Text("All ${list.size}") })
+                    FilterChip(!failedOnly, { failedOnly = false }, { Text(stringResource(R.string.history_all_1_s, list.size)) })
                     Spacer(Modifier.width(8.dp))
-                    if (failed > 0) FilterChip(failedOnly, { failedOnly = true }, { Text("Failed $failed") })
+                    if (failed > 0) FilterChip(failedOnly, { failedOnly = true }, { Text(stringResource(R.string.history_failed_1_s, failed)) })
                 } else {
                     Text(summaryFreed(list), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                 }
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = { confirmClear = true }) { Text("Clear") }
+                TextButton(onClick = { confirmClear = true }) { Text(stringResource(R.string.history_clear_2)) }
             }
             if (kind == HistoryKind.REPACKS) {
                 val savedAll by TaskQueue.savedTotalFlow.collectAsStateWithLifecycle()
-                if (savedAll > 0) Text("${savedAll.humanBytes()} saved since you installed Kumquat",
+                if (savedAll > 0) Text(stringResource(R.string.history_1_s_saved_since_you_installed, savedAll.humanBytes()),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
             }
         } }
         if (shown.isEmpty()) item(span = full) {
-            Text("Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Text(stringResource(R.string.history_nothing_matches), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 24.dp).fillMaxWidth(), textAlign = TextAlign.Center)
         }
         var day = ""
@@ -170,16 +172,18 @@ fun HistoryPane(kind: HistoryKind, onShowInLibrary: (String) -> Unit, modifier: 
 
     if (confirmClear) AlertDialog(
         onDismissRequest = { confirmClear = false },
-        title = { Text(if (kind == HistoryKind.REPACKS) "Clear repack history?" else "Clear the record of deletions?") },
-        text = { Text("Removes ${list.size} entr${if (list.size == 1) "y" else "ies"} and their logs. Your files aren't touched.") },
-        confirmButton = { TextButton(onClick = { list.forEach { LogStore.delete(ctx, it) }; confirmClear = false; refresh++ }) { Text("Clear") } },
-        dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancel") } },
+        title = { Text(if (kind == HistoryKind.REPACKS) stringResource(R.string.history_clear_repack_history) else stringResource(R.string.history_clear_the_record_of_deletions)) },
+        text = { Text(com.nszconverter.ui.components.plural(R.plurals.history_clear_entries, list.size)) },
+        confirmButton = { TextButton(onClick = { list.forEach { LogStore.delete(ctx, it) }; confirmClear = false; refresh++ }) { Text(stringResource(R.string.history_clear_2)) } },
+        dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.history_cancel)) } },
     )
 }
 
+@Composable
 private fun summaryFreed(list: List<LogStore.Entry>): String {
     val items = list.sumOf { e -> cleanupItems(e).size }
-    return "$items item${if (items == 1) "" else "s"} deleted in ${list.size} run${if (list.size == 1) "" else "s"}"
+    return stringResource(R.string.history_deleted_in_runs,
+        com.nszconverter.ui.components.plural(R.plurals.history_items_n, items), com.nszconverter.ui.components.plural(R.plurals.history_runs_n, list.size))
 }
 
 /** What a tool's kind is called on a card. */
@@ -193,11 +197,11 @@ private fun EmptyHistory(kind: HistoryKind, modifier: Modifier) {
     Column(modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(if (kind == HistoryKind.REPACKS) Icons.Outlined.History else Icons.Outlined.DeleteSweep, null, Modifier.size(56.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(12.dp))
-        Text(if (kind == HistoryKind.REPACKS) "No finished jobs yet" else "Nothing deleted yet", style = MaterialTheme.typography.titleMedium)
+        Text(if (kind == HistoryKind.REPACKS) stringResource(R.string.history_no_finished_jobs_yet) else stringResource(R.string.history_nothing_deleted_yet), style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(4.dp))
         Text(
-            if (kind == HistoryKind.REPACKS) "Builds, edits and conversions show up here when they finish, and stay after you close the app."
-            else "Everything Clean up deletes or removes from Eden is listed here, with why it went.",
+            if (kind == HistoryKind.REPACKS) stringResource(R.string.history_builds_edits_and_conversions_show_up)
+            else stringResource(R.string.history_everything_clean_up_deletes_or_removes),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
         )
     }
@@ -217,7 +221,7 @@ private fun RepackCard(e: LogStore.Entry, onShowInLibrary: (String) -> Unit, onS
                     Text(e.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     val sizes = if (e.before > 0 && e.after > 0) " · ${e.before.humanBytes()} → ${e.after.humanBytes()}" else ""
                     Text(kindLabel(e.kind) + sizes, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
-                    if (e.saved > 0) Text("Saved ${e.saved.humanBytes()}", style = MaterialTheme.typography.bodySmall, color = c.primary, fontWeight = FontWeight.Medium)
+                    if (e.saved > 0) Text(stringResource(R.string.history_saved_1_s, e.saved.humanBytes()), style = MaterialTheme.typography.bodySmall, color = c.primary, fontWeight = FontWeight.Medium)
                     if (e.failed) e.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.error, maxLines = 3, overflow = TextOverflow.Ellipsis) }
                 }
                 ResultIcon(e.result)
@@ -227,9 +231,9 @@ private fun RepackCard(e: LogStore.Entry, onShowInLibrary: (String) -> Unit, onS
                 Text(listOfNotNull(e.finished.ago(), took).joinToString(" · "), style = MaterialTheme.typography.labelSmall,
                     color = c.onSurfaceVariant, modifier = Modifier.padding(start = 56.dp).weight(1f))
                 val out = e.output?.let { File(it) }?.takeIf { it.isFile && (it.extension == "nup" || it.extension == "nsz") }
-                if (out != null) TextButton(onClick = { onShowInLibrary(out.absolutePath) }) { Text("Library") }
-                if ((e.failed || e.result == "STOPPED") && TaskQueue.canRetry(e.id)) TextButton(onClick = { TaskQueue.retry(e.id) }) { Text("Try again") }
-                TextButton(onClick = { open = !open }) { Text(if (open) "Log ▴" else "Log ▾") }
+                if (out != null) TextButton(onClick = { onShowInLibrary(out.absolutePath) }) { Text(stringResource(R.string.history_library)) }
+                if ((e.failed || e.result == "STOPPED") && TaskQueue.canRetry(e.id)) TextButton(onClick = { TaskQueue.retry(e.id) }) { Text(stringResource(R.string.history_try_again)) }
+                TextButton(onClick = { open = !open }) { Text(if (open) stringResource(R.string.history_log) else stringResource(R.string.history_log_2)) }
             }
             AnimatedVisibility(open) { LogView(e, onSave, onDeleted) }
         }
@@ -268,7 +272,7 @@ private fun CleanupCard(e: LogStore.Entry, onSave: (LogStore.Entry) -> Unit, onD
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(e.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(listOfNotNull(e.freed?.let { "Freed $it" }, "${items.size} item${if (items.size == 1) "" else "s"}").joinToString(" · "),
+                    Text(listOfNotNull(e.freed?.let { stringResource(R.string.history_freed_1_s, it) }, com.nszconverter.ui.components.plural(R.plurals.history_items_n, items.size)).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall, color = c.primary)
                     if (e.failed) e.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.error) }
                 }
@@ -288,8 +292,8 @@ private fun CleanupCard(e: LogStore.Entry, onSave: (LogStore.Entry) -> Unit, onD
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(e.finished.ago(), style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant, modifier = Modifier.padding(start = 40.dp).weight(1f))
-                if (items.isNotEmpty()) TextButton(onClick = { open = !open }) { Text(if (open) "Items ▴" else "Items ▾") }
-                TextButton(onClick = { log = !log }) { Text(if (log) "Log ▴" else "Log ▾") }
+                if (items.isNotEmpty()) TextButton(onClick = { open = !open }) { Text(if (open) stringResource(R.string.history_items) else stringResource(R.string.history_items_2)) }
+                TextButton(onClick = { log = !log }) { Text(if (log) stringResource(R.string.history_log) else stringResource(R.string.history_log_2)) }
             }
             AnimatedVisibility(log) { LogView(e, onSave, onDeleted) }
         }
@@ -324,17 +328,17 @@ private fun LogView(e: LogStore.Entry, onSave: (LogStore.Entry) -> Unit, onDelet
                     }
                     Text(l, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, color = col)
                 }
-                if (lines.isEmpty()) Text("(empty log)", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
+                if (lines.isEmpty()) Text(stringResource(R.string.history_empty_log), style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             TextButton(onClick = {
                 (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Kumquat log", e.file.readText()))
                 Toast.makeText(ctx, "Log copied", Toast.LENGTH_SHORT).show()
-            }) { Text("Copy") }
-            TextButton(onClick = { shareLogFile(ctx, e.file) }) { Text("Share") }
-            TextButton(onClick = { onSave(e) }) { Text("Save…") }
-            TextButton(onClick = { LogStore.delete(ctx, e); onDeleted() }, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = c.error)) { Text("Delete") }
+            }) { Text(stringResource(R.string.history_copy)) }
+            TextButton(onClick = { shareLogFile(ctx, e.file) }) { Text(stringResource(R.string.history_share)) }
+            TextButton(onClick = { onSave(e) }) { Text(stringResource(R.string.history_save)) }
+            TextButton(onClick = { LogStore.delete(ctx, e); onDeleted() }, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = c.error)) { Text(stringResource(R.string.history_delete)) }
         }
     }
 }

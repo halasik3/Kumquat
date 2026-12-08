@@ -89,7 +89,7 @@ fun SettingsScreen(
             Divider()
 
             // -------- title.keys (optional)
-            Section("Title keys (optional)") {
+            Section(stringResource(R.string.settings_title_keys_optional)) {
                 val ctx = androidx.compose.ui.platform.LocalContext.current
                 var n by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(com.nszconverter.util.TitleKeys.count(ctx)) }
                 val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -104,15 +104,15 @@ fun SettingsScreen(
                     }
                 }
                 Text(
-                    "Only if Kumquat says a game's title key is missing.",
+                    stringResource(R.string.settings_only_if_kumquat_says_a_game),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(4.dp))
-                Text(if (n > 0) "$n title keys" else "None added", style = MaterialTheme.typography.bodyMedium)
+                Text(if (n > 0) stringResource(R.string.settings_1_s_title_keys, n) else stringResource(R.string.settings_none_added), style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(8.dp))
                 androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { pickTitle.launch(arrayOf("*/*")) }) { Text(if (n > 0) "Add more" else "Add title.keys") }
-                    if (n > 0) androidx.compose.material3.OutlinedButton(onClick = { com.nszconverter.util.TitleKeys.clear(ctx); n = 0 }) { Text("Remove") }
+                    Button(onClick = { pickTitle.launch(arrayOf("*/*")) }) { Text(if (n > 0) stringResource(R.string.settings_add_more) else stringResource(R.string.settings_add_title_keys)) }
+                    if (n > 0) androidx.compose.material3.OutlinedButton(onClick = { com.nszconverter.util.TitleKeys.clear(ctx); n = 0 }) { Text(stringResource(R.string.settings_remove)) }
                 }
             }
 
@@ -128,24 +128,36 @@ fun SettingsScreen(
             Divider()
 
             // -------- Extra folders searched for game files
-            Section("Keep update files") {
+            Section(stringResource(R.string.settings_keep_update_files)) {
                 val ctx2 = androidx.compose.ui.platform.LocalContext.current
                 var keep by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.nszconverter.util.UpdateKeep.get(ctx2)) }
                 com.nszconverter.ui.components.UpdateKeepChooser(keep) { keep = it; com.nszconverter.util.UpdateKeep.set(ctx2, it) }
             }
-            Section("Other folders to search") {
+            Section(stringResource(R.string.settings_other_folders_to_search)) {
                 com.nszconverter.ui.components.SearchFoldersEditor()
             }
 
             Divider()
 
+            // -------- Language: Android 13+ has a per-app language setting (the list comes from the languages Kumquat has)
+            Section(stringResource(R.string.settings_language)) {
+                val ctxL = androidx.compose.ui.platform.LocalContext.current
+                Text(stringResource(R.string.settings_language_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (android.os.Build.VERSION.SDK_INT >= 33) androidx.compose.material3.TextButton(onClick = {
+                    runCatching { ctxL.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_LOCALE_SETTINGS,
+                        android.net.Uri.parse("package:${ctxL.packageName}"))) }
+                }) { Text(stringResource(R.string.settings_language_change)) }
+            }
+
+            Divider()
+
             // -------- The native ports' game lists (moved here from Repack) and DLC names
-            Section("Game lists") {
+            Section(stringResource(R.string.settings_game_lists)) {
                 val ctx3 = androidx.compose.ui.platform.LocalContext.current
                 val scope3 = androidx.compose.runtime.rememberCoroutineScope()
                 val p by com.nszconverter.nup.GameLists.peanuts.status.collectAsStateWithLifecycle()
                 val b by com.nszconverter.nup.GameLists.banana.status.collectAsStateWithLifecycle()
-                Text("Which games Peanuts Native and Banana Native play, and the version each is made for. Updated by itself once a day.",
+                Text(stringResource(R.string.settings_which_games_peanuts_native_and_banana),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(6.dp))
                 com.nszconverter.ui.repack.GameListStatus(listOf("Peanuts Native" to p, "Banana Native" to b)) {
@@ -155,15 +167,15 @@ fun SettingsScreen(
                 var dlcOnline by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.nszconverter.nup.DlcNames.enabled(ctx3)) }
                 androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
-                        Text("Look up DLC names online", style = MaterialTheme.typography.bodyLarge)
-                        Text("DLC files carry no name. Kumquat asks the open Nlib title database (api.nlib.cc) once per DLC, sending only its title id. Off: DLC are shown by number.",
+                        Text(stringResource(R.string.settings_look_up_dlc_names_online), style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(R.string.settings_dlc_files_carry_no_name_kumquat),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     androidx.compose.material3.Switch(dlcOnline, { dlcOnline = it; com.nszconverter.nup.DlcNames.setEnabled(ctx3, it) })
                 }
                 val known by com.nszconverter.nup.DlcNames.names.collectAsStateWithLifecycle()
                 val err by com.nszconverter.nup.DlcNames.lastError.collectAsStateWithLifecycle()
-                if (dlcOnline) Text("${known.size} DLC names known" + (err?.let { " · last lookup failed: $it" } ?: ""),
+                if (dlcOnline) Text(stringResource(R.string.settings_1_s_dlc_names_known, known.size) + (err?.let { stringResource(R.string.settings_last_lookup_failed_1_s, it) } ?: ""),
                     style = MaterialTheme.typography.bodySmall, color = if (err != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
@@ -246,8 +258,8 @@ fun SettingsScreen(
                     com.nszconverter.ui.components.KumquatIconTile(60.dp)
                     Spacer(Modifier.width(14.dp))
                     Column {
-                        Text("Kumquat", style = MaterialTheme.typography.headlineSmall)
-                        Text("Version ${BuildConfig.VERSION_NAME} · nsz ${state.nszVersion}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.settings_kumquat), style = MaterialTheme.typography.headlineSmall)
+                        Text(stringResource(R.string.settings_version_1_s_nsz_2_s, BuildConfig.VERSION_NAME, state.nszVersion), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 Spacer(Modifier.height(8.dp))
@@ -265,7 +277,7 @@ fun SettingsScreen(
                     url = "https://github.com/nicoboss/nsz",
                 )
                 Spacer(Modifier.height(8.dp))
-                Text("Fonts: Fredoka and Nunito (SIL Open Font License 1.1).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.settings_fonts_fredoka_and_nunito_sil_open), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(12.dp))
                 Text(stringResource(R.string.settings_legal_full), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

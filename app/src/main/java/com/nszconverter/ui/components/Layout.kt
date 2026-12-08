@@ -13,3 +13,8 @@ import androidx.compose.ui.unit.dp
  * lines short enough to read instead of stretching across the whole screen.
  */
 fun Modifier.readableWidth(max: Int = 760) = this.fillMaxSize().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = max.dp).fillMaxWidth()
+
+/** A plural text from res/values*/strings.xml (<plurals>): the right form for [n] in the app's language ("1 item", "2 items"; Polish has three). */
+@androidx.compose.runtime.Composable
+fun plural(@androidx.annotation.PluralsRes id: Int, n: Int, vararg args: Any): String =
+    androidx.compose.ui.platform.LocalContext.current.resources.getQuantityString(id, n, *(if (args.isEmpty()) arrayOf<Any>(n) else args))

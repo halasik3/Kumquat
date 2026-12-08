@@ -120,8 +120,8 @@ fun OnboardingScreen(
                     modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp).then(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())),
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    Text("Files and folders", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 8.dp))
-                    Text("Set these once — every tool then saves to and searches these folders, so you don't pick them each time. You can change them in Settings.",
+                    Text(stringResource(R.string.setup_files_and_folders), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 8.dp))
+                    Text(stringResource(R.string.setup_set_these_once_every_tool_then),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(12.dp))
                     com.nszconverter.ui.components.SetupCard(title = "Setup")
@@ -129,7 +129,7 @@ fun OnboardingScreen(
                     val ctx = androidx.compose.ui.platform.LocalContext.current
                     var keep by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.nszconverter.util.UpdateKeep.get(ctx) ?: com.nszconverter.util.UpdateKeep.BOTH) }
                     androidx.compose.runtime.LaunchedEffect(Unit) { if (com.nszconverter.util.UpdateKeep.get(ctx) == null) com.nszconverter.util.UpdateKeep.set(ctx, keep) }
-                    Text("Keep update files", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.setup_keep_update_files), style = MaterialTheme.typography.titleMedium)
                     com.nszconverter.ui.components.UpdateKeepChooser(keep) { keep = it; com.nszconverter.util.UpdateKeep.set(ctx, it) }
                 }
             }
@@ -160,8 +160,8 @@ fun OnboardingScreen(
                     enabled = keys is KeysStatus.Valid && allFiles,
                 ) {
                     Text(when {
-                        keys !is KeysStatus.Valid -> "Add prod.keys first (page 2)"
-                        !allFiles -> "Allow All files access first"
+                        keys !is KeysStatus.Valid -> stringResource(R.string.setup_add_prod_keys_first_page_2)
+                        !allFiles -> stringResource(R.string.setup_allow_all_files_access_first)
                         else -> stringResource(R.string.onboarding_finish)
                     })
                 }

@@ -1,5 +1,7 @@
 package com.nszconverter.ui.components
 
+import com.nszconverter.R
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,7 +37,7 @@ fun setupDone(ctx: android.content.Context) = GlobalFolders.allFilesAccess() && 
  * Re-reads itself when the app comes back from Android's settings.
  */
 @Composable
-fun SetupCard(modifier: Modifier = Modifier, title: String = "Setup") {
+fun SetupCard(modifier: Modifier = Modifier, title: String = stringResource(R.string.setup_setup)) {
     val ctx = LocalContext.current
     var tick by remember { mutableIntStateOf(0) }
     val owner = androidx.compose.ui.platform.LocalLifecycleOwner.current
@@ -67,20 +69,20 @@ fun SetupCard(modifier: Modifier = Modifier, title: String = "Setup") {
                 done = all, n = 1, name = "All files access",
                 what = "To work on game files where they are.",
                 value = if (all) "Allowed" else "Not allowed",
-            ) { Button(onClick = { ctx.startActivity(GlobalFolders.allFilesIntent(ctx)) }) { Text("Allow") } }
+            ) { Button(onClick = { ctx.startActivity(GlobalFolders.allFilesIntent(ctx)) }) { Text(stringResource(R.string.setup_allow)) } }
             Step(
                 done = s1 != null, n = 2, name = "Switch 1 games folder",
                 what = "Your Switch 1 games. New .nups go here.",
                 value = s1 ?: "Not set",
-            ) { OutlinedButton(onClick = { pick1.launch(null) }, enabled = all) { Text(if (s1 == null) "Choose" else "Change") } }
+            ) { OutlinedButton(onClick = { pick1.launch(null) }, enabled = all) { Text(if (s1 == null) stringResource(R.string.setup_choose) else stringResource(R.string.setup_change)) } }
             Step(
                 done = s2 != null, n = 3, name = "Switch 2 games / dumps folder (optional)",
                 what = "Your Switch 2 games and dumps.",
                 value = s2 ?: "Not set",
             ) {
                 Row {
-                    OutlinedButton(onClick = { pick2.launch(null) }, enabled = all) { Text(if (s2 == null) "Choose" else "Change") }
-                    if (s2 != null) TextButton(onClick = { GlobalFolders.setSwitch2(ctx, null); tick++ }) { Text("Clear") }
+                    OutlinedButton(onClick = { pick2.launch(null) }, enabled = all) { Text(if (s2 == null) stringResource(R.string.setup_choose) else stringResource(R.string.setup_change)) }
+                    if (s2 != null) TextButton(onClick = { GlobalFolders.setSwitch2(ctx, null); tick++ }) { Text(stringResource(R.string.setup_clear)) }
                 }
             }
             Step(
@@ -89,12 +91,12 @@ fun SetupCard(modifier: Modifier = Modifier, title: String = "Setup") {
                 value = se ?: "Not set",
             ) {
                 Row {
-                    OutlinedButton(onClick = { pickE.launch(null) }, enabled = all) { Text(if (se == null) "Choose" else "Change") }
-                    if (se != null) TextButton(onClick = { GlobalFolders.setEden(ctx, null); tick++ }) { Text("Clear") }
+                    OutlinedButton(onClick = { pickE.launch(null) }, enabled = all) { Text(if (se == null) stringResource(R.string.setup_choose) else stringResource(R.string.setup_change)) }
+                    if (se != null) TextButton(onClick = { GlobalFolders.setEden(ctx, null); tick++ }) { Text(stringResource(R.string.setup_clear)) }
                 }
             }
-            if (!all) Text("Allow All files access first — the folders need it.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (err != 0) Text("That folder isn't on the phone storage or SD card — pick another.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            if (!all) Text(stringResource(R.string.setup_allow_all_files_access_first_the), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (err != 0) Text(stringResource(R.string.setup_that_folder_isn_t_on_the), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         }
     }
 }

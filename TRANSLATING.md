@@ -1,0 +1,50 @@
+# Translating Kumquat
+
+Thank you for helping! Kumquat is translated by people who speak the language — no machine translation.
+You only edit one text file; no coding, no tools needed.
+
+## How
+
+1. **Copy** [`app/src/main/res/values/strings.xml`](app/src/main/res/values/strings.xml) (English) into a new folder for your language:
+
+   | Language | Folder |
+   |---|---|
+   | Simplified Chinese | `app/src/main/res/values-zh-rCN/strings.xml` |
+   | Traditional Chinese | `app/src/main/res/values-zh-rTW/strings.xml` |
+   | Polish | `app/src/main/res/values-pl/strings.xml` |
+   | Spanish | `app/src/main/res/values-es/strings.xml` |
+   | others | `values-<language code>` (e.g. `values-de`, `values-fr`, `values-pt-rBR`) |
+
+2. **Translate the text between the tags**, not the names:
+
+   ```xml
+   <string name="history_saved_1_s">Saved %1$s</string>          <!-- English -->
+   <string name="history_saved_1_s">已节省 %1$s</string>           <!-- Simplified Chinese -->
+   ```
+
+3. **Send it in** — either open a pull request, or attach the file to a new issue (or to the language's issue, e.g. #2 for Simplified
+   Chinese). Partial translations are fine: anything not translated shows in English.
+
+Kumquat follows the phone's language. On Android 13+ it can also be set per app: **Settings → Language** in Kumquat.
+
+## Rules
+
+- **Placeholders stay:** `%1$s`, `%2$s`, `%1$d` are filled in by the app (a size, a name, a count). Keep each one exactly once; you may
+  move them (`%2$s … %1$s`) to fit your grammar.
+- **Plurals:** `<plurals>` have one line per form. Fill in the forms your language uses — Chinese only needs `other`; Polish uses
+  `one`, `few`, `many`, `other`.
+- **Escapes:** write `\'` for an apostrophe and `\"` for a quote; `\n` is a new line. Leave `&amp;`, `&lt;` as they are.
+- **Don't translate:** `.nup`, `.nsz`, `.nsp`, `.xci`, `.xcz`, `prod.keys`, `title.keys`, Peanuts Native, Banana Native, Eden, Kumquat,
+  and folder names like `Android/data`.
+- **Comments** (`<!-- history -->`) tell you which screen the lines below belong to; you don't need to translate them.
+- **Keep it short:** buttons and tabs have little room — on a phone a long word may be cut off.
+
+## Not translated
+
+Job logs (History → a job's Log) stay in English, so bug reports can be read by the developer. The README and the reference guide are
+English for now.
+
+## Checking your translation
+
+Every push builds the app (Actions tab → the newest run → `Kumquat` artifact). Install it, set your phone or Kumquat to your language,
+and look through the screens. If you can't, the maintainer will build it for you.

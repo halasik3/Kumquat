@@ -85,7 +85,7 @@ fun HomeScreen(
                 listOf("Now", "Repacks", "Clean up").forEachIndexed { i, label ->
                     androidx.compose.material3.Tab(
                         selected = section == i, onClick = { section = i },
-                        text = { Text(if (i == 0 && tasks.any { it.active }) "Now · ${tasks.count { it.active }}" else label, maxLines = 1) },
+                        text = { Text(if (i == 0 && tasks.any { it.active }) stringResource(R.string.queue_now_1_s, tasks.count { it.active }) else label, maxLines = 1) },
                     )
                 }
             }
@@ -121,18 +121,18 @@ fun HomeScreen(
                     item {
                         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             val waiting = active.count { it.state == com.nszconverter.tasks.TaskQueue.State.WAITING }
-                            Text(when { active.isEmpty() -> ""; waiting > 0 -> "1 running · $waiting waiting"; else -> "1 running" },
+                            Text(when { active.isEmpty() -> ""; waiting > 0 -> stringResource(R.string.queue_1_running_1_s_waiting, waiting); else -> stringResource(R.string.queue_1_running) },
                                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                             val canPauseHere = active.any { it.state == com.nszconverter.tasks.TaskQueue.State.RUNNING && it.resumable }
                             if (waiting > 0 || paused || canPauseHere) androidx.compose.material3.TextButton(
                                 onClick = { if (paused) com.nszconverter.tasks.TaskQueue.resume() else com.nszconverter.tasks.TaskQueue.pauseNow() },
-                            ) { Text(if (paused) "Resume" else "Pause") }
+                            ) { Text(if (paused) stringResource(R.string.queue_resume) else stringResource(R.string.queue_pause)) }
                         }
                     }
                     if (paused) item {
                         Text(
-                            if (active.any { it.state == com.nszconverter.tasks.TaskQueue.State.RUNNING }) "Paused — the running job finishes first."
-                            else "Paused.",
+                            if (active.any { it.state == com.nszconverter.tasks.TaskQueue.State.RUNNING }) stringResource(R.string.queue_paused_the_running_job_finishes_first)
+                            else stringResource(R.string.queue_paused),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary,
                             modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp),
                         )
@@ -148,12 +148,12 @@ fun HomeScreen(
                             colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
                         ) {
                             Column(Modifier.padding(16.dp)) {
-                                Text("All done", style = MaterialTheme.typography.titleMedium)
-                                Text(listOfNotNull("$ok finished", saved.takeIf { it > 0 }?.let { "saved ${it.humanBytes()}" }, bad.takeIf { it > 0 }?.let { "$it failed" }).joinToString(" · "),
+                                Text(stringResource(R.string.queue_all_done), style = MaterialTheme.typography.titleMedium)
+                                Text(listOfNotNull(stringResource(R.string.queue_1_s_finished, ok), saved.takeIf { it > 0 }?.let { "saved ${it.humanBytes()}" }, bad.takeIf { it > 0 }?.let { stringResource(R.string.queue_1_s_failed, it) }).joinToString(" · "),
                                     style = MaterialTheme.typography.bodyMedium, color = if (bad > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSecondaryContainer)
-                                androidx.compose.material3.TextButton(onClick = { section = 1 }, contentPadding = PaddingValues(0.dp)) { Text("See them in Repacks") }
+                                androidx.compose.material3.TextButton(onClick = { section = 1 }, contentPadding = PaddingValues(0.dp)) { Text(stringResource(R.string.queue_see_them_in_repacks)) }
                             }
-                        } else Text("Nothing waiting. Start a job in Repack.", style = MaterialTheme.typography.bodyMedium,
+                        } else Text(stringResource(R.string.queue_nothing_waiting_start_a_job_in), style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
                     }
                     var place = 0
@@ -161,12 +161,12 @@ fun HomeScreen(
                     items(active, key = { "t" + it.id }) { t -> com.nszconverter.tasks.TaskCard(t, places[t.id] ?: 0, last = t.id == active.lastOrNull()?.id) }
                     if (finished > 0 && active.isNotEmpty()) item {
                         androidx.compose.material3.TextButton(onClick = { section = 1 }, modifier = Modifier.padding(horizontal = 8.dp)) {
-                            Text("$finished finished — see Repacks")
+                            Text(stringResource(R.string.queue_1_s_finished_see_repacks, finished))
                         }
                     }
                     // conversions started by an older version of the app, still in its database
                     if (state.jobs.isNotEmpty()) item {
-                        Text("Started before the update", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+                        Text(stringResource(R.string.queue_started_before_the_update), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
                     }
                     items(state.jobs, key = { it.id }) { job ->
                         JobCard(
@@ -189,7 +189,7 @@ private fun PendingSection(
     onPickOutput: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-        Text("$count file(s) selected", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.queue_1_s_file_s_selected, count), style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(4.dp))
         Text(
             "${stringResource(R.string.output_estimated_size, requiredBytes.humanBytes())}  ·  " +

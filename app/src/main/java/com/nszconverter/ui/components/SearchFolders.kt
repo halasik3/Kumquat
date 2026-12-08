@@ -1,5 +1,7 @@
 package com.nszconverter.ui.components
 
+import com.nszconverter.R
+import androidx.compose.ui.res.stringResource
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -46,12 +48,12 @@ fun SearchFoldersEditor(onChange: () -> Unit = {}) {
     }
     Column {
         Text(
-            "Searched for base games, updates and DLC, besides your Switch 1 / Switch 2 folders: by Eden installs, Game files, Edit, Queue all games and Clean up.",
+            stringResource(R.string.settings_searched_for_base_games_updates_and),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         FolderRow(FileFinder.downloads(), "Download — always searched", null)
         folders.forEach { f -> FolderRow(f, null) { FileFinder.removeFolder(ctx, f); serial++; onChange() } }
-        FilledTonalButton(onClick = { pick.launch(null) }) { Text("Add folder") }
+        FilledTonalButton(onClick = { pick.launch(null) }) { Text(stringResource(R.string.settings_add_folder)) }
     }
 }
 
@@ -61,7 +63,7 @@ private fun FolderRow(path: String, note: String?, onRemove: (() -> Unit)?) {
         Icon(Icons.Outlined.Folder, null, tint = MaterialTheme.colorScheme.secondary)
         Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f)) {
-            Text(path.removePrefix("/storage/emulated/0"), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(path.removePrefix(stringResource(R.string.settings_storage_emulated_0)), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
         if (onRemove != null) IconButton(onClick = onRemove) { Icon(Icons.Outlined.Close, "Remove") }
@@ -73,8 +75,8 @@ private fun FolderRow(path: String, note: String?, onRemove: (() -> Unit)?) {
 fun SearchFoldersDialog(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Other folders to search") },
+        title = { Text(stringResource(R.string.settings_other_folders_to_search)) },
         text = { SearchFoldersEditor() },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_done)) } },
     )
 }

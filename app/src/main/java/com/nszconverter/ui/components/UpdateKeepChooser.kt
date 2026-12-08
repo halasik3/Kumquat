@@ -1,5 +1,7 @@
 package com.nszconverter.ui.components
 
+import com.nszconverter.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,7 +34,7 @@ private val OPTIONS = listOf(
 @Composable
 fun UpdateKeepChooser(value: String?, onPick: (String) -> Unit) {
     Column {
-        Text("Kept updates let you switch versions later. Clean up leaves them.",
+        Text(stringResource(R.string.settings_kept_updates_let_you_switch_versions),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         OPTIONS.forEach { (k, label) ->
             Row(Modifier.fillMaxWidth().handheldClickable(MaterialTheme.shapes.small) { onPick(k) }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -52,9 +54,9 @@ fun UpdateKeepQuestion() {
     if (asked) return
     AlertDialog(
         onDismissRequest = {},
-        title = { Text("Keep update files?") },
+        title = { Text(stringResource(R.string.settings_keep_update_files_2)) },
         text = { UpdateKeepChooser(pick) { pick = it } },
-        confirmButton = { TextButton(onClick = { UpdateKeep.set(ctx, pick); asked = true }) { Text("Save") } },
-        dismissButton = { TextButton(onClick = { UpdateKeep.set(ctx, UpdateKeep.NEITHER); asked = true }) { Text("Not now") } },
+        confirmButton = { TextButton(onClick = { UpdateKeep.set(ctx, pick); asked = true }) { Text(stringResource(R.string.settings_save)) } },
+        dismissButton = { TextButton(onClick = { UpdateKeep.set(ctx, UpdateKeep.NEITHER); asked = true }) { Text(stringResource(R.string.settings_not_now)) } },
     )
 }

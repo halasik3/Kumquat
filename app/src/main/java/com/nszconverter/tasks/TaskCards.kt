@@ -1,5 +1,7 @@
 package com.nszconverter.tasks
 
+import com.nszconverter.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import com.nszconverter.util.humanBytes
@@ -60,7 +62,7 @@ fun TaskCard(t: TaskQueue.Task, place: Int, modifier: Modifier = Modifier, last:
         Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    if (running) "NOW" else "#$place",
+                    if (running) stringResource(R.string.queue_now) else "#$place",
                     style = MaterialTheme.typography.labelMedium,
                     color = if (running) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -87,17 +89,17 @@ fun TaskCard(t: TaskQueue.Task, place: Int, modifier: Modifier = Modifier, last:
                 }
                 if (info.isNotEmpty() || left != null) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(info, style = tab, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    if (left != null) Text("about $left left", style = tab, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
+                    if (left != null) Text(stringResource(R.string.queue_about_1_s_left, left), style = tab, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
                 }
             }
             if (open) LogBox(t) else t.log.lastOrNull()?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (t.log.isNotEmpty()) TextButton(onClick = { open = !open }) { Text(if (open) "Hide log" else "Log (${t.log.size})") }
+                if (t.log.isNotEmpty()) TextButton(onClick = { open = !open }) { Text(if (open) stringResource(R.string.queue_hide_log) else stringResource(R.string.queue_log_1_s, t.log.size)) }
                 Spacer(Modifier.weight(1f))
-                if (running) TextButton(onClick = { TaskQueue.stop(t.id) }) { Text("Stop") }
-                else TextButton(onClick = { TaskQueue.stop(t.id) }) { Text("Cancel") }
+                if (running) TextButton(onClick = { TaskQueue.stop(t.id) }) { Text(stringResource(R.string.queue_stop)) }
+                else TextButton(onClick = { TaskQueue.stop(t.id) }) { Text(stringResource(R.string.queue_cancel)) }
             }
         }
     }
@@ -128,7 +130,7 @@ fun HistoryCard(t: TaskQueue.Task, onSave: (TaskQueue.Task) -> Unit, modifier: M
                     Text(t.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(listOfNotNull(label, time.takeIf { it.isNotEmpty() }, took).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = color)
                     if (t.saved > 0) Text(
-                        "Saved ${t.saved.humanBytes()} · ${t.before.humanBytes()} → ${t.after.humanBytes()}",
+                        stringResource(R.string.queue_saved_1_s_2_s_3, t.saved.humanBytes(), t.before.humanBytes(), t.after.humanBytes()),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
                     )
                 }
@@ -137,11 +139,11 @@ fun HistoryCard(t: TaskQueue.Task, onSave: (TaskQueue.Task) -> Unit, modifier: M
                 Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
             }
             Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { open = !open }) { Text(if (open) "Hide log" else "Log (${t.log.size})") }
-                TextButton(onClick = { copyLog(ctx, t) }) { Text("Copy") }
-                TextButton(onClick = { shareLog(ctx, t) }) { Text("Share") }
-                TextButton(onClick = { onSave(t) }) { Text("Save…") }
-                TextButton(onClick = { TaskQueue.remove(t.id) }) { Text("Remove") }
+                TextButton(onClick = { open = !open }) { Text(if (open) stringResource(R.string.queue_hide_log) else stringResource(R.string.queue_log_1_s, t.log.size)) }
+                TextButton(onClick = { copyLog(ctx, t) }) { Text(stringResource(R.string.queue_copy)) }
+                TextButton(onClick = { shareLog(ctx, t) }) { Text(stringResource(R.string.queue_share)) }
+                TextButton(onClick = { onSave(t) }) { Text(stringResource(R.string.queue_save)) }
+                TextButton(onClick = { TaskQueue.remove(t.id) }) { Text(stringResource(R.string.queue_remove)) }
             }
         }
     }
@@ -155,7 +157,7 @@ private fun LogBox(t: TaskQueue.Task) {
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
     ) {
         Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()).padding(10.dp)) {
-            if (t.log.isEmpty()) Text("Nothing logged.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (t.log.isEmpty()) Text(stringResource(R.string.queue_nothing_logged), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             t.log.forEach {
                 Text(it, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace,
                     color = if (it.startsWith("✗")) MaterialTheme.colorScheme.error else if (it.startsWith("⚠")) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurface)

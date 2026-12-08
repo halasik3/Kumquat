@@ -1,5 +1,7 @@
 package com.nszconverter.update
 
+import com.nszconverter.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,23 +35,23 @@ fun UpdatePrompt() {
     when (val s = st) {
         is Updater.State.Available -> AlertDialog(
             onDismissRequest = Updater::dismiss,
-            title = { Text("Kumquat ${s.r.versionName} is out") },
-            text = { Text("You have ${Updater.current}. Download it now? Your settings and folders stay.") },
-            confirmButton = { Button(onClick = { scope.launch { Updater.download(ctx, s.r) } }) { Text("Download") } },
-            dismissButton = { TextButton(onClick = Updater::dismiss) { Text("Later") } },
+            title = { Text(stringResource(R.string.update_kumquat_1_s_is_out, s.r.versionName)) },
+            text = { Text(stringResource(R.string.update_you_have_1_s_download_it, Updater.current)) },
+            confirmButton = { Button(onClick = { scope.launch { Updater.download(ctx, s.r) } }) { Text(stringResource(R.string.update_download)) } },
+            dismissButton = { TextButton(onClick = Updater::dismiss) { Text(stringResource(R.string.update_later)) } },
         )
         is Updater.State.Downloading -> AlertDialog(
             onDismissRequest = {},
-            title = { Text("Downloading ${s.r.versionName}") },
+            title = { Text(stringResource(R.string.update_downloading_1_s, s.r.versionName)) },
             text = { LinearProgressIndicator(progress = { s.fraction }, modifier = Modifier.fillMaxWidth()) },
             confirmButton = {},
         )
         is Updater.State.Ready -> AlertDialog(
             onDismissRequest = Updater::dismiss,
-            title = { Text("Ready to install") },
-            text = { Text("Kumquat ${s.r.versionName} is downloaded. Android asks to confirm the update.") },
-            confirmButton = { Button(onClick = { Updater.install(ctx, s.apk) }) { Text("Install") } },
-            dismissButton = { TextButton(onClick = Updater::dismiss) { Text("Later") } },
+            title = { Text(stringResource(R.string.update_ready_to_install)) },
+            text = { Text(stringResource(R.string.update_kumquat_1_s_is_downloaded_android, s.r.versionName)) },
+            confirmButton = { Button(onClick = { Updater.install(ctx, s.apk) }) { Text(stringResource(R.string.update_install)) } },
+            dismissButton = { TextButton(onClick = Updater::dismiss) { Text(stringResource(R.string.update_later)) } },
         )
         else -> {}
     }
@@ -63,27 +65,27 @@ fun UpdateCard() {
     val st by Updater.state.collectAsState()
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
-            Text("Updates", style = MaterialTheme.typography.titleMedium)
-            Text("This is Kumquat ${Updater.current}.", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.update_updates), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.update_this_is_kumquat_1_s, Updater.current), style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(6.dp))
             Text(
                 when (val s = st) {
-                    Updater.State.Checking -> "Checking…"
-                    Updater.State.UpToDate -> "You have the newest build."
-                    is Updater.State.Available -> "${s.r.versionName} is available."
-                    is Updater.State.Downloading -> "Downloading ${s.r.versionName}…"
-                    is Updater.State.Ready -> "${s.r.versionName} is downloaded."
+                    Updater.State.Checking -> stringResource(R.string.update_checking)
+                    Updater.State.UpToDate -> stringResource(R.string.update_you_have_the_newest_build)
+                    is Updater.State.Available -> stringResource(R.string.update_1_s_is_available, s.r.versionName)
+                    is Updater.State.Downloading -> stringResource(R.string.update_downloading_1_s_2, s.r.versionName)
+                    is Updater.State.Ready -> stringResource(R.string.update_1_s_is_downloaded, s.r.versionName)
                     is Updater.State.Failed -> s.message
-                    Updater.State.Idle -> "Kumquat checks for a newer build once a day when it starts."
+                    Updater.State.Idle -> stringResource(R.string.update_kumquat_checks_for_a_newer_build)
                 },
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(8.dp))
             when (val s = st) {
-                is Updater.State.Available -> Button(onClick = { scope.launch { Updater.download(ctx, s.r) } }) { Text("Download ${s.r.versionName}") }
-                is Updater.State.Ready -> Button(onClick = { Updater.install(ctx, s.apk) }) { Text("Install ${s.r.versionName}") }
+                is Updater.State.Available -> Button(onClick = { scope.launch { Updater.download(ctx, s.r) } }) { Text(stringResource(R.string.update_download_1_s, s.r.versionName)) }
+                is Updater.State.Ready -> Button(onClick = { Updater.install(ctx, s.apk) }) { Text(stringResource(R.string.update_install_1_s, s.r.versionName)) }
                 is Updater.State.Downloading -> LinearProgressIndicator(progress = { s.fraction }, modifier = Modifier.fillMaxWidth())
-                else -> OutlinedButton(onClick = { scope.launch { Updater.check(ctx) } }, enabled = st != Updater.State.Checking) { Text("Check for updates") }
+                else -> OutlinedButton(onClick = { scope.launch { Updater.check(ctx) } }, enabled = st != Updater.State.Checking) { Text(stringResource(R.string.update_check_for_updates)) }
             }
         }
     }

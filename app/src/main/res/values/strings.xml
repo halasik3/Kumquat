@@ -4,7 +4,7 @@
 
     <!-- Onboarding -->
     <string name="onboarding_title_1">Game, updates and DLC go in — one compressed file comes out.</string>
-    <string name="onboarding_body_1">Pack a game into one .nup for Peanuts Native or BananaNative, or one .nsz for Eden, take updates and DLC out of Eden, compress dumps, and clear out the copies you no longer need — right on your handheld.</string>
+    <string name="onboarding_body_1">Pack a game into one .nup for Peanuts Native or Banana Native, or one .nsz for Eden, take updates and DLC out of Eden, compress dumps, and clear out the copies you no longer need — right on your handheld.</string>
     <string name="onboarding_disclaimer">This app does NOT bundle or distribute keys, ROMs, or any copyrighted material. It only processes files you already own with keys dumped from your own console.</string>
     <string name="onboarding_title_2">You need prod.keys</string>
     <string name="onboarding_body_2">Keys are dumped from your own Switch using tools like Lockpick_RCM. They are used locally only — never transmitted or stored outside your device.</string>
@@ -119,4 +119,144 @@
     <string name="action_retry">Retry</string>
     <string name="settings_compression_level">Compression level: %1$d</string>
     <string name="settings_compression_level_hint">18 is the nsz default. Higher levels are much slower for a few % smaller files.</string>
+
+    <!-- queue -->
+    <string name="queue_now_1_s">Now · %1$s</string>
+    <string name="queue_1_running_1_s_waiting">1 running · %1$s waiting</string>
+    <string name="queue_1_running">1 running</string>
+    <string name="queue_resume">Resume</string>
+    <string name="queue_pause">Pause</string>
+    <string name="queue_paused_the_running_job_finishes_first">Paused — the running job finishes first.</string>
+    <string name="queue_paused">Paused.</string>
+    <string name="queue_all_done">All done</string>
+    <string name="queue_1_s_finished">%1$s finished</string>
+    <string name="queue_1_s_failed">%1$s failed</string>
+    <string name="queue_see_them_in_repacks">See them in Repacks</string>
+    <string name="queue_nothing_waiting_start_a_job_in">Nothing waiting. Start a job in Repack.</string>
+    <string name="queue_1_s_finished_see_repacks">%1$s finished — see Repacks</string>
+    <string name="queue_started_before_the_update">Started before the update</string>
+    <string name="queue_1_s_file_s_selected">%1$s file(s) selected</string>
+    <string name="queue_now">NOW</string>
+    <string name="queue_about_1_s_left">about %1$s left</string>
+    <string name="queue_hide_log">Hide log</string>
+    <string name="queue_log_1_s">Log (%1$s)</string>
+    <string name="queue_stop">Stop</string>
+    <string name="queue_cancel">Cancel</string>
+    <string name="queue_saved_1_s_2_s_3">Saved %1$s · %2$s → %3$s</string>
+    <string name="queue_copy">Copy</string>
+    <string name="queue_share">Share</string>
+    <string name="queue_save">Save…</string>
+    <string name="queue_remove">Remove</string>
+    <string name="queue_nothing_logged">Nothing logged.</string>
+
+    <!-- history -->
+    <string name="history_search_games_or_files">Search games or files</string>
+    <string name="history_search_deleted_files">Search deleted files</string>
+    <string name="history_all_1_s">All %1$s</string>
+    <string name="history_failed_1_s">Failed %1$s</string>
+    <string name="history_clear_2">Clear</string>
+    <string name="history_1_s_saved_since_you_installed">%1$s saved since you installed Kumquat</string>
+    <string name="history_nothing_matches">Nothing matches.</string>
+    <string name="history_clear_repack_history">Clear repack history?</string>
+    <string name="history_clear_the_record_of_deletions">Clear the record of deletions?</string>
+    <string name="history_cancel">Cancel</string>
+    <string name="history_no_finished_jobs_yet">No finished jobs yet</string>
+    <string name="history_nothing_deleted_yet">Nothing deleted yet</string>
+    <string name="history_builds_edits_and_conversions_show_up">Builds, edits and conversions show up here when they finish, and stay after you close the app.</string>
+    <string name="history_everything_clean_up_deletes_or_removes">Everything Clean up deletes or removes from Eden is listed here, with why it went.</string>
+    <string name="history_saved_1_s">Saved %1$s</string>
+    <string name="history_library">Library</string>
+    <string name="history_try_again">Try again</string>
+    <string name="history_log">Log ▴</string>
+    <string name="history_log_2">Log ▾</string>
+    <string name="history_freed_1_s">Freed %1$s</string>
+    <string name="history_items">Items ▴</string>
+    <string name="history_items_2">Items ▾</string>
+    <string name="history_empty_log">(empty log)</string>
+    <string name="history_copy">Copy</string>
+    <string name="history_share">Share</string>
+    <string name="history_save">Save…</string>
+    <string name="history_delete">Delete</string>
+
+    <plurals name="history_clear_entries">
+        <item quantity="one">Removes %1$d entry and its log. Your files aren\'t touched.</item>
+        <item quantity="other">Removes %1$d entries and their logs. Your files aren\'t touched.</item>
+    </plurals>
+    <plurals name="history_items_n">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <plurals name="history_runs_n">
+        <item quantity="one">%1$d run</item>
+        <item quantity="other">%1$d runs</item>
+    </plurals>
+    <!-- "6 items deleted in 2 runs" -->
+    <string name="history_deleted_in_runs">%1$s deleted in %2$s</string>
+
+    <!-- setup -->
+    <string name="setup_setup">Setup</string>
+    <string name="setup_allow">Allow</string>
+    <string name="setup_choose">Choose</string>
+    <string name="setup_change">Change</string>
+    <string name="setup_clear">Clear</string>
+    <string name="setup_allow_all_files_access_first_the">Allow All files access first — the folders need it.</string>
+    <string name="setup_that_folder_isn_t_on_the">That folder isn\'t on the phone storage or SD card — pick another.</string>
+    <string name="setup_files_and_folders">Files and folders</string>
+    <string name="setup_set_these_once_every_tool_then">Set these once — every tool then saves to and searches these folders, so you don\'t pick them each time. You can change them in Settings.</string>
+    <string name="setup_keep_update_files">Keep update files</string>
+    <string name="setup_add_prod_keys_first_page_2">Add prod.keys first (page 2)</string>
+    <string name="setup_allow_all_files_access_first">Allow All files access first</string>
+
+    <!-- settings -->
+    <string name="settings_title_keys_optional">Title keys (optional)</string>
+    <string name="settings_only_if_kumquat_says_a_game">Only if Kumquat says a game\'s title key is missing.</string>
+    <string name="settings_1_s_title_keys">%1$s title keys</string>
+    <string name="settings_none_added">None added</string>
+    <string name="settings_add_more">Add more</string>
+    <string name="settings_add_title_keys">Add title.keys</string>
+    <string name="settings_remove">Remove</string>
+    <string name="settings_keep_update_files">Keep update files</string>
+    <string name="settings_other_folders_to_search">Other folders to search</string>
+    <string name="settings_game_lists">Game lists</string>
+    <string name="settings_which_games_peanuts_native_and_banana">Which games Peanuts Native and Banana Native play, and the version each is made for. Updated by itself once a day.</string>
+    <string name="settings_look_up_dlc_names_online">Look up DLC names online</string>
+    <string name="settings_dlc_files_carry_no_name_kumquat">DLC files carry no name. Kumquat asks the open Nlib title database (api.nlib.cc) once per DLC, sending only its title id. Off: DLC are shown by number.</string>
+    <string name="settings_1_s_dlc_names_known">%1$s DLC names known</string>
+    <string name="settings_last_lookup_failed_1_s"> · last lookup failed: %1$s</string>
+    <string name="settings_kumquat">Kumquat</string>
+    <string name="settings_version_1_s_nsz_2_s">Version %1$s · nsz %2$s</string>
+    <string name="settings_fonts_fredoka_and_nunito_sil_open">Fonts: Fredoka and Nunito (SIL Open Font License 1.1).</string>
+    <string name="settings_searched_for_base_games_updates_and">Searched for base games, updates and DLC, besides your Switch 1 / Switch 2 folders: by Eden installs, Game files, Edit, Queue all games and Clean up.</string>
+    <string name="settings_add_folder">Add folder</string>
+    <string name="settings_storage_emulated_0">/storage/emulated/0</string>
+    <string name="settings_done">Done</string>
+    <string name="settings_kept_updates_let_you_switch_versions">Kept updates let you switch versions later. Clean up leaves them.</string>
+    <string name="settings_keep_update_files_2">Keep update files?</string>
+    <string name="settings_save">Save</string>
+    <string name="settings_not_now">Not now</string>
+
+    <string name="settings_language">Language</string>
+    <string name="settings_language_body">Kumquat follows your phone\'s language when it has it, otherwise English. Want Kumquat in your language? Translations are welcome — see TRANSLATING.md on GitHub.</string>
+    <string name="settings_language_change">Change Kumquat\'s language</string>
+
+    <!-- update -->
+    <string name="update_kumquat_1_s_is_out">Kumquat %1$s is out</string>
+    <string name="update_you_have_1_s_download_it">You have %1$s. Download it now? Your settings and folders stay.</string>
+    <string name="update_download">Download</string>
+    <string name="update_later">Later</string>
+    <string name="update_downloading_1_s">Downloading %1$s</string>
+    <string name="update_ready_to_install">Ready to install</string>
+    <string name="update_kumquat_1_s_is_downloaded_android">Kumquat %1$s is downloaded. Android asks to confirm the update.</string>
+    <string name="update_install">Install</string>
+    <string name="update_updates">Updates</string>
+    <string name="update_this_is_kumquat_1_s">This is Kumquat %1$s.</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_you_have_the_newest_build">You have the newest build.</string>
+    <string name="update_1_s_is_available">%1$s is available.</string>
+    <string name="update_downloading_1_s_2">Downloading %1$s…</string>
+    <string name="update_1_s_is_downloaded">%1$s is downloaded.</string>
+    <string name="update_kumquat_checks_for_a_newer_build">Kumquat checks for a newer build once a day when it starts.</string>
+    <string name="update_download_1_s">Download %1$s</string>
+    <string name="update_install_1_s">Install %1$s</string>
+    <string name="update_check_for_updates">Check for updates</string>
 </resources>
