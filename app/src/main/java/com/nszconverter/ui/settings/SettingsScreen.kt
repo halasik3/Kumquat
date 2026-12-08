@@ -187,14 +187,13 @@ fun SettingsScreen(
                 }
                 Spacer(Modifier.height(10.dp))
                 var dlcOnline by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.nszconverter.nup.DlcNames.enabled(ctx3)) }
+                // the switch beside its title only; the explanation runs full width below it
                 androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.settings_look_up_dlc_names_online), style = MaterialTheme.typography.bodyLarge)
-                        Text(stringResource(R.string.settings_dlc_files_carry_no_name_kumquat),
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+                    Text(stringResource(R.string.settings_look_up_dlc_names_online), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     androidx.compose.material3.Switch(dlcOnline, { dlcOnline = it; com.nszconverter.nup.DlcNames.setEnabled(ctx3, it) })
                 }
+                Text(stringResource(R.string.settings_dlc_files_carry_no_name_kumquat),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 androidx.compose.runtime.LaunchedEffect(Unit) { com.nszconverter.nup.DlcNames.request(ctx3, emptyList()) }
                 val known by com.nszconverter.nup.DlcNames.names.collectAsStateWithLifecycle()
                 val err by com.nszconverter.nup.DlcNames.lastError.collectAsStateWithLifecycle()
