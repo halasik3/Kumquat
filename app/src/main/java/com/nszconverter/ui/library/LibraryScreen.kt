@@ -1,5 +1,7 @@
 package com.nszconverter.ui.library
 
+import com.nszconverter.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import com.nszconverter.ui.components.readableWidth
 import androidx.compose.material.icons.outlined.Search
@@ -277,7 +279,7 @@ fun LibraryScreen(padding: PaddingValues, onEdit: () -> Unit, onCompress: () -> 
             ) {
                 item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { Column {
                     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Library", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                        Text(stringResource(R.string.library_library), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                         if (st.loading) CircularProgressIndicator(Modifier.size(20.dp).padding(end = 4.dp), strokeWidth = 2.dp)
                         androidx.compose.material3.IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
                             androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Search, "Search") }
@@ -286,25 +288,25 @@ fun LibraryScreen(padding: PaddingValues, onEdit: () -> Unit, onCompress: () -> 
                             androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Refresh, "Refresh") }
                     }
                     val total = st.games.sumOf { g -> g.all.sumOf { it.size } }
-                    if (st.games.isNotEmpty()) Text("${st.games.size} games · ${total.humanBytes()}", style = MaterialTheme.typography.bodySmall,
+                    if (st.games.isNotEmpty()) Text(stringResource(R.string.library_1_s_games_2_s, st.games.size, total.humanBytes()), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp))
                     if (searching) androidx.compose.material3.OutlinedTextField(
                         query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-                        placeholder = { Text("Search your games") }, singleLine = true, shape = MaterialTheme.shapes.extraLarge,
+                        placeholder = { Text(stringResource(R.string.library_search_your_games)) }, singleLine = true, shape = MaterialTheme.shapes.extraLarge,
                         leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Search, null) },
                     )
                     // narrow screens: the offers as one slim bar that opens
                     if (!wide && offers.isNotEmpty()) OffersBar(offers, add, dismiss)
                     Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(filter == "all", { filter = "all" }, { Text("All ${st.games.size}") })
+                        FilterChip(filter == "all", { filter = "all" }, { Text(stringResource(R.string.library_all_1_s, st.games.size)) })
                         val files = st.games.count { it.raw }
-                        if (files > 0) FilterChip(filter == "raw", { filter = "raw" }, { Text("To build $files") })
+                        if (files > 0) FilterChip(filter == "raw", { filter = "raw" }, { Text(stringResource(R.string.library_to_build_1_s, files)) })
                         val unc = st.games.count { it.compression == "none" || it.compression == "some" }
-                        if (unc > 0) FilterChip(filter == "unc", { filter = "unc" }, { Text("Not compressed $unc") })
+                        if (unc > 0) FilterChip(filter == "unc", { filter = "unc" }, { Text(stringResource(R.string.library_not_compressed_1_s, unc)) })
                         val other = st.games.count { it.native == "mismatch" }
-                        if (other > 0) FilterChip(filter == "version", { filter = "version" }, { Text("Other version $other") })
+                        if (other > 0) FilterChip(filter == "version", { filter = "version" }, { Text(stringResource(R.string.library_other_version_1_s, other)) })
                         val found = st.games.count { g -> offers.any { it.nup == g.path } }
-                        if (found > 0) FilterChip(filter == "offers", { filter = "offers" }, { Text("Update found $found") })
+                        if (found > 0) FilterChip(filter == "offers", { filter = "offers" }, { Text(stringResource(R.string.library_update_found_1_s, found)) })
                     }
                     if (st.note.isNotEmpty()) Text(st.note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
@@ -342,8 +344,8 @@ private fun LibraryEmpty() {
     Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.VideoLibrary, null, Modifier.size(56.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.size(12.dp))
-        Text("No games here yet", style = MaterialTheme.typography.titleMedium)
-        Text("Your .nup and .nsz files show up here once you've made some in Repack.", style = MaterialTheme.typography.bodyMedium,
+        Text(stringResource(R.string.library_no_games_here_yet), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.library_your_nup_and_nsz_files_show), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
@@ -364,8 +366,8 @@ private fun OfferItem(f: UpdateFinder.Found, add: (UpdateFinder.Found) -> Unit, 
             }
         }
         Row {
-            TextButton(onClick = { add(f) }) { Text("Add " + offerText(f)) }
-            TextButton(onClick = { dismiss(f) }) { Text("Not now") }
+            TextButton(onClick = { add(f) }) { Text(stringResource(R.string.library_add) + offerText(f)) }
+            TextButton(onClick = { dismiss(f) }) { Text(stringResource(R.string.library_not_now)) }
         }
     }
 }
@@ -384,7 +386,7 @@ private fun OffersPanel(offers: List<UpdateFinder.Found>, add: (UpdateFinder.Fou
         } else LazyColumn(Modifier.padding(horizontal = 12.dp)) {
             item {
                 Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Found in your folders", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.library_found_in_your_folders), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                     androidx.compose.material3.IconButton(onClick = { open = false }) {
                         androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Outlined.KeyboardArrowRight, "Hide") }
                 }
@@ -402,7 +404,7 @@ private fun OffersBar(offers: List<UpdateFinder.Found>, add: (UpdateFinder.Found
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
     ) {
         Column(Modifier.handheldClickable(MaterialTheme.shapes.medium) { open = !open }.padding(horizontal = 14.dp, vertical = 10.dp)) {
-            Text((if (offers.size == 1) "1 update or DLC found" else "${offers.size} updates or DLC found") + if (open) "  ▾" else "  ▸", style = MaterialTheme.typography.titleSmall)
+            Text(com.nszconverter.ui.components.plural(R.plurals.library_offers_found, offers.size) + if (open) "  ▾" else "  ▸", style = MaterialTheme.typography.titleSmall)
             if (open) offers.forEach { f -> OfferItem(f, add, dismiss) }
         }
     }
@@ -421,27 +423,27 @@ private fun LibRow(g: LibGame, offer: UpdateFinder.Found?, onOpen: () -> Unit, o
                     Text(g.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(
                         listOfNotNull(
-                            g.update.takeIf { it.isNotEmpty() } ?: if (g.raw) "base game" else "no update",
-                            g.dlc.takeIf { it > 0 }?.let { "+ $it DLC" }, "· ${g.size.humanBytes()}", if (g.format != "nup") "· .${g.format}" else null,
+                            g.update.takeIf { it.isNotEmpty() } ?: if (g.raw) stringResource(R.string.library_base_game) else stringResource(R.string.library_no_update),
+                            g.dlc.takeIf { it > 0 }?.let { stringResource(R.string.library_1_s_dlc, it) }, "· ${g.size.humanBytes()}", if (g.format != "nup") "· .${g.format}" else null,
                         ).joinToString(" "),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         // the formats this game is here in: ".nup + .nsp"; a game only as a game file is "not built"
                         val formats = g.all.map { ".${it.format}" }.distinct()
-                        if (g.raw) Badge(formats.joinToString(" + ") + " · not built", MaterialTheme.colorScheme.tertiaryContainer)
+                        if (g.raw) Badge(formats.joinToString(" + ") + stringResource(R.string.library_not_built), MaterialTheme.colorScheme.tertiaryContainer)
                         else if (formats.size > 1) Badge(formats.joinToString(" + "), MaterialTheme.colorScheme.surfaceContainerHighest)
                         if (g.appId.isNotEmpty()) com.nszconverter.ui.components.PortBadge(g.appId, g.updateVersion, g.update.removePrefix("v").takeIf { !it.all(Char::isDigit) })
-                        if (g.format == "nup" && g.updateVersion > 0 && g.indexed) Badge("Indexed", MaterialTheme.colorScheme.secondaryContainer)
+                        if (g.format == "nup" && g.updateVersion > 0 && g.indexed) Badge(stringResource(R.string.library_indexed), MaterialTheme.colorScheme.secondaryContainer)
                         when (g.compression) { "none" -> "Not compressed"; "some" -> "Partly compressed"; else -> null }
                             ?.let { Badge(it, MaterialTheme.colorScheme.tertiaryContainer) }
                     }
                 }
             }
             offer?.let { f ->
-                TextButton(onClick = { onOffer(f) }, contentPadding = PaddingValues(horizontal = 0.dp)) { Text("Add " + offerText(f)) }
+                TextButton(onClick = { onOffer(f) }, contentPadding = PaddingValues(horizontal = 0.dp)) { Text(stringResource(R.string.library_add) + offerText(f)) }
             }
-            if (g.raw) TextButton(onClick = onBuild, contentPadding = PaddingValues(horizontal = 0.dp)) { Text("Build") }
+            if (g.raw) TextButton(onClick = onBuild, contentPadding = PaddingValues(horizontal = 0.dp)) { Text(stringResource(R.string.library_build)) }
         }
     }
 }
@@ -486,57 +488,57 @@ private fun GamePage(g: LibGame, padding: PaddingValues, offer: UpdateFinder.Fou
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(portWords(g), style = MaterialTheme.typography.titleSmall,
                                 color = when (g.native) { "supported" -> c.primary; "mismatch" -> c.error; else -> c.onSurface })
-                            Text(listOfNotNull(g.size.humanBytes(), when { g.raw -> "game file, not compressed"; g.compression == "none" -> "not compressed"; g.compression == "some" -> "partly compressed"; else -> "compressed" },
-                                "indexed".takeIf { g.indexed }).joinToString(" · "), style = MaterialTheme.typography.bodySmall)
+                            Text(listOfNotNull(g.size.humanBytes(), when { g.raw -> stringResource(R.string.library_game_file_not_compressed); g.compression == "none" -> stringResource(R.string.library_not_compressed); g.compression == "some" -> stringResource(R.string.library_partly_compressed); else -> stringResource(R.string.library_compressed) },
+                                stringResource(R.string.library_indexed_2).takeIf { g.indexed }).joinToString(" · "), style = MaterialTheme.typography.bodySmall)
 
                         }
                     }
                 }
             }
             offer?.let { f -> item {
-                androidx.compose.material3.FilledTonalButton(onClick = { onOffer(f) }, modifier = Modifier.fillMaxWidth()) { Text("Add " + offerText(f) + " — found in your folders") }
+                androidx.compose.material3.FilledTonalButton(onClick = { onOffer(f) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.library_add) + offerText(f) + stringResource(R.string.library_found_in_your_folders_2)) }
             } }
             item {
-                Text("Inside", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.library_inside), style = MaterialTheme.typography.titleMedium)
                 val list = inside
                 if (list == null) CircularProgressIndicator(Modifier.padding(8.dp).size(20.dp), strokeWidth = 2.dp)
                 else {
                     val (dlc, rest) = list.partition { it.first == 2 }
-                    rest.forEach { (k, id, info) -> InsideRow(if (k == 0) "Base game" else "Update", info) }
+                    rest.forEach { (k, id, info) -> InsideRow(if (k == 0) stringResource(R.string.library_base_game_2) else stringResource(R.string.library_update), info) }
                     var open by rememberSaveable { mutableStateOf(dlc.size <= 4) }
                     if (dlc.isNotEmpty()) {
                         Row(Modifier.fillMaxWidth().handheldClickable(MaterialTheme.shapes.small) { open = !open }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("DLC × ${dlc.size}", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                            Text(stringResource(R.string.library_dlc_1_s, dlc.size), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                             Text(if (open) "▴" else "▾", color = c.onSurfaceVariant)
                         }
                         if (open) dlc.forEach { (_, id, info) -> InsideRow(com.nszconverter.nup.DlcNames.label(dlcNames, id, g.name), info, indent = true) }
                     }
-                    if (list.isEmpty()) Text("Couldn't read what's inside.", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
+                    if (list.isEmpty()) Text(stringResource(R.string.library_couldn_t_read_what_s_inside), style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
                 }
             }
             // every file of this game, each with what can be done with it
             item {
-                Text(if (g.files.isEmpty()) "File" else "Files", style = MaterialTheme.typography.titleMedium)
+                Text(if (g.files.isEmpty()) stringResource(R.string.library_file) else stringResource(R.string.library_files), style = MaterialTheme.typography.titleMedium)
                 g.all.forEach { f ->
                     Card(Modifier.fillMaxWidth().padding(top = 6.dp), colors = CardDefaults.cardColors(containerColor = c.surfaceContainer), shape = MaterialTheme.shapes.medium) {
                         Column(Modifier.padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 2.dp)) {
                             Text(File(f.path).name, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text(listOfNotNull(".${f.format}", f.update.takeIf { it.isNotEmpty() }?.let { "update $it" }, f.size.humanBytes(), "${f.storage} · ${f.folder}").joinToString(" · "),
+                            Text(listOfNotNull(".${f.format}", f.update.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.library_update_1_s, it) }, f.size.humanBytes(), "${f.storage} · ${f.folder}").joinToString(" · "),
                                 style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Row {
                                 Spacer(Modifier.weight(1f))
                                 // a game file: build it (its update and DLC in your folders are found and ticked)
-                                if (f.raw) TextButton(onClick = { onBuild(f.path) }) { Text("Build .nup / .nsz") }
-                                else TextButton(onClick = { onEdit(f.path) }) { Text("Edit") }
-                                if (f.format == "nup" && (f.compression == "none" || f.compression == "some")) TextButton(onClick = { onCompress(f.path) }) { Text("Compress") }
-                                if (f.format == "nup") TextButton(onClick = { onExtract(f.path) }) { Text("Extract") }
+                                if (f.raw) TextButton(onClick = { onBuild(f.path) }) { Text(stringResource(R.string.library_build_nup_nsz)) }
+                                else TextButton(onClick = { onEdit(f.path) }) { Text(stringResource(R.string.library_edit)) }
+                                if (f.format == "nup" && (f.compression == "none" || f.compression == "some")) TextButton(onClick = { onCompress(f.path) }) { Text(stringResource(R.string.library_compress)) }
+                                if (f.format == "nup") TextButton(onClick = { onExtract(f.path) }) { Text(stringResource(R.string.library_extract)) }
                             }
                         }
                     }
                 }
             }
             if (history.isNotEmpty()) item {
-                Text("History", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.library_history), style = MaterialTheme.typography.titleMedium)
                 history.take(20).forEach { e ->
                     Row(Modifier.padding(vertical = 3.dp)) {
                         Text(if (e.failed) "✗" else if (e.cleanup) "🗑" else "✓", color = if (e.failed) c.error else c.primary, modifier = Modifier.width(24.dp))

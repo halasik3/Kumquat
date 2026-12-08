@@ -1,5 +1,7 @@
 package com.nszconverter.ui.repack
 
+import com.nszconverter.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -77,7 +79,7 @@ fun RepackScreen(padding: PaddingValues, open: (String) -> Unit) {
     val amber = MaterialTheme.colorScheme.tertiary
     Scaffold(
         modifier = Modifier.padding(padding),
-        topBar = { CenterAlignedTopAppBar(title = { Text("Repack", style = MaterialTheme.typography.titleLarge) }) },
+        topBar = { CenterAlignedTopAppBar(title = { Text(stringResource(R.string.repack_repack), style = MaterialTheme.typography.titleLarge) }) },
         snackbarHost = { androidx.compose.material3.SnackbarHost(snack) },
     ) { inner ->
         // as many columns as fit (2 in portrait, 3–4 in landscape), so every tool is on screen at once
@@ -92,28 +94,28 @@ fun RepackScreen(padding: PaddingValues, open: (String) -> Unit) {
                 { androidx.compose.foundation.lazy.grid.GridItemSpan(it.maxLineSpan) }
             item(span = full) {
                 GuideCard(
-                    title = "Which one do I need?",
-                    intro = "Repack turns your games into other forms. One .nup = a whole game (base + update + DLC) in one compressed file, " +
-                        "which Peanuts Native and Banana Native play directly.",
+                    title = stringResource(R.string.repack_which_one_do_i_need),
+                    intro = stringResource(R.string.repack_repack_turns_your_games_into_other) +
+                        stringResource(R.string.repack_which_peanuts_native_and_banana_native),
                     tips = listOf(
-                        "Updates / DLC installed in Eden: Eden installs.",
-                        "Switch 1 game files (NSP / NSZ / XCI): Game files.",
-                        "A Switch 2 dump folder: Dump folder.",
-                        "An uncompressed .nup: Compress.",
-                        "A .nup that needs another update or DLC: Edit.",
-                        "A Switch 2 .nup that needs a new update: dump just that, then Edit → Add a dump folder.",
-                        "A .nup for Eden, a .nup's files in a folder (e.g. for mods), or .nsp ⇄ .nsz: Convert files.",
-                        "Every tool adds its work to the Queue tab: line up several games and leave it running.",
+                        stringResource(R.string.repack_updates_dlc_installed_in_eden_eden),
+                        stringResource(R.string.repack_switch_1_game_files_nsp_nsz),
+                        stringResource(R.string.repack_a_switch_2_dump_folder_dump),
+                        stringResource(R.string.repack_an_uncompressed_nup_compress),
+                        stringResource(R.string.repack_a_nup_that_needs_another_update),
+                        stringResource(R.string.repack_a_switch_2_nup_that_needs),
+                        stringResource(R.string.repack_a_nup_for_eden_a_nup),
+                        stringResource(R.string.repack_every_tool_adds_its_work_to),
                     ),
                 )
             }
             if (!com.nszconverter.ui.components.setupDone(ctx)) item(span = full) { com.nszconverter.ui.components.SetupCard(title = "Finish setup") }
-            item { GridTile("Eden installs", "From Eden", Icons.Outlined.Inventory2, red) { open(RepackRoutes.EDEN) } }
-            item { GridTile("Game files", "Switch 1 files", Icons.Outlined.SportsEsports, red) { open(RepackRoutes.GAME) } }
-            item { GridTile("Dump folder", "Switch 2 dumps", Icons.Outlined.FolderZip, blue) { open(RepackRoutes.FOLDER) } }
-            item { GridTile("Convert files", ".nup ⇄ .nsz and more", Icons.Outlined.SwapHoriz, red) { open(RepackRoutes.TO_EDEN) } }
-            item { GridTile("Edit", "Updates and DLC", Icons.Outlined.Layers, blue) { open(RepackRoutes.EDIT) } }
-            item { GridTile("Compress", "Shrink a .nup", Icons.Outlined.Compress, amber) { open(RepackRoutes.COMPRESS) } }
+            item { GridTile(stringResource(R.string.repack_eden_installs), stringResource(R.string.repack_from_eden), Icons.Outlined.Inventory2, red) { open(RepackRoutes.EDEN) } }
+            item { GridTile(stringResource(R.string.repack_game_files), stringResource(R.string.repack_switch_1_files), Icons.Outlined.SportsEsports, red) { open(RepackRoutes.GAME) } }
+            item { GridTile(stringResource(R.string.repack_dump_folder), stringResource(R.string.repack_switch_2_dumps), Icons.Outlined.FolderZip, blue) { open(RepackRoutes.FOLDER) } }
+            item { GridTile(stringResource(R.string.repack_convert_files), stringResource(R.string.repack_nup_nsz_and_more), Icons.Outlined.SwapHoriz, red) { open(RepackRoutes.TO_EDEN) } }
+            item { GridTile(stringResource(R.string.repack_edit), stringResource(R.string.repack_updates_and_dlc), Icons.Outlined.Layers, blue) { open(RepackRoutes.EDIT) } }
+            item { GridTile(stringResource(R.string.repack_compress), stringResource(R.string.repack_shrink_a_nup), Icons.Outlined.Compress, amber) { open(RepackRoutes.COMPRESS) } }
         }
     }
 }
@@ -177,7 +179,7 @@ fun GameListStatus(lists: List<Pair<String, com.nszconverter.nup.GameList.Status
     ) {
         Row(Modifier.padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Game lists (for version checks)", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.repack_game_lists_for_version_checks), style = MaterialTheme.typography.labelLarge)
                 lists.forEach { (name, s) ->
                     val line = when {
                         s.updating -> "updating…"
@@ -185,12 +187,12 @@ fun GameListStatus(lists: List<Pair<String, com.nszconverter.nup.GameList.Status
                         s.checked > 0 -> "up to date · checked ${ago(s.checked)}"
                         else -> "built-in copy · not checked yet"
                     }
-                    Text("$name · ${s.games} games · $line", style = MaterialTheme.typography.bodySmall,
+                    Text(stringResource(R.string.repack_1_s_2_s_games_3, name, s.games, line), style = MaterialTheme.typography.bodySmall,
                         color = if (s.failed != null) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             if (lists.any { it.second.updating }) androidx.compose.material3.CircularProgressIndicator(Modifier.padding(12.dp).size(20.dp), strokeWidth = 2.dp)
-            else androidx.compose.material3.TextButton(onClick = onUpdate) { Text("Update now") }
+            else androidx.compose.material3.TextButton(onClick = onUpdate) { Text(stringResource(R.string.repack_update_now)) }
         }
     }
 }

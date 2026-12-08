@@ -259,4 +259,78 @@
     <string name="update_download_1_s">Download %1$s</string>
     <string name="update_install_1_s">Install %1$s</string>
     <string name="update_check_for_updates">Check for updates</string>
+
+    <!-- library -->
+    <string name="library_library">Library</string>
+    <string name="library_1_s_games_2_s">%1$s games · %2$s</string>
+    <string name="library_search_your_games">Search your games</string>
+    <string name="library_all_1_s">All %1$s</string>
+    <string name="library_to_build_1_s">To build %1$s</string>
+    <string name="library_not_compressed_1_s">Not compressed %1$s</string>
+    <string name="library_other_version_1_s">Other version %1$s</string>
+    <string name="library_update_found_1_s">Update found %1$s</string>
+    <string name="library_no_games_here_yet">No games here yet</string>
+    <string name="library_your_nup_and_nsz_files_show">Your .nup and .nsz files show up here once you\'ve made some in Repack.</string>
+    <string name="library_add">Add </string>
+    <string name="library_not_now">Not now</string>
+    <string name="library_found_in_your_folders">Found in your folders</string>
+    <string name="library_base_game">base game</string>
+    <string name="library_no_update">no update</string>
+    <string name="library_1_s_dlc">+ %1$s DLC</string>
+    <string name="library_not_built"> · not built</string>
+    <string name="library_indexed">Indexed</string>
+    <string name="library_build">Build</string>
+    <string name="library_game_file_not_compressed">game file, not compressed</string>
+    <string name="library_not_compressed">not compressed</string>
+    <string name="library_partly_compressed">partly compressed</string>
+    <string name="library_compressed">compressed</string>
+    <string name="library_indexed_2">indexed</string>
+    <string name="library_found_in_your_folders_2"> — found in your folders</string>
+    <string name="library_inside">Inside</string>
+    <string name="library_base_game_2">Base game</string>
+    <string name="library_update">Update</string>
+    <string name="library_dlc_1_s">DLC × %1$s</string>
+    <string name="library_couldn_t_read_what_s_inside">Couldn\'t read what\'s inside.</string>
+    <string name="library_file">File</string>
+    <string name="library_files">Files</string>
+    <string name="library_update_1_s">update %1$s</string>
+    <string name="library_build_nup_nsz">Build .nup / .nsz</string>
+    <string name="library_edit">Edit</string>
+    <string name="library_compress">Compress</string>
+    <string name="library_extract">Extract</string>
+    <string name="library_history">History</string>
+
+    <plurals name="library_offers_found">
+        <item quantity="one">%1$d update or DLC found</item>
+        <item quantity="other">%1$d updates or DLC found</item>
+    </plurals>
+
+    <!-- repack -->
+    <string name="repack_repack">Repack</string>
+    <string name="repack_which_one_do_i_need">Which one do I need?</string>
+    <string name="repack_repack_turns_your_games_into_other">Repack turns your games into other forms. One .nup = a whole game (base + update + DLC) in one compressed file, </string>
+    <string name="repack_which_peanuts_native_and_banana_native">which Peanuts Native and Banana Native play directly.</string>
+    <string name="repack_updates_dlc_installed_in_eden_eden">Updates / DLC installed in Eden: Eden installs.</string>
+    <string name="repack_switch_1_game_files_nsp_nsz">Switch 1 game files (NSP / NSZ / XCI): Game files.</string>
+    <string name="repack_a_switch_2_dump_folder_dump">A Switch 2 dump folder: Dump folder.</string>
+    <string name="repack_an_uncompressed_nup_compress">An uncompressed .nup: Compress.</string>
+    <string name="repack_a_nup_that_needs_another_update">A .nup that needs another update or DLC: Edit.</string>
+    <string name="repack_a_switch_2_nup_that_needs">A Switch 2 .nup that needs a new update: dump just that, then Edit → Add a dump folder.</string>
+    <string name="repack_a_nup_for_eden_a_nup">A .nup for Eden, a .nup\'s files in a folder (e.g. for mods), or .nsp ⇄ .nsz: Convert files.</string>
+    <string name="repack_every_tool_adds_its_work_to">Every tool adds its work to the Queue tab: line up several games and leave it running.</string>
+    <string name="repack_eden_installs">Eden installs</string>
+    <string name="repack_from_eden">From Eden</string>
+    <string name="repack_game_files">Game files</string>
+    <string name="repack_switch_1_files">Switch 1 files</string>
+    <string name="repack_dump_folder">Dump folder</string>
+    <string name="repack_switch_2_dumps">Switch 2 dumps</string>
+    <string name="repack_convert_files">Convert files</string>
+    <string name="repack_nup_nsz_and_more">.nup ⇄ .nsz and more</string>
+    <string name="repack_edit">Edit</string>
+    <string name="repack_updates_and_dlc">Updates and DLC</string>
+    <string name="repack_compress">Compress</string>
+    <string name="repack_shrink_a_nup">Shrink a .nup</string>
+    <string name="repack_game_lists_for_version_checks">Game lists (for version checks)</string>
+    <string name="repack_1_s_2_s_games_3">%1$s · %2$s games · %3$s</string>
+    <string name="repack_update_now">Update now</string>
 </resources>
