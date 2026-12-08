@@ -302,9 +302,10 @@ fun EdenExportScreen(
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Column(Modifier.weight(1f)) {
                                             Text(java.io.File(file).name, style = MaterialTheme.typography.bodyMedium)
+                                            val res = androidx.compose.ui.platform.LocalContext.current.resources   // inside joinToString: not a composable
                                             Text(ts.joinToString(" · ") { t ->
                                                 val inUse = used.any { it.from == file && it.titleId == t.titleId.lowercase() }
-                                                (if (t.kind == 1) stringResource(R.string.eden_update_v, t.displayVersion.ifEmpty { "v${t.version}" }) else stringResource(R.string.eden_dlc_v, t.displayVersion.ifEmpty { "v${t.version}" })) + if (inUse) "" else stringResource(R.string.eden_newer_one_chosen_not_used)
+                                                res.getString(if (t.kind == 1) R.string.eden_update_v else R.string.eden_dlc_v, t.displayVersion.ifEmpty { "v${t.version}" }) + if (inUse) "" else res.getString(R.string.eden_newer_one_chosen_not_used)
                                             }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         }
                                         TextButton(onClick = { viewModel.removeExtraFile(file) }, enabled = !state.busy) { Text(stringResource(R.string.eden_remove)) }

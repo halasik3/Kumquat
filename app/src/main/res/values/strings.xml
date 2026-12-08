@@ -643,4 +643,6 @@
     <string name="tools_tap_to_fold">tap to fold</string>
     <string name="tools_tap_to_see_them">tap to see them</string>
     <string name="tools_will_be_removed">will be removed</string>
+    <string name="queue_saved_x">saved %1$s</string>
+    <string name="queue_x_failed">%1$s failed</string>
 </resources>

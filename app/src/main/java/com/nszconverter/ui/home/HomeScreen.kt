@@ -149,7 +149,7 @@ fun HomeScreen(
                         ) {
                             Column(Modifier.padding(16.dp)) {
                                 Text(stringResource(R.string.queue_all_done), style = MaterialTheme.typography.titleMedium)
-                                Text(listOfNotNull(stringResource(R.string.queue_1_s_finished, ok), saved.takeIf { it > 0 }?.let { "saved ${it.humanBytes()}" }, bad.takeIf { it > 0 }?.let { stringResource(R.string.queue_1_s_failed, it) }).joinToString(" · "),
+                                Text(listOfNotNull(stringResource(R.string.queue_1_s_finished, ok), saved.takeIf { it > 0 }?.let { stringResource(R.string.queue_saved_x, it.humanBytes()) }, bad.takeIf { it > 0 }?.let { stringResource(R.string.queue_1_s_failed, it) }).joinToString(" · "),
                                     style = MaterialTheme.typography.bodyMedium, color = if (bad > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSecondaryContainer)
                                 androidx.compose.material3.TextButton(onClick = { section = 1 }, contentPadding = PaddingValues(0.dp)) { Text(stringResource(R.string.queue_see_them_in_repacks)) }
                             }
