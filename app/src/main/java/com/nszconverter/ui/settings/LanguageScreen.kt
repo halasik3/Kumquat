@@ -39,7 +39,13 @@ fun LanguageScreen(padding: PaddingValues, onBack: () -> Unit) {
             for (t in langs) {
                 val selected = current.isNotEmpty() && (current == t || current.substringBefore(',') == t)
                 val english = java.util.Locale.forLanguageTag(t).getDisplayName(java.util.Locale.ENGLISH)
-                LangRow(Lang.name(t), english.takeIf { it != Lang.name(t) }, selected) { pick(t) }
+                // a machine translation says so here ("MTL by …, not proof-read"), from its own strings.xml
+                val note = remember(t) { runCatching {
+                    val c = android.content.res.Configuration(ctx.resources.configuration).apply { setLocale(java.util.Locale.forLanguageTag(t)) }
+                    ctx.createConfigurationContext(c).getString(R.string.language_note)
+                }.getOrDefault("") }
+                val sub = listOfNotNull(english.takeIf { it != Lang.name(t) }, note.takeIf { it.isNotBlank() }).joinToString(" · ")
+                LangRow(Lang.name(t), sub.ifEmpty { null }, selected) { pick(t) }
             }
             Text(stringResource(R.string.language_more), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))

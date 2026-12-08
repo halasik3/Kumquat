@@ -6,13 +6,25 @@ The in-app updater only offers published version releases.
 
 ## [Unreleased]
 
+## [1.3.0] — 2026-12-08
+
+### Added
+- **Kumquat in more languages:** Polish, Simplified Chinese, Traditional Chinese, Spanish, Brazilian Portuguese and Russian.
+  These are machine translations (MTL by halasik3, not proof-read) — fixes from people who speak them are very welcome, see
+  TRANSLATING.md.
+- **Settings → Language:** pick a language from the ones Kumquat has (or follow the phone).
+- **Settings → Language → Try a translation file:** translators see their strings.xml in the app straight away.
+
 ### Fixed
 - DLC names: the title database Kumquat asked no longer lists Switch DLC, so names never showed. Kumquat now downloads a small
   list of all DLC names (about 200 KB, made weekly from titledb) and looks them up on the phone — no title ids are sent.
+- Eden installs' temporary files go in Kumquat's own folder on the same storage, not among your games where ROM frontends could
+  list them.
+- Kumquat's leftover temporary files are deleted on start when nothing is queued (listed in Queue → Clean up); Clean up also
+  finds them in picked output folders.
 
-### Added
-- Settings → Language: a list of the languages Kumquat has, instead of Android's full list.
-- Settings → Language → Try a translation file: translators see their strings.xml in the app straight away.
+### Changed
+- Repack → Edit now reads "Add/remove updates and DLC".
 
 ## [1.2.1] — 2026-12-07
 

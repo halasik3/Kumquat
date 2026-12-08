@@ -1,11 +1,14 @@
 # Translating Kumquat
 
-Thank you for helping! Kumquat is translated by people who speak the language — no machine translation.
-You only edit one text file; no coding, no tools needed.
+Thank you for helping! You only edit one text file; no coding, no tools needed.
+
+Polish, Simplified and Traditional Chinese, Spanish, Brazilian Portuguese and Russian are already in, as **machine translations
+(MTL by halasik3, not proof-read)** — Kumquat says so in Settings → Language. Fixing one is as welcome as a new language: edit that
+language's file (step 2 on), and once you've gone through it, empty `language_note` so the note goes away.
 
 ## How
 
-1. **Copy** [`app/src/main/res/values/strings.xml`](app/src/main/res/values/strings.xml) (English) into a new folder for your language:
+1. **New language: copy** [`app/src/main/res/values/strings.xml`](app/src/main/res/values/strings.xml) (English) into a new folder for your language:
 
    | Language | Folder |
    |---|---|

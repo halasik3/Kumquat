@@ -114,7 +114,9 @@ Building it yourself: see the [guide](docs/GUIDE.md#building).
 
 ## Translations
 
-Kumquat can be translated by people who speak the language — no machine translation. See **[TRANSLATING.md](TRANSLATING.md)**: one text file, no coding.
+Kumquat is in English, Polish, Simplified and Traditional Chinese, Spanish, Brazilian Portuguese and Russian. All but English are
+machine translations (MTL by halasik3, not proof-read), so fixes from people who speak the language are very welcome — see
+**[TRANSLATING.md](TRANSLATING.md)**: one text file, no coding.
 
 ## Reporting a bug
 

@@ -351,6 +351,9 @@
     <!-- Settings → Language · button that opens the language list, keep it short. %1$s = the language in use, e.g. "English" or "Phone's language" -->
     <string name="settings_language_change">Language: %1$s</string>
     <!-- Settings → Language list · first choice: the phone's own language when Kumquat has it, otherwise English -->
+    <!-- Settings → Language list · LEAVE EMPTY in a checked translation. Only machine translations set it, in English: "MTL by halasik3, not proof-read" -->
+    <string name="language_note"></string>
+    <!-- where: Settings → Language list -->
     <string name="language_phone">Phone\'s language</string>
     <!-- Settings → Language list · note under the list -->
     <string name="language_more">Only languages Kumquat has a translation for are listed. Want yours? See TRANSLATING.md on GitHub.</string>
@@ -523,7 +526,7 @@
     <!-- where: Repack tab -->
     <string name="repack_edit">Edit</string>
     <!-- where: Repack tab -->
-    <string name="repack_updates_and_dlc">Updates and DLC</string>
+    <string name="repack_updates_and_dlc">Add/remove updates and DLC</string>
     <!-- where: Repack tab -->
     <string name="repack_compress">Compress</string>
     <!-- where: Repack tab -->
