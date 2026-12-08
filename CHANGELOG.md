@@ -6,6 +6,11 @@ The in-app updater only offers published version releases.
 
 ## [Unreleased]
 
+## [1.3.1] — 2026-12-08
+
+### Fixed
+- Settings → Language: Chinese is listed as 简体中文 (Simplified) and 繁體中文 (Traditional), not by country.
+
 ## [1.3.0] — 2026-12-08
 
 ### Added

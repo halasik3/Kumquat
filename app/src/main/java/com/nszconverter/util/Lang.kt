@@ -45,8 +45,19 @@ object Lang {
 
     /** A language's name in itself, e.g. "简体中文 (中国)" or "English (United States)". */
     fun name(tag: String): String {
+        when (script(tag)) { "zh-Hans" -> return "简体中文"; "zh-Hant" -> return "繁體中文" }
         val l = Locale.forLanguageTag(tag)
         return l.getDisplayName(l).replaceFirstChar { it.titlecase(l) }
+    }
+
+    /** Its name in English, e.g. "Chinese (Simplified)". */
+    fun english(tag: String): String = Locale.forLanguageTag(script(tag) ?: tag).getDisplayName(Locale.ENGLISH)
+
+    /** Chinese goes by its writing, not its country: zh-CN → Simplified, zh-TW → Traditional. */
+    private fun script(tag: String): String? = when (tag.lowercase()) {
+        "zh-cn", "zh-sg", "zh-hans" -> "zh-Hans"
+        "zh-tw", "zh-hk", "zh-mo", "zh-hant" -> "zh-Hant"
+        else -> null
     }
 
     /** Older Android: the app and its screens in the chosen language. */

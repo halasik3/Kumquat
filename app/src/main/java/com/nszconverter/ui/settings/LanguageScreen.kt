@@ -38,7 +38,7 @@ fun LanguageScreen(padding: PaddingValues, onBack: () -> Unit) {
             LangRow(stringResource(R.string.language_phone), null, current.isEmpty()) { pick("") }
             for (t in langs) {
                 val selected = current.isNotEmpty() && (current == t || current.substringBefore(',') == t)
-                val english = java.util.Locale.forLanguageTag(t).getDisplayName(java.util.Locale.ENGLISH)
+                val english = Lang.english(t)
                 // a machine translation says so here ("MTL by …, not proof-read"), from its own strings.xml
                 val note = remember(t) { runCatching {
                     val c = android.content.res.Configuration(ctx.resources.configuration).apply { setLocale(java.util.Locale.forLanguageTag(t)) }
