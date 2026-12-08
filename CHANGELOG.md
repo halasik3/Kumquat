@@ -6,13 +6,11 @@ The in-app updater only offers published version releases.
 
 ## [Unreleased]
 
+## [1.3.3] — 2026-12-09
+
 ### Fixed
 - 1.3.2 crashed on start (it was taken down). If you installed 1.3.2: it crashes before its updater can run, so install this
   version by hand from this page.
-
-## [1.3.2] — 2026-12-08
-
-### Fixed
 - Translations: the rest of the on-screen text is translated too — switches, big buttons, tool tiles, setup steps, the Queue tabs
   and guide, Eden installs steps, the Game lists status, popups and notes. (Job logs stay English, for bug reports.)
 - Settings → About: "Kumquat by halasik3 · based on nsz-to-nsp-android by ArticunoFruna", linking the original app.
@@ -50,7 +48,6 @@ The in-app updater only offers published version releases.
 - Temporary files left by a job that was cut off (app closed, phone restarted) — Eden installs' `.eden_tmp` folders and hidden
   `.<name>.nup.tmp` files — are found by Clean up as "Kumquat's leftovers", only while no job is queued or running.
 
-
 ## [1.2.0] — 2026-12-06
 
 ### New
@@ -72,7 +69,6 @@ The in-app updater only offers published version releases.
 - Clean up scans by itself when opened, shows what can go on its tab, and folds long notes away.
 - Queue: game icons, ▲▼ to reorder, an "All done" summary; a short vibration when a job ends.
 - Undo after hiding an update offer; game lists moved to Settings; the same size format everywhere.
-
 
 ## [1.1.0] — 2026-12-06
 
