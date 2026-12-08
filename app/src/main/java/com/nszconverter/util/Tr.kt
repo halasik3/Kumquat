@@ -8,9 +8,10 @@ import android.content.Context
  */
 object Tr {
     lateinit var ctx: Context
-    fun s(id: Int, vararg args: Any?): String = if (!::ctx.isInitialized) "" else ctx.getString(id, *args.map { it ?: "" }.toTypedArray())
+    private val res get() = TranslationPreview.wrap(ctx).resources   // a translation being tried (Settings → Language) comes first
+    fun s(id: Int, vararg args: Any?): String = if (!::ctx.isInitialized) "" else res.getString(id, *args.map { it ?: "" }.toTypedArray())
     fun p(id: Int, n: Int, vararg args: Any?): String = if (!::ctx.isInitialized) "" else
-        ctx.resources.getQuantityString(id, n, *(if (args.isEmpty()) arrayOf<Any>(n) else args.map { it ?: "" }.toTypedArray()))
+        res.getQuantityString(id, n, *(if (args.isEmpty()) arrayOf<Any>(n) else args.map { it ?: "" }.toTypedArray()))
 }
 
 /** An error to show: [shown] in the app's language on screen (and History's card), [en] in the job's log. */

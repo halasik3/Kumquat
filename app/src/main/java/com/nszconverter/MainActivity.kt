@@ -101,12 +101,16 @@ class MainActivity : ComponentActivity() {
         setContent {
             val prefs by viewModel.preferences.collectAsStateWithLifecycle(initialValue = UserPreferences())
             NSZConverterTheme(themeMode = prefs.themeMode) {
+                // a translation being tried (Settings → Language): every screen's text comes from it first
+                val base = androidx.compose.ui.platform.LocalContext.current
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalContext provides com.nszconverter.util.TranslationPreview.wrap(base)) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     AppScaffold(
                         start = if (prefs.onboardingComplete) Destination.Home.route else Destination.Onboarding.route,
                     )
                     // after updating Kumquat: asked once (new installs answer it on the first-start pages)
                     if (prefs.onboardingComplete) com.nszconverter.ui.components.UpdateKeepQuestion()
+                }
                 }
             }
         }

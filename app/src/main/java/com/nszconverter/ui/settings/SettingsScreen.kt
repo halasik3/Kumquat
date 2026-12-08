@@ -147,6 +147,26 @@ fun SettingsScreen(
                     runCatching { ctxL.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_LOCALE_SETTINGS,
                         android.net.Uri.parse("package:${ctxL.packageName}"))) }
                 }) { Text(stringResource(R.string.settings_language_change)) }
+                // translators: see their strings.xml in the app straight away, before sending it in
+                fun activity(c: android.content.Context): android.app.Activity? {
+                    var x: android.content.Context? = c
+                    while (x is android.content.ContextWrapper) { if (x is android.app.Activity) return x; x = x.baseContext }
+                    return null
+                }
+                val pick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+                    if (uri != null) runCatching { com.nszconverter.util.TranslationPreview.load(ctxL, uri) }
+                        .onSuccess { activity(ctxL)?.recreate() }
+                        .onFailure { android.widget.Toast.makeText(ctxL, it.message, android.widget.Toast.LENGTH_LONG).show() }
+                }
+                if (com.nszconverter.util.TranslationPreview.active) {
+                    Text(stringResource(R.string.settings_translation_showing), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                    androidx.compose.foundation.layout.Row {
+                        androidx.compose.material3.TextButton(onClick = { pick.launch(arrayOf("text/xml", "application/xml", "text/plain", "*/*")) }) { Text(stringResource(R.string.settings_translation_reload)) }
+                        androidx.compose.material3.TextButton(onClick = { com.nszconverter.util.TranslationPreview.stop(ctxL); activity(ctxL)?.recreate() }) { Text(stringResource(R.string.settings_translation_stop)) }
+                    }
+                } else androidx.compose.material3.TextButton(onClick = { pick.launch(arrayOf("text/xml", "application/xml", "text/plain", "*/*")) }) {
+                    Text(stringResource(R.string.settings_translation_try))
+                }
             }
 
             Divider()

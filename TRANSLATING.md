@@ -22,7 +22,11 @@ You only edit one text file; no coding, no tools needed.
    <string name="history_saved_1_s">已节省 %1$s</string>           <!-- Simplified Chinese -->
    ```
 
-3. **Send it in** — either open a pull request, or attach the file to a new issue (or to the language's issue, e.g. #2 for Simplified
+3. **Check it in the app:** in Kumquat, **Settings → Language → Try a translation file**, and pick your file. Kumquat shows itself
+   with your text straight away (anything not translated stays English). Edit, then **Load it again** to see changes; **Stop**
+   goes back to Kumquat's own text.
+
+4. **Send it in** — either open a pull request, or attach the file to a new issue (or to the language's issue, e.g. #2 for Simplified
    Chinese). Partial translations are fine: anything not translated shows in English.
 
 Kumquat follows the phone's language. On Android 13+ it can also be set per app: **Settings → Language** in Kumquat.
@@ -47,5 +51,4 @@ English for now.
 
 ## After you send it
 
-Your translation is included in the next version of Kumquat. Once it's out, look through the screens in your language and send
-fixes the same way.
+Your translation comes with the next version of Kumquat.

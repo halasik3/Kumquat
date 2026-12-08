@@ -340,8 +340,16 @@
     <!-- where: Settings -->
     <string name="settings_language">Language</string>
     <!-- where: Settings -->
-    <string name="settings_language_body">Kumquat follows your phone\'s language when it has it, otherwise English. Want Kumquat in your language? Translations are welcome — see TRANSLATING.md on GitHub.</string>
+    <string name="settings_language_body">Kumquat follows your phone\'s language when it has it, otherwise English. Want Kumquat in your language? Translations are welcome — see TRANSLATING.md on GitHub; you can try yours here first.</string>
     <!-- where: Settings -->
+    <!-- where: Settings → Language · button, keep it short. For translators: opens their own strings.xml to see it in the app -->
+    <string name="settings_translation_try">Try a translation file</string>
+    <!-- where: Settings → Language · shown while a translation file is being tried -->
+    <string name="settings_translation_showing">Showing your translation file. Texts it doesn\'t have stay English.</string>
+    <!-- where: Settings → Language · button, keep it short: pick the file again after editing it -->
+    <string name="settings_translation_reload">Load it again</string>
+    <!-- where: Settings → Language · button, keep it short: back to Kumquat\'s own texts -->
+    <string name="settings_translation_stop">Stop</string>
     <string name="settings_language_change">Change Kumquat\'s language</string>
 
     <!-- update -->
