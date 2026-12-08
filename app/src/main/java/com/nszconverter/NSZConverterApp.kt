@@ -21,9 +21,9 @@ class NSZConverterApp : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        com.nszconverter.util.Tr.ctx = this   // first: everything below may show translated text (Tr), e.g. the notification channels
         initPython()
-        createNotificationChannel()
-        com.nszconverter.util.Tr.ctx = this
+        runCatching { createNotificationChannel() }
         com.nszconverter.util.TranslationPreview.init(this)
         com.nszconverter.tasks.TaskQueue.init(this)
         com.nszconverter.ui.cleanup.CleanupSummary.init(this)
