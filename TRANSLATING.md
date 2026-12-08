@@ -36,12 +36,13 @@ Kumquat follows the phone's language. On Android 13+ it can also be set per app:
 - **Escapes:** write `\'` for an apostrophe and `\"` for a quote; `\n` is a new line. Leave `&amp;`, `&lt;` as they are.
 - **Don't translate:** `.nup`, `.nsz`, `.nsp`, `.xci`, `.xcz`, `prod.keys`, `title.keys`, Peanuts Native, Banana Native, Eden, Kumquat,
   and folder names like `Android/data`.
-- **Comments** (`<!-- history -->`) tell you which screen the lines below belong to; you don't need to translate them.
+- **Context:** the comment above each text says where it appears, what kind of text it is and what each placeholder holds, e.g.
+  `<!-- where: Library · filter chip, keep it short · %1$s = a number -->`. Comments don't need translating — you can leave them out.
 - **Keep it short:** buttons and tabs have little room — on a phone a long word may be cut off.
 
 ## Not translated
 
-Job logs (History → a job's Log) stay in English, so bug reports can be read by the developer. The README and the reference guide are
+Job logs (Queue → Repacks → a job's Log) stay in English, so bug reports can be read by the developer. The README and the reference guide are
 English for now.
 
 ## Checking your translation
