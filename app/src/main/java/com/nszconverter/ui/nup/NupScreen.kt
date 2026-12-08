@@ -222,7 +222,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                                     Spacer(Modifier.width(8.dp))
                                     Column(Modifier.weight(1f)) {
                                         Text(stringResource(R.string.tools_1_s_dlc, dlc.size) + if (locked > 0) stringResource(R.string.tools_1_s_stay_out_need_a, locked) else "", style = MaterialTheme.typography.titleSmall)
-                                        Text("${dlc.sumOf { it.size }.humanBytes()} · ${if (open) "tap to fold" else "tap to see them"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text("${dlc.sumOf { it.size }.humanBytes()} · ${if (open) stringResource(R.string.tools_tap_to_fold) else stringResource(R.string.tools_tap_to_see_them)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                     Icon(if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, contentDescription = null)
                                 }
@@ -489,7 +489,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                                 Spacer(Modifier.width(8.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(stringResource(R.string.tools_1_s_dlc, dlcs.size) + if (kept < dlcs.size) stringResource(R.string.tools_1_s_kept, kept) else "", style = MaterialTheme.typography.titleSmall)
-                                    Text("${dlcs.sumOf { it.size }.humanBytes()} · ${if (dlcOpen) "tap to fold" else "tap to see them"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text("${dlcs.sumOf { it.size }.humanBytes()} · ${if (dlcOpen) stringResource(R.string.tools_tap_to_fold) else stringResource(R.string.tools_tap_to_see_them)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 Icon(if (dlcOpen) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, contentDescription = null)
                             }
@@ -508,7 +508,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                                 Column(Modifier.weight(1f)) {
                                     Text(p.display.ifEmpty { "v${p.version}" } + if (p.kind == 2) " · ${p.titleId.uppercase()}" else "",
                                         style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text("${p.size.humanBytes()}${if (!keep) " · will be removed" else ""}", style = MaterialTheme.typography.bodySmall,
+                                    Text("${p.size.humanBytes()}${if (!keep) " · " + stringResource(R.string.tools_will_be_removed) else ""}", style = MaterialTheme.typography.bodySmall,
                                         color = if (keep) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
                                 }
                             }

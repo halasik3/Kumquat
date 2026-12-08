@@ -1,5 +1,7 @@
 package com.nszconverter.tasks
 
+import com.nszconverter.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -92,19 +94,19 @@ fun SpaceDialog() {
     val ask = a ?: return
     AlertDialog(
         onDismissRequest = { SpaceGuard.answer(false) },
-        title = { Text("Might not fit") },
+        title = { Text(stringResource(R.string.dialog_might_not_fit)) },
         text = {
             Column {
                 ask.lines.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "These are upper estimates; compressed output is usually smaller. If space runs out the job stops cleanly and nothing is lost — " +
-                        "but it's quicker to free some space or pick a folder on another storage first.",
+                    stringResource(R.string.dialog_these_are_upper_estimates_compressed_output) +
+                        stringResource(R.string.dialog_but_it_s_quicker_to_free),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         },
-        confirmButton = { TextButton(onClick = { SpaceGuard.answer(true) }) { Text("Add anyway") } },
-        dismissButton = { TextButton(onClick = { SpaceGuard.answer(false) }) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = { SpaceGuard.answer(true) }) { Text(stringResource(R.string.dialog_add_anyway)) } },
+        dismissButton = { TextButton(onClick = { SpaceGuard.answer(false) }) { Text(stringResource(R.string.dialog_cancel)) } },
     )
 }

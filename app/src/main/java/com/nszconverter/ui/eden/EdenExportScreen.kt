@@ -1,5 +1,7 @@
 package com.nszconverter.ui.eden
 
+import com.nszconverter.R
+import androidx.compose.ui.res.stringResource
 import com.nszconverter.ui.components.readableWidth
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -100,15 +102,15 @@ fun EdenExportScreen(
     state.notice?.let { msg ->
         androidx.compose.material3.AlertDialog(
             onDismissRequest = viewModel::dismissNotice,
-            title = { Text("Queue all games") },
+            title = { Text(stringResource(R.string.eden_queue_all_games)) },
             text = { Text(msg, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.verticalScroll(rememberScrollState())) },
-            confirmButton = { androidx.compose.material3.TextButton(onClick = viewModel::dismissNotice) { Text("OK") } },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = viewModel::dismissNotice) { Text(stringResource(R.string.eden_ok)) } },
         )
     }
     if (state.unlisted.isEmpty() && state.orphans.isNotEmpty() && state.notice == null) OrphansDialog(state.orphans, onRemove = viewModel::removeOrphans, onKeep = viewModel::keepOrphans)
     if (state.unlisted.isNotEmpty()) com.nszconverter.ui.components.UnlistedDialog(
         state.unlisted,
-        title = if (state.unlistedAll) (if (state.unlisted.size == 1) "Queue this game?" else "Queue these ${state.unlisted.size} games?") else null,
+        title = if (state.unlistedAll) com.nszconverter.ui.components.plural(R.plurals.eden_queue_games, state.unlisted.size) else null,
         footer = state.allSkipped.takeIf { state.unlistedAll },
         onDoneFull = if (state.unlistedAll) viewModel::queuePlans else null,
         onPickUpdate = if (state.unlistedAll) { app -> pickUpdFor = app; pickUpd.launch(arrayOf("*/*")) } else null,
@@ -119,7 +121,7 @@ fun EdenExportScreen(
         modifier = Modifier.padding(padding),
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Eden installs", style = MaterialTheme.typography.titleLarge) },
+                title = { Text(stringResource(R.string.eden_eden_installs), style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = { com.nszconverter.ui.repack.BackArrow(onBack) },
                 actions = {
                     IconButton(onClick = { viewModel.refresh(); viewModel.scan() }, enabled = !state.busy) {
@@ -136,41 +138,41 @@ fun EdenExportScreen(
         ) {
             item {
                 GuideCard(
-                    title = "What's this for?",
-                    intro = "Gets back the updates and DLC you installed into Eden, as files other apps can use — for example to build a game in Peanuts Native, " +
-                        "or to keep them after uninstalling Eden.",
+                    title = stringResource(R.string.eden_what_s_this_for),
+                    intro = stringResource(R.string.eden_gets_back_the_updates_and_dlc) +
+                        stringResource(R.string.eden_or_to_keep_them_after_uninstalling),
                     steps = listOf(
-                        "Tap your Eden app below and choose \"Use this folder\" at its top level.",
-                        "Pick a folder to save to, and how: one .nup (base game + update + DLC in one file), or separate .nsz / .nsp files.",
-                        "For one .nup, also pick the base game file — Eden doesn't keep it installed. Then tick what goes in and create.",
+                        stringResource(R.string.eden_tap_your_eden_app_below_and),
+                        stringResource(R.string.eden_pick_a_folder_to_save_to),
+                        stringResource(R.string.eden_for_one_nup_also_pick_the),
                     ),
                     tips = listOf(
-                        "Works with any Eden build (stable, nightly, Eden Duo, forks).",
-                        "Your prod.keys (Settings) is needed; title keys come from Eden itself (or Settings → Title keys).",
-                        "NAND on an SD card (Eden's NAND location setting)? Still tap your Eden app — not the SD card folder. Needs All files access.",
+                        stringResource(R.string.eden_works_with_any_eden_build_stable),
+                        stringResource(R.string.eden_your_prod_keys_settings_is_needed),
+                        stringResource(R.string.eden_nand_on_an_sd_card_eden),
                     ),
                 )
             }
             item {
                 Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
                     Column(Modifier.padding(16.dp)) {
-                        Text("1. Your Eden", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.eden_1_your_eden), style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            "Tap your Eden app. First time: in the picker, tap \"Use this folder\" (if it opens on your storage: ☰ → Eden).",
+                            stringResource(R.string.eden_tap_your_eden_app_first_time),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         if (!state.keysOk) {
                             Spacer(Modifier.height(6.dp))
-                            Text("prod.keys isn't set up — add it in Settings first.", color = MaterialTheme.colorScheme.error)
+                            Text(stringResource(R.string.eden_prod_keys_isn_t_set_up), color = MaterialTheme.colorScheme.error)
                         }
                         Spacer(Modifier.height(8.dp))
                         if (state.providers.isEmpty()) {
-                            Text("No Eden app detected — use \"Other folder\".", style = MaterialTheme.typography.bodySmall)
+                            Text(stringResource(R.string.eden_no_eden_app_detected_use_other), style = MaterialTheme.typography.bodySmall)
                         }
                         if (state.providers.isNotEmpty()) {
-                            Text("Found on this device — tap yours:", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.eden_found_on_this_device_tap_yours), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         state.providers.forEach { p ->
                             OutlinedButton(
@@ -181,19 +183,19 @@ fun EdenExportScreen(
                                 Icon(Icons.Outlined.FolderOpen, null)
                                 Spacer(Modifier.width(8.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text("Open ${p.label}", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                                    Text(stringResource(R.string.eden_open_1_s, p.label), style = MaterialTheme.typography.labelLarge, maxLines = 1)
                                     Text(p.packageName, style = MaterialTheme.typography.bodySmall, maxLines = 1)
                                 }
                             }
                         }
                         Row {
-                            TextButton(onClick = { pickSource.launch(null) }, enabled = !state.busy) { Text("Other folder") }
+                            TextButton(onClick = { pickSource.launch(null) }, enabled = !state.busy) { Text(stringResource(R.string.eden_other_folder)) }
                             TextButton(onClick = { pickTitleKeys.launch(arrayOf("*/*")) }, enabled = !state.busy) {
-                                Text(if (state.extraTitleKeys) "title.keys added ✓" else "Add title.keys")
+                                Text(if (state.extraTitleKeys) stringResource(R.string.eden_title_keys_added) else stringResource(R.string.eden_add_title_keys))
                             }
                         }
                         state.sourceLabel?.let {
-                            Text("Source: $it", style = MaterialTheme.typography.bodyMedium)
+                            Text(stringResource(R.string.eden_source_1_s, it), style = MaterialTheme.typography.bodyMedium)
                         }
                         // what Read Eden found where: games (NAND), keys, tickets — each with a fix when missing
                         state.where?.let { w ->
@@ -202,19 +204,19 @@ fun EdenExportScreen(
                             WhereRow(w.keys != null, "Title keys", w.keys ?: "not found — open your Eden app with its button, or add title.keys in Settings")
                             WhereRow(w.ticketSaves > 0, "Tickets", w.tickets ?: "none found (keys come from title.keys only)")
                             if (w.newFolders.isNotEmpty()) {
-                                Text("Eden's game folders: ${w.newFolders.joinToString(", ") { it.removePrefix("/storage/") }}", style = MaterialTheme.typography.bodySmall)
-                                TextButton(onClick = viewModel::addEdenFolders, enabled = !state.busy) { Text("Search these for base files, updates and DLC too") }
+                                Text(stringResource(R.string.eden_eden_s_game_folders_1_s, w.newFolders.joinToString(", ") { it.removePrefix("/storage/") }), style = MaterialTheme.typography.bodySmall)
+                                TextButton(onClick = viewModel::addEdenFolders, enabled = !state.busy) { Text(stringResource(R.string.eden_search_these_for_base_files_updates)) }
                             }
                         }
                         // NAND picked on an SD card: Eden's keys stay in its app folder — one tap to let Kumquat read them
                         val keysFrom = state.providers.firstOrNull { it.authority != state.sourceUri?.authority }
                         if (state.keysMissing && keysFrom != null) {
                             Spacer(Modifier.height(6.dp))
-                            Text("Eden's title keys weren't next to this NAND (they stay in Eden's app folder when the NAND is on an SD card). " +
-                                "Tap below and choose \"Use this folder\" on ${keysFrom.label}'s folder — your NAND stays the source.",
+                            Text(stringResource(R.string.eden_eden_s_title_keys_weren_t) +
+                                stringResource(R.string.eden_tap_below_and_choose_use_this, keysFrom.label),
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
                             FilledTonalButton(onClick = { pickKeysFolder.launch(keysFrom.rootUri) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
-                                Text("Read title keys from ${keysFrom.label}'s folder")
+                                Text(stringResource(R.string.eden_read_title_keys_from_1_s, keysFrom.label))
                             }
                         }
                     }
@@ -224,15 +226,15 @@ fun EdenExportScreen(
             item {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {
-                        Text("2. Output folder", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.eden_2_output_folder), style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            state.outputUri?.let { android.net.Uri.decode(it).substringAfterLast(':').ifEmpty { "/" } } ?: state.defaultDir?.let { "${it.removePrefix("/storage/emulated/0")} (Switch 1 games folder)" } ?: "Not set",
+                            state.outputUri?.let { android.net.Uri.decode(it).substringAfterLast(':').ifEmpty { "/" } } ?: state.defaultDir?.let { stringResource(R.string.eden_1_s_switch_1_games_folder, it.removePrefix("/storage/emulated/0")) } ?: stringResource(R.string.eden_not_set),
                             style = MaterialTheme.typography.bodySmall,
                         )
-                        TextButton(onClick = { pickOutput.launch(null) }, enabled = !state.busy) { Text("Choose…") }
+                        TextButton(onClick = { pickOutput.launch(null) }, enabled = !state.busy) { Text(stringResource(R.string.eden_choose)) }
                         Spacer(Modifier.height(6.dp))
-                        Text("Save as", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.eden_save_as), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 4.dp)) {
                             val mode = if (state.asNup) 2 else if (state.compress) 0 else 1
                             listOf("One .nup", ".nsz", ".nsp").forEachIndexed { i, label ->
@@ -245,9 +247,9 @@ fun EdenExportScreen(
                         }
                         Text(
                             when {
-                                state.asNup -> "Everything in one file: your base game + the update + DLC. Peanuts Native plays it straight away."
-                                state.compress -> "Only the updates and DLC, compressed. Eden reads them from a folder (External Content)."
-                                else -> "Only the updates and DLC, uncompressed."
+                                state.asNup -> stringResource(R.string.eden_everything_in_one_file_your_base)
+                                state.compress -> stringResource(R.string.eden_only_the_updates_and_dlc_compressed)
+                                else -> stringResource(R.string.eden_only_the_updates_and_dlc_uncompressed)
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -260,12 +262,12 @@ fun EdenExportScreen(
                                     else OutlinedButton(onClick = { viewModel.setCombine(v) }, enabled = !state.busy) { Text(label) }
                                 }
                             }
-                            Text(if (state.combine) "A game's update and all its DLC together in one file." else "A separate file for the update and for each DLC.",
+                            Text(if (state.combine) stringResource(R.string.eden_a_game_s_update_and_all) else stringResource(R.string.eden_a_separate_file_for_the_update),
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
                                 Column(Modifier.weight(1f)) {
-                                    Text("Remove from Eden as it goes", style = MaterialTheme.typography.bodyMedium)
-                                    Text("Saves space while it works. Close Eden first.",
+                                    Text(stringResource(R.string.eden_remove_from_eden_as_it_goes), style = MaterialTheme.typography.bodyMedium)
+                                    Text(stringResource(R.string.eden_saves_space_while_it_works_close),
                                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 androidx.compose.material3.Switch(checked = state.removeFromEden, onCheckedChange = viewModel::setRemoveFromEden, enabled = !state.busy)
@@ -274,26 +276,26 @@ fun EdenExportScreen(
                         if (state.asNup) {
                             Spacer(Modifier.height(8.dp))
                             if (!state.allFiles) {
-                                Text("Needs All files access (Game files page → Open setting).", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                                Text(stringResource(R.string.eden_needs_all_files_access_game_files), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                             }
-                            Text("Base game file", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.eden_base_game_file), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             val base = state.baseTitles.firstOrNull { it.kind == 0 }
                             Text(
                                 base?.let { "${it.name.ifEmpty { it.appId.uppercase() }} · ${java.io.File(state.baseFile ?: "").name}" }
-                                    ?: "Eden keeps only updates and DLC — pick the game's NSP / NSZ / XCI / XCZ.",
+                                    ?: stringResource(R.string.eden_eden_keeps_only_updates_and_dlc),
                                 style = MaterialTheme.typography.bodyMedium,
                             )
-                            OutlinedButton(onClick = { pickBase.launch(arrayOf("*/*")) }, enabled = !state.busy) { Text(if (base == null) "Pick base game" else "Change") }
+                            OutlinedButton(onClick = { pickBase.launch(arrayOf("*/*")) }, enabled = !state.busy) { Text(if (base == null) stringResource(R.string.eden_pick_base_game) else stringResource(R.string.eden_change)) }
                             if (state.titles.isNotEmpty() && state.allFiles) {
                                 Spacer(Modifier.height(6.dp))
                                 OutlinedButton(onClick = { viewModel.queueAllGames() }, enabled = !state.busy && !state.finding) {
-                                    Text(if (state.finding) "Looking for base files…" else "Queue all games with a base file")
+                                    Text(if (state.finding) stringResource(R.string.eden_looking_for_base_files) else stringResource(R.string.eden_queue_all_games_with_a_base))
                                 }
                             }
                             if (base != null) {
                                 Spacer(Modifier.height(8.dp))
-                                Text("Update / DLC files from outside Eden", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text("Optional. The newer version wins.",
+                                Text(stringResource(R.string.eden_update_dlc_files_from_outside_eden), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(stringResource(R.string.eden_optional_the_newer_version_wins),
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 val used = state.chosenPackages
                                 state.extraTitles.groupBy { it.file }.forEach { (file, ts) ->
@@ -302,20 +304,20 @@ fun EdenExportScreen(
                                             Text(java.io.File(file).name, style = MaterialTheme.typography.bodyMedium)
                                             Text(ts.joinToString(" · ") { t ->
                                                 val inUse = used.any { it.from == file && it.titleId == t.titleId.lowercase() }
-                                                "${if (t.kind == 1) "Update" else "DLC"} ${t.displayVersion.ifEmpty { "v${t.version}" }}" + if (inUse) "" else " (newer one chosen — not used)"
+                                                (if (t.kind == 1) stringResource(R.string.eden_update_v, t.displayVersion.ifEmpty { "v${t.version}" }) else stringResource(R.string.eden_dlc_v, t.displayVersion.ifEmpty { "v${t.version}" })) + if (inUse) "" else stringResource(R.string.eden_newer_one_chosen_not_used)
                                             }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         }
-                                        TextButton(onClick = { viewModel.removeExtraFile(file) }, enabled = !state.busy) { Text("Remove") }
+                                        TextButton(onClick = { viewModel.removeExtraFile(file) }, enabled = !state.busy) { Text(stringResource(R.string.eden_remove)) }
                                     }
                                 }
-                                OutlinedButton(onClick = { pickExtra.launch(arrayOf("*/*")) }, enabled = !state.busy) { Text("Add update / DLC files") }
+                                OutlinedButton(onClick = { pickExtra.launch(arrayOf("*/*")) }, enabled = !state.busy) { Text(stringResource(R.string.eden_add_update_dlc_files)) }
                                 if (state.allFiles) com.nszconverter.ui.components.FoundFiles(state.suggestions, state.finding, viewModel.finderFolders(), !state.busy,
                                     viewModel::addFound, viewModel::addFinderFolder, viewModel::findFiles)
                             }
                             viewModel.peanutsWarning(state)?.let { w -> com.nszconverter.ui.nup.VersionWarning(w) }
                             viewModel.nupName(state)?.let {
                                 Spacer(Modifier.height(4.dp))
-                                Text("Will be saved as", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(stringResource(R.string.eden_will_be_saved_as), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text(it, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.secondary)
                             }
                         }
@@ -342,7 +344,7 @@ fun EdenExportScreen(
             if (state.asNup && state.titles.isNotEmpty() && state.baseAppId == null) {
                 item {
                     Text(
-                        "3. Pick the base game file above — this game's update and DLC from Eden then show here, ticked.",
+                        stringResource(R.string.eden_3_pick_the_base_game_file),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -350,16 +352,16 @@ fun EdenExportScreen(
             }
             if (state.asNup && state.baseAppId != null && state.visibleTitles.isEmpty() && state.titles.isNotEmpty()) {
                 item {
-                    Text(if (state.extraTitles.isEmpty()) "Eden has no update or DLC installed for this game — the .nup will hold the base game only (or add files above)." else "Eden has no update or DLC installed for this game — the files added above go in.",
+                    Text(if (state.extraTitles.isEmpty()) stringResource(R.string.eden_eden_has_no_update_or_dlc) else stringResource(R.string.eden_eden_has_no_update_or_dlc_2),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             if (state.visibleTitles.isNotEmpty()) {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(if (state.asNup) "3. What goes in" else "3. Titles", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { viewModel.selectAll(true) }, enabled = !state.busy) { Text("All") }
-                        TextButton(onClick = { viewModel.selectAll(false) }, enabled = !state.busy) { Text("None") }
+                        Text(if (state.asNup) stringResource(R.string.eden_3_what_goes_in) else stringResource(R.string.eden_3_titles), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { viewModel.selectAll(true) }, enabled = !state.busy) { Text(stringResource(R.string.eden_all)) }
+                        TextButton(onClick = { viewModel.selectAll(false) }, enabled = !state.busy) { Text(stringResource(R.string.eden_none)) }
                     }
                 }
                 items(state.visibleTitles, key = { it.metaId }) { t ->
@@ -393,7 +395,7 @@ fun EdenExportScreen(
                     shape = MaterialTheme.shapes.extraLarge,
                 ) {
                     Text(
-                        reason ?: if (state.asNup) "Add this game to the queue" else "Export ${state.selected.size} as ${if (state.compress) ".nsz" else ".nsp"}" + if (state.removeFromEden) " and remove from Eden" else "",
+                        reason ?: if (state.asNup) stringResource(R.string.eden_add_this_game_to_the_queue) else stringResource(R.string.eden_export_1_s_as_2_s, state.selected.size, if (state.compress) ".nsz" else ".nsp") + if (state.removeFromEden) stringResource(R.string.eden_and_remove_from_eden) else "",
                     )
                 }
             }
@@ -438,11 +440,11 @@ private fun TitleRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (t.missingNcas > 0) {
-                    Text("${t.missingNcas} NCA(s) missing from NAND — can't rebuild", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.eden_1_s_nca_s_missing_from, t.missingNcas), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
                 if (t.missingTitleKeys > 0) {
-                    Text(if (t.personalizedKeys > 0) "No usable title key: Eden's ticket for it is personalized (tied to your console). Add your title.keys in Settings → Title keys."
-                        else "No title key found — it can't be decrypted. Add your title.keys in Settings → Title keys.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    Text(if (t.personalizedKeys > 0) stringResource(R.string.eden_no_usable_title_key_eden_s)
+                        else stringResource(R.string.eden_no_title_key_found_it_can), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
             }
             when (itemState) {
@@ -459,10 +461,9 @@ private fun TitleRow(
 @Composable
 internal fun OrphansDialog(
     orphans: List<Pair<String, List<EdenTitle>>>, onRemove: (Set<String>) -> Unit, onKeep: () -> Unit,
-    title: String = "Remove leftovers from Eden?",
-    intro: String = "Eden still has updates / DLC for ${if (orphans.size == 1) "this game" else "these games"}, but the game itself is gone — " +
-        "not installed in Eden and not in your folders. Close Eden before removing.",
-    footnote: String = "If a game's file is in a folder Kumquat doesn't search, untick it — or add that folder in Settings first.",
+    title: String = stringResource(R.string.eden_remove_leftovers_title),
+    intro: String = com.nszconverter.ui.components.plural(R.plurals.eden_leftovers_intro, orphans.size),
+    footnote: String = stringResource(R.string.eden_leftovers_footnote),
     extra: @Composable () -> Unit = {},
 ) {
     var chosen by androidx.compose.runtime.remember(orphans) { androidx.compose.runtime.mutableStateOf(orphans.map { it.first }.toSet()) }
@@ -486,9 +487,9 @@ internal fun OrphansDialog(
                             Text(
                                 listOfNotNull(
                                     "game".takeIf { titles.any { it.type == "Base" } },
-                                    upd.maxByOrNull { it.version }?.let { "update ${it.displayVersion.ifEmpty { "v${it.version}" }}" },
-                                    dlc.takeIf { it > 0 }?.let { "$it DLC" },
-                                ).joinToString(" · ") + " · " + titles.sumOf { it.size }.let { b -> if (b >= 1L shl 30) "%.2f GB".format(b / (1L shl 30).toDouble()) else "%.0f MB".format(b / (1L shl 20).toDouble()) },
+                                    upd.maxByOrNull { it.version }?.let { stringResource(R.string.eden_update_1_s, it.displayVersion.ifEmpty { "v${it.version}" }) },
+                                    dlc.takeIf { it > 0 }?.let { stringResource(R.string.eden_1_s_dlc, it) },
+                                ).joinToString(" · ") + " · " + titles.sumOf { it.size }.let { b -> if (b >= 1L shl 30) stringResource(R.string.eden_2f_gb).format(b / (1L shl 30).toDouble()) else stringResource(R.string.eden_0f_mb).format(b / (1L shl 20).toDouble()) },
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
@@ -501,8 +502,8 @@ internal fun OrphansDialog(
                 )
             }
         },
-        confirmButton = { TextButton(onClick = { onRemove(chosen) }, enabled = chosen.isNotEmpty()) { Text("Remove ${chosen.size}") } },
-        dismissButton = { TextButton(onClick = onKeep) { Text("Keep") } },
+        confirmButton = { TextButton(onClick = { onRemove(chosen) }, enabled = chosen.isNotEmpty()) { Text(stringResource(R.string.eden_remove_1_s, chosen.size)) } },
+        dismissButton = { TextButton(onClick = onKeep) { Text(stringResource(R.string.eden_keep)) } },
     )
 }
 
@@ -532,18 +533,17 @@ fun EdenFreeDialog() {
             ) {
                 androidx.compose.material3.Checkbox(checked = alsoBase, onCheckedChange = null)
                 Column(Modifier.weight(1f).padding(start = 4.dp)) {
-                    Text("Also delete the base game file${if (bases.size > 1) "s" else ""}", style = MaterialTheme.typography.titleSmall)
+                    Text(com.nszconverter.ui.components.plural(R.plurals.eden_also_delete_base_files, bases.size), style = MaterialTheme.typography.titleSmall)
                     Text(
                         bases.values.distinct().joinToString("\n") { java.io.File(it).let { f -> "${f.name} · ${f.length().let { b -> if (b >= 1L shl 30) "%.2f GB".format(b / (1L shl 30).toDouble()) else "%.0f MB".format(b / (1L shl 20).toDouble()) }}" } } +
-                            "\nYour own file the game was built from — the new file has the game too. Keep it if Eden or another app still loads it.",
+                            stringResource(R.string.eden_nyour_own_file_the_game_was),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
         },
-        title = "Free up space in Eden?",
-        intro = "${if (games.size == 1) "This game is" else "These games are"} now in one file each. Eden still has its own copy — " +
-            "remove it to get the space back. Keep it if you still play ${if (games.size == 1) "it" else "them"} from Eden's install. Close Eden before removing.",
-        footnote = "Your saves stay: Eden keeps them separately from the game files.",
+        title = stringResource(R.string.eden_free_title),
+        intro = com.nszconverter.ui.components.plural(R.plurals.eden_free_intro, games.size),
+        footnote = stringResource(R.string.eden_free_footnote),
     )
 }

@@ -469,4 +469,178 @@
         <item quantity="one">%1$d games — one job each</item>
         <item quantity="other">%1$d games — one job each</item>
     </plurals>
+
+    <!-- eden -->
+    <string name="eden_queue_all_games">Queue all games</string>
+    <string name="eden_ok">OK</string>
+    <string name="eden_eden_installs">Eden installs</string>
+    <string name="eden_what_s_this_for">What\'s this for?</string>
+    <string name="eden_gets_back_the_updates_and_dlc">Gets back the updates and DLC you installed into Eden, as files other apps can use — for example to build a game in Peanuts Native, </string>
+    <string name="eden_or_to_keep_them_after_uninstalling">or to keep them after uninstalling Eden.</string>
+    <string name="eden_tap_your_eden_app_below_and">Tap your Eden app below and choose \"Use this folder\" at its top level.</string>
+    <string name="eden_pick_a_folder_to_save_to">Pick a folder to save to, and how: one .nup (base game + update + DLC in one file), or separate .nsz / .nsp files.</string>
+    <string name="eden_for_one_nup_also_pick_the">For one .nup, also pick the base game file — Eden doesn\'t keep it installed. Then tick what goes in and create.</string>
+    <string name="eden_works_with_any_eden_build_stable">Works with any Eden build (stable, nightly, Eden Duo, forks).</string>
+    <string name="eden_your_prod_keys_settings_is_needed">Your prod.keys (Settings) is needed; title keys come from Eden itself (or Settings → Title keys).</string>
+    <string name="eden_nand_on_an_sd_card_eden">NAND on an SD card (Eden\'s NAND location setting)? Still tap your Eden app — not the SD card folder. Needs All files access.</string>
+    <string name="eden_1_your_eden">1. Your Eden</string>
+    <string name="eden_tap_your_eden_app_first_time">Tap your Eden app. First time: in the picker, tap \"Use this folder\" (if it opens on your storage: ☰ → Eden).</string>
+    <string name="eden_prod_keys_isn_t_set_up">prod.keys isn\'t set up — add it in Settings first.</string>
+    <string name="eden_no_eden_app_detected_use_other">No Eden app detected — use \"Other folder\".</string>
+    <string name="eden_found_on_this_device_tap_yours">Found on this device — tap yours:</string>
+    <string name="eden_open_1_s">Open %1$s</string>
+    <string name="eden_other_folder">Other folder</string>
+    <string name="eden_title_keys_added">title.keys added ✓</string>
+    <string name="eden_add_title_keys">Add title.keys</string>
+    <string name="eden_source_1_s">Source: %1$s</string>
+    <string name="eden_eden_s_game_folders_1_s">Eden\'s game folders: %1$s</string>
+    <string name="eden_search_these_for_base_files_updates">Search these for base files, updates and DLC too</string>
+    <string name="eden_eden_s_title_keys_weren_t">Eden\'s title keys weren\'t next to this NAND (they stay in Eden\'s app folder when the NAND is on an SD card). </string>
+    <string name="eden_tap_below_and_choose_use_this">Tap below and choose \"Use this folder\" on %1$s\'s folder — your NAND stays the source.</string>
+    <string name="eden_read_title_keys_from_1_s">Read title keys from %1$s\'s folder</string>
+    <string name="eden_2_output_folder">2. Output folder</string>
+    <string name="eden_1_s_switch_1_games_folder">%1$s (Switch 1 games folder)</string>
+    <string name="eden_not_set">Not set</string>
+    <string name="eden_choose">Choose…</string>
+    <string name="eden_save_as">Save as</string>
+    <string name="eden_everything_in_one_file_your_base">Everything in one file: your base game + the update + DLC. Peanuts Native plays it straight away.</string>
+    <string name="eden_only_the_updates_and_dlc_compressed">Only the updates and DLC, compressed. Eden reads them from a folder (External Content).</string>
+    <string name="eden_only_the_updates_and_dlc_uncompressed">Only the updates and DLC, uncompressed.</string>
+    <string name="eden_a_game_s_update_and_all">A game\'s update and all its DLC together in one file.</string>
+    <string name="eden_a_separate_file_for_the_update">A separate file for the update and for each DLC.</string>
+    <string name="eden_remove_from_eden_as_it_goes">Remove from Eden as it goes</string>
+    <string name="eden_saves_space_while_it_works_close">Saves space while it works. Close Eden first.</string>
+    <string name="eden_needs_all_files_access_game_files">Needs All files access (Game files page → Open setting).</string>
+    <string name="eden_base_game_file">Base game file</string>
+    <string name="eden_eden_keeps_only_updates_and_dlc">Eden keeps only updates and DLC — pick the game\'s NSP / NSZ / XCI / XCZ.</string>
+    <string name="eden_pick_base_game">Pick base game</string>
+    <string name="eden_change">Change</string>
+    <string name="eden_looking_for_base_files">Looking for base files…</string>
+    <string name="eden_queue_all_games_with_a_base">Queue all games with a base file</string>
+    <string name="eden_update_dlc_files_from_outside_eden">Update / DLC files from outside Eden</string>
+    <string name="eden_optional_the_newer_version_wins">Optional. The newer version wins.</string>
+    <string name="eden_newer_one_chosen_not_used"> (newer one chosen — not used)</string>
+    <string name="eden_remove">Remove</string>
+    <string name="eden_add_update_dlc_files">Add update / DLC files</string>
+    <string name="eden_will_be_saved_as">Will be saved as</string>
+    <string name="eden_3_pick_the_base_game_file">3. Pick the base game file above — this game\'s update and DLC from Eden then show here, ticked.</string>
+    <string name="eden_eden_has_no_update_or_dlc">Eden has no update or DLC installed for this game — the .nup will hold the base game only (or add files above).</string>
+    <string name="eden_eden_has_no_update_or_dlc_2">Eden has no update or DLC installed for this game — the files added above go in.</string>
+    <string name="eden_3_what_goes_in">3. What goes in</string>
+    <string name="eden_3_titles">3. Titles</string>
+    <string name="eden_all">All</string>
+    <string name="eden_none">None</string>
+    <string name="eden_add_this_game_to_the_queue">Add this game to the queue</string>
+    <string name="eden_export_1_s_as_2_s">Export %1$s as %2$s</string>
+    <string name="eden_and_remove_from_eden"> and remove from Eden</string>
+    <string name="eden_1_s_nca_s_missing_from">%1$s NCA(s) missing from NAND — can\'t rebuild</string>
+    <string name="eden_no_usable_title_key_eden_s">No usable title key: Eden\'s ticket for it is personalized (tied to your console). Add your title.keys in Settings → Title keys.</string>
+    <string name="eden_no_title_key_found_it_can">No title key found — it can\'t be decrypted. Add your title.keys in Settings → Title keys.</string>
+    <string name="eden_update_1_s">update %1$s</string>
+    <string name="eden_1_s_dlc">%1$s DLC</string>
+    <string name="eden_2f_gb" formatted="false">%.2f GB</string>
+    <string name="eden_0f_mb" formatted="false">%.0f MB</string>
+    <string name="eden_remove_1_s">Remove %1$s</string>
+    <string name="eden_keep">Keep</string>
+    <string name="eden_nyour_own_file_the_game_was">\nYour own file the game was built from — the new file has the game too. Keep it if Eden or another app still loads it.</string>
+
+    <!-- cleanup -->
+    <string name="cleanup_clean_up">Clean up</string>
+    <string name="cleanup_1_s_selected">%1$s selected</string>
+    <string name="cleanup_frees_about_1_s">frees about %1$s</string>
+    <string name="cleanup_clean_up_2">Clean up…</string>
+    <string name="cleanup_what_s_this_for">What\'s this for?</string>
+    <string name="cleanup_finds_copies_you_no_longer_need">Finds copies you no longer need after repacking: files already inside a .nup, older updates, the same game stored twice, </string>
+    <string name="cleanup_updates_dlc_still_installed_in_eden">updates/DLC still installed in Eden, and Eden updates/DLC of games you no longer have. You see every suggestion and why — nothing is removed until you confirm.</string>
+    <string name="cleanup_add_the_folders_where_your_games">Add the folders where your games are (and your Eden app, to include what\'s installed there).</string>
+    <string name="cleanup_it_scans_by_itself_when_you">It scans by itself when you open it (Scan again after changing files). Suggestions are grouped by game: tick a game to take all of it, or open it (the arrow) to pick single items. Safe ones come pre-ticked; risky ones have a yellow note and stay unticked.</string>
+    <string name="cleanup_check_the_list_then_clean_up">Check the list, then Clean up… and confirm.</string>
+    <string name="cleanup_a_nup_leaves_the_base_game">A .nup leaves the base game\'s own data out, so a base game file is never pre-ticked: deleting it means only Peanuts Native can play the game. To keep it for Eden but smaller, make it an .nsz in Repack → Game files instead.</string>
+    <string name="cleanup_eden_reads_nsz_files_directly_and">Eden reads .nsz files directly and can load updates/DLC from a folder, so a copy installed in Eden is safe to remove when the same file is in your folders.</string>
+    <string name="cleanup_close_eden_before_removing_anything_from">Close Eden before removing anything from it.</string>
+    <string name="cleanup_where_to_look">Where to look</string>
+    <string name="cleanup_storage_emulated_0">/storage/emulated/0</string>
+    <string name="cleanup_1_s_set_in_settings">%1$s — set in Settings</string>
+    <string name="cleanup_no_folders_yet">No folders yet.</string>
+    <string name="cleanup_eden_1_s">Eden: %1$s</string>
+    <string name="cleanup_eden_not_included">Eden: not included</string>
+    <string name="cleanup_add_another_folder">Add another folder</string>
+    <string name="cleanup_include_eden">Include Eden</string>
+    <string name="cleanup_change_eden">Change Eden</string>
+    <string name="cleanup_use_1_s">Use %1$s</string>
+    <string name="cleanup_scan_again">Scan again</string>
+    <string name="cleanup_scan">Scan</string>
+    <string name="cleanup_1_s_game_s">%1$s game(s)</string>
+    <string name="cleanup_tick_all">Tick all</string>
+    <string name="cleanup_untick_all">Untick all</string>
+    <string name="cleanup_clean_up_1_s_item_s">Clean up %1$s item(s)?</string>
+    <string name="cleanup_close_eden_first_items_are_removed">Close Eden first — items are removed from its storage.</string>
+    <string name="cleanup_delete_1_s">Delete · %1$s</string>
+    <string name="cleanup_frees_about_1_s_deleted_files">Frees about %1$s. Deleted files can\'t be brought back.</string>
+    <string name="cleanup_cancel">Cancel</string>
+    <string name="cleanup_1_s_of_2_s_ticked">%1$s of %2$s ticked</string>
+    <string name="cleanup_frees_1_s"> · frees %1$s</string>
+    <string name="cleanup_1_s_with_a_note"> · %1$s with a note</string>
+    <string name="cleanup_eden">Eden</string>
+    <string name="cleanup_read_this_first">Read this first ▾</string>
+
+    <!-- dialog -->
+    <string name="dialog_a_nup_only_plays_in_the">A .nup only plays in the native ports, and only for games they support. Choose for each game:</string>
+    <string name="dialog_nup_for_banana_native_peanuts_native">• .nup — for Banana Native / Peanuts Native</string>
+    <string name="dialog_nsz_1_s_plays_in_eden">• .nsz — %1$s; plays in Eden</string>
+    <string name="dialog_all_nup">All .nup</string>
+    <string name="dialog_all_nsz">All .nsz</string>
+    <string name="dialog_left_out_1_s">LEFT OUT — %1$s</string>
+    <string name="dialog_other_version_1_s">OTHER VERSION — %1$s</string>
+    <string name="dialog_supported_game_profile_in_1_s">Supported — game profile in %1$s.</string>
+    <string name="dialog_experimental_game_profile_in_1_s">EXPERIMENTAL — game profile in %1$s, not verified as playable. As a .nup it may play in Banana Native, with glitches, or not start.</string>
+    <string name="dialog_not_supported_no_game_profile_for">NOT SUPPORTED — no game profile for native play: neither Peanuts Native nor Banana Native has one for this game, so a .nup will most likely not play.</string>
+    <string name="dialog_nup_try_it">.nup (try it)</string>
+    <string name="dialog_nup_anyway">.nup anyway</string>
+    <string name="dialog_nsz_for_eden">.nsz for Eden</string>
+    <string name="dialog_skip">Skip</string>
+    <string name="dialog_update">Update:</string>
+    <string name="dialog_offered"> (offered)</string>
+    <string name="dialog_no_update_found_the_game_is">No update found — the game is built without one.</string>
+    <string name="dialog_pick_another_update_from_disk">Pick another update from disk…</string>
+    <string name="dialog_done">Done</string>
+    <string name="dialog_build_nup">Build .nup</string>
+    <string name="dialog_build_nsz">Build .nsz</string>
+    <string name="dialog_add_1_s_to_the_queue">Add %1$s to the queue</string>
+    <string name="dialog_cancel">Cancel</string>
+    <string name="dialog_might_not_fit">Might not fit</string>
+    <string name="dialog_these_are_upper_estimates_compressed_output">These are upper estimates; compressed output is usually smaller. If space runs out the job stops cleanly and nothing is lost — </string>
+    <string name="dialog_but_it_s_quicker_to_free">but it\'s quicker to free some space or pick a folder on another storage first.</string>
+    <string name="dialog_add_anyway">Add anyway</string>
+
+    <!-- eden: plural and dialog texts -->
+    <string name="eden_update_v">Update %1$s</string>
+    <string name="eden_dlc_v">DLC %1$s</string>
+    <string name="eden_remove_leftovers_title">Remove leftovers from Eden?</string>
+    <plurals name="eden_leftovers_intro">
+        <item quantity="one">Eden still has updates / DLC for this game, but the game itself is gone — not installed in Eden and not in your folders. Close Eden before removing.</item>
+        <item quantity="other">Eden still has updates / DLC for these games, but the games themselves are gone — not installed in Eden and not in your folders. Close Eden before removing.</item>
+    </plurals>
+    <string name="eden_leftovers_footnote">If a game\'s file is in a folder Kumquat doesn\'t search, untick it — or add that folder in Settings first.</string>
+    <plurals name="eden_queue_games">
+        <item quantity="one">Queue this game?</item>
+        <item quantity="other">Queue these %1$d games?</item>
+    </plurals>
+    <plurals name="eden_also_delete_base_files">
+        <item quantity="one">Also delete the base game file</item>
+        <item quantity="other">Also delete the base game files</item>
+    </plurals>
+    <string name="eden_free_title">Free up space in Eden?</string>
+    <plurals name="eden_free_intro">
+        <item quantity="one">This game is now in one file. Eden still has its own copy — remove it to get the space back. Keep it if you still play it from Eden\'s install. Close Eden before removing.</item>
+        <item quantity="other">These games are now in one file each. Eden still has its own copy — remove it to get the space back. Keep it if you still play them from Eden\'s install. Close Eden before removing.</item>
+    </plurals>
+    <string name="eden_free_footnote">Your saves stay: Eden keeps them separately from the game files.</string>
+    <plurals name="dialog_build_games_as_nup">
+        <item quantity="one">Build this game as .nup?</item>
+        <item quantity="other">Build these %1$d games as .nup?</item>
+    </plurals>
+    <string name="tools_tap_to_fold">tap to fold</string>
+    <string name="tools_tap_to_see_them">tap to see them</string>
+    <string name="tools_will_be_removed">will be removed</string>
 </resources>

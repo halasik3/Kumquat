@@ -1,5 +1,7 @@
 package com.nszconverter.ui.cleanup
 
+import com.nszconverter.R
+import androidx.compose.ui.res.stringResource
 import com.nszconverter.ui.components.readableWidth
 import android.content.Intent
 import android.net.Uri
@@ -99,18 +101,18 @@ fun CleanupScreen(padding: PaddingValues, vm: CleanupViewModel = hiltViewModel()
 
     Scaffold(
         modifier = Modifier.padding(padding),
-        topBar = { CenterAlignedTopAppBar(title = { Text("Clean up", style = MaterialTheme.typography.titleLarge) }) },
+        topBar = { CenterAlignedTopAppBar(title = { Text(stringResource(R.string.cleanup_clean_up), style = MaterialTheme.typography.titleLarge) }) },
         bottomBar = {
             if (st.candidates.isNotEmpty()) {
                 Card(Modifier.fillMaxWidth().padding(12.dp), shape = MaterialTheme.shapes.extraLarge,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
                     Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("$count selected", style = MaterialTheme.typography.titleSmall)
-                            Text("frees about ${vm.human(frees)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.cleanup_1_s_selected, count), style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(R.string.cleanup_frees_about_1_s, vm.human(frees)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Button(onClick = { confirm = true }, enabled = !st.busy && count > 0, modifier = Modifier.heightIn(min = 52.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = red)) { Text("Clean up…") }
+                            colors = ButtonDefaults.buttonColors(containerColor = red)) { Text(stringResource(R.string.cleanup_clean_up_2)) }
                     }
                 }
             }
@@ -123,18 +125,18 @@ fun CleanupScreen(padding: PaddingValues, vm: CleanupViewModel = hiltViewModel()
         ) {
             item {
                 GuideCard(
-                    title = "What's this for?",
-                    intro = "Finds copies you no longer need after repacking: files already inside a .nup, older updates, the same game stored twice, " +
-                        "updates/DLC still installed in Eden, and Eden updates/DLC of games you no longer have. You see every suggestion and why — nothing is removed until you confirm.",
+                    title = stringResource(R.string.cleanup_what_s_this_for),
+                    intro = stringResource(R.string.cleanup_finds_copies_you_no_longer_need) +
+                        stringResource(R.string.cleanup_updates_dlc_still_installed_in_eden),
                     steps = listOf(
-                        "Add the folders where your games are (and your Eden app, to include what's installed there).",
-                        "It scans by itself when you open it (Scan again after changing files). Suggestions are grouped by game: tick a game to take all of it, or open it (the arrow) to pick single items. Safe ones come pre-ticked; risky ones have a yellow note and stay unticked.",
-                        "Check the list, then Clean up… and confirm.",
+                        stringResource(R.string.cleanup_add_the_folders_where_your_games),
+                        stringResource(R.string.cleanup_it_scans_by_itself_when_you),
+                        stringResource(R.string.cleanup_check_the_list_then_clean_up),
                     ),
                     tips = listOf(
-                        "A .nup leaves the base game's own data out, so a base game file is never pre-ticked: deleting it means only Peanuts Native can play the game. To keep it for Eden but smaller, make it an .nsz in Repack → Game files instead.",
-                        "Eden reads .nsz files directly and can load updates/DLC from a folder, so a copy installed in Eden is safe to remove when the same file is in your folders.",
-                        "Close Eden before removing anything from it.",
+                        stringResource(R.string.cleanup_a_nup_leaves_the_base_game),
+                        stringResource(R.string.cleanup_eden_reads_nsz_files_directly_and),
+                        stringResource(R.string.cleanup_close_eden_before_removing_anything_from),
                     ),
                     startOpen = false,
                 )
@@ -145,7 +147,7 @@ fun CleanupScreen(padding: PaddingValues, vm: CleanupViewModel = hiltViewModel()
             item {
                 Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                     Column(Modifier.padding(16.dp)) {
-                        Text("Where to look", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.cleanup_where_to_look), style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.height(6.dp))
                         val globals = listOfNotNull(com.nszconverter.util.GlobalFolders.switch1(ctx)?.let { "Switch 1 games" to it }, com.nszconverter.util.GlobalFolders.switch2(ctx)?.let { "Switch 2 games" to it })
                         globals.forEach { (what, f) ->
@@ -153,36 +155,36 @@ fun CleanupScreen(padding: PaddingValues, vm: CleanupViewModel = hiltViewModel()
                                 Icon(Icons.Outlined.Folder, null, tint = MaterialTheme.colorScheme.primary)
                                 Spacer(Modifier.width(8.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text(f.removePrefix("/storage/emulated/0"), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text("$what — set in Settings", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(f.removePrefix(stringResource(R.string.cleanup_storage_emulated_0)), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(stringResource(R.string.cleanup_1_s_set_in_settings, what), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                         }
-                        if (st.folders.isEmpty() && globals.isEmpty()) Text("No folders yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (st.folders.isEmpty() && globals.isEmpty()) Text(stringResource(R.string.cleanup_no_folders_yet), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         st.folders.forEach { f ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Outlined.Folder, null, tint = MaterialTheme.colorScheme.secondary)
                                 Spacer(Modifier.width(8.dp))
-                                Text(f.removePrefix("/storage/emulated/0"), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(f.removePrefix(stringResource(R.string.cleanup_storage_emulated_0)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 IconButton(onClick = { vm.removeFolder(f) }, enabled = !st.busy) { Icon(Icons.Outlined.Close, "Remove") }
                             }
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Outlined.Inventory2, null, tint = MaterialTheme.colorScheme.secondary)
                             Spacer(Modifier.width(8.dp))
-                            Text(st.edenLabel?.let { "Eden: $it" } ?: "Eden: not included", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                            Text(st.edenLabel?.let { stringResource(R.string.cleanup_eden_1_s, it) } ?: stringResource(R.string.cleanup_eden_not_included), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                             if (st.edenUri != null) IconButton(onClick = vm::clearEden, enabled = !st.busy) { Icon(Icons.Outlined.Close, "Remove") }
                         }
                         Spacer(Modifier.height(6.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilledTonalButton(onClick = { addFolder.launch(null) }, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Add another folder") }
+                            FilledTonalButton(onClick = { addFolder.launch(null) }, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cleanup_add_another_folder)) }
                             OutlinedButton(onClick = { val p = st.providers.firstOrNull(); if (p == null || !vm.useGranted(p)) pickEden.launch(p?.rootUri) }, enabled = !st.busy, modifier = Modifier.heightIn(min = 48.dp)) {
-                                Text(if (st.edenUri == null) "Include Eden" else "Change Eden")
+                                Text(if (st.edenUri == null) stringResource(R.string.cleanup_include_eden) else stringResource(R.string.cleanup_change_eden))
                             }
                         }
                         if (st.edenUri == null && st.providers.size > 1) {
                             st.providers.forEach { p ->
-                                TextButton(onClick = { if (!vm.useGranted(p)) pickEden.launch(p.rootUri) }, enabled = !st.busy) { Text("Use ${p.label}") }
+                                TextButton(onClick = { if (!vm.useGranted(p)) pickEden.launch(p.rootUri) }, enabled = !st.busy) { Text(stringResource(R.string.cleanup_use_1_s, p.label)) }
                             }
                         }
                         Spacer(Modifier.height(10.dp))
@@ -191,7 +193,7 @@ fun CleanupScreen(padding: PaddingValues, vm: CleanupViewModel = hiltViewModel()
                             enabled = !st.busy && st.allFiles && (st.folders.isNotEmpty() || st.edenUri != null || com.nszconverter.util.GlobalFolders.all(ctx).isNotEmpty()),
                             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                             shape = MaterialTheme.shapes.extraLarge,
-                        ) { Text(if (st.scanned) "Scan again" else "Scan") }
+                        ) { Text(if (st.scanned) stringResource(R.string.cleanup_scan_again) else stringResource(R.string.cleanup_scan)) }
                     }
                 }
             }
@@ -206,9 +208,9 @@ fun CleanupScreen(padding: PaddingValues, vm: CleanupViewModel = hiltViewModel()
             if (st.candidates.isNotEmpty()) item(key = "all") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val games = st.candidates.map { it.game }.distinct().size
-                    Text("$games game(s)", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { vm.selectAll(true) }, enabled = !st.busy) { Text("Tick all") }
-                    TextButton(onClick = { vm.selectAll(false) }, enabled = !st.busy) { Text("Untick all") }
+                    Text(stringResource(R.string.cleanup_1_s_game_s, games), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { vm.selectAll(true) }, enabled = !st.busy) { Text(stringResource(R.string.cleanup_tick_all)) }
+                    TextButton(onClick = { vm.selectAll(false) }, enabled = !st.busy) { Text(stringResource(R.string.cleanup_untick_all)) }
                 }
             }
             for ((game, list) in st.candidates.groupBy { it.game }) {
@@ -235,27 +237,27 @@ fun CleanupScreen(padding: PaddingValues, vm: CleanupViewModel = hiltViewModel()
         val chosen = st.candidates.filter { it.id in st.selected }
         AlertDialog(
             onDismissRequest = { confirm = false },
-            title = { Text("Clean up ${chosen.size} item(s)?") },
+            title = { Text(stringResource(R.string.cleanup_clean_up_1_s_item_s, chosen.size)) },
             text = {
                 LazyColumn(Modifier.heightIn(max = 360.dp)) {
                     if (chosen.any { it.holder.format == "eden" }) item {
-                        Text("Close Eden first — items are removed from its storage.", color = amber, style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.cleanup_close_eden_first_items_are_removed), color = amber, style = MaterialTheme.typography.bodyMedium)
                         Spacer(Modifier.height(6.dp))
                     }
                     items(chosen) { c ->
-                        Text("Delete · ${c.holder.label}",
+                        Text(stringResource(R.string.cleanup_delete_1_s, c.holder.label),
                             style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                     item {
                         Spacer(Modifier.height(8.dp))
-                        Text("Frees about ${vm.human(frees)}. Deleted files can't be brought back.", style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.cleanup_frees_about_1_s_deleted_files, vm.human(frees)), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             },
             confirmButton = {
-                Button(onClick = { confirm = false; vm.apply() }, colors = ButtonDefaults.buttonColors(containerColor = red)) { Text("Clean up") }
+                Button(onClick = { confirm = false; vm.apply() }, colors = ButtonDefaults.buttonColors(containerColor = red)) { Text(stringResource(R.string.cleanup_clean_up)) }
             },
-            dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.cleanup_cancel)) } },
         )
     }
 }
@@ -283,7 +285,7 @@ private fun GameRow(game: String, list: List<Candidate>, selected: Set<String>, 
             Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
                 Text(game, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
-                    "$on of ${list.size} ticked" + (if (frees > 0) " · frees ${human(frees)}" else "") + (if (warn > 0) " · $warn with a note" else ""),
+                    stringResource(R.string.cleanup_1_s_of_2_s_ticked, on, list.size) + (if (frees > 0) stringResource(R.string.cleanup_frees_1_s, human(frees)) else "") + (if (warn > 0) stringResource(R.string.cleanup_1_s_with_a_note, warn) else ""),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -307,7 +309,7 @@ private fun CandidateRow(c: Candidate, checked: Boolean, enabled: Boolean, modif
                     val (label, color) = "DELETE" to MaterialTheme.colorScheme.error
                     Text(label, style = MaterialTheme.typography.labelSmall, color = color)
                     Spacer(Modifier.width(8.dp))
-                    Text(if (c.holder.format == "eden") "Eden" else c.holder.format.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(if (c.holder.format == "eden") stringResource(R.string.cleanup_eden) else c.holder.format.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.weight(1f))
                     Text(human(c.frees), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -318,10 +320,10 @@ private fun CandidateRow(c: Candidate, checked: Boolean, enabled: Boolean, modif
                     var why by androidx.compose.runtime.saveable.rememberSaveable(c.id) { androidx.compose.runtime.mutableStateOf(false) }
                     Row(Modifier.padding(top = 2.dp).handheldClickable(MaterialTheme.shapes.small) { why = !why }.padding(vertical = 4.dp), verticalAlignment = Alignment.Top) {
                         Icon(Icons.Outlined.WarningAmber, null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.padding(end = 6.dp))
-                        Text(if (why) it else "Read this first ▾", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+                        Text(if (why) it else stringResource(R.string.cleanup_read_this_first), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
                     }
                 }
-                c.holder.path?.let { Text(File(it).parent?.removePrefix("/storage/emulated/0").orEmpty(), style = MaterialTheme.typography.labelSmall,
+                c.holder.path?.let { Text(File(it).parent?.removePrefix(stringResource(R.string.cleanup_storage_emulated_0)).orEmpty(), style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
         }

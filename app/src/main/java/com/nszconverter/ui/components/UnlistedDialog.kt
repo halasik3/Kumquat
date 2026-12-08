@@ -1,5 +1,7 @@
 package com.nszconverter.ui.components
 
+import com.nszconverter.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -70,37 +72,37 @@ fun UnlistedDialog(
     var asNup by remember(games.map { it.key }) { mutableStateOf(games.filter { it.experimental || it.supported }.map { it.key }.toSet()) }
     AlertDialog(
         onDismissRequest = onCancel,
-        title = { Text(title ?: if (games.size == 1) "Build this game as .nup?" else "Build these ${games.size} games as .nup?") },
+        title = { Text(title ?: com.nszconverter.ui.components.plural(R.plurals.dialog_build_games_as_nup, games.size)) },
         text = {
             Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
                 Text(
-                    "A .nup only plays in the native ports, and only for games they support. Choose for each game:",
+                    stringResource(R.string.dialog_a_nup_only_plays_in_the),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(Modifier.height(6.dp))
-                Text("• .nup — for Banana Native / Peanuts Native", style = MaterialTheme.typography.bodySmall)
-                Text("• .nsz — $nszNote; plays in Eden", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.dialog_nup_for_banana_native_peanuts_native), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.dialog_nsz_1_s_plays_in_eden, nszNote), style = MaterialTheme.typography.bodySmall)
                 if (games.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 4.dp)) {
-                    TextButton(onClick = { asNup = games.map { it.key }.toSet() }) { Text("All .nup") }
-                    TextButton(onClick = { asNup = emptySet() }) { Text("All .nsz") }
+                    TextButton(onClick = { asNup = games.map { it.key }.toSet() }) { Text(stringResource(R.string.dialog_all_nup)) }
+                    TextButton(onClick = { asNup = emptySet() }) { Text(stringResource(R.string.dialog_all_nsz)) }
                 }
                 games.forEachIndexed { i, g ->
                     if (i > 0 || games.size == 1) HorizontalDivider(Modifier.padding(vertical = 10.dp))
                     val nup = g.key in asNup
                     Text(g.name, style = MaterialTheme.typography.titleSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     g.leftOut.forEach {
-                        Text("LEFT OUT — $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary, modifier = Modifier.padding(top = 2.dp))
+                        Text(stringResource(R.string.dialog_left_out_1_s, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary, modifier = Modifier.padding(top = 2.dp))
                     }
                     val note = if (g.updates.isNotEmpty()) g.updateNotes.getOrNull(upd[g.key] ?: 0) else g.mismatch
                     note?.let {
-                        Text("OTHER VERSION — $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 2.dp))
+                        Text(stringResource(R.string.dialog_other_version_1_s, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 2.dp))
                     }
                     if (g.supported) Text(
-                        "Supported — game profile in ${g.profiles ?: "Peanuts Native / Banana Native"}.",
+                        stringResource(R.string.dialog_supported_game_profile_in_1_s, g.profiles ?: "Peanuts Native / Banana Native"),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary, modifier = Modifier.padding(top = 2.dp),
                     ) else Text(
-                        if (g.experimental) "EXPERIMENTAL — game profile in ${g.profiles ?: "Banana Native"}, not verified as playable. As a .nup it may play in Banana Native, with glitches, or not start."
-                        else "NOT SUPPORTED — no game profile for native play: neither Peanuts Native nor Banana Native has one for this game, so a .nup will most likely not play.",
+                        if (g.experimental) stringResource(R.string.dialog_experimental_game_profile_in_1_s, g.profiles ?: "Banana Native")
+                        else stringResource(R.string.dialog_not_supported_no_game_profile_for),
                         style = MaterialTheme.typography.bodySmall,
                         color = if (g.experimental) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error,
                         modifier = Modifier.padding(top = 2.dp),
@@ -108,33 +110,33 @@ fun UnlistedDialog(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 4.dp)) {
                         FilterChip(
                             selected = nup && g.key !in skip, onClick = { asNup = asNup + g.key; skip = skip - g.key },
-                            label = { Text(if (g.supported) ".nup" else if (g.experimental) ".nup (try it)" else ".nup anyway") },
+                            label = { Text(if (g.supported) ".nup" else if (g.experimental) stringResource(R.string.dialog_nup_try_it) else stringResource(R.string.dialog_nup_anyway)) },
                             leadingIcon = if (nup && g.key !in skip) { { Icon(Icons.Outlined.Check, null) } } else null,
                         )
                         FilterChip(
                             selected = !nup && g.key !in skip, onClick = { asNup = asNup - g.key; skip = skip - g.key },
-                            label = { Text(".nsz for Eden") },
+                            label = { Text(stringResource(R.string.dialog_nsz_for_eden)) },
                             leadingIcon = if (!nup && g.key !in skip) { { Icon(Icons.Outlined.Check, null) } } else null,
                         )
                         if (g.canSkip) FilterChip(
                             selected = g.key in skip, onClick = { skip = if (g.key in skip) skip - g.key else skip + g.key },
-                            label = { Text("Skip") },
+                            label = { Text(stringResource(R.string.dialog_skip)) },
                         )
                     }
                     if (g.key !in skip && (g.updates.isNotEmpty() || g.canPickUpdate)) {
                         // a newly picked file is the one used
                         androidx.compose.runtime.LaunchedEffect(g.updates.getOrNull(1)) { if (g.updates.size > 1) upd = upd + (g.key to 1) }
-                        Text("Update:", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
+                        Text(stringResource(R.string.dialog_update), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
                         g.updates.forEachIndexed { k, label ->
                             val on = (upd[g.key] ?: 0) == k
                             FilterChip(
                                 selected = on, onClick = { upd = upd + (g.key to k) },
-                                label = { Text(label + if (k == 0) " (offered)" else "", maxLines = 2) },
+                                label = { Text(label + if (k == 0) stringResource(R.string.dialog_offered) else "", maxLines = 2) },
                                 leadingIcon = if (on) { { Icon(Icons.Outlined.Check, null) } } else null,
                             )
                         }
-                        if (g.updates.isEmpty()) Text("No update found — the game is built without one.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (g.canPickUpdate && onPickUpdate != null) TextButton(onClick = { onPickUpdate(g.key) }) { Text("Pick another update from disk…") }
+                        if (g.updates.isEmpty()) Text(stringResource(R.string.dialog_no_update_found_the_game_is), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (g.canPickUpdate && onPickUpdate != null) TextButton(onClick = { onPickUpdate(g.key) }) { Text(stringResource(R.string.dialog_pick_another_update_from_disk)) }
                     }
                 }
                 footer?.let {
@@ -148,14 +150,14 @@ fun UnlistedDialog(
             TextButton(onClick = { val a = asNup - skip; if (onDoneFull != null) onDoneFull(a, upd, skip) else onDone(a) }) {
                 Text(
                     when {
-                        skip.size == games.size -> "Done"
-                        games.size == 1 -> if (n == 1) "Build .nup" else "Build .nsz"
-                        else -> "Add ${games.size - skip.size} to the queue"
+                        skip.size == games.size -> stringResource(R.string.dialog_done)
+                        games.size == 1 -> if (n == 1) stringResource(R.string.dialog_build_nup) else stringResource(R.string.dialog_build_nsz)
+                        else -> stringResource(R.string.dialog_add_1_s_to_the_queue, games.size - skip.size)
                     },
                     fontWeight = FontWeight.Bold,
                 )
             }
         },
-        dismissButton = { TextButton(onClick = onCancel) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.dialog_cancel)) } },
     )
 }
