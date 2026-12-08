@@ -195,6 +195,7 @@ fun SettingsScreen(
                     }
                     androidx.compose.material3.Switch(dlcOnline, { dlcOnline = it; com.nszconverter.nup.DlcNames.setEnabled(ctx3, it) })
                 }
+                androidx.compose.runtime.LaunchedEffect(Unit) { com.nszconverter.nup.DlcNames.request(ctx3, emptyList()) }
                 val known by com.nszconverter.nup.DlcNames.names.collectAsStateWithLifecycle()
                 val err by com.nszconverter.nup.DlcNames.lastError.collectAsStateWithLifecycle()
                 if (dlcOnline) Text(stringResource(R.string.settings_1_s_dlc_names_known, known.size) + (err?.let { stringResource(R.string.settings_last_lookup_failed_1_s, it) } ?: ""),

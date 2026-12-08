@@ -1,0 +1,29 @@
+name: DLC names
+
+# Once a week: the names of all Switch DLC (from titledb) in one small file, dlc-names.tsv.gz on the "data" branch.
+# Kumquat downloads that file instead of the huge titledb lists.
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  names:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make the list
+        run: |
+          mkdir tdb
+          for r in US.en GB.en; do curl -sSfL -o tdb/$r.json https://raw.githubusercontent.com/borntohonk/titledb/master/$r.json; done
+          python3 tools/dlc_names.py tdb/US.en.json tdb/GB.en.json
+      - name: Put it on the data branch
+        run: |
+          cd "$(mktemp -d)"
+          git init -q -b data && cp "$GITHUB_WORKSPACE/dlc-names.tsv.gz" .
+          git add . && git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -qm "DLC names"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data

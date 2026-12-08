@@ -172,7 +172,7 @@ deleted until you confirm.
 | All files access | to read and write game files where they are: `.nup` files are written and edited in place, Clean up deletes duplicates, and your folders are searched |
 | Notifications | the Queue's progress, and when a job finishes |
 | Install apps | only for updates: Android asks you to confirm each one |
-| Internet | to refresh the Peanuts Native / Banana Native game lists, check for updates, and look up DLC names: the DLC's title id is sent to the open Nlib title database (api.nlib.cc), once per DLC — off in **Settings → Game lists**. Nothing else leaves the phone |
+| Internet | to refresh the Peanuts Native / Banana Native game lists, check for updates, and download a small list of DLC names (weekly; no title ids are sent) — off in **Settings → Game lists**. Nothing else leaves the phone |
 
 ## Testing in detail
 

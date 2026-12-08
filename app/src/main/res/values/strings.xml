@@ -306,13 +306,13 @@
     <!-- where: Settings -->
     <string name="settings_which_games_peanuts_native_and_banana">Which games Peanuts Native and Banana Native play, and the version each is made for. Updated by itself once a day.</string>
     <!-- where: Settings -->
-    <string name="settings_look_up_dlc_names_online">Look up DLC names online</string>
+    <string name="settings_look_up_dlc_names_online">Download DLC names</string>
     <!-- where: Settings -->
-    <string name="settings_dlc_files_carry_no_name_kumquat">DLC files carry no name. Kumquat asks the open Nlib title database (api.nlib.cc) once per DLC, sending only its title id. Off: DLC are shown by number.</string>
+    <string name="settings_dlc_files_carry_no_name_kumquat">DLC files carry no name. Kumquat downloads a small list of DLC names (about 200 KB) and refreshes it weekly. Off: DLC are shown by number.</string>
     <!-- where: Settings · %1$s = a number -->
-    <string name="settings_1_s_dlc_names_known">%1$s DLC names known</string>
+    <string name="settings_1_s_dlc_names_known">%1$s DLC names in the list</string>
     <!-- where: Settings · %1$s = from the code: it -->
-    <string name="settings_last_lookup_failed_1_s"> · last lookup failed: %1$s</string>
+    <string name="settings_last_lookup_failed_1_s"> · last download failed: %1$s</string>
     <!-- where: Settings -->
     <string name="settings_kumquat">Kumquat</string>
     <!-- where: Settings · %1$s = a version, e.g. 1.2.0 · %2$s = a version, e.g. 1.2.0 -->

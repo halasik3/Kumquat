@@ -6,6 +6,14 @@ The in-app updater only offers published version releases.
 
 ## [Unreleased]
 
+### Fixed
+- DLC names: the title database Kumquat asked no longer lists Switch DLC, so names never showed. Kumquat now downloads a small
+  list of all DLC names (about 200 KB, made weekly from titledb) and looks them up on the phone — no title ids are sent.
+
+### Added
+- Settings → Language: a list of the languages Kumquat has, instead of Android's full list.
+- Settings → Language → Try a translation file: translators see their strings.xml in the app straight away.
+
 ## [1.2.1] — 2026-12-07
 
 ### Fixed
