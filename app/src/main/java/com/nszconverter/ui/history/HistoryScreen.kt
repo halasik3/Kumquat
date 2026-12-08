@@ -101,8 +101,8 @@ fun HistoryPane(kind: HistoryKind, onShowInLibrary: (String) -> Unit, modifier: 
         val f = toSave
         if (uri != null && f != null) runCatching {
             ctx.contentResolver.openOutputStream(uri)?.use { out -> f.inputStream().use { it.copyTo(out) } }
-            Toast.makeText(ctx, "Log saved", Toast.LENGTH_SHORT).show()
-        }.onFailure { Toast.makeText(ctx, "Couldn't save: ${it.message}", Toast.LENGTH_LONG).show() }
+            Toast.makeText(ctx, com.nszconverter.util.Tr.s(R.string.msg_log_saved), Toast.LENGTH_SHORT).show()
+        }.onFailure { Toast.makeText(ctx, com.nszconverter.util.Tr.s(R.string.msg_couldn_t_save_1_s, it.message), Toast.LENGTH_LONG).show() }
         toSave = null
     }
 
@@ -127,7 +127,7 @@ fun HistoryPane(kind: HistoryKind, onShowInLibrary: (String) -> Unit, modifier: 
                 query, { query = it }, Modifier.fillMaxWidth().padding(top = 4.dp),
                 placeholder = { Text(if (kind == HistoryKind.REPACKS) stringResource(R.string.history_search_games_or_files) else stringResource(R.string.history_search_deleted_files)) },
                 leadingIcon = { Icon(Icons.Outlined.Search, null) },
-                trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Outlined.Close, "Clear search") } },
+                trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Outlined.Close, stringResource(R.string.ui_clear_search)) } },
                 singleLine = true, shape = MaterialTheme.shapes.extraLarge,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             )
@@ -252,7 +252,7 @@ private fun cleanupItems(e: LogStore.Entry): List<Gone> = LogStore.lines(e).mapN
         }
         l.startsWith("✓ Deleted ") -> {   // deleting base game files after a build: "✓ Deleted <name> · freed <size>"
             val p = l.removePrefix("✓ Deleted ").split(" · ")
-            Gone(p[0], "", p.getOrNull(1)?.removePrefix("freed ").orEmpty(), "Base game file, after building it into a .nup")
+            Gone(p[0], "", p.getOrNull(1)?.removePrefix("freed ").orEmpty(), com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_h_base_after))
         }
         l.startsWith("From Eden: ") -> { val p = l.removePrefix("From Eden: ").split(" · "); Gone(p[0], "Eden", p.getOrNull(1).orEmpty(), "") }
         else -> null
@@ -305,9 +305,9 @@ private fun CleanupCard(e: LogStore.Entry, onSave: (LogStore.Entry) -> Unit, onD
 private fun ResultIcon(result: String) {
     val c = MaterialTheme.colorScheme
     when (result) {
-        "DONE" -> Icon(Icons.Outlined.CheckCircle, "Done", tint = c.primary, modifier = Modifier.padding(horizontal = 8.dp))
-        "FAILED" -> Icon(Icons.Outlined.ErrorOutline, "Failed", tint = c.error, modifier = Modifier.padding(horizontal = 8.dp))
-        else -> Icon(Icons.Outlined.StopCircle, "Stopped", tint = c.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp))
+        "DONE" -> Icon(Icons.Outlined.CheckCircle, stringResource(R.string.ui_done), tint = c.primary, modifier = Modifier.padding(horizontal = 8.dp))
+        "FAILED" -> Icon(Icons.Outlined.ErrorOutline, stringResource(R.string.ui_failed), tint = c.error, modifier = Modifier.padding(horizontal = 8.dp))
+        else -> Icon(Icons.Outlined.StopCircle, stringResource(R.string.ui_stopped), tint = c.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp))
     }
 }
 
@@ -335,7 +335,7 @@ private fun LogView(e: LogStore.Entry, onSave: (LogStore.Entry) -> Unit, onDelet
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             TextButton(onClick = {
                 (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Kumquat log", e.file.readText()))
-                Toast.makeText(ctx, "Log copied", Toast.LENGTH_SHORT).show()
+                Toast.makeText(ctx, com.nszconverter.util.Tr.s(R.string.msg_log_copied), Toast.LENGTH_SHORT).show()
             }) { Text(stringResource(R.string.history_copy)) }
             TextButton(onClick = { shareLogFile(ctx, e.file) }) { Text(stringResource(R.string.history_share)) }
             TextButton(onClick = { onSave(e) }) { Text(stringResource(R.string.history_save)) }

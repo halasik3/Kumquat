@@ -66,19 +66,19 @@ fun SetupCard(modifier: Modifier = Modifier, title: String = stringResource(R.st
             Text(title, style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(8.dp))
             Step(
-                done = all, n = 1, name = "All files access",
-                what = "To work on game files where they are.",
-                value = if (all) "Allowed" else "Not allowed",
+                done = all, n = 1, name = stringResource(R.string.ui_all_files_access),
+                what = stringResource(R.string.ui_to_work_on_game_files_where),
+                value = if (all) stringResource(R.string.ui_allowed) else stringResource(R.string.ui_not_allowed),
             ) { Button(onClick = { ctx.startActivity(GlobalFolders.allFilesIntent(ctx)) }) { Text(stringResource(R.string.setup_allow)) } }
             Step(
-                done = s1 != null, n = 2, name = "Switch 1 games folder",
-                what = "Your Switch 1 games. New .nups go here.",
-                value = s1 ?: "Not set",
+                done = s1 != null, n = 2, name = stringResource(R.string.ui_switch_1_games_folder),
+                what = stringResource(R.string.ui_your_switch_1_games_new_nups),
+                value = s1 ?: stringResource(R.string.ui_not_set),
             ) { OutlinedButton(onClick = { pick1.launch(null) }, enabled = all) { Text(if (s1 == null) stringResource(R.string.setup_choose) else stringResource(R.string.setup_change)) } }
             Step(
-                done = s2 != null, n = 3, name = "Switch 2 games / dumps folder (optional)",
-                what = "Your Switch 2 games and dumps.",
-                value = s2 ?: "Not set",
+                done = s2 != null, n = 3, name = stringResource(R.string.ui_switch_2_games_dumps_folder_optional),
+                what = stringResource(R.string.ui_your_switch_2_games_and_dumps),
+                value = s2 ?: stringResource(R.string.ui_not_set),
             ) {
                 Row {
                     OutlinedButton(onClick = { pick2.launch(null) }, enabled = all) { Text(if (s2 == null) stringResource(R.string.setup_choose) else stringResource(R.string.setup_change)) }
@@ -86,9 +86,9 @@ fun SetupCard(modifier: Modifier = Modifier, title: String = stringResource(R.st
                 }
             }
             Step(
-                done = se != null, n = 4, name = "Eden games folder (optional)",
-                what = "Where .nsz files for Eden go.",
-                value = se ?: "Not set",
+                done = se != null, n = 4, name = stringResource(R.string.ui_eden_games_folder_optional),
+                what = stringResource(R.string.ui_where_nsz_files_for_eden_go),
+                value = se ?: stringResource(R.string.ui_not_set),
             ) {
                 Row {
                     OutlinedButton(onClick = { pickE.launch(null) }, enabled = all) { Text(if (se == null) stringResource(R.string.setup_choose) else stringResource(R.string.setup_change)) }

@@ -49,8 +49,8 @@ class MainActivity : ComponentActivity() {
         val uri = intent?.takeIf { it.action == android.content.Intent.ACTION_VIEW }?.data ?: return
         val f = runCatching { fileManager.resolveDocumentToPath(uri) }.getOrNull()
         if (f == null || f.extension.lowercase() !in setOf("nup", "nsp", "nsz", "xci", "xcz")) {
-            android.widget.Toast.makeText(this, if (f == null) "Kumquat can open that file once it's on the phone storage or SD card, with All files access on."
-                else "Kumquat opens .nsp, .nsz, .xci, .xcz and .nup files.", android.widget.Toast.LENGTH_LONG).show()
+            android.widget.Toast.makeText(this, if (f == null) com.nszconverter.util.Tr.s(R.string.msg_kumquat_can_open_that_file_once)
+                else com.nszconverter.util.Tr.s(R.string.msg_kumquat_opens_nsp_nsz_xci_xcz), android.widget.Toast.LENGTH_LONG).show()
             return
         }
         OpenWith.pending.value = f.absolutePath

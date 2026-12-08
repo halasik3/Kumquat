@@ -82,7 +82,7 @@ fun HomeScreen(
             // Now: what runs and waits · Repacks / Clean up: what's finished (History), kept after closing the app
             var section by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
             androidx.compose.material3.TabRow(selectedTabIndex = section, modifier = Modifier.fillMaxWidth()) {
-                listOf("Now", "Repacks", "Clean up").forEachIndexed { i, label ->
+                listOf(com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_tab_now), com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_tab_repacks), com.nszconverter.util.Tr.s(com.nszconverter.R.string.nav_cleanup)).forEachIndexed { i, label ->
                     androidx.compose.material3.Tab(
                         selected = section == i, onClick = { section = i },
                         text = { Text(if (i == 0 && tasks.any { it.active }) stringResource(R.string.queue_now_1_s, tasks.count { it.active }) else label, maxLines = 1) },
@@ -97,15 +97,15 @@ fun HomeScreen(
                 return@Column
             }
             com.nszconverter.ui.components.GuideCard(
-                title = "How the queue works",
-                intro = "Jobs from Repack run here one at a time, also in the background.",
+                title = stringResource(R.string.ui_how_the_queue_works),
+                intro = stringResource(R.string.ui_jobs_from_repack_run_here_one),
                 steps = listOf(
-                    "Start jobs in Repack — as many as you like; they line up here.",
-                    "Reorder with ▲ ▼, or Cancel a job that hasn't started. Stop ends the running one.",
-                    "When a job ends — done, failed or stopped — it moves to Repacks (or Clean up, for deletions), with its log. They stay after you close the app.",
+                    stringResource(R.string.ui_start_jobs_in_repack_as_many),
+                    stringResource(R.string.ui_reorder_with_or_cancel_a_job),
+                    stringResource(R.string.ui_when_a_job_ends_done_failed),
                 ),
                 tips = listOf(
-                    "Something failed? Repacks → its Log → Share, and send that file with your report.",
+                    stringResource(R.string.ui_something_failed_repacks_its_log_share),
                 ),
                 startOpen = false,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),

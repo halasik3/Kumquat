@@ -15,6 +15,6 @@ object UpdateKeep {
     fun keepsNewest(ctx: Context) = get(ctx).let { it == BOTH || it == NEWEST }
     fun keepsNative(ctx: Context) = get(ctx).let { it == BOTH || it == NATIVE }
     fun label(v: String?) = when (v) {
-        BOTH -> "Newest + the native port's version"; NEWEST -> "Newest only"; NATIVE -> "The native port's version only"; NEITHER -> "Neither"; else -> "Not chosen yet"
+        BOTH -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_keep_both_long); NEWEST -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_keep_newest); NATIVE -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_keep_native_long); NEITHER -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_keep_neither); else -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_not_chosen)
     }
 }

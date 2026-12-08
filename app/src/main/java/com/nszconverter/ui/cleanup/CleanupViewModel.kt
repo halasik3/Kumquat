@@ -220,7 +220,7 @@ class CleanupViewModel @Inject constructor(
                 _state.update {
                     it.copy(
                         candidates = cands, selected = cands.filter { c -> c.preticked }.map { c -> c.id }.toSet(), scanned = true, open = emptySet(),
-                        status = if (cands.isEmpty()) "Nothing to clean up — ${holders.size} item(s) checked" else "${cands.size} suggestion(s) from ${holders.size} item(s)",
+                        status = if (cands.isEmpty()) com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_nothing_to_clean, holders.size) else com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_suggestions_from, cands.size, holders.size),
                     )
                 }
             } catch (e: Exception) {
@@ -240,7 +240,7 @@ class CleanupViewModel @Inject constructor(
         files.sortBy { it.absolutePath }
         val seen = HashSet<String>(); files.retainAll { seen.add(it.canonicalPath) }   // nested folders: each file once
         val tools = Python.getInstance().getModule("nup_tools")
-        val keysErr = if (fileManager.keysFile().exists()) NupNative.loadKeys(fileManager.keysFile().absolutePath) else "prod.keys isn't set up"
+        val keysErr = if (fileManager.keysFile().exists()) NupNative.loadKeys(fileManager.keysFile().absolutePath) else com.nszconverter.util.Tr.s(com.nszconverter.R.string.jobwork_prod_keys_isn_t_set_up)
         if (keysErr.isNotEmpty() && files.any { it.extension.lowercase() != "nup" }) log(Tr.s(R.string.cleanwork_keys_1_s_game_files_can, keysErr))
         for ((n, f) in files.withIndex()) {
             _state.update { it.copy(status = Tr.s(R.string.cleanwork_reading_1_s_2_s_3, n + 1, files.size, f.name)) }
@@ -302,7 +302,7 @@ class CleanupViewModel @Inject constructor(
         val names = all.flatMap { it.titles }.filter { it.name.isNotEmpty() }.associate { it.appId.lowercase() to it.name }
         fun gameOf(h: Holder) = h.titles.firstOrNull()?.let { names[it.appId.lowercase()] ?: it.appId.uppercase() } ?: h.label
         fun ver(t: Held) = t.display.ifEmpty { if (t.version == 0L) "v0" else "v${t.version}" }
-        fun kindName(t: Held) = when (t.kind) { 0 -> "base game"; 1 -> "update"; else -> "DLC" }
+        fun kindName(t: Held) = when (t.kind) { 0 -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.library_base_game); 1 -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_update_lc); else -> "DLC" }
 
         val done = mutableSetOf<String>()
         // 1. files: older versions, duplicates, covered by a .nup
@@ -376,9 +376,9 @@ class CleanupViewModel @Inject constructor(
             val newest = allUpd.maxOfOrNull { it.version } ?: 0L
             val native = com.nszconverter.nup.GameLists.listed(context, app) &&
                 com.nszconverter.nup.GameLists.mismatch(context, app, u.version, u.display.ifEmpty { null }) == null
-            val why = listOfNotNull("the newest update".takeIf { keepNew && u.version == newest },
-                "${if (app.startsWith("04")) "Banana Native" else "Peanuts Native"}'s version".takeIf { keepNat && native })
-            if (why.isEmpty()) cnd else cnd.copy(preticked = false, reason = Tr.s(R.string.cleanwork_kept_1_s_settings_keep_update, why.joinToString(" and "), cnd.reason))
+            val why = listOfNotNull(com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_the_newest_update).takeIf { keepNew && u.version == newest },
+                com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_port_version, if (app.startsWith("04")) "Banana Native" else "Peanuts Native").takeIf { keepNat && native })
+            if (why.isEmpty()) cnd else cnd.copy(preticked = false, reason = Tr.s(R.string.cleanwork_kept_1_s_settings_keep_update, why.joinToString(" + "), cnd.reason))
         }
         return kept.sortedWith(compareBy({ it.game.lowercase() }, { it.holder.label }))
     }
@@ -420,7 +420,7 @@ class CleanupViewModel @Inject constructor(
                 withContext(Dispatchers.IO) {
                     val files = chosen.filter { it.action == Action.DELETE && it.holder.isFile }
                     for ((n, c) in files.withIndex()) {
-                        q.progress(n.toFloat() / files.size.coerceAtLeast(1), "Deleting files")
+                        q.progress(n.toFloat() / files.size.coerceAtLeast(1), com.nszconverter.util.Tr.s(R.string.msg_deleting_files))
                         val f = File(c.holder.path ?: continue)
                         val sz = f.length()
                         val tree = f.isDirectory
@@ -430,7 +430,7 @@ class CleanupViewModel @Inject constructor(
                     }
                     val edenGone = chosen.filter { it.action == Action.DELETE && it.holder.format == "eden" }.map { it.holder }
                     if (edenGone.isNotEmpty()) {
-                        q.progress(0.9f, "Removing from Eden")
+                        q.progress(0.9f, com.nszconverter.util.Tr.s(R.string.msg_removing_from_eden))
                         // keep NCAs another remaining Eden title still uses
                         val goneKeys = edenGone.map { it.key }.toSet()
                         val stillUsed = remaining.filter { it.key !in goneKeys }.flatMap { it.edenNcas }.map { it.lowercase() }.toSet()

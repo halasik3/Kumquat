@@ -152,7 +152,7 @@ class LibraryViewModel(app: android.app.Application) : androidx.lifecycle.Androi
             val games = withContext(Dispatchers.IO) { runCatching { scan() }.getOrDefault(emptyList()) }
             _state.update {
                 it.copy(loading = false, games = games.sortedBy { g -> g.name.lowercase() },
-                    note = if (games.isEmpty()) "No .nup or .nsz files in ${FileFinder.summary(ctx)}. Add the folders your games are in under Settings → Other folders to search." else "")
+                    note = if (games.isEmpty()) com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_lib_none_in, FileFinder.summary(ctx)) else "")
             }
         }
     }
@@ -249,7 +249,7 @@ fun LibraryScreen(padding: PaddingValues, onEdit: () -> Unit, onCompress: () -> 
     val dismiss: (UpdateFinder.Found) -> Unit = { f ->
         UpdateFinder.dismiss(ctx, f)
         scope.launch {
-            if (snack.showSnackbar("Hidden: ${f.game}", actionLabel = "Undo", duration = androidx.compose.material3.SnackbarDuration.Short) ==
+            if (snack.showSnackbar(com.nszconverter.util.Tr.s(R.string.msg_hidden_1_s, f.game), actionLabel = com.nszconverter.util.Tr.s(R.string.msg_undo), duration = androidx.compose.material3.SnackbarDuration.Short) ==
                 androidx.compose.material3.SnackbarResult.ActionPerformed) UpdateFinder.undismiss(ctx, f)
         }
     }
@@ -284,10 +284,10 @@ fun LibraryScreen(padding: PaddingValues, onEdit: () -> Unit, onCompress: () -> 
                         Text(stringResource(R.string.library_library), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                         if (st.loading) CircularProgressIndicator(Modifier.size(20.dp).padding(end = 4.dp), strokeWidth = 2.dp)
                         androidx.compose.material3.IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
-                            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Search, "Search") }
+                            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Search, stringResource(R.string.ui_search)) }
                         SortMenu(sort) { sort = it }
                         if (!st.loading) androidx.compose.material3.IconButton(onClick = vm::load) {
-                            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Refresh, "Refresh") }
+                            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Refresh, stringResource(R.string.ui_refresh)) }
                     }
                     val total = st.games.sumOf { g -> g.all.sumOf { it.size } }
                     if (st.games.isNotEmpty()) Text(stringResource(R.string.library_1_s_games_2_s, st.games.size, total.humanBytes()), style = MaterialTheme.typography.bodySmall,
@@ -331,9 +331,9 @@ private fun SortMenu(sort: String, onSort: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         androidx.compose.material3.IconButton(onClick = { open = true }) {
-            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Outlined.Sort, "Sort") }
+            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Outlined.Sort, stringResource(R.string.ui_sort)) }
         androidx.compose.material3.DropdownMenu(open, { open = false }) {
-            listOf("name" to "Name", "size" to "Size", "recent" to "Recently changed").forEach { (k, label) ->
+            listOf("name" to com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_sort_name), "size" to com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_sort_size), "recent" to com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_sort_recent)).forEach { (k, label) ->
                 androidx.compose.material3.DropdownMenuItem(text = { Text(label) }, onClick = { onSort(k); open = false },
                     leadingIcon = { if (k == sort) androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Check, null) })
             }
@@ -354,7 +354,7 @@ private fun LibraryEmpty() {
 
 /** What an offer adds, in a few words: "update 2.2.1 + 2 DLC". */
 private fun offerText(f: UpdateFinder.Found) = listOfNotNull(
-    f.update?.let { "update ${it.displayVersion.ifEmpty { "v${it.version}" }}" }, f.dlc.size.takeIf { it > 0 }?.let { "$it DLC" },
+    f.update?.let { com.nszconverter.util.Tr.s(com.nszconverter.R.string.library_update_1_s, it.displayVersion.ifEmpty { "v${it.version}" }) }, f.dlc.size.takeIf { it > 0 }?.let { com.nszconverter.util.Tr.s(com.nszconverter.R.string.tools_1_s_dlc, it) },
 ).joinToString(" + ")
 
 @Composable
@@ -384,13 +384,13 @@ private fun OffersPanel(offers: List<UpdateFinder.Found>, add: (UpdateFinder.Fou
         if (!open) Column(Modifier.handheldClickable(MaterialTheme.shapes.medium) { open = true }.padding(vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             androidx.compose.material3.Badge { Text("${offers.size}") }
             Spacer(Modifier.size(8.dp))
-            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Outlined.KeyboardArrowLeft, "Show")
+            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Outlined.KeyboardArrowLeft, stringResource(R.string.ui_show))
         } else LazyColumn(Modifier.padding(horizontal = 12.dp)) {
             item {
                 Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.library_found_in_your_folders), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                     androidx.compose.material3.IconButton(onClick = { open = false }) {
-                        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Outlined.KeyboardArrowRight, "Hide") }
+                        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Outlined.KeyboardArrowRight, stringResource(R.string.ui_hide)) }
                 }
             }
             items(offers, key = { it.id }) { f -> OfferItem(f, add, dismiss) }
@@ -437,7 +437,7 @@ private fun LibRow(g: LibGame, offer: UpdateFinder.Found?, onOpen: () -> Unit, o
                         else if (formats.size > 1) Badge(formats.joinToString(" + "), MaterialTheme.colorScheme.surfaceContainerHighest)
                         if (g.appId.isNotEmpty()) com.nszconverter.ui.components.PortBadge(g.appId, g.updateVersion, g.update.removePrefix("v").takeIf { !it.all(Char::isDigit) })
                         if (g.format == "nup" && g.updateVersion > 0 && g.indexed) Badge(stringResource(R.string.library_indexed), MaterialTheme.colorScheme.secondaryContainer)
-                        when (g.compression) { "none" -> "Not compressed"; "some" -> "Partly compressed"; else -> null }
+                        when (g.compression) { "none" -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_not_compressed_cap); "some" -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_partly_compressed_cap); else -> null }
                             ?.let { Badge(it, MaterialTheme.colorScheme.tertiaryContainer) }
                     }
                 }
@@ -477,7 +477,7 @@ private fun GamePage(g: LibGame, padding: PaddingValues, offer: UpdateFinder.Fou
             androidx.compose.material3.TopAppBar(
                 title = { Text(g.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = { androidx.compose.material3.IconButton(onClick = onBack) {
-                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.ui_back)) } },
             )
         },
     ) { inner ->
@@ -567,10 +567,10 @@ private fun InsideRow(label: String, info: String, indent: Boolean = false) {
 private fun portWords(g: LibGame): String {
     val port = if (g.appId.startsWith("04")) "Banana Native" else "Peanuts Native"
     return when (g.native) {
-        "supported" -> "Plays in $port"
-        "mismatch" -> "$port's profile is for ${g.nativeNote ?: "another version"}"
-        "experimental" -> "Experimental in $port"
-        else -> "No $port profile — plays in Eden"
+        "supported" -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_plays_in, port)
+        "mismatch" -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_profile_for, port, g.nativeNote ?: com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_another_version))
+        "experimental" -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_experimental_in, port)
+        else -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_no_profile, port)
     }
 }
 

@@ -1,5 +1,7 @@
 package com.nszconverter.ui.components
 
+import com.nszconverter.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -47,7 +49,7 @@ fun StorageWarningBanner(
             color = MaterialTheme.colorScheme.onErrorContainer,
         )
         TextButton(onClick = onChangeFolder) {
-            Text("Change folder")
+            Text(stringResource(R.string.ui_change_folder))
         }
     }
 }

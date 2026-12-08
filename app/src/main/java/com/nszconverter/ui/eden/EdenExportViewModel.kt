@@ -450,10 +450,12 @@ class EdenExportViewModel @Inject constructor(
                 if (ts.isEmpty()) { log("$label: no game found in it", Tr.s(R.string.edenwork_1_s_no_game_found_in, label)); continue }
                 val mine = ts.filter { it.appId.equals(app, true) && it.kind != 0 }
                 if (mine.isEmpty()) {
-                    log(if (ts.any { it.appId.equals(app, true) }) "$label: only the base game — nothing to add" else "$label: belongs to another game (${ts.first().name.ifEmpty { ts.first().appId }}) — skipped")
+                    log(if (ts.any { it.appId.equals(app, true) }) "$label: only the base game — nothing to add" else "$label: belongs to another game (${ts.first().name.ifEmpty { ts.first().appId }}) — skipped",
+                        if (ts.any { it.appId.equals(app, true) }) com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_e_only_base, label) else com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_e_other_game, label, ts.first().name.ifEmpty { ts.first().appId }))
                     continue
                 }
-                mine.forEach { t -> log("+ $label: ${if (t.kind == 1) "update" else "DLC"} ${t.displayVersion.ifEmpty { "" }} (v${t.version})") }
+                mine.forEach { t -> log("+ $label: ${if (t.kind == 1) "update" else "DLC"} ${t.displayVersion.ifEmpty { "" }} (v${t.version})",
+                    "+ $label: ${if (t.kind == 1) com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_update_lc) else "DLC"} ${t.displayVersion.ifEmpty { "" }} (v${t.version})") }
                 add += mine
             }
             _state.update { s -> s.copy(extraTitles = (s.extraTitles + add).distinctBy { it.file + "|" + it.titleId + "|" + it.version }) }
@@ -648,14 +650,15 @@ class EdenExportViewModel @Inject constructor(
         keyless.forEach { log("${it.name.ifEmpty { it.appId.uppercase() }}: ${it.type} ${it.displayVersion.ifEmpty { "v${it.version}" }} left out — ${noKeyReason(it)}", Tr.s(R.string.edenwork_1_s_2_s_3_s, it.name.ifEmpty { it.appId.uppercase() }, it.type, it.displayVersion.ifEmpty { "v${it.version}" }, noKeyReason(it))) }
         val broken = st.titles.filter { it.type != "Base" && it.missingNcas > 0 }
         // per game: what can't go in and why, shown in the popup next to the game (or in its list of games left out)
-        val leftOut = (keyless.map { it to shortNoKey(it) } + broken.map { it to "${it.missingNcas} of its files are missing from Eden's NAND — reinstall it in Eden" })
+        val leftOut = (keyless.map { it to shortNoKey(it) } + broken.map { it to com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_e_missing_ncas, it.missingNcas) })
             .groupBy({ it.first.appId.lowercase() }, { (t, why) -> "${t.type} ${t.displayVersion.ifEmpty { "v${t.version}" }}: $why" })
         val byGame = st.titles.filter { it.type != "Base" && it.missingNcas == 0 && it.missingTitleKeys == 0 }.groupBy { it.appId.lowercase() }
         val nameOf = st.titles.groupBy { it.appId.lowercase() }.mapValues { (k, l) -> l.firstOrNull { it.name.isNotEmpty() }?.name ?: k.uppercase() }
         val unbuildable = leftOut.filterKeys { it !in byGame }.map { (app, why) -> "${nameOf[app]}: ${why.joinToString("; ")}" }
         if (byGame.isEmpty()) {
-            log(if (keyless.isNotEmpty()) "Nothing to build: Eden's updates / DLC have no title key Kumquat can read (see above)." else "Eden has no updates or DLC installed.")
-            if (unbuildable.isNotEmpty()) _state.update { it.copy(notice = Tr.s(R.string.edenwork_nothing_can_be_built_n) + unbuildable.joinToString("\n") { "• $it" } + "\n\nFor missing title keys: add your title.keys in Settings → Title keys, then Read Eden again.") }
+            log(if (keyless.isNotEmpty()) "Nothing to build: Eden's updates / DLC have no title key Kumquat can read (see above)." else "Eden has no updates or DLC installed.",
+                if (keyless.isNotEmpty()) com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_e_nothing_nokey) else com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_e_nothing_installed))
+            if (unbuildable.isNotEmpty()) _state.update { it.copy(notice = Tr.s(R.string.edenwork_nothing_can_be_built_n) + unbuildable.joinToString("\n") { "• $it" } + "\n\n" + com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_e_missing_keys_hint)) }
             return
         }
         viewModelScope.launch {
@@ -669,18 +672,20 @@ class EdenExportViewModel @Inject constructor(
                 // the original game (version 0); a base with a version is a Kumquat .nsz with an update built in — Eden's updates don't patch onto that
                 val base = found.filter { it.kind == 0 && it.version == 0L }.minByOrNull { File(it.file).length() }
                 if (base == null) {
-                    skipped += "$gameName: " + (if (found.any { it.kind == 0 }) "only a .nsz with an update already built in was found — the original NSP / NSZ / XCI is needed" else "no base game file in your folders")
+                    skipped += "$gameName: " + (if (found.any { it.kind == 0 }) com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_e_only_built) else com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_e_no_base))
                     // the game itself is gone: no file of it in the folders and no base installed in Eden
                     if (found.none { it.kind == 0 } && st.titles.none { it.type == "Base" && it.appId.equals(app, true) })
                         orphans += gameName to st.titles.filter { it.type != "Base" && it.appId.equals(app, true) }
                     log(if (found.any { it.kind == 0 }) "$gameName: only a file with an update already built in (a Kumquat .nsz) found — skipped; the original NSP / NSZ / XCI is needed."
-                        else "$gameName: Eden has its update / DLC, but no base game file is in your folders — skipped.")
+                        else "$gameName: Eden has its update / DLC, but no base game file is in your folders — skipped.",
+                        if (found.any { it.kind == 0 }) com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_e_only_built_log, gameName)
+                        else com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_e_no_base_log, gameName))
                     continue
                 }
                 val inBase = found.filter { it.file == base.file && it.kind == 1 }.maxByOrNull { it.version }
                 // files of only updates / only DLC of this game, besides the base file
                 val byFile = found.filter { it.file != base.file && it.kind != 0 }.groupBy { it.file }
-                val fileUpd = byFile.filter { (_, t) -> t.all { it.kind == 1 } }.map { (f, t) -> t.maxBy { it.version }.let { UpdOpt(it.version, it.displayVersion, "file: ${File(f).name}", file = f) } }
+                val fileUpd = byFile.filter { (_, t) -> t.all { it.kind == 1 } }.map { (f, t) -> t.maxBy { it.version }.let { UpdOpt(it.version, it.displayVersion, com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_e_from_file, File(f).name), file = f) } }
                 val edenUpd = todo.filter { it.type == "Update" }.map { UpdOpt(it.version.toLong(), it.displayVersion, "Eden", eden = it) }
                 // an update inside the base file can't be left out: only ones at least as new can be chosen
                 val floor = inBase?.version ?: 0L
@@ -709,8 +714,8 @@ class EdenExportViewModel @Inject constructor(
             // every game found is listed for a yes before anything is queued: update, .nup / .nsz, or skip
             val ask = plans.map { askFor(it) }
             _state.update { it.copy(unlisted = ask, unlistedAll = true,
-                allSkipped = if (notBuilt.isEmpty()) null else "Can't be built, left out:\n" + notBuilt.joinToString("\n") { "• $it" } +
-                    (if (keyless.isNotEmpty()) "\n\nMissing title keys: add your title.keys in Settings → Title keys, then Read Eden again." else "")) }
+                allSkipped = if (notBuilt.isEmpty()) null else com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_e_cant_build) + "\n" + notBuilt.joinToString("\n") { "• $it" } +
+                    (if (keyless.isNotEmpty()) "\n\n" + com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_e_missing_keys) else "")) }
         }
     }
 
@@ -742,8 +747,8 @@ class EdenExportViewModel @Inject constructor(
 
     /** [noKeyReason] in a few words, for the popup. */
     private fun shortNoKey(t: EdenTitle) =
-        if (t.personalizedKeys > 0) "personalized ticket (tied to the console it was bought on) — no title key Kumquat can read"
-        else "no title key found"
+        if (t.personalizedKeys > 0) com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_e_personal_short)
+        else com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_e_no_key_short)
 
     /** Why a title can't be decrypted, and what to do. */
     private fun noKeyReason(t: EdenTitle) =
@@ -752,7 +757,7 @@ class EdenExportViewModel @Inject constructor(
 
     private fun updLabel(app: String, u: UpdOpt): String {
         val ok = listed(app) && com.nszconverter.nup.GameLists.mismatch(context, app, u.version, u.display.ifEmpty { null }) == null
-        return "${u.display.ifEmpty { "v${u.version}" }} · ${u.from}" + if (ok) " · matches the profile" else ""
+        return "${u.display.ifEmpty { "v${u.version}" }} · ${u.from}" + if (ok) " · " + com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_e_matches) else ""
     }
 
     /** A game of "Queue all games" as the popup shows it: index 0 the offered update, 1 the one picked from disk. */
@@ -779,7 +784,7 @@ class EdenExportViewModel @Inject constructor(
                 u == null -> log("${File(path).name}: no update of ${plan.gameName} in it.", Tr.s(R.string.edenwork_1_s_no_update_of_2, File(path).name, plan.gameName))
                 t.any { it.kind == 0 || !it.appId.equals(app, true) } -> log("${File(path).name}: holds more than an update of ${plan.gameName} — pick an update file.", Tr.s(R.string.edenwork_1_s_holds_more_than_an, File(path).name, plan.gameName))
                 else -> {
-                    val p2 = plan.copy(picked = UpdOpt(u.version, u.displayVersion, "from disk: ${File(path).name}", file = path))
+                    val p2 = plan.copy(picked = UpdOpt(u.version, u.displayVersion, com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_e_from_disk, File(path).name), file = path))
                     allPlans = allPlans.map { if (it.app == app) p2 else it }
                     _state.update { s -> s.copy(unlisted = s.unlisted.map { if (it.key == app) askFor(p2) else it }) }
                 }
@@ -849,7 +854,7 @@ class EdenExportViewModel @Inject constructor(
     private suspend fun pollProgress() {
         while (kotlinx.coroutines.currentCoroutineContext().isActive) {
             val p = runCatching { JSONObject(py.callAttr("get_progress").toString()).optDouble("fraction", 0.0).toFloat() }.getOrDefault(0f)
-            _state.update { it.copy(progress = p) }; com.nszconverter.tasks.TaskQueue.progress(p, "Taking it out of Eden")
+            _state.update { it.copy(progress = p) }; com.nszconverter.tasks.TaskQueue.progress(p, com.nszconverter.util.Tr.s(R.string.msg_taking_it_out_of_eden))
             delay(300)
         }
     }

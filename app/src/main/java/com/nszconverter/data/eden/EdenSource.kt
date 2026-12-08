@@ -1,5 +1,6 @@
 package com.nszconverter.data.eden
 
+import com.nszconverter.R
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -255,16 +256,16 @@ class EdenSource @Inject constructor(
         }.getOrNull().orEmpty()
 
         // Eden's app folder: the picked one when it has a config, else one granted earlier through Eden's picker
-        onStatus("Reading Eden's settings…")
+        onStatus(com.nszconverter.util.Tr.s(R.string.msg_reading_eden_s_settings))
         var appFs: Fs? = null; var appRoot = ""; var appLabel = ""
         var cfgText = configIn(treeFs, rootId)
-        if (cfgText != null) { appFs = treeFs; appRoot = rootId; appLabel = providerLabelFor(tree)?.let { "$it's app folder" } ?: "the picked folder" }
+        if (cfgText != null) { appFs = treeFs; appRoot = rootId; appLabel = providerLabelFor(tree)?.let { com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_app_folder_of, it) } ?: com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_the_picked_folder) }
         else for (p in detectProviders()) {
             if (p.authority == tree.authority) continue
             val g = grantedTree(p.authority) ?: continue
             val fs = TreeFs(g); val r = runCatching { DocumentsContract.getTreeDocumentId(g) }.getOrNull() ?: continue
             val t = runCatching { configIn(fs, r) }.getOrNull() ?: continue
-            appFs = fs; appRoot = r; appLabel = "${p.label}'s app folder"; cfgText = t; break
+            appFs = fs; appRoot = r; appLabel = com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_app_folder_of, p.label); cfgText = t; break
         }
         val cfg = cfgText?.let { parseConfig(it) }
         val app: Fs? = appFs
@@ -272,7 +273,7 @@ class EdenSource @Inject constructor(
         // the NAND: where Eden's config says, when that's outside its app folder and readable by path
         var nandFs: Fs = treeFs
         var nandRoot = rootId; var nandRootName = rootName
-        var nandWhere = providerLabelFor(tree)?.let { "$it's app folder" } ?: "the picked folder"
+        var nandWhere = providerLabelFor(tree)?.let { com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_app_folder_of, it) } ?: com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_the_picked_folder)
         var nandUnreadable: String? = null
         cfg?.nand?.let { n ->
             val rel = relInApp(n)
@@ -289,11 +290,11 @@ class EdenSource @Inject constructor(
             Unit
         }
 
-        onStatus("Looking for user/Contents/registered…")
+        onStatus(com.nszconverter.util.Tr.s(R.string.msg_looking_for_user_contents_registered))
         val reg = findRegistered(nandFs, nandRoot, nandRootName)
             ?: throw IllegalStateException(
-                nandUnreadable?.let { "Eden's NAND is at $it, which Kumquat can't read — turn on All files access (Settings), then Read Eden again." }
-                    ?: "No user/Contents/registered folder found. Open your Eden app with its button (or pick the NAND folder)."
+                nandUnreadable?.let { com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_eden_nand_unreadable, it) }
+                    ?: com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_eden_no_registered)
             )
         val (registered, regPath) = reg
 
@@ -323,7 +324,7 @@ class EdenSource @Inject constructor(
                     walk(d.id, path)
                 }
             }
-            onStatus("Found ${ncas.length()} NCAs…")
+            onStatus(com.nszconverter.util.Tr.s(R.string.msg_found_1_s_ncas, ncas.length()))
         }
         walk(registered.id, "")
 
@@ -355,12 +356,12 @@ class EdenSource @Inject constructor(
         cfg?.save?.let { sd ->
             val rel = relInApp(sd)
             if (rel != null && app != null) app.walk(appRoot, *(rel.split('/').filter { it.isNotEmpty() } + listOf("system", "save")).toTypedArray())
-                ?.let { ticketsFrom(app, it.id, "Eden's save folder ($appLabel)") }
+                ?.let { ticketsFrom(app, it.id, com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_eden_save_folder, appLabel)) }
             else if (rel == null && java.io.File(sd, "system/save").isDirectory) ticketsFrom(FileFs(), java.io.File(sd, "system/save").absolutePath, sd)
             Unit
         }
-        nandFs.walk(nandRoot, "system", "save")?.let { ticketsFrom(nandFs, it.id, "the NAND") }
-            ?: userRootOf(nandFs, nandRoot, regPath)?.let { u -> nandFs.walk(u, "nand", "system", "save")?.let { ticketsFrom(nandFs, it.id, "the NAND") } }
+        nandFs.walk(nandRoot, "system", "save")?.let { ticketsFrom(nandFs, it.id, com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_the_nand)) }
+            ?: userRootOf(nandFs, nandRoot, regPath)?.let { u -> nandFs.walk(u, "nand", "system", "save")?.let { ticketsFrom(nandFs, it.id, com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_the_nand)) } }
 
         val req = JSONObject()
             .put("ncas", ncas)

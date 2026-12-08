@@ -101,7 +101,7 @@ fun SettingsScreen(
                             com.nszconverter.util.TitleKeys.add(ctx, t)
                         }
                         n = com.nszconverter.util.TitleKeys.count(ctx)
-                        android.widget.Toast.makeText(ctx, "$added new title keys, $n in total", android.widget.Toast.LENGTH_SHORT).show()
+                        android.widget.Toast.makeText(ctx, com.nszconverter.util.Tr.s(R.string.msg_1_s_new_title_keys_2, added, n), android.widget.Toast.LENGTH_SHORT).show()
                     }
                 }
                 Text(
@@ -124,7 +124,7 @@ fun SettingsScreen(
             Divider()
 
             // -------- All files access + game folders
-            com.nszconverter.ui.components.SetupCard(title = "Files and game folders")
+            com.nszconverter.ui.components.SetupCard(title = stringResource(R.string.ui_files_and_game_folders))
 
             Divider()
 
@@ -289,8 +289,8 @@ fun SettingsScreen(
                 Spacer(Modifier.height(12.dp))
                 Text(stringResource(R.string.settings_author), style = MaterialTheme.typography.bodyMedium)
                 LinkText(
-                    text = stringResource(R.string.settings_github_author),
-                    url = "https://github.com/ArticunoFruna",
+                    text = "github.com/ArticunoFruna/nsz-to-nsp-android",
+                    url = "https://github.com/ArticunoFruna/nsz-to-nsp-android",
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(stringResource(R.string.settings_credits), style = MaterialTheme.typography.bodyMedium)

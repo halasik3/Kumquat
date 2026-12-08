@@ -138,14 +138,14 @@ private fun StatusTrailing(job: ConversionJob, color: Color) {
 private fun ConversionJob.statusLine(): String {
     val size = sizeBytes.humanBytes()
     return when (status) {
-        JobStatus.QUEUED -> "Queued · $size"
+        JobStatus.QUEUED -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_queued_size, size)
         JobStatus.RUNNING -> {
             val pct = (progress * 100).toInt()
-            val eta = if (etaSeconds >= 0) " · ${etaSeconds.humanSeconds()} left" else ""
+            val eta = if (etaSeconds >= 0) " · " + com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_left, etaSeconds.humanSeconds()) else ""
             "$pct%  ·  $size$eta"
         }
-        JobStatus.SUCCESS -> "Done · ${durationSeconds.toInt().humanSeconds()}"
-        JobStatus.FAILED -> failureReason?.name ?: "Error"
-        JobStatus.CANCELLED -> "Cancelled"
+        JobStatus.SUCCESS -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.notify_done) + " · ${durationSeconds.toInt().humanSeconds()}"
+        JobStatus.FAILED -> failureReason?.name ?: com.nszconverter.util.Tr.s(com.nszconverter.R.string.edenwork_error)
+        JobStatus.CANCELLED -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_cancelled)
     }
 }

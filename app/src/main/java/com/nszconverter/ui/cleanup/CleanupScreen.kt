@@ -142,14 +142,14 @@ fun CleanupScreen(padding: PaddingValues, vm: CleanupViewModel = hiltViewModel()
                 )
             }
 
-            if (!com.nszconverter.ui.components.setupDone(ctx)) item { com.nszconverter.ui.components.SetupCard(title = "Finish setup") }
+            if (!com.nszconverter.ui.components.setupDone(ctx)) item { com.nszconverter.ui.components.SetupCard(title = stringResource(R.string.ui_finish_setup)) }
 
             item {
                 Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                     Column(Modifier.padding(16.dp)) {
                         Text(stringResource(R.string.cleanup_where_to_look), style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.height(6.dp))
-                        val globals = listOfNotNull(com.nszconverter.util.GlobalFolders.switch1(ctx)?.let { "Switch 1 games" to it }, com.nszconverter.util.GlobalFolders.switch2(ctx)?.let { "Switch 2 games" to it })
+                        val globals = listOfNotNull(com.nszconverter.util.GlobalFolders.switch1(ctx)?.let { com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_switch1_games) to it }, com.nszconverter.util.GlobalFolders.switch2(ctx)?.let { com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_switch2_games) to it })
                         globals.forEach { (what, f) ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Outlined.Folder, null, tint = MaterialTheme.colorScheme.primary)
@@ -166,14 +166,14 @@ fun CleanupScreen(padding: PaddingValues, vm: CleanupViewModel = hiltViewModel()
                                 Icon(Icons.Outlined.Folder, null, tint = MaterialTheme.colorScheme.secondary)
                                 Spacer(Modifier.width(8.dp))
                                 Text(f.removePrefix(stringResource(R.string.cleanup_storage_emulated_0)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                IconButton(onClick = { vm.removeFolder(f) }, enabled = !st.busy) { Icon(Icons.Outlined.Close, "Remove") }
+                                IconButton(onClick = { vm.removeFolder(f) }, enabled = !st.busy) { Icon(Icons.Outlined.Close, stringResource(R.string.ui_remove)) }
                             }
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Outlined.Inventory2, null, tint = MaterialTheme.colorScheme.secondary)
                             Spacer(Modifier.width(8.dp))
                             Text(st.edenLabel?.let { stringResource(R.string.cleanup_eden_1_s, it) } ?: stringResource(R.string.cleanup_eden_not_included), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                            if (st.edenUri != null) IconButton(onClick = vm::clearEden, enabled = !st.busy) { Icon(Icons.Outlined.Close, "Remove") }
+                            if (st.edenUri != null) IconButton(onClick = vm::clearEden, enabled = !st.busy) { Icon(Icons.Outlined.Close, stringResource(R.string.ui_remove)) }
                         }
                         Spacer(Modifier.height(6.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -289,7 +289,7 @@ private fun GameRow(game: String, list: List<Candidate>, selected: Set<String>, 
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Icon(if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, if (open) "Close" else "Open",
+            Icon(if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, if (open) stringResource(R.string.ui_close) else stringResource(R.string.ui_open),
                 modifier = Modifier.padding(horizontal = 12.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -306,7 +306,7 @@ private fun CandidateRow(c: Candidate, checked: Boolean, enabled: Boolean, modif
             Checkbox(checked = checked, onCheckedChange = null, enabled = enabled, modifier = Modifier.padding(top = 10.dp, start = 4.dp, end = 4.dp))
             Column(Modifier.weight(1f).padding(top = 6.dp, end = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    val (label, color) = "DELETE" to MaterialTheme.colorScheme.error
+                    val (label, color) = com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_delete_caps) to MaterialTheme.colorScheme.error
                     Text(label, style = MaterialTheme.typography.labelSmall, color = color)
                     Spacer(Modifier.width(8.dp))
                     Text(if (c.holder.format == "eden") stringResource(R.string.cleanup_eden) else c.holder.format.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -150,7 +150,7 @@ object TaskQueue {
         val bm = app.getSystemService(Context.BATTERY_SERVICE) as? android.os.BatteryManager ?: return
         val pct = bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
         if (pct in 1 until 30 && !bm.isCharging) android.os.Handler(android.os.Looper.getMainLooper()).post {
-            android.widget.Toast.makeText(app, "Battery at $pct% and not charging — plug in for long jobs. If it runs out, the job can be started again.", android.widget.Toast.LENGTH_LONG).show()
+            android.widget.Toast.makeText(app, com.nszconverter.util.Tr.s(R.string.msg_battery_at_1_s_and_not, pct), android.widget.Toast.LENGTH_LONG).show()
         }
     }
 
@@ -336,9 +336,9 @@ object TaskQueue {
                 Progress.nupTools()?.let { (f, l) -> set(f, l); return@runCatching }
                 val c = py.getModule("converter").callAttr("get_progress")
                 val cp = c.callAttr("get", "phase")?.toString() ?: "idle"
-                if (cp != "idle") { set(c.callAttr("get", "fraction")?.toFloat() ?: 0f, if (cp == "verifying") "Checking" else "Compressing"); return@runCatching }
+                if (cp != "idle") { set(c.callAttr("get", "fraction")?.toFloat() ?: 0f, if (cp == "verifying") com.nszconverter.util.Tr.s(com.nszconverter.R.string.progress_checking) else com.nszconverter.util.Tr.s(com.nszconverter.R.string.progress_compressing)); return@runCatching }
                 val e = JSONObject(py.getModule("eden_export").callAttr("get_progress").toString())
-                if (e.optString("phase", "idle") != "idle") set(e.optDouble("fraction", 0.0).toFloat(), "Taking it out of Eden")
+                if (e.optString("phase", "idle") != "idle") set(e.optDouble("fraction", 0.0).toFloat(), com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_taking_out_of_eden))
             }
             delay(500)
         }

@@ -1,5 +1,6 @@
 package com.nszconverter.update
 
+import com.nszconverter.R
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -72,7 +73,7 @@ object Updater {
             val r = Release(o.getInt("versionCode"), o.optString("versionName"), o.optString("commit"), o.optBoolean("signed"))
             // an unsigned (throwaway-key) build can't install over this one: not offered
             if (r.versionCode > BuildConfig.VERSION_CODE && r.signed) State.Available(r) else State.UpToDate
-        }.getOrElse { if (it.message == "HTTP 404") State.UpToDate else State.Failed("Couldn't check for updates: ${it.message}") }   // a release from before version.json was attached
+        }.getOrElse { if (it.message == "HTTP 404") State.UpToDate else State.Failed(com.nszconverter.util.Tr.s(R.string.msg_couldn_t_check_for_updates_1, it.message)) }   // a release from before version.json was attached
         if (quiet && s !is State.Available) return@withContext _state.value
         _state.value = s
         s
@@ -98,7 +99,7 @@ object Updater {
             }
             if (total > 0 && apk.length() != total) error("download incomplete")
             _state.value = State.Ready(r, apk)
-        }.onFailure { apk.delete(); _state.value = State.Failed("Download failed: ${it.message}") }
+        }.onFailure { apk.delete(); _state.value = State.Failed(com.nszconverter.util.Tr.s(R.string.msg_download_failed_1_s, it.message)) }
     }
 
     /** Android's installer for the downloaded APK (asks for "install unknown apps" first if needed). */

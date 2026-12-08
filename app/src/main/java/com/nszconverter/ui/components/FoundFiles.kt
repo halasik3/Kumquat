@@ -40,7 +40,7 @@ fun FoundFiles(
     if (editing) SearchFoldersDialog(onDismiss = { editing = false; onRescan() })
     Column(Modifier.padding(top = 8.dp)) {
         Text(stringResource(R.string.tools_found_in_your_folders), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(stringResource(R.string.tools_searched_1_s_nothing_is_added, folders.ifEmpty { "nothing yet" }),
+        Text(stringResource(R.string.tools_searched_1_s_nothing_is_added, folders.ifEmpty { stringResource(R.string.ui_nothing_yet) }),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (finding) { Spacer(Modifier.height(4.dp)); LinearProgressIndicator(Modifier.padding(vertical = 2.dp)) }
         else if (found.isEmpty()) Text(stringResource(R.string.tools_nothing_newer_for_this_game), style = MaterialTheme.typography.bodySmall)

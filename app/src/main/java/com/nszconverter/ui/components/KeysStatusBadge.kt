@@ -28,19 +28,19 @@ fun KeysStatusBadge(
     val (icon, label, container, content) = when (status) {
         is KeysStatus.Valid -> Quad(
             Icons.Outlined.Key,
-            "${status.keyCount} keys",
+            com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_keys, status.keyCount),
             MaterialTheme.colorScheme.tertiaryContainer,
             MaterialTheme.colorScheme.onTertiaryContainer,
         )
         is KeysStatus.Invalid -> Quad(
             Icons.Outlined.KeyOff,
-            "Invalid keys",
+            com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_invalid_keys),
             MaterialTheme.colorScheme.errorContainer,
             MaterialTheme.colorScheme.onErrorContainer,
         )
         KeysStatus.NotConfigured -> Quad(
             Icons.Outlined.KeyOff,
-            "No keys",
+            com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_no_keys),
             MaterialTheme.colorScheme.errorContainer,
             MaterialTheme.colorScheme.onErrorContainer,
         )

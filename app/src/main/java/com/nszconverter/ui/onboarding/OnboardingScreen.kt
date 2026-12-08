@@ -124,7 +124,7 @@ fun OnboardingScreen(
                     Text(stringResource(R.string.setup_set_these_once_every_tool_then),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(12.dp))
-                    com.nszconverter.ui.components.SetupCard(title = "Setup")
+                    com.nszconverter.ui.components.SetupCard(title = stringResource(R.string.ui_setup))
                     Spacer(Modifier.height(12.dp))
                     val ctx = androidx.compose.ui.platform.LocalContext.current
                     var keep by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.nszconverter.util.UpdateKeep.get(ctx) ?: com.nszconverter.util.UpdateKeep.BOTH) }
@@ -225,8 +225,8 @@ private fun PagerIndicator(currentPage: Int, total: Int) {
 @Composable
 private fun KeysStatusLine(status: KeysStatus) {
     val text = when (status) {
-        is KeysStatus.Valid -> "✓ ${status.keyCount} keys loaded"
-        is KeysStatus.Invalid -> "✗ Invalid file: ${status.rawError}"
+        is KeysStatus.Valid -> "✓ " + com.nszconverter.util.Tr.s(com.nszconverter.R.string.settings_keys_status_ok, status.keyCount)
+        is KeysStatus.Invalid -> "✗ " + com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_invalid_file, status.rawError)
         KeysStatus.NotConfigured -> ""
     }
     if (text.isNotEmpty()) {

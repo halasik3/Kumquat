@@ -51,7 +51,7 @@ fun JobDetailScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(job?.displayName ?: "Job") },
+                title = { Text(job?.displayName ?: stringResource(R.string.ui_job)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)

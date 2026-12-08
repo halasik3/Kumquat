@@ -48,7 +48,7 @@ fun Long.dayLabel(now: Long = System.currentTimeMillis()): String {
     val n = java.util.Calendar.getInstance().apply { timeInMillis = now }
     val sameYear = c.get(java.util.Calendar.YEAR) == n.get(java.util.Calendar.YEAR)
     val dayDiff = if (sameYear) n.get(java.util.Calendar.DAY_OF_YEAR) - c.get(java.util.Calendar.DAY_OF_YEAR) else 999
-    return when (dayDiff) { 0 -> "Today"; 1 -> "Yesterday"; else -> formatTimestamp(if (sameYear) "EEE, d MMM" else "d MMM yyyy") }
+    return when (dayDiff) { 0 -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_today); 1 -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_yesterday); else -> formatTimestamp(if (sameYear) "EEE, d MMM" else "d MMM yyyy") }
 }
 
 /** A duration in plain words: "40 s", "3 min", "1 h 12 min". */

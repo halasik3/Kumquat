@@ -67,11 +67,11 @@ fun RepackScreen(padding: PaddingValues, open: (String) -> Unit) {
     androidx.compose.runtime.LaunchedEffect(peanuts.changeSerial, banana.changeSerial) {
         if (peanuts.changeSerial > shownP && peanuts.changes != null) {
             shownP = peanuts.changeSerial
-            snack.showSnackbar("Peanuts Native's game list updated: ${peanuts.changes}")
+            snack.showSnackbar(com.nszconverter.util.Tr.s(R.string.msg_peanuts_native_s_game_list_updated, peanuts.changes))
         }
         if (banana.changeSerial > shownB && banana.changes != null) {
             shownB = banana.changeSerial
-            snack.showSnackbar("Banana Native's game list updated: ${banana.changes}")
+            snack.showSnackbar(com.nszconverter.util.Tr.s(R.string.msg_banana_native_s_game_list_updated, banana.changes))
         }
     }
     val red = MaterialTheme.colorScheme.primary
@@ -109,7 +109,7 @@ fun RepackScreen(padding: PaddingValues, open: (String) -> Unit) {
                     ),
                 )
             }
-            if (!com.nszconverter.ui.components.setupDone(ctx)) item(span = full) { com.nszconverter.ui.components.SetupCard(title = "Finish setup") }
+            if (!com.nszconverter.ui.components.setupDone(ctx)) item(span = full) { com.nszconverter.ui.components.SetupCard(title = stringResource(R.string.ui_finish_setup)) }
             item { GridTile(stringResource(R.string.repack_eden_installs), stringResource(R.string.repack_from_eden), Icons.Outlined.Inventory2, red) { open(RepackRoutes.EDEN) } }
             item { GridTile(stringResource(R.string.repack_game_files), stringResource(R.string.repack_switch_1_files), Icons.Outlined.SportsEsports, red) { open(RepackRoutes.GAME) } }
             item { GridTile(stringResource(R.string.repack_dump_folder), stringResource(R.string.repack_switch_2_dumps), Icons.Outlined.FolderZip, blue) { open(RepackRoutes.FOLDER) } }
@@ -182,10 +182,10 @@ fun GameListStatus(lists: List<Pair<String, com.nszconverter.nup.GameList.Status
                 Text(stringResource(R.string.repack_game_lists_for_version_checks), style = MaterialTheme.typography.labelLarge)
                 lists.forEach { (name, s) ->
                     val line = when {
-                        s.updating -> "updating…"
-                        s.failed != null -> "couldn't update (${s.failed}) — copy from ${ago(s.listDate)}"
-                        s.checked > 0 -> "up to date · checked ${ago(s.checked)}"
-                        else -> "built-in copy · not checked yet"
+                        s.updating -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_gl_updating)
+                        s.failed != null -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_gl_failed, s.failed, ago(s.listDate))
+                        s.checked > 0 -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_gl_uptodate, ago(s.checked))
+                        else -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_gl_builtin)
                     }
                     Text(stringResource(R.string.repack_1_s_2_s_games_3, name, s.games, line), style = MaterialTheme.typography.bodySmall,
                         color = if (s.failed != null) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant)
@@ -198,18 +198,18 @@ fun GameListStatus(lists: List<Pair<String, com.nszconverter.nup.GameList.Status
 }
 
 private fun ago(t: Long): String {
-    if (t <= 0) return "unknown"
+    if (t <= 0) return com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_ago_unknown)
     val m = (System.currentTimeMillis() - t) / 60000
     return when {
-        m < 1 -> "just now"
-        m < 60 -> "$m min ago"
-        m < 48 * 60 -> "${m / 60} h ago"
-        else -> "${m / 1440} days ago"
+        m < 1 -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_ago_now)
+        m < 60 -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_ago_min, m)
+        m < 48 * 60 -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_ago_h, m / 60)
+        else -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_ago_days, m / 1440)
     }
 }
 
 /** The back arrow of a Repack page. */
 @Composable
 fun BackArrow(onBack: () -> Unit) {
-    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back") }
+    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.ui_back)) }
 }

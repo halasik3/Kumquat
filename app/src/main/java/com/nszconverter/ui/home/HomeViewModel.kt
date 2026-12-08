@@ -167,7 +167,7 @@ class HomeViewModel @Inject constructor(
                 val name = fileManager.queryDisplayName(uri) ?: continue
                 val file = fileManager.resolveDocumentToPath(uri, requireExists = true)
                 if (file == null || outDir == null) {
-                    android.widget.Toast.makeText(context, "$name: pick it (and the output folder) on the phone storage or SD card, with All files access on.", android.widget.Toast.LENGTH_LONG).show()
+                    android.widget.Toast.makeText(context, com.nszconverter.util.Tr.s(R.string.msg_1_s_pick_it_and_the, name), android.widget.Toast.LENGTH_LONG).show()
                     continue
                 }
                 if (file.absolutePath in offList && file.absolutePath !in asNup.orEmpty()) {
@@ -189,7 +189,7 @@ class HomeViewModel @Inject constructor(
                 com.nszconverter.tasks.TaskQueue.add("$name → .${Formats.extensionOf(Formats.outputName(name))}", "CONVERT") { convert(uri, name, Uri.parse(output)) }
             }
             if (skipped.isNotEmpty()) android.widget.Toast.makeText(context,
-                "Kept as they are (already compressed for Eden): ${skipped.joinToString(", ")}", android.widget.Toast.LENGTH_LONG).show()
+                com.nszconverter.util.Tr.s(R.string.msg_kept_as_they_are_already_compressed, skipped.joinToString(", ")), android.widget.Toast.LENGTH_LONG).show()
             _pending.value = emptyList()
         }
     }
@@ -215,10 +215,10 @@ class HomeViewModel @Inject constructor(
         try {
             val input = direct ?: copy!!.also {
                 log(Tr.s(R.string.jobwork_copying_the_file_to_app_storage))
-                com.nszconverter.tasks.TaskQueue.progress(0f, "Copying")
+                com.nszconverter.tasks.TaskQueue.progress(0f, com.nszconverter.util.Tr.s(R.string.msg_copying))
                 if (!fileManager.copyUriToFile(src, it) || it.length() == 0L) fail("Couldn't read $name", Tr.s(R.string.jobwork_couldn_t_read_1_s, name))
             }
-            com.nszconverter.tasks.TaskQueue.progress(0f, if (compress) "Compressing" else "Decompressing")
+            com.nszconverter.tasks.TaskQueue.progress(0f, if (compress) com.nszconverter.util.Tr.s(R.string.msg_compressing) else com.nszconverter.util.Tr.s(R.string.msg_decompressing))
             val p = prefs.preferences.first()
             val r = if (compress) python.compress(input.absolutePath, tmp.absolutePath, p.compressionLevel,
                 Runtime.getRuntime().availableProcessors().coerceIn(1, 8), p.verifyIntegrity)
@@ -229,7 +229,7 @@ class HomeViewModel @Inject constructor(
             }
             val made = java.io.File(r.outputPath)
             if (!made.exists() || made.length() == 0L) fail("nsz didn't write an output file", Tr.s(R.string.jobwork_nsz_didn_t_write_an_output))
-            com.nszconverter.tasks.TaskQueue.progress(0.97f, "Saving")
+            com.nszconverter.tasks.TaskQueue.progress(0.97f, com.nszconverter.util.Tr.s(R.string.msg_saving))
             val outName = fileManager.sanitizeFileName(Formats.outputName(name))
             fileManager.moveOrCopyToTree(made, outTree, outName) ?: fail("Couldn't write to the output folder", Tr.s(R.string.jobwork_couldn_t_write_to_the_output))
             log("✓ $outName (${made.length().humanBytes()}) in %.0f s".format(r.durationSeconds))

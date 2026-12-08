@@ -49,8 +49,8 @@ class NSZConverterApp : Application(), Configuration.Provider {
             }
             mgr.createNotificationChannel(channel)
             mgr.createNotificationChannel(
-                NotificationChannel(DONE_CHANNEL_ID, "Finished jobs", NotificationManager.IMPORTANCE_DEFAULT)
-                    .apply { description = "A job in the queue finished or failed while Kumquat was in the background" },
+                NotificationChannel(DONE_CHANNEL_ID, com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_notif_done_channel), NotificationManager.IMPORTANCE_DEFAULT)
+                    .apply { description = com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_notif_done_desc) },
             )
         }
     }

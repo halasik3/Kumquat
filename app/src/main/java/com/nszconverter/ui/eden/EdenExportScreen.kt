@@ -125,7 +125,7 @@ fun EdenExportScreen(
                 navigationIcon = { com.nszconverter.ui.repack.BackArrow(onBack) },
                 actions = {
                     IconButton(onClick = { viewModel.refresh(); viewModel.scan() }, enabled = !state.busy) {
-                        Icon(Icons.Outlined.Refresh, "Rescan")
+                        Icon(Icons.Outlined.Refresh, stringResource(R.string.ui_rescan))
                     }
                 },
             )
@@ -200,9 +200,9 @@ fun EdenExportScreen(
                         // what Read Eden found where: games (NAND), keys, tickets — each with a fix when missing
                         state.where?.let { w ->
                             Spacer(Modifier.height(6.dp))
-                            WhereRow(true, "Games (NAND)", "${w.nand.removePrefix("/storage/")} · ${w.ncas} files")
-                            WhereRow(w.keys != null, "Title keys", w.keys ?: "not found — open your Eden app with its button, or add title.keys in Settings")
-                            WhereRow(w.ticketSaves > 0, "Tickets", w.tickets ?: "none found (keys come from title.keys only)")
+                            WhereRow(true, stringResource(R.string.ui_games_nand), stringResource(R.string.ui_1_s_2_s_files, w.nand.removePrefix("/storage/"), w.ncas))
+                            WhereRow(w.keys != null, stringResource(R.string.ui_title_keys), w.keys ?: stringResource(R.string.ui_not_found_open_your_eden_app))
+                            WhereRow(w.ticketSaves > 0, stringResource(R.string.ui_tickets), w.tickets ?: stringResource(R.string.ui_none_found_keys_come_from_title))
                             if (w.newFolders.isNotEmpty()) {
                                 Text(stringResource(R.string.eden_eden_s_game_folders_1_s, w.newFolders.joinToString(", ") { it.removePrefix("/storage/") }), style = MaterialTheme.typography.bodySmall)
                                 TextButton(onClick = viewModel::addEdenFolders, enabled = !state.busy) { Text(stringResource(R.string.eden_search_these_for_base_files_updates)) }
@@ -237,7 +237,7 @@ fun EdenExportScreen(
                         Text(stringResource(R.string.eden_save_as), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 4.dp)) {
                             val mode = if (state.asNup) 2 else if (state.compress) 0 else 1
-                            listOf("One .nup", ".nsz", ".nsp").forEachIndexed { i, label ->
+                            listOf(com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_one_nup), ".nsz", ".nsp").forEachIndexed { i, label ->
                                 val m = listOf(2, 0, 1)[i]
                                 val on = mode == m
                                 val click = { viewModel.setAsNup(m == 2); if (m != 2) viewModel.setCompress(m == 0) }
@@ -257,7 +257,7 @@ fun EdenExportScreen(
                         if (!state.asNup) {
                             Spacer(Modifier.height(6.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                listOf(true to "One file per game", false to "One file each").forEach { (v, label) ->
+                                listOf(true to com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_one_file_per_game), false to com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_one_file_each)).forEach { (v, label) ->
                                     if (state.combine == v) Button(onClick = { viewModel.setCombine(v) }, enabled = !state.busy) { Text(label) }
                                     else OutlinedButton(onClick = { viewModel.setCombine(v) }, enabled = !state.busy) { Text(label) }
                                 }
@@ -379,14 +379,14 @@ fun EdenExportScreen(
             // always visible: says what's still missing instead of hiding
             item {
                 val reason = when {
-                    !state.keysOk -> "Add prod.keys in Settings first"
-                    state.sourceUri == null -> "Step 1: tap your Eden app above"
-                    state.busy && state.titles.isEmpty() -> "Reading Eden…"
-                    state.titles.isEmpty() && !(state.asNup && state.baseFile != null) -> "Nothing installed found in Eden — see the log below"
-                    state.outputUri == null && !(state.asNup && state.defaultDir != null) -> "Step 2: choose an output folder"
-                    state.asNup && !state.allFiles -> "Turn on All files access (Repack → Game files)"
-                    state.asNup && state.baseFile == null -> "Pick the base game file"
-                    !state.asNup && state.selected.none { id -> state.visibleTitles.any { it.metaId == id } } -> "Tick what to export"
+                    !state.keysOk -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_e_add_keys)
+                    state.sourceUri == null -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_e_step1)
+                    state.busy && state.titles.isEmpty() -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.cleanwork_reading_eden)
+                    state.titles.isEmpty() && !(state.asNup && state.baseFile != null) -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_e_nothing)
+                    state.outputUri == null && !(state.asNup && state.defaultDir != null) -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_e_step2)
+                    state.asNup && !state.allFiles -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_e_allfiles)
+                    state.asNup && state.baseFile == null -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_e_pick_base)
+                    !state.asNup && state.selected.none { id -> state.visibleTitles.any { it.metaId == id } } -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_e_tick)
                     else -> null
                 }
                 Button(
@@ -450,8 +450,8 @@ private fun TitleRow(
             }
             when (itemState) {
                 ItemState.RUNNING -> CircularProgressIndicator(Modifier.padding(8.dp).width(20.dp).height(20.dp), strokeWidth = 2.dp)
-                ItemState.DONE -> Icon(Icons.Outlined.CheckCircle, "Done", tint = MaterialTheme.colorScheme.primary)
-                ItemState.FAILED -> Icon(Icons.Outlined.ErrorOutline, "Failed", tint = MaterialTheme.colorScheme.error)
+                ItemState.DONE -> Icon(Icons.Outlined.CheckCircle, stringResource(R.string.ui_done), tint = MaterialTheme.colorScheme.primary)
+                ItemState.FAILED -> Icon(Icons.Outlined.ErrorOutline, stringResource(R.string.ui_failed), tint = MaterialTheme.colorScheme.error)
                 else -> {}
             }
         }

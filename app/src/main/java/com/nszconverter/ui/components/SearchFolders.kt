@@ -43,7 +43,7 @@ fun SearchFoldersEditor(onChange: () -> Unit = {}) {
     val folders = remember(serial) { FileFinder.extraFolders(ctx) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
         val f = uri?.let { com.nszconverter.util.FileManager(ctx.applicationContext).resolveTreeToDir(it) }
-        if (uri != null && (f == null || !f.isDirectory)) Toast.makeText(ctx, "That folder can't be read as a path. Turn on All files access and pick one on the phone storage or SD card.", Toast.LENGTH_LONG).show()
+        if (uri != null && (f == null || !f.isDirectory)) Toast.makeText(ctx, com.nszconverter.util.Tr.s(R.string.msg_that_folder_can_t_be_read), Toast.LENGTH_LONG).show()
         if (f != null && f.isDirectory) { FileFinder.addFolder(ctx, f.absolutePath); serial++; onChange() }
     }
     Column {
@@ -51,7 +51,7 @@ fun SearchFoldersEditor(onChange: () -> Unit = {}) {
             stringResource(R.string.settings_searched_for_base_games_updates_and),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        FolderRow(FileFinder.downloads(), "Download — always searched", null)
+        FolderRow(FileFinder.downloads(), stringResource(R.string.ui_download_always_searched), null)
         folders.forEach { f -> FolderRow(f, null) { FileFinder.removeFolder(ctx, f); serial++; onChange() } }
         FilledTonalButton(onClick = { pick.launch(null) }) { Text(stringResource(R.string.settings_add_folder)) }
     }
@@ -66,7 +66,7 @@ private fun FolderRow(path: String, note: String?, onRemove: (() -> Unit)?) {
             Text(path.removePrefix(stringResource(R.string.settings_storage_emulated_0)), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
-        if (onRemove != null) IconButton(onClick = onRemove) { Icon(Icons.Outlined.Close, "Remove") }
+        if (onRemove != null) IconButton(onClick = onRemove) { Icon(Icons.Outlined.Close, stringResource(R.string.ui_remove)) }
     }
 }
 

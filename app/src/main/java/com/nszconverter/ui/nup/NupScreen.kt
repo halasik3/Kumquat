@@ -131,7 +131,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
 
     if (st.unlisted.isNotEmpty()) com.nszconverter.ui.components.UnlistedDialog(
         st.unlisted,
-        nszNote = if (st.unlistedConv) "the file compressed for Eden instead (an .nsp / .xci becomes .nsz / .xcz; an .nsz / .xcz stays as it is)" else "a .nsz for Eden (game, update and DLC in one file)",
+        nszNote = if (st.unlistedConv) com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_nsz_note_conv) else com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_nsz_note),
         onDone = vm::answerUnlisted, onCancel = vm::cancelUnlisted,
     )
 
@@ -191,7 +191,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
 
             // ---------------------------------------------------------------- 1
             if (tool == NupTool.GAME) item {
-                ToolTile("Game files", "Switch 1 · .nup for Peanuts, .nsz for Eden", Icons.Outlined.SportsEsports, red) {
+                ToolTile(stringResource(R.string.ui_game_files), stringResource(R.string.ui_switch_1_nup_for_peanuts_nsz), Icons.Outlined.SportsEsports, red) {
                     GuideCard(
                         title = stringResource(R.string.tools_how_to_use),
                         intro = stringResource(R.string.tools_turns_a_game_s_nsp_nsz),
@@ -250,7 +250,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                     Spacer(Modifier.height(6.dp))
                     Text(stringResource(R.string.tools_make), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("nup" to ".nup", "nsz" to ".nsz", "both" to "Both").forEach { (k, label) ->
+                        listOf("nup" to ".nup", "nsz" to ".nsz", "both" to com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_both)).forEach { (k, label) ->
                             androidx.compose.material3.FilterChip(selected = st.gameOutput == k, onClick = { vm.setGameOutput(k) }, enabled = !st.busy, label = { Text(label) })
                         }
                     }
@@ -260,18 +260,18 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                         else -> stringResource(R.string.tools_for_peanuts_native_banana_native)
                     }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     OutputRow(st.gameOutDir, enabled = !st.busy) { pickGameOut.launch(null) }
-                    if (st.gameOutput != "nsz") SwitchRow("Keep the base package", "Only to also play version 1.0 from the .nup", st.keepBase, !st.busy, vm::setKeepBase)
-                    SwitchRow("Delete inputs when done", "Removes the NSP/NSZ/XCI files once it's finished", st.deleteInputs, !st.busy, vm::setDeleteInputs)
+                    if (st.gameOutput != "nsz") SwitchRow(stringResource(R.string.ui_keep_the_base_package), stringResource(R.string.ui_only_to_also_play_version_1), st.keepBase, !st.busy, vm::setKeepBase)
+                    SwitchRow(stringResource(R.string.ui_delete_inputs_when_done), stringResource(R.string.ui_removes_the_nsp_nsz_xci_files), st.deleteInputs, !st.busy, vm::setDeleteInputs)
                     Spacer(Modifier.height(6.dp))
                     val nGames = vm.gameGroups(st).size
                     CapPicker(st.capMb, !st.busy, vm::setCap)
-                    BigButton(if (nGames > 1) "Add $nGames games to the queue" else "Add to the queue", red, enabled = st.keysOk && st.allFiles && nGames > 0 && st.gameOutDir != null, onClick = { vm.startGame() })
+                    BigButton(if (nGames > 1) stringResource(R.string.ui_add_1_s_games_to_the, nGames) else stringResource(R.string.ui_add_to_the_queue), red, enabled = st.keysOk && st.allFiles && nGames > 0 && st.gameOutDir != null, onClick = { vm.startGame() })
                 }
             }
 
             // ---------------------------------------------------------------- 2
             if (tool == NupTool.FOLDER) item {
-                ToolTile("Dump folder", "Switch 2 · for Banana Native", Icons.Outlined.FolderZip, blue) {
+                ToolTile(stringResource(R.string.ui_dump_folder), stringResource(R.string.ui_switch_2_for_banana_native), Icons.Outlined.FolderZip, blue) {
                     GuideCard(
                         title = stringResource(R.string.tools_how_to_use),
                         intro = stringResource(R.string.tools_packs_a_dump_folder_base_updates),
@@ -295,16 +295,16 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                         if (st.folders.isNotEmpty()) OutlinedButton(onClick = vm::clearFolders, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.tools_clear)) }
                     }
                     OutputRow(st.folderOutDir, enabled = !st.busy) { pickFolderOut.launch(null) }
-                    SwitchRow("Free space as it packs", "Deletes the folder's files once each is in the .nup", st.folderDelete, !st.busy && !st.folderResume, vm::setFolderDelete)
+                    SwitchRow(stringResource(R.string.ui_free_space_as_it_packs), stringResource(R.string.ui_deletes_the_folder_s_files_once), st.folderDelete, !st.busy && !st.folderResume, vm::setFolderDelete)
                     Spacer(Modifier.height(6.dp))
                     CapPicker(st.capMb, !st.busy, vm::setCap)
-                    BigButton(if (st.folders.size > 1) "Add ${st.folders.size} folders to the queue" else if (st.folderResume) "Continue packing (add to the queue)" else "Add to the queue", blue, enabled = st.allFiles && st.folders.isNotEmpty() && st.folderOutDir != null, onClick = vm::startFolder)
+                    BigButton(if (st.folders.size > 1) stringResource(R.string.ui_add_1_s_folders_to_the, st.folders.size) else if (st.folderResume) stringResource(R.string.ui_continue_packing_add_to_the_queue) else stringResource(R.string.ui_add_to_the_queue), blue, enabled = st.allFiles && st.folders.isNotEmpty() && st.folderOutDir != null, onClick = vm::startFolder)
                 }
             }
 
             // ---------------------------------------------------------------- 3
             if (tool == NupTool.COMPRESS) item {
-                ToolTile("Compress", "Shrink a raw .nup in place", Icons.Outlined.Compress, amber) {
+                ToolTile(stringResource(R.string.ui_compress), stringResource(R.string.ui_shrink_a_raw_nup_in_place), Icons.Outlined.Compress, amber) {
                     GuideCard(
                         title = stringResource(R.string.tools_how_to_use),
                         intro = stringResource(R.string.tools_some_nup_files_are_stored_uncompressed),
@@ -331,7 +331,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                                 )
                             }
                             if (info?.optional == true) androidx.compose.material3.Checkbox(checked = p in st.nupForce, onCheckedChange = { vm.toggleForce(p) })
-                            IconButton(onClick = { vm.removeNup(p) }) { Icon(Icons.Outlined.Close, contentDescription = "Remove") }
+                            IconButton(onClick = { vm.removeNup(p) }) { Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.ui_remove)) }
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -345,13 +345,13 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                     Spacer(Modifier.height(6.dp))
                     val todo = st.nupFiles.count { p -> st.nupInfo[p].let { it?.nothing != true && (it?.optional != true || p in st.nupForce) } }
                     CapPicker(st.capMb, !st.busy, vm::setCap)
-                    BigButton(if (todo > 1) "Add $todo to the queue" else "Add to the queue", amber, enabled = st.allFiles && todo > 0, onClick = vm::startCompress)
+                    BigButton(if (todo > 1) stringResource(R.string.ui_add_1_s_to_the_queue, todo) else stringResource(R.string.ui_add_to_the_queue), amber, enabled = st.allFiles && todo > 0, onClick = vm::startCompress)
                 }
             }
 
             // ---------------------------------------------------------------- 5
             if (tool == NupTool.TO_EDEN) item {
-                ToolTile("Convert files", ".nup → .nsz · game file → .nup · compress / decompress", Icons.Outlined.Compress, red) {
+                ToolTile(stringResource(R.string.ui_convert_files), stringResource(R.string.ui_nup_nsz_game_file_nup_compress), Icons.Outlined.Compress, red) {
                     GuideCard(
                         title = stringResource(R.string.tools_how_to_use),
                         intro = stringResource(R.string.tools_pick_as_many_files_as_you),
@@ -390,13 +390,13 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                             Column(Modifier.weight(1f)) {
                                 Text("${File(f.path).name} · ${File(f.path).length().humanBytes()}", style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 val what = when {
-                                    f.isNup -> (if (st.convNupTo == "folder") "→ folder · " else "→ .nsz · ") + f.info
+                                    f.isNup -> (if (st.convNupTo == "folder") "→ " + com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_folder_lc) + " · " else "→ .nsz · ") + f.info
                                     st.convMode == "zip" -> "→ " + com.nszconverter.util.Formats.outputName(File(f.path).name).substringAfterLast('.').let { "." + it } + (if (f.ok) " · ${f.info}" else "")
                                     else -> (if (f.game) "→ .nup · " else "") + f.info
                                 }
                                 Text(what, style = MaterialTheme.typography.bodySmall, color = if (f.ok) MaterialTheme.colorScheme.onSurfaceVariant else amber)
                             }
-                            IconButton(onClick = { vm.removeConvFile(f.path) }, enabled = !st.busy) { Icon(Icons.Outlined.Close, "Remove") }
+                            IconButton(onClick = { vm.removeConvFile(f.path) }, enabled = !st.busy) { Icon(Icons.Outlined.Close, stringResource(R.string.ui_remove)) }
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -407,14 +407,14 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                     Spacer(Modifier.height(6.dp))
                     val n = st.convFiles.count { it.ok }
                     if (st.convMode == "nup") CapPicker(st.capMb, !st.busy, vm::setCap)
-                    BigButton(if (n > 1) "Add $n files to the queue" else "Add to the queue", red,
+                    BigButton(if (n > 1) stringResource(R.string.ui_add_1_s_files_to_the, n) else stringResource(R.string.ui_add_to_the_queue), red,
                         enabled = !st.busy && st.allFiles && st.keysOk && n > 0 && st.toEdenOut != null, onClick = { vm.startConvert() })
                 }
             }
 
             // ---------------------------------------------------------------- 4
             if (tool == NupTool.EDIT) item {
-                ToolTile("Edit", "Add an update or DLC · remove old updates", Icons.Outlined.Layers, blue) {
+                ToolTile(stringResource(R.string.ui_edit), stringResource(R.string.ui_add_an_update_or_dlc_remove), Icons.Outlined.Layers, blue) {
                     GuideCard(
                         title = stringResource(R.string.tools_how_to_use),
                         intro = stringResource(R.string.tools_changes_what_s_inside_a_nup),
@@ -503,7 +503,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                             ) {
                                 Switch(checked = keep, onCheckedChange = null, enabled = !st.busy)
                                 Spacer(Modifier.width(10.dp))
-                                Pill(when (p.kind) { 0 -> "Base"; 1 -> "Update"; else -> "DLC" }, when (p.kind) { 0 -> red; 1 -> blue; else -> amber })
+                                Pill(when (p.kind) { 0 -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_kind_base); 1 -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.library_update); else -> "DLC" }, when (p.kind) { 0 -> red; 1 -> blue; else -> amber })
                                 Spacer(Modifier.width(8.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(p.display.ifEmpty { "v${p.version}" } + if (p.kind == 2) " · ${p.titleId.uppercase()}" else "",
@@ -568,18 +568,18 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                     // always says what's still missing instead of just staying grey
                     val missing = when {
                         st.busy -> null
-                        !st.allFiles -> "Allow All files access (top of this page)"
-                        st.editFile == null -> "Pick a .nup first"
+                        !st.allFiles -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_allfiles)
+                        st.editFile == null -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_pick_nup)
                         st.editResume -> null
-                        st.editPkgs.isEmpty() -> "Reading the .nup…"
-                        st.editAdd.isEmpty() && st.editRemove.isEmpty() -> "Add files or untick a package"
-                        vm.editNeedsBase(st) -> "Pick the base game file (needed for an update)"
-                        !st.keysOk && st.editAdd.isNotEmpty() -> "Add prod.keys in Settings"
+                        st.editPkgs.isEmpty() -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_reading)
+                        st.editAdd.isEmpty() && st.editRemove.isEmpty() -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_add_or_untick)
+                        vm.editNeedsBase(st) -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_pick_base)
+                        !st.keysOk && st.editAdd.isNotEmpty() -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_add_keys)
                         else -> null
                     }
                     CapPicker(st.capMb, !st.busy, vm::setCap)
                     BigButton(
-                        missing ?: if (st.editResume) "Continue editing" else "Apply changes", blue,
+                        missing ?: if (st.editResume) stringResource(R.string.ui_continue_editing) else stringResource(R.string.ui_apply_changes), blue,
                         enabled = !st.busy && missing == null,
                         onClick = vm::startEdit,
                     )
@@ -695,7 +695,7 @@ private fun PkgRow(p: NupPkg, keep: Boolean, enabled: Boolean, red: Color, blue:
     ) {
         Switch(checked = keep, onCheckedChange = null, enabled = enabled)
         Spacer(Modifier.width(10.dp))
-        Pill(when (p.kind) { 0 -> "Base"; 1 -> "Update"; else -> "DLC" }, when (p.kind) { 0 -> red; 1 -> blue; else -> amber })
+        Pill(when (p.kind) { 0 -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_kind_base); 1 -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.library_update); else -> "DLC" }, when (p.kind) { 0 -> red; 1 -> blue; else -> amber })
         Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f)) {
             val dlcNames by com.nszconverter.nup.DlcNames.names.collectAsStateWithLifecycle()

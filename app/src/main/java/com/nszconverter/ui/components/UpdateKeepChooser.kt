@@ -23,11 +23,11 @@ import androidx.compose.ui.unit.dp
 import com.nszconverter.ui.theme.handheldClickable
 import com.nszconverter.util.UpdateKeep
 
-private val OPTIONS = listOf(
-    UpdateKeep.BOTH to "Both: newest + native port's",
-    UpdateKeep.NEWEST to "Newest only",
-    UpdateKeep.NATIVE to "Native port's version only",
-    UpdateKeep.NEITHER to "Neither",
+private val OPTIONS get() = listOf(
+    UpdateKeep.BOTH to com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_keep_both),
+    UpdateKeep.NEWEST to com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_keep_newest),
+    UpdateKeep.NATIVE to com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_keep_native),
+    UpdateKeep.NEITHER to com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_keep_neither),
 )
 
 /** What "Keep update files" means, and the four choices. [value] null: nothing picked yet. */

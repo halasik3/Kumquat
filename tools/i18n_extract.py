@@ -129,12 +129,13 @@ def key_for(prefix, text):
 
 
 # ---------------------------------------------------------------- the rewrite
-def convert(path, prefix, table):
+def convert(path, prefix, table, calls=None, tr=False):
+    """tr: Tr.s(...) instead of stringResource(...), for text built outside composables (toasts, view models)."""
     s = open(path, encoding="utf-8").read()
     out, i, n = [], 0, 0
     spans = []
-    for call in CALLS:
-        for m in re.finditer(r"(?<![A-Za-z0-9_.])" + re.escape(call), s):
+    for call in (calls or CALLS):
+        for m in re.finditer(r"(?<![A-Za-z0-9_])" + re.escape(call), s):   # qualified calls too (a.b.SetupCard(…))
             st = m.end() - 1
             try: en = match_paren(s, st)
             except Exception: continue
@@ -179,13 +180,13 @@ def convert(path, prefix, table):
             used = {v for v in table.values()}
             while key in used: key = f"{base}_{x}"; x += 1
             table[(prefix, text)] = key
-        call = f"stringResource(R.string.{key}" + "".join(f", {a}" for a in args) + ")"
+        call = ("com.nszconverter.util.Tr.s" if tr else "stringResource") + f"(R.string.{key}" + "".join(f", {a}" for a in args) + ")"
         res.append(s[last:j]); res.append(call); last = k
         n += 1
     res.append(s[last:])
     s2 = ''.join(res)
-    for imp in ["import androidx.compose.ui.res.stringResource", "import com.nszconverter.R"]:
-        if imp + "\n" not in s2:
+    for imp in (["import com.nszconverter.R"] if tr else ["import androidx.compose.ui.res.stringResource", "import com.nszconverter.R"]):
+        if imp + "\n" not in s2 and not (imp.endswith(".R") and "package com.nszconverter\n" in s2):
             pos = s2.index("\nimport ") + 1
             s2 = s2[:pos] + imp + "\n" + s2[pos:]
     open(path, "w", encoding="utf-8").write(s2)
@@ -317,10 +318,14 @@ if __name__ == "__main__":
             n = convert_vm(f, prefix, table, mode); print(f"{f}: {n} texts"); total += n
         print(f"{write_strings(table, prefix)} new strings under <!-- {prefix} -->, {total} uses")
         sys.exit(0)
+    calls, tr = None, False
+    while sys.argv[1].startswith("--"):
+        if sys.argv[1] == "--calls": calls = sys.argv[2].split(","); del sys.argv[1:3]
+        elif sys.argv[1] == "--tr": tr = True; del sys.argv[1]
     prefix, files = sys.argv[1], sys.argv[2:]
     table = existing_table()
     total = 0
     for f in files:
-        n = convert(f, prefix, table)
+        n = convert(f, prefix, table, calls, tr)
         print(f"{f}: {n} texts"); total += n
     print(f"{write_strings(table, prefix)} new strings under <!-- {prefix} -->, {total} uses")

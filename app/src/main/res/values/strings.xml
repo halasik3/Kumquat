@@ -95,9 +95,7 @@
     <!-- where: Settings -->
     <string name="settings_section_about">About</string>
     <!-- where: Settings -->
-    <string name="settings_author">Made by ArticunoFruna</string>
-    <!-- where: Settings -->
-    <string name="settings_github_author">github.com/ArticunoFruna</string>
+    <string name="settings_author">Kumquat by halasik3 · based on nsz-to-nsp-android by ArticunoFruna</string>
     <!-- where: Settings -->
     <string name="settings_credits">Powered by nsz (nicoboss) — MIT License</string>
     <!-- where: Settings -->
@@ -312,7 +310,7 @@
     <!-- where: Settings · %1$s = a number -->
     <string name="settings_1_s_dlc_names_known">%1$s DLC names in the list</string>
     <!-- where: Settings · %1$s = from the code: it -->
-    <string name="settings_last_lookup_failed_1_s"> · last download failed: %1$s</string>
+    <string name="settings_last_lookup_failed_1_s">" · last download failed: %1$s"</string>
     <!-- where: Settings -->
     <string name="settings_kumquat">Kumquat</string>
     <!-- where: Settings · %1$s = a version, e.g. 1.2.0 · %2$s = a version, e.g. 1.2.0 -->
@@ -420,7 +418,7 @@
     <!-- where: Library -->
     <string name="library_your_nup_and_nsz_files_show">Your .nup and .nsz files show up here once you\'ve made some in Repack.</string>
     <!-- where: Library · button, keep it short -->
-    <string name="library_add">Add </string>
+    <string name="library_add">"Add "</string>
     <!-- where: Library · button, keep it short -->
     <string name="library_not_now">Not now</string>
     <!-- where: Library -->
@@ -432,7 +430,7 @@
     <!-- where: Library · %1$s = from the code: it -->
     <string name="library_1_s_dlc">+ %1$s DLC</string>
     <!-- where: Library -->
-    <string name="library_not_built"> · not built</string>
+    <string name="library_not_built">" · not built"</string>
     <!-- where: Library · small label, keep it short -->
     <string name="library_indexed">Indexed</string>
     <!-- where: Library · button, keep it short -->
@@ -448,7 +446,7 @@
     <!-- where: Library -->
     <string name="library_indexed_2">indexed</string>
     <!-- where: Library -->
-    <string name="library_found_in_your_folders_2"> — found in your folders</string>
+    <string name="library_found_in_your_folders_2">" — found in your folders"</string>
     <!-- where: Library -->
     <string name="library_inside">Inside</string>
     <!-- where: Library -->
@@ -463,7 +461,7 @@
     <string name="library_file">File</string>
     <!-- where: Library -->
     <string name="library_files">Files</string>
-    <!-- where: Library · %1$s = from the code: it -->
+    <!-- where: Library · %1$s = a version, e.g. 1.2.0 -->
     <string name="library_update_1_s">update %1$s</string>
     <!-- where: Library · button, keep it short -->
     <string name="library_build_nup_nsz">Build .nup / .nsz</string>
@@ -488,7 +486,7 @@
     <!-- where: Repack tab · title -->
     <string name="repack_which_one_do_i_need">Which one do I need?</string>
     <!-- where: Repack tab -->
-    <string name="repack_repack_turns_your_games_into_other">Repack turns your games into other forms. One .nup = a whole game (base + update + DLC) in one compressed file, </string>
+    <string name="repack_repack_turns_your_games_into_other">"Repack turns your games into other forms. One .nup = a whole game (base + update + DLC) in one compressed file, "</string>
     <!-- where: Repack tab -->
     <string name="repack_which_peanuts_native_and_banana_native">which Peanuts Native and Banana Native play directly.</string>
     <!-- where: Repack tab -->
@@ -566,7 +564,7 @@
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · title -->
     <string name="tools_what_s_a_nup">What\'s a .nup?</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
-    <string name="tools_one_file_that_holds_a_whole">One file that holds a whole game: base, update and DLC, already decrypted and compressed file by file. </string>
+    <string name="tools_one_file_that_holds_a_whole">"One file that holds a whole game: base, update and DLC, already decrypted and compressed file by file. "</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
     <string name="tools_peanuts_native_and_banana_native_play">Peanuts Native and Banana Native play a .nup straight away — no import step, so no second copy of the game on your storage.</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
@@ -599,10 +597,10 @@
     <string name="tools_the_update_already_contains_the_full">The update already contains the full game data, so by default the base game\'s own files are left out of the .nup — it\'s smaller and plays the updated game.</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
     <string name="tools_turn_on_delete_inputs_when_done">Turn on \"Delete inputs when done\" to free the space of the NSP/NSZ files once the .nup is finished.</string>
-    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · %1$s = a number -->
+    <!-- where: Library · %1$s = from the code: it -->
     <string name="tools_1_s_dlc">%1$s DLC</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · %1$s = from the code: locked -->
-    <string name="tools_1_s_stay_out_need_a"> · %1$s stay out (need a newer update)</string>
+    <string name="tools_1_s_stay_out_need_a">" · %1$s stay out (need a newer update)"</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · %1$s = a number -->
     <string name="tools_reading_1_s_file_s">Reading %1$s file(s)…</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · button, keep it short -->
@@ -734,7 +732,7 @@
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
     <string name="tools_inside_untick_to_remove">Inside — untick to remove</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · %1$s = from the code: kept -->
-    <string name="tools_1_s_kept"> · %1$s kept</string>
+    <string name="tools_1_s_kept">" · %1$s kept"</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
     <string name="tools_to_add">To add</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · %1$s = a name (game, file or folder) · %2$s = from the code: t.required -->
@@ -815,7 +813,7 @@
     <!-- where: Repack → Eden installs · title -->
     <string name="eden_what_s_this_for">What\'s this for?</string>
     <!-- where: Repack → Eden installs -->
-    <string name="eden_gets_back_the_updates_and_dlc">Gets back the updates and DLC you installed into Eden, as files other apps can use — for example to build a game in Peanuts Native, </string>
+    <string name="eden_gets_back_the_updates_and_dlc">"Gets back the updates and DLC you installed into Eden, as files other apps can use — for example to build a game in Peanuts Native, "</string>
     <!-- where: Repack → Eden installs -->
     <string name="eden_or_to_keep_them_after_uninstalling">or to keep them after uninstalling Eden.</string>
     <!-- where: Repack → Eden installs -->
@@ -855,7 +853,7 @@
     <!-- where: Repack → Eden installs · button, keep it short -->
     <string name="eden_search_these_for_base_files_updates">Search these for base files, updates and DLC too</string>
     <!-- where: Repack → Eden installs -->
-    <string name="eden_eden_s_title_keys_weren_t">Eden\'s title keys weren\'t next to this NAND (they stay in Eden\'s app folder when the NAND is on an SD card). </string>
+    <string name="eden_eden_s_title_keys_weren_t">"Eden\'s title keys weren\'t next to this NAND (they stay in Eden\'s app folder when the NAND is on an SD card). "</string>
     <!-- where: Repack → Eden installs · %1$s = a name (game, file or folder) -->
     <string name="eden_tap_below_and_choose_use_this">Tap below and choose \"Use this folder\" on %1$s\'s folder — your NAND stays the source.</string>
     <!-- where: Repack → Eden installs · %1$s = a name (game, file or folder) -->
@@ -903,7 +901,7 @@
     <!-- where: Repack → Eden installs -->
     <string name="eden_optional_the_newer_version_wins">Optional. The newer version wins.</string>
     <!-- where: Repack → Eden installs -->
-    <string name="eden_newer_one_chosen_not_used"> (newer one chosen — not used)</string>
+    <string name="eden_newer_one_chosen_not_used">" (newer one chosen — not used)"</string>
     <!-- where: Repack → Eden installs · button, keep it short -->
     <string name="eden_remove">Remove</string>
     <!-- where: Repack → Eden installs · button, keep it short -->
@@ -929,7 +927,7 @@
     <!-- where: Repack → Eden installs · %1$s = a number · %2$s = from the code: if (state.compress) ".nsz" else ".nsp" -->
     <string name="eden_export_1_s_as_2_s">Export %1$s as %2$s</string>
     <!-- where: Repack → Eden installs -->
-    <string name="eden_and_remove_from_eden"> and remove from Eden</string>
+    <string name="eden_and_remove_from_eden">" and remove from Eden"</string>
     <!-- where: Repack → Eden installs · %1$s = from the code: t.missingNcas -->
     <string name="eden_1_s_nca_s_missing_from">%1$s NCA(s) missing from NAND — can\'t rebuild</string>
     <!-- where: Repack → Eden installs -->
@@ -963,7 +961,7 @@
     <!-- where: Clean up tab · title -->
     <string name="cleanup_what_s_this_for">What\'s this for?</string>
     <!-- where: Clean up tab -->
-    <string name="cleanup_finds_copies_you_no_longer_need">Finds copies you no longer need after repacking: files already inside a .nup, older updates, the same game stored twice, </string>
+    <string name="cleanup_finds_copies_you_no_longer_need">"Finds copies you no longer need after repacking: files already inside a .nup, older updates, the same game stored twice, "</string>
     <!-- where: Clean up tab -->
     <string name="cleanup_updates_dlc_still_installed_in_eden">updates/DLC still installed in Eden, and Eden updates/DLC of games you no longer have. You see every suggestion and why — nothing is removed until you confirm.</string>
     <!-- where: Clean up tab -->
@@ -1021,9 +1019,9 @@
     <!-- where: Clean up tab · %1$s = from the code: on · %2$s = a number -->
     <string name="cleanup_1_s_of_2_s_ticked">%1$s of %2$s ticked</string>
     <!-- where: Clean up tab · %1$s = a size, e.g. 3.1 GB -->
-    <string name="cleanup_frees_1_s"> · frees %1$s</string>
+    <string name="cleanup_frees_1_s">" · frees %1$s"</string>
     <!-- where: Clean up tab · %1$s = from the code: warn -->
-    <string name="cleanup_1_s_with_a_note"> · %1$s with a note</string>
+    <string name="cleanup_1_s_with_a_note">" · %1$s with a note"</string>
     <!-- where: Clean up tab -->
     <string name="cleanup_eden">Eden</string>
     <!-- where: Clean up tab -->
@@ -1061,7 +1059,7 @@
     <!-- where: popup: which games build as .nup -->
     <string name="dialog_update">Update:</string>
     <!-- where: popup: which games build as .nup -->
-    <string name="dialog_offered"> (offered)</string>
+    <string name="dialog_offered">" (offered)"</string>
     <!-- where: popup: which games build as .nup -->
     <string name="dialog_no_update_found_the_game_is">No update found — the game is built without one.</string>
     <!-- where: popup: which games build as .nup · button, keep it short -->
@@ -1079,7 +1077,7 @@
     <!-- where: tasks/SpaceGuard.kt · title -->
     <string name="dialog_might_not_fit">Might not fit</string>
     <!-- where: tasks/SpaceGuard.kt -->
-    <string name="dialog_these_are_upper_estimates_compressed_output">These are upper estimates; compressed output is usually smaller. If space runs out the job stops cleanly and nothing is lost — </string>
+    <string name="dialog_these_are_upper_estimates_compressed_output">"These are upper estimates; compressed output is usually smaller. If space runs out the job stops cleanly and nothing is lost — "</string>
     <!-- where: tasks/SpaceGuard.kt -->
     <string name="dialog_but_it_s_quicker_to_free">but it\'s quicker to free some space or pick a folder on another storage first.</string>
     <!-- where: tasks/SpaceGuard.kt · button, keep it short -->
@@ -1191,7 +1189,7 @@
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · a message in the tool's log on screen (the saved job log keeps English) · %1$s = a version, e.g. 1.2.0 · %2$s = a version, e.g. 1.2.0 -->
     <string name="work_update_1_s_2_s_builds">Update %1$s (%2$s) builds its game data from:</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · a message in the tool's log on screen (the saved job log keeps English) · %1$s = a size, e.g. 3.1 GB · %2$s = a size, e.g. 3.1 GB -->
-    <string name="work_1_s_taken_from_the_base">  %1$s taken from the base · %2$s of its own</string>
+    <string name="work_1_s_taken_from_the_base">"  %1$s taken from the base · %2$s of its own"</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · a message in the tool's log on screen (the saved job log keeps English) · %1$s = a size, e.g. 3.1 GB · %2$s = a size, e.g. 3.1 GB · %3$s = from the code: "%.1f".format(pct) -->
     <string name="work_of_the_base_s_1_s">Of the base\'s %1$s, %2$s (%3$s %%) is reused — so a .nup built with this update still holds it.</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · a message in the tool's log on screen (the saved job log keeps English) · %1$s = a size, e.g. 3.1 GB -->
@@ -1323,7 +1321,7 @@
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · a message in the tool's log on screen (the saved job log keeps English) · %1$s = a name (game, file or folder) · %2$s = from the code: r.optInt("added") · %3$s = from the code: r.optInt("removed") · %4$s = a size, e.g. 3.1 GB · %5$s = a size, e.g. 3.1 GB -->
     <string name="work_1_s_2_s_3_s">✓ %1$s: +%2$s / −%3$s packages, %4$s → %5$s</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · a message in the tool's log on screen (the saved job log keeps English) · %1$s = from the code: a.getString(i) -->
-    <string name="work_skipped_1_s_already_inside">  skipped %1$s: already inside</string>
+    <string name="work_skipped_1_s_already_inside">"  skipped %1$s: already inside"</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · a message in the tool's log on screen (the saved job log keeps English) · %1$s = a name (game, file or folder) -->
     <string name="work_name_already_matches_1_s">Name already matches: %1$s</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · a message in the tool's log on screen (the saved job log keeps English) · %1$s = a reason or error, already translated -->
@@ -1366,7 +1364,7 @@
     <string name="edenwork_1_s_installed_title_s_found">%1$s installed title(s) found</string>
     <!-- where: Repack → Eden installs · a message in the tool's log on screen (the saved job log keeps English) · %1$s = a reason or error, already translated -->
     <string name="edenwork_error_1_s">Error: %1$s</string>
-    <!-- where: Repack → Eden installs · a status line -->
+    <!-- where: shared parts -->
     <string name="edenwork_error">Error</string>
     <!-- where: Repack → Eden installs · a message in the tool's log on screen (the saved job log keeps English) -->
     <string name="edenwork_that_file_can_t_be_read">That file can\'t be read as a path. Turn on All files access, and pick a file on the phone storage or SD card.</string>
@@ -1443,11 +1441,11 @@
     <!-- where: Repack → Eden installs · a message in the tool's log on screen (the saved job log keeps English) · %1$s = a number -->
     <string name="edenwork_1_s_game_s_added_to">%1$s game(s) added to the queue.</string>
     <!-- where: Repack → Eden installs · a message in the tool's log on screen (the saved job log keeps English) · %1$s = a size, e.g. 3.1 GB -->
-    <string name="edenwork_removed_from_eden_freed_about_1_2">  removed from Eden — freed about %1$s. In Eden, add the output folder as an External Content folder so it finds it.</string>
+    <string name="edenwork_removed_from_eden_freed_about_1_2">"  removed from Eden — freed about %1$s. In Eden, add the output folder as an External Content folder so it finds it."</string>
     <!-- where: Repack → Eden installs · a message in the tool's log on screen (the saved job log keeps English) · %1$s = from the code: n2 · %2$s = a number -->
-    <string name="edenwork_removed_1_s_of_2_s_2">  ⚠ removed %1$s of %2$s of its files from Eden — is Eden closed?</string>
+    <string name="edenwork_removed_1_s_of_2_s_2">"  ⚠ removed %1$s of %2$s of its files from Eden — is Eden closed?"</string>
     <!-- where: Repack → Eden installs · a message in the tool's log on screen (the saved job log keeps English) -->
-    <string name="edenwork_kept_in_eden_the_file_has">  kept in Eden: the file has warnings, check it first</string>
+    <string name="edenwork_kept_in_eden_the_file_has">"  kept in Eden: the file has warnings, check it first"</string>
     <!-- where: Repack → Eden installs · an error message -->
     <string name="edenwork_can_t_create_file_in_output">Can\'t create file in output folder</string>
     <!-- where: Repack → Eden installs · an error message -->
@@ -1515,9 +1513,9 @@
     <!-- where: Clean up tab · %1$s = a name (game, file or folder) -->
     <string name="cleanwork_eden_can_t_read_nup_files_2">Eden can\'t read .nup files: after removing this, Eden plays the game without this %1$s</string>
     <!-- where: Clean up tab -->
-    <string name="cleanwork_the_dlc_disappears_in_eden_make"> — the DLC disappears in Eden. Make a game .nsz with the DLC inside first (Repack → Convert files).</string>
+    <string name="cleanwork_the_dlc_disappears_in_eden_make">" — the DLC disappears in Eden. Make a game .nsz with the DLC inside first (Repack → Convert files)."</string>
     <!-- where: Clean up tab -->
-    <string name="cleanwork_close_eden_before_deleting"> Close Eden before deleting.</string>
+    <string name="cleanwork_close_eden_before_deleting">" Close Eden before deleting."</string>
     <!-- where: Clean up tab · %1$s = a reason or error, already translated · %2$s = a reason or error, already translated -->
     <string name="cleanwork_kept_1_s_settings_keep_update">Kept: %1$s (Settings → Keep update files) · %2$s</string>
     <!-- where: Clean up tab · a message in the tool's log on screen (the saved job log keeps English) · %1$s = a number -->
@@ -1538,7 +1536,7 @@
     <string name="jobwork_keys_1_s">Keys: %1$s</string>
     <!-- where: a Repack job's messages · an error message -->
     <string name="jobwork_no_game_in_it_only_dlc">No game in it, only DLC — a .nup needs the game.</string>
-    <!-- where: Queue tab · an error message -->
+    <!-- where: Clean up tab -->
     <string name="jobwork_prod_keys_isn_t_set_up">prod.keys isn\'t set up (Settings)</string>
     <!-- where: Queue tab · an error message · %1$s = a name (game, file or folder) · %2$s = a size, e.g. 3.1 GB · %3$s = a size, e.g. 3.1 GB -->
     <string name="jobwork_not_enough_space_in_1_s">Not enough space in %1$s: needs %2$s, %3$s free</string>
@@ -1555,13 +1553,13 @@
     <string name="progress_checking_compressed">Checking compressed data</string>
     <!-- where: Queue → a running job's step line -->
     <string name="progress_reading_base">Reading the base</string>
-    <!-- where: Queue → a running job's step line -->
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
     <string name="progress_writing_game_data">Writing game data</string>
-    <!-- where: Queue → a running job's step line -->
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
     <string name="progress_writing_code">Writing code</string>
-    <!-- where: Queue → a running job's step line -->
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
     <string name="progress_finishing">Finishing</string>
-    <!-- where: Queue → a running job's step line -->
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
     <string name="progress_reading_files">Reading files</string>
     <!-- "3.1 GB of 9.4 GB": %1$s = done so far, %2$s = total (both sizes) -->
     <string name="progress_x_of_y">%1$s of %2$s</string>
@@ -1601,9 +1599,9 @@
     <!-- notifications: when a job ends, and the one shown while the queue runs -->
     <!-- %1$s = space saved, %2$s = size before, %3$s = size after -->
     <string name="notify_saved">Saved %1$s · %2$s → %3$s</string>
-    <!-- where: Queue: job cards and notifications -->
+    <!-- where: shared parts -->
     <string name="notify_done">Done</string>
-    <!-- where: Queue: job cards and notifications -->
+    <!-- where: Queue → a job's card -->
     <string name="notify_failed">Failed</string>
     <!-- %1$s = the job's title (a game or file name) -->
     <string name="notify_done_title">Done: %1$s</string>
@@ -1640,4 +1638,530 @@
     <string name="tool_eden_installs">Eden installs</string>
     <!-- where: Queue → Repacks / Clean up (finished jobs) -->
     <string name="tool_clean_up">Clean up</string>
+
+    <!-- ui -->
+    <!-- where: Settings → Other folders to search -->
+    <string name="ui_remove">Remove</string>
+    <!-- where: Clean up tab -->
+    <string name="ui_close">Close</string>
+    <!-- where: Clean up tab -->
+    <string name="ui_open">Open</string>
+    <!-- where: shared parts -->
+    <string name="ui_kumquat">Kumquat</string>
+    <!-- where: shared parts -->
+    <string name="ui_nothing_yet">nothing yet</string>
+    <!-- where: shared parts -->
+    <string name="ui_hide">Hide</string>
+    <!-- where: shared parts -->
+    <string name="ui_show">Show</string>
+    <!-- where: Settings → Other folders to search -->
+    <string name="ui_download_always_searched">Download — always searched</string>
+    <!-- where: setup (first start, and Settings) -->
+    <string name="ui_all_files_access">All files access</string>
+    <!-- where: setup (first start, and Settings) -->
+    <string name="ui_to_work_on_game_files_where">To work on game files where they are.</string>
+    <!-- where: setup (first start, and Settings) -->
+    <string name="ui_allowed">Allowed</string>
+    <!-- where: setup (first start, and Settings) -->
+    <string name="ui_not_allowed">Not allowed</string>
+    <!-- where: setup (first start, and Settings) -->
+    <string name="ui_switch_1_games_folder">Switch 1 games folder</string>
+    <!-- where: setup (first start, and Settings) -->
+    <string name="ui_your_switch_1_games_new_nups">Your Switch 1 games. New .nups go here.</string>
+    <!-- where: setup (first start, and Settings) -->
+    <string name="ui_not_set">Not set</string>
+    <!-- where: setup (first start, and Settings) -->
+    <string name="ui_switch_2_games_dumps_folder_optional">Switch 2 games / dumps folder (optional)</string>
+    <!-- where: setup (first start, and Settings) -->
+    <string name="ui_your_switch_2_games_and_dumps">Your Switch 2 games and dumps.</string>
+    <!-- where: setup (first start, and Settings) -->
+    <string name="ui_eden_games_folder_optional">Eden games folder (optional)</string>
+    <!-- where: setup (first start, and Settings) -->
+    <string name="ui_where_nsz_files_for_eden_go">Where .nsz files for Eden go.</string>
+    <!-- where: top bar -->
+    <string name="ui_keys_missing">Keys missing</string>
+    <!-- where: shared parts -->
+    <string name="ui_change_folder">Change folder</string>
+    <!-- where: popup: which games build as .nup -->
+    <string name="ui_peanuts_native_banana_native">Peanuts Native / Banana Native</string>
+    <!-- where: popup: which games build as .nup -->
+    <string name="ui_banana_native">Banana Native</string>
+    <!-- where: ui/detail/JobDetailScreen.kt -->
+    <string name="ui_job">Job</string>
+    <!-- where: Repack → Eden installs -->
+    <string name="ui_rescan">Rescan</string>
+    <!-- where: Repack → Eden installs -->
+    <string name="ui_games_nand">Games (NAND)</string>
+    <!-- where: Repack → Eden installs · %1$s = from the code: w.nand.removePrefix("/storage/") · %2$s = from the code: w.ncas -->
+    <string name="ui_1_s_2_s_files">%1$s · %2$s files</string>
+    <!-- where: Repack → Eden installs -->
+    <string name="ui_title_keys">Title keys</string>
+    <!-- where: Repack → Eden installs -->
+    <string name="ui_not_found_open_your_eden_app">not found — open your Eden app with its button, or add title.keys in Settings</string>
+    <!-- where: Repack → Eden installs -->
+    <string name="ui_tickets">Tickets</string>
+    <!-- where: Repack → Eden installs -->
+    <string name="ui_none_found_keys_come_from_title">none found (keys come from title.keys only)</string>
+    <!-- where: Queue → Repacks / Clean up (finished jobs) -->
+    <string name="ui_done">Done</string>
+    <!-- where: Queue → Repacks / Clean up (finished jobs) -->
+    <string name="ui_failed">Failed</string>
+    <!-- where: Queue → Repacks / Clean up (finished jobs) -->
+    <string name="ui_clear_search">Clear search</string>
+    <!-- where: Queue → Repacks / Clean up (finished jobs) -->
+    <string name="ui_stopped">Stopped</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="ui_game_files">Game files</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="ui_switch_1_nup_for_peanuts_nsz">Switch 1 · .nup for Peanuts, .nsz for Eden</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="ui_keep_the_base_package">Keep the base package</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="ui_only_to_also_play_version_1">Only to also play version 1.0 from the .nup</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="ui_delete_inputs_when_done">Delete inputs when done</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="ui_removes_the_nsp_nsz_xci_files">Removes the NSP/NSZ/XCI files once it\'s finished</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · %1$s = a name (game, file or folder) -->
+    <string name="ui_add_1_s_games_to_the">Add %1$s games to the queue</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="ui_add_to_the_queue">Add to the queue</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="ui_dump_folder">Dump folder</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="ui_switch_2_for_banana_native">Switch 2 · for Banana Native</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="ui_free_space_as_it_packs">Free space as it packs</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="ui_deletes_the_folder_s_files_once">Deletes the folder\'s files once each is in the .nup</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · %1$s = a number -->
+    <string name="ui_add_1_s_folders_to_the">Add %1$s folders to the queue</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="ui_continue_packing_add_to_the_queue">Continue packing (add to the queue)</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="ui_compress">Compress</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="ui_shrink_a_raw_nup_in_place">Shrink a raw .nup in place</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · %1$s = from the code: todo -->
+    <string name="ui_add_1_s_to_the_queue">Add %1$s to the queue</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="ui_convert_files">Convert files</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="ui_nup_nsz_game_file_nup_compress">.nup → .nsz · game file → .nup · compress / decompress</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · %1$s = a number -->
+    <string name="ui_add_1_s_files_to_the">Add %1$s files to the queue</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="ui_edit">Edit</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="ui_add_an_update_or_dlc_remove">Add an update or DLC · remove old updates</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="ui_continue_editing">Continue editing</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="ui_apply_changes">Apply changes</string>
+    <!-- where: Library -->
+    <string name="ui_back">Back</string>
+
+    <!-- msg -->
+    <!-- where: data/eden/EdenSource.kt -->
+    <string name="msg_reading_eden_s_settings">Reading Eden\'s settings…</string>
+    <!-- where: data/eden/EdenSource.kt -->
+    <string name="msg_looking_for_user_contents_registered">Looking for user/Contents/registered…</string>
+    <!-- where: data/eden/EdenSource.kt · %1$s = from the code: ncas.length() -->
+    <string name="msg_found_1_s_ncas">Found %1$s NCAs…</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="msg_checking">Checking…</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · %1$s = a reason or error, already translated -->
+    <string name="msg_couldn_t_read_it_1_s">Couldn\'t read it: %1$s</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="msg_compressing_was_stopped_partway_this_continues">Compressing was stopped partway — this continues it</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="msg_this_nup_wasn_t_finished_being">This .nup wasn\'t finished being built — finish it in Dump folder first</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="msg_already_compressed">Already compressed</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · %1$s = from the code: what · %2$s = a size, e.g. 3.1 GB · %3$s = from the code: pct -->
+    <string name="msg_1_s_saves_2_s_3">%1$s · saves ~%2$s (%3$s %%)</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · %1$s = from the code: what · %2$s = a size, e.g. 3.1 GB · %3$s = from the code: pct -->
+    <string name="msg_1_s_only_2_s_3">%1$s · only ~%2$s (%3$s %%) — tick to compress anyway</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="msg_only_dlc_in_it_eden_needs">Only DLC in it — Eden needs the game too</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="msg_nsz">"→ .nsz · "</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="msg_game">Game</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · %1$s = from the code: it -->
+    <string name="msg_update_1_s_built_in">" · update %1$s built in"</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · %1$s = from the code: d -->
+    <string name="msg_1_s_dlc">" · %1$s DLC"</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · %1$s = a reason or error, already translated -->
+    <string name="msg_keys_1_s">Keys: %1$s</string>
+
+    <!-- ui -->
+    <!-- where: Queue → a job's card -->
+    <string name="ui_move_up">Move up</string>
+    <!-- where: Queue → a job's card -->
+    <string name="ui_move_down">Move down</string>
+    <!-- where: Clean up tab · title -->
+    <string name="ui_finish_setup">Finish setup</string>
+    <!-- where: Queue tab · title -->
+    <string name="ui_how_the_queue_works">How the queue works</string>
+    <!-- where: Queue tab -->
+    <string name="ui_jobs_from_repack_run_here_one">Jobs from Repack run here one at a time, also in the background.</string>
+    <!-- where: Queue tab -->
+    <string name="ui_start_jobs_in_repack_as_many">Start jobs in Repack — as many as you like; they line up here.</string>
+    <!-- where: Queue tab -->
+    <string name="ui_reorder_with_or_cancel_a_job">Reorder with ▲ ▼, or Cancel a job that hasn\'t started. Stop ends the running one.</string>
+    <!-- where: Queue tab -->
+    <string name="ui_when_a_job_ends_done_failed">When a job ends — done, failed or stopped — it moves to Repacks (or Clean up, for deletions), with its log. They stay after you close the app.</string>
+    <!-- where: Queue tab -->
+    <string name="ui_something_failed_repacks_its_log_share">Something failed? Repacks → its Log → Share, and send that file with your report.</string>
+    <!-- where: Library -->
+    <string name="ui_search">Search</string>
+    <!-- where: Library -->
+    <string name="ui_refresh">Refresh</string>
+    <!-- where: Library -->
+    <string name="ui_sort">Sort</string>
+    <!-- where: first start · title -->
+    <string name="ui_setup">Setup</string>
+    <!-- where: Settings · title -->
+    <string name="ui_files_and_game_folders">Files and game folders</string>
+
+    <!-- msg -->
+    <!-- where: app-wide (tab bar, popups) -->
+    <string name="msg_kumquat_can_open_that_file_once">Kumquat can open that file once it\'s on the phone storage or SD card, with All files access on.</string>
+    <!-- where: app-wide (tab bar, popups) -->
+    <string name="msg_kumquat_opens_nsp_nsz_xci_xcz">Kumquat opens .nsp, .nsz, .xci, .xcz and .nup files.</string>
+    <!-- where: Queue → Repacks / Clean up (finished jobs) -->
+    <string name="msg_log_copied">Log copied</string>
+    <!-- where: Queue → a job's card · %1$s = a reason or error, already translated -->
+    <string name="msg_couldn_t_share_1_s">Couldn\'t share: %1$s</string>
+    <!-- where: Queue → a job's card -->
+    <string name="msg_share_log">Share log</string>
+    <!-- where: Queue: job cards and notifications · %1$s = from the code: pct -->
+    <string name="msg_battery_at_1_s_and_not">Battery at %1$s%% and not charging — plug in for long jobs. If it runs out, the job can be started again.</string>
+    <!-- where: Clean up tab -->
+    <string name="msg_deleting_files">Deleting files</string>
+    <!-- where: Clean up tab -->
+    <string name="msg_removing_from_eden">Removing from Eden</string>
+    <!-- where: Settings → Other folders to search -->
+    <string name="msg_that_folder_can_t_be_read">That folder can\'t be read as a path. Turn on All files access and pick one on the phone storage or SD card.</string>
+    <!-- where: Repack → Eden installs -->
+    <string name="msg_taking_it_out_of_eden">Taking it out of Eden</string>
+    <!-- where: Queue → Repacks / Clean up (finished jobs) -->
+    <string name="msg_log_saved">Log saved</string>
+    <!-- where: Queue → Repacks / Clean up (finished jobs) · %1$s = a reason or error, already translated -->
+    <string name="msg_couldn_t_save_1_s">Couldn\'t save: %1$s</string>
+    <!-- where: Queue tab · %1$s = a name (game, file or folder) -->
+    <string name="msg_1_s_pick_it_and_the">%1$s: pick it (and the output folder) on the phone storage or SD card, with All files access on.</string>
+    <!-- where: Queue tab · %1$s = from the code: skipped.joinToString(", ") -->
+    <string name="msg_kept_as_they_are_already_compressed">Kept as they are (already compressed for Eden): %1$s</string>
+    <!-- where: Queue tab -->
+    <string name="msg_copying">Copying</string>
+    <!-- where: Queue tab -->
+    <string name="msg_compressing">Compressing</string>
+    <!-- where: Queue tab -->
+    <string name="msg_decompressing">Decompressing</string>
+    <!-- where: Queue tab -->
+    <string name="msg_saving">Saving</string>
+    <!-- where: Library · %1$s = a name (game, file or folder) -->
+    <string name="msg_hidden_1_s">Hidden: %1$s</string>
+    <!-- where: Library -->
+    <string name="msg_undo">Undo</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="msg_reading_the_update_s_patch_table">Reading the update\'s patch table</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · %1$s = a size, e.g. 3.1 GB · %2$s = a size, e.g. 3.1 GB -->
+    <string name="msg_copying_the_original_1_s_of">Copying the original · %1$s of %2$s</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="msg_checking_the_nup_has_the_base">Checking the .nup has the base data the update needs</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="msg_index_detected_build_proceeding">Index detected, build proceeding</string>
+    <!-- where: Repack tab · %1$s = from the code: peanuts.changes -->
+    <string name="msg_peanuts_native_s_game_list_updated">Peanuts Native\'s game list updated: %1$s</string>
+    <!-- where: Repack tab · %1$s = from the code: banana.changes -->
+    <string name="msg_banana_native_s_game_list_updated">Banana Native\'s game list updated: %1$s</string>
+    <!-- where: Settings · %1$s = from the code: added · %2$s = a number -->
+    <string name="msg_1_s_new_title_keys_2">%1$s new title keys, %2$s in total</string>
+    <!-- where: app updates (popup, Settings → Updates) · %1$s = a reason or error, already translated -->
+    <string name="msg_couldn_t_check_for_updates_1">Couldn\'t check for updates: %1$s</string>
+    <!-- where: app updates (popup, Settings → Updates) · %1$s = a reason or error, already translated -->
+    <string name="msg_download_failed_1_s">Download failed: %1$s</string>
+
+    <!-- m: more texts that were still in the code -->
+    <string name="m_notif_done_channel">Finished jobs</string>
+    <!-- where: NSZConverterApp.kt -->
+    <string name="m_notif_done_desc">A job in the queue finished or failed while Kumquat was in the background</string>
+    <!-- where: data/eden/EdenSource.kt · %1$s = from the code: it -->
+    <string name="m_app_folder_of">%1$s\'s app folder</string>
+    <!-- where: data/eden/EdenSource.kt -->
+    <string name="m_the_picked_folder">the picked folder</string>
+    <!-- where: data/eden/EdenSource.kt · %1$s = from the code: it -->
+    <string name="m_eden_nand_unreadable">Eden\'s NAND is at %1$s, which Kumquat can\'t read — turn on All files access (Settings), then Read Eden again.</string>
+    <!-- where: data/eden/EdenSource.kt -->
+    <string name="m_eden_no_registered">No user/Contents/registered folder found. Open your Eden app with its button (or pick the NAND folder).</string>
+    <!-- where: data/eden/EdenSource.kt · %1$s = a name (game, file or folder) -->
+    <string name="m_eden_save_folder">Eden\'s save folder (%1$s)</string>
+    <!-- where: data/eden/EdenSource.kt -->
+    <string name="m_the_nand">the NAND</string>
+    <!-- where: nup/DlcNames.kt · %1$s = a name (game, file or folder) -->
+    <string name="m_dlc_n">DLC %1$s</string>
+    <!-- where: nup/GameLists.kt -->
+    <string name="m_gl_experimental">Experimental: Banana Native has a game profile for it but hasn\'t verified it — it may not be fully playable yet.</string>
+    <!-- where: nup/GameLists.kt · %1$s = a name (game, file or folder) -->
+    <string name="m_gl_not_listed">This game isn\'t in %1$s\'s game list (yet) — it may not play there.</string>
+    <!-- where: nup/GameLists.kt · %1$s = a name (game, file or folder) · %2$s = a name (game, file or folder) · %3$s = from the code: g.status.lowercase() -->
+    <string name="m_gl_listed_as">%1$s lists %2$s as %3$s — it may not be fully playable yet.</string>
+    <!-- where: nup/GameLists.kt · %1$s = a name (game, file or folder) · %2$s = a name (game, file or folder) · %3$s = a version, e.g. 1.2.0 · %4$s = from the code: have -->
+    <string name="m_gl_other_version">%1$s plays %2$s only at %3$s — this .nup would be %4$s, so the game may draw wrongly or not start. You can patch it later in the app: Repack → Edit → add that update.</string>
+    <!-- where: nup/GameLists.kt -->
+    <string name="m_gl_base_version">the base version</string>
+    <!-- where: a Repack job's messages -->
+    <string name="m_decompressing">Decompressing</string>
+    <!-- where: Queue: job cards and notifications -->
+    <string name="m_taking_out_of_eden">Taking it out of Eden</string>
+    <!-- where: tasks/SpaceGuard.kt -->
+    <string name="m_phone_storage">phone storage</string>
+    <!-- where: tasks/SpaceGuard.kt · %1$s = from the code: vol.substringAfterLast('/') -->
+    <string name="m_sd_card_n">SD card (%1$s)</string>
+    <!-- where: tasks/SpaceGuard.kt · %1$s = a name (game, file or folder) · %2$s = a size, e.g. 3.1 GB · %3$s = a size, e.g. 3.1 GB · %4$s = a size, e.g. 3.1 GB -->
+    <string name="m_space_need_ahead">%1$s: up to %2$s needed (plus %3$s for jobs already waiting), %4$s free.</string>
+    <!-- where: tasks/SpaceGuard.kt · %1$s = a name (game, file or folder) · %2$s = a size, e.g. 3.1 GB · %3$s = a size, e.g. 3.1 GB -->
+    <string name="m_space_need">%1$s: up to %2$s needed, %3$s free.</string>
+    <!-- where: Queue → a job's card -->
+    <string name="m_stopped">Stopped</string>
+    <!-- where: Queue → a job's card · %1$s = from the code: (ms + 30_000) / 60_000 -->
+    <string name="m_n_min">%1$s min</string>
+    <!-- where: Clean up tab -->
+    <string name="m_switch1_games">Switch 1 games</string>
+    <!-- where: Clean up tab -->
+    <string name="m_switch2_games">Switch 2 games</string>
+    <!-- where: Clean up tab -->
+    <string name="m_delete_caps">DELETE</string>
+    <!-- where: Clean up tab · %1$s = a number -->
+    <string name="m_nothing_to_clean">Nothing to clean up — %1$s item(s) checked</string>
+    <!-- where: Clean up tab · %1$s = a number · %2$s = a number -->
+    <string name="m_suggestions_from">%1$s suggestion(s) from %2$s item(s)</string>
+    <!-- where: Clean up tab -->
+    <string name="m_update_lc">update</string>
+    <!-- where: Clean up tab -->
+    <string name="m_the_newest_update">the newest update</string>
+    <!-- where: Clean up tab · %1$s = from the code: if (app.startsWith("04")) "Banana Native -->
+    <string name="m_port_version">%1$s\'s version</string>
+    <!-- where: shared parts · %1$s = from the code: size -->
+    <string name="m_queued_size">Queued · %1$s</string>
+    <!-- where: shared parts · %1$s = a size, e.g. 3.1 GB -->
+    <string name="m_left">%1$s left</string>
+    <!-- where: shared parts -->
+    <string name="m_cancelled">Cancelled</string>
+    <!-- where: shared parts · %1$s = a number -->
+    <string name="m_n_keys">%1$s keys</string>
+    <!-- where: shared parts -->
+    <string name="m_invalid_keys">Invalid keys</string>
+    <!-- where: shared parts -->
+    <string name="m_no_keys">No keys</string>
+    <!-- where: popup: which games build as .nup -->
+    <string name="m_nsz_note">a .nsz for Eden (game, update and DLC in one file)</string>
+    <!-- where: the Keep update files choice (setup, Settings, a popup after updating) -->
+    <string name="m_keep_both">Both: newest + native port\'s</string>
+    <!-- where: util/UpdateKeep.kt -->
+    <string name="m_keep_newest">Newest only</string>
+    <!-- where: the Keep update files choice (setup, Settings, a popup after updating) -->
+    <string name="m_keep_native">Native port\'s version only</string>
+    <!-- where: util/UpdateKeep.kt -->
+    <string name="m_keep_neither">Neither</string>
+    <!-- where: util/UpdateKeep.kt -->
+    <string name="m_keep_both_long">Newest + the native port\'s version</string>
+    <!-- where: util/UpdateKeep.kt -->
+    <string name="m_keep_native_long">The native port\'s version only</string>
+    <!-- where: util/UpdateKeep.kt -->
+    <string name="m_not_chosen">Not chosen yet</string>
+    <!-- where: Repack → Eden installs -->
+    <string name="m_one_nup">One .nup</string>
+    <!-- where: Repack → Eden installs -->
+    <string name="m_one_file_per_game">One file per game</string>
+    <!-- where: Repack → Eden installs -->
+    <string name="m_one_file_each">One file each</string>
+    <!-- where: Repack → Eden installs -->
+    <string name="m_e_add_keys">Add prod.keys in Settings first</string>
+    <!-- where: Repack → Eden installs -->
+    <string name="m_e_step1">Step 1: tap your Eden app above</string>
+    <!-- where: Repack → Eden installs -->
+    <string name="m_e_nothing">Nothing installed found in Eden — see the log below</string>
+    <!-- where: Repack → Eden installs -->
+    <string name="m_e_step2">Step 2: choose an output folder</string>
+    <!-- where: Repack → Eden installs -->
+    <string name="m_e_allfiles">Turn on All files access (Repack → Game files)</string>
+    <!-- where: Repack → Eden installs -->
+    <string name="m_e_pick_base">Pick the base game file</string>
+    <!-- where: Repack → Eden installs -->
+    <string name="m_e_tick">Tick what to export</string>
+    <!-- where: Repack → Eden installs · %1$s = from the code: it.missingNcas -->
+    <string name="m_e_missing_ncas">%1$s of its files are missing from Eden\'s NAND — reinstall it in Eden</string>
+    <!-- where: Repack → Eden installs -->
+    <string name="m_e_missing_keys_hint">For missing title keys: add your title.keys in Settings → Title keys, then Read Eden again.</string>
+    <!-- where: Repack → Eden installs -->
+    <string name="m_e_only_built">only a .nsz with an update already built in was found — the original NSP / NSZ / XCI is needed</string>
+    <!-- where: Repack → Eden installs -->
+    <string name="m_e_no_base">no base game file in your folders</string>
+    <!-- where: Repack → Eden installs · %1$s = a name (game, file or folder) -->
+    <string name="m_e_from_file">file: %1$s</string>
+    <!-- where: Repack → Eden installs -->
+    <string name="m_e_cant_build">Can\'t be built, left out:</string>
+    <!-- where: Repack → Eden installs -->
+    <string name="m_e_missing_keys">Missing title keys: add your title.keys in Settings → Title keys, then Read Eden again.</string>
+    <!-- where: Repack → Eden installs -->
+    <string name="m_e_personal_short">personalized ticket (tied to the console it was bought on) — no title key Kumquat can read</string>
+    <!-- where: Repack → Eden installs -->
+    <string name="m_e_no_key_short">no title key found</string>
+    <!-- where: Repack → Eden installs -->
+    <string name="m_e_matches">matches the profile</string>
+    <!-- where: Repack → Eden installs · %1$s = a name (game, file or folder) -->
+    <string name="m_e_from_disk">from disk: %1$s</string>
+    <!-- where: Queue tab -->
+    <string name="m_tab_now">Now</string>
+    <!-- where: Queue tab -->
+    <string name="m_tab_repacks">Repacks</string>
+    <!-- where: Library · %1$s = a name (game, file or folder) -->
+    <string name="m_lib_none_in">No .nup or .nsz files in %1$s. Add the folders your games are in under Settings → Other folders to search.</string>
+    <!-- where: Library -->
+    <string name="m_sort_name">Name</string>
+    <!-- where: Library -->
+    <string name="m_sort_size">Size</string>
+    <!-- where: Library -->
+    <string name="m_sort_recent">Recently changed</string>
+    <!-- where: Library -->
+    <string name="m_not_compressed_cap">Not compressed</string>
+    <!-- where: Library -->
+    <string name="m_partly_compressed_cap">Partly compressed</string>
+    <!-- where: Library · %1$s = from the code: port -->
+    <string name="m_plays_in">Plays in %1$s</string>
+    <!-- where: Library · %1$s = from the code: port · %2$s = a version, e.g. 1.2.0 -->
+    <string name="m_profile_for">%1$s\'s profile is for %2$s</string>
+    <!-- where: Library -->
+    <string name="m_another_version">another version</string>
+    <!-- where: Library · %1$s = from the code: port -->
+    <string name="m_experimental_in">Experimental in %1$s</string>
+    <!-- where: Library · %1$s = from the code: port -->
+    <string name="m_no_profile">No %1$s profile — plays in Eden</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="m_nsz_note_conv">the file compressed for Eden instead (an .nsp / .xci becomes .nsz / .xcz; an .nsz / .xcz stays as it is)</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="m_both">Both</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="m_folder_lc">folder</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="m_kind_base">Base</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="m_n_allfiles">Allow All files access (top of this page)</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="m_n_pick_nup">Pick a .nup first</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="m_n_reading">Reading the .nup…</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="m_n_add_or_untick">Add files or untick a package</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="m_n_pick_base">Pick the base game file (needed for an update)</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="m_n_add_keys">Add prod.keys in Settings</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · %1$s = a reason or error, already translated -->
+    <string name="m_n_not_dump">Not a dump folder this tool knows: %1$s</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · %1$s = a name (game, file or folder) -->
+    <string name="m_n_none_found">No .nup files found in %1$s. Add the folder your .nups are in under Settings → Other folders to search.</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · %1$s = a number -->
+    <string name="m_n_all_compressed">All %1$s .nup files found are already compressed.</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · %1$s = a number -->
+    <string name="m_n_found_worth">Found %1$s worth compressing</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · %1$s = from the code: small -->
+    <string name="m_n_small_gain">%1$s with a small gain (tick to include)</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · %1$s = a number -->
+    <string name="m_n_already_n">%1$s already compressed</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="m_n_listed_below">listed below.</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · %1$s = a size, e.g. 3.1 GB · %2$s = from the code: _state.value.capMb -->
+    <string name="m_n_big_raw">%1$s in files over %2$s MB stays raw on purpose</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="m_n_inplace">Not enough free space for a second copy: compressing inside the file. Don\'t open the game until it\'s done; if it stops, add it again to continue.</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="m_n_copy">Writing a compressed copy, then replacing the original.</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="m_n_no_game">No game found in it</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="m_n_more_games">More than one game in it</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="m_n_only_dlc">Only DLC in it</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="m_n_making_index">Making the index…</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · %1$s = a reason or error, already translated -->
+    <string name="m_n_couldnt_make">Couldn\'t make it: %1$s</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="m_n_index_ready">Index ready — updates can go in without the base file.</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · %1$s = from the code: st.editHasUpd?.second ?: "?" -->
+    <string name="m_n_wrong_update">That\'s not the update this .nup holds (v%1$s) — pick that one.</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · %1$s = from the code: newUpd -->
+    <string name="m_n_will_have_upd">the .nup will have update v%1$s</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="m_n_will_have_none">the .nup will have no update</string>
+    <!-- where: first start · %1$s = a reason or error, already translated -->
+    <string name="m_invalid_file">Invalid file: %1$s</string>
+    <!-- where: Repack tab -->
+    <string name="m_gl_updating">updating…</string>
+    <!-- where: Repack tab · %1$s = a number · %2$s = from the code: ago(s.listDate) -->
+    <string name="m_gl_failed">couldn\'t update (%1$s) — copy from %2$s</string>
+    <!-- where: Repack tab · %1$s = from the code: ago(s.checked) -->
+    <string name="m_gl_uptodate">up to date · checked %1$s</string>
+    <!-- where: Repack tab -->
+    <string name="m_gl_builtin">built-in copy · not checked yet</string>
+    <!-- where: Repack tab -->
+    <string name="m_ago_unknown">unknown</string>
+    <!-- where: Repack tab -->
+    <string name="m_ago_now">just now</string>
+    <!-- where: Repack tab · %1$s = from the code: m -->
+    <string name="m_ago_min">%1$s min ago</string>
+    <!-- where: Repack tab · %1$s = from the code: m / 60 -->
+    <string name="m_ago_h">%1$s h ago</string>
+    <!-- where: Repack tab · %1$s = from the code: m / 1440 -->
+    <string name="m_ago_days">%1$s days ago</string>
+    <!-- where: Queue → Repacks / Clean up (finished jobs) -->
+    <string name="m_h_base_after">Base game file, after building it into a .nup</string>
+    <!-- where: util/Formatters.kt -->
+    <string name="m_today">Today</string>
+    <!-- where: util/Formatters.kt -->
+    <string name="m_yesterday">Yesterday</string>
+    <!-- where: nup/GameLists.kt · %1$d = a number -->
+    <plurals name="m_gl_new_games">
+        <item quantity="one">%1$d new game</item>
+        <item quantity="other">%1$d new games</item>
+    </plurals>
+    <!-- where: nup/GameLists.kt · %1$d = from the code: changed -->
+    <plurals name="m_gl_changed_games">
+        <item quantity="one">%1$d game with other versions or status</item>
+        <item quantity="other">%1$d games with other versions or status</item>
+    </plurals>
+
+    <!-- m: more texts that were still in the code -->
+    <string name="m_e_only_base">%1$s: only the base game — nothing to add</string>
+    <!-- where: Repack → Eden installs · %1$s = a name (game, file or folder) · %2$s = a name (game, file or folder) -->
+    <string name="m_e_other_game">%1$s: belongs to another game (%2$s) — skipped</string>
+    <!-- where: Repack → Eden installs -->
+    <string name="m_e_nothing_nokey">Nothing to build: Eden\'s updates / DLC have no title key Kumquat can read (see above).</string>
+    <!-- where: Repack → Eden installs -->
+    <string name="m_e_nothing_installed">Eden has no updates or DLC installed.</string>
+    <!-- where: Repack → Eden installs · %1$s = a name (game, file or folder) -->
+    <string name="m_e_only_built_log">%1$s: only a file with an update already built in (a Kumquat .nsz) found — skipped; the original NSP / NSZ / XCI is needed.</string>
+    <!-- where: Repack → Eden installs · %1$s = a name (game, file or folder) -->
+    <string name="m_e_no_base_log">%1$s: Eden has its update / DLC, but no base game file is in your folders — skipped.</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · %1$s = a version, e.g. 1.2.0 -->
+    <string name="m_o_upd_added">update %1$s added</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · %1$s = from the code: port -->
+    <string name="m_o_port_supports">the version %1$s supports</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="m_o_old_unticked">the update it had unticked</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · %1$s = from the code: it -->
+    <string name="m_o_dlc_added">%1$s DLC added</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="m_o_check_list">Check the list, then add it to the queue.</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="m_o_used_as_base">used as the base game file</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="m_o_added">added</string>
+    <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
+    <string name="m_o_added_as_is">added as they are, no base game file needed</string>
 </resources>

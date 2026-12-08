@@ -71,9 +71,9 @@ fun TaskCard(t: TaskQueue.Task, place: Int, modifier: Modifier = Modifier, last:
                 Text(t.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 if (!running) {
                     if (place > 1) androidx.compose.material3.IconButton(onClick = { TaskQueue.moveUp(t.id) }) {
-                        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.KeyboardArrowUp, "Move up") }
+                        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.KeyboardArrowUp, stringResource(R.string.ui_move_up)) }
                     if (!last) androidx.compose.material3.IconButton(onClick = { TaskQueue.moveDown(t.id) }) {
-                        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.KeyboardArrowDown, "Move down") }
+                        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.KeyboardArrowDown, stringResource(R.string.ui_move_down)) }
                 }
             }
             if (running) {
@@ -111,9 +111,9 @@ fun HistoryCard(t: TaskQueue.Task, onSave: (TaskQueue.Task) -> Unit, modifier: M
     val ctx = LocalContext.current
     var open by remember(t.id) { mutableStateOf(t.state == TaskQueue.State.FAILED) }
     val (label, color, icon) = when (t.state) {
-        TaskQueue.State.FAILED -> Triple("Failed", MaterialTheme.colorScheme.error, Icons.Outlined.ErrorOutline)
-        TaskQueue.State.STOPPED -> Triple("Stopped", MaterialTheme.colorScheme.onSurfaceVariant, Icons.Outlined.StopCircle)
-        else -> Triple("Done", MaterialTheme.colorScheme.secondary, Icons.Outlined.CheckCircle)
+        TaskQueue.State.FAILED -> Triple(com.nszconverter.util.Tr.s(com.nszconverter.R.string.notify_failed), MaterialTheme.colorScheme.error, Icons.Outlined.ErrorOutline)
+        TaskQueue.State.STOPPED -> Triple(com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_stopped), MaterialTheme.colorScheme.onSurfaceVariant, Icons.Outlined.StopCircle)
+        else -> Triple(com.nszconverter.util.Tr.s(com.nszconverter.R.string.notify_done), MaterialTheme.colorScheme.secondary, Icons.Outlined.CheckCircle)
     }
     val time = remember(t.finished) { t.finished?.let { SimpleDateFormat("HH:mm", Locale.getDefault()).format(it) }.orEmpty() }
     val took = remember(t.started, t.finished) { if (t.started != null && t.finished != null) duration(t.finished - t.started) else null }
@@ -188,7 +188,7 @@ private fun rememberTimeLeft(t: TaskQueue.Task): String? {
         val ms = (dt * (1f - p) / dp).toLong()
         when {
             ms < 60_000 -> "1 min"
-            ms < 3_600_000 -> "${(ms + 30_000) / 60_000} min"
+            ms < 3_600_000 -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_min, (ms + 30_000) / 60_000)
             ms < 48 * 3_600_000L -> "${ms / 3_600_000} h ${(ms % 3_600_000) / 60_000} min"
             else -> null
         }
@@ -214,14 +214,14 @@ fun logFileName(t: TaskQueue.Task): String {
 
 private fun copyLog(ctx: Context, t: TaskQueue.Task) {
     (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Kumquat log", TaskQueue.report(t)))
-    Toast.makeText(ctx, "Log copied", Toast.LENGTH_SHORT).show()
+    Toast.makeText(ctx, com.nszconverter.util.Tr.s(R.string.msg_log_copied), Toast.LENGTH_SHORT).show()
 }
 
 private fun shareLog(ctx: Context, t: TaskQueue.Task) {
     runCatching {
         val dir = File(ctx.cacheDir, "logs").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
         shareLogFile(ctx, File(dir, logFileName(t)).apply { writeText(TaskQueue.report(t)) })
-    }.onFailure { Toast.makeText(ctx, "Couldn't share: ${it.message}", Toast.LENGTH_LONG).show() }
+    }.onFailure { Toast.makeText(ctx, com.nszconverter.util.Tr.s(R.string.msg_couldn_t_share_1_s, it.message), Toast.LENGTH_LONG).show() }
 }
 
 /** Opens the share sheet for a log file (app cache or the saved logs folder). */
@@ -230,6 +230,6 @@ fun shareLogFile(ctx: Context, f: File) {
         val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".updates", f)
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri)
             .putExtra(Intent.EXTRA_SUBJECT, "Kumquat log: ${f.name}").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        ctx.startActivity(Intent.createChooser(send, "Share log").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    }.onFailure { Toast.makeText(ctx, "Couldn't share: ${it.message}", Toast.LENGTH_LONG).show() }
+        ctx.startActivity(Intent.createChooser(send, com.nszconverter.util.Tr.s(R.string.msg_share_log)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }.onFailure { Toast.makeText(ctx, com.nszconverter.util.Tr.s(R.string.msg_couldn_t_share_1_s, it.message), Toast.LENGTH_LONG).show() }
 }

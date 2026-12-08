@@ -80,7 +80,7 @@ object DlcNames {
      * or "DLC 3" (its number) until the name is known.
      */
     fun label(names: Map<String, String>, titleId: String, game: String = ""): String {
-        val n = names[titleId.lowercase()] ?: return "DLC ${(titleId.takeLast(3).toIntOrNull(16) ?: 0)}"
+        val n = names[titleId.lowercase()] ?: return com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_dlc_n, (titleId.takeLast(3).toIntOrNull(16) ?: 0))
         val g = game.trim()
         if (g.length > 3 && n.startsWith(g, ignoreCase = true)) {
             val rest = n.substring(g.length).trimStart(' ', '-', '–', '—', ':', '|').trim()

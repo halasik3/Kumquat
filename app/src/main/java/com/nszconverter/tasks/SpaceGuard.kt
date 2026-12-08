@@ -44,7 +44,7 @@ object SpaceGuard {
         }
     }
 
-    private fun name(vol: String) = if (vol.startsWith("/storage/emulated")) "phone storage" else "SD card (${vol.substringAfterLast('/')})"
+    private fun name(vol: String) = if (vol.startsWith("/storage/emulated")) com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_phone_storage) else com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_sd_card_n, vol.substringAfterLast('/'))
 
     private fun free(path: String): Long {
         var f: File? = File(path)
@@ -66,9 +66,8 @@ object SpaceGuard {
             val ahead = synchronized(queued) { queued.values.filter { it.first == vol }.sumOf { it.second } }
             val f = free(path)
             if (f < 0 || need + ahead <= f) continue
-            lines += "${name(vol)}: up to ${need.humanBytes()} needed" +
-                (if (ahead > 0) " (plus ${ahead.humanBytes()} for jobs already waiting)" else "") +
-                ", ${f.humanBytes()} free."
+            lines += if (ahead > 0) com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_space_need_ahead, name(vol), need.humanBytes(), ahead.humanBytes(), f.humanBytes())
+                else com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_space_need, name(vol), need.humanBytes(), f.humanBytes())
         }
         val commit = {
             synchronized(queued) {

@@ -67,7 +67,7 @@ object RepackOps {
         try {
             TaskQueue.log((if (compress) "Compressing " else "Decompressing ") + "${file.name} (${human(file.length())})")
             val threads = Runtime.getRuntime().availableProcessors().coerceIn(1, 8)
-            val label = if (compress) "Compressing" else "Decompressing"
+            val label = if (compress) com.nszconverter.util.Tr.s(com.nszconverter.R.string.progress_compressing) else com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_decompressing)
             val r = kotlinx.coroutines.runBlocking {
                 Progress.polling({ Progress.python("converter") { label } }) {
                     if (compress) conv.callAttr("compress_file", file.absolutePath, tmp.absolutePath, level, threads, verify)

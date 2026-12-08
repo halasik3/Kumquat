@@ -84,7 +84,7 @@ object GameLists {
     /** A warning for a .nup of this game at this version (null: fine or can't tell). */
     fun warning(ctx: Context, appId: String, ncmVersion: Long?, display: String?): String? {
         if (appId.trim().startsWith("04")) return banana.warning(ctx, appId, ncmVersion, display)
-            ?: if (experimental(ctx, appId)) "Experimental: Banana Native has a game profile for it but hasn't verified it — it may not be fully playable yet." else null
+            ?: if (experimental(ctx, appId)) com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_gl_experimental) else null
         // Switch 1: Peanuts Native's list only
         return peanuts.warning(ctx, appId, ncmVersion, display)
     }
@@ -231,9 +231,9 @@ class GameList(
         val added = after.keys - before.keys
         val changed = after.count { (id, g) -> id in before && (g.versions != before[id]?.versions || g.status != before[id]?.status) }
         val ch = if (added.isEmpty() && changed == 0) null else listOfNotNull(
-            if (added.isNotEmpty()) "${added.size} new game${if (added.size == 1) "" else "s"}" +
+            if (added.isNotEmpty()) com.nszconverter.util.Tr.p(com.nszconverter.R.plurals.m_gl_new_games, added.size, added.size) +
                 added.take(3).joinToString(", ", " (", if (added.size > 3) ", …)" else ")") { after.getValue(it).name } else null,
-            if (changed > 0) "$changed game${if (changed == 1) "" else "s"} with other versions or status" else null,
+            if (changed > 0) com.nszconverter.util.Tr.p(com.nszconverter.R.plurals.m_gl_changed_games, changed, changed) else null,
         ).joinToString(" · ")
         publish(ctx) { it.copy(updating = false, failed = null, changes = ch, changeSerial = if (ch != null) it.changeSerial + 1 else it.changeSerial) }
     }
@@ -247,14 +247,14 @@ class GameList(
     fun listsAt(ctx: Context, appId: String, ncmVersion: Long?, display: String?): Boolean {
         if (appId.lowercase() !in load(ctx)) return false
         val w = warning(ctx, appId, ncmVersion, display)
-        return w == null || w.contains(" as ")   // only the experimental note
+        return w == null || mismatch(ctx, appId, ncmVersion, display) == null   // listed; only a status note, not another version
     }
 
     fun warning(ctx: Context, appId: String, ncmVersion: Long?, display: String?): String? {
-        val g = load(ctx)[appId.lowercase()] ?: return "This game isn't in $label's game list (yet) — it may not play there."
+        val g = load(ctx)[appId.lowercase()] ?: return com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_gl_not_listed, label)
         mismatch(ctx, appId, ncmVersion, display)?.let { return it }
         if (g.status.isNotEmpty() && !g.status.equals("Supported", true) && !g.status.equals("Yes", true))
-            return "$label lists ${g.name} as ${g.status.lowercase()} — it may not be fully playable yet."
+            return com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_gl_listed_as, label, g.name, g.status.lowercase())
         return null
     }
 
@@ -274,8 +274,8 @@ class GameList(
             else -> true                                 // nothing comparable known: no warning
         }
         if (!matches) {
-            val have = listOfNotNull(d.ifEmpty { null }, ncmVersion?.takeIf { it > 0 }?.let { "v$it" }).joinToString(" / ").ifEmpty { "the base version" }
-            return "$label plays ${g.name} only at ${g.versions} — this .nup would be $have, so the game may draw wrongly or not start. You can patch it later in the app: Repack → Edit → add that update."
+            val have = listOfNotNull(d.ifEmpty { null }, ncmVersion?.takeIf { it > 0 }?.let { "v$it" }).joinToString(" / ").ifEmpty { com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_gl_base_version) }
+            return com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_gl_other_version, label, g.name, g.versions, have)
         }
         return null
     }

@@ -1,5 +1,6 @@
 package com.nszconverter.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -32,7 +33,7 @@ fun KumquatWordmark(modifier: Modifier = Modifier, size: Dp = 28.dp) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(size * 0.3f)) {
         Image(painterResource(R.drawable.kumquat_mark), contentDescription = null, modifier = Modifier.height(size).aspectRatio(300f / 394f))
         Text(
-            "Kumquat",
+            stringResource(R.string.ui_kumquat),
             fontFamily = Fredoka, fontWeight = FontWeight.SemiBold, fontSize = (size.value * 0.86f).sp,
             color = MaterialTheme.colorScheme.onSurface,
         )
@@ -55,7 +56,7 @@ fun KumquatIconTile(size: Dp, modifier: Modifier = Modifier) {
 fun KumquatHero(tagline: String, modifier: Modifier = Modifier, icon: Dp = 112.dp) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         KumquatIconTile(icon)
-        Text("Kumquat", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 16.dp))
+        Text(stringResource(R.string.ui_kumquat), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 16.dp))
         Text(tagline, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 4.dp).width(320.dp))
     }

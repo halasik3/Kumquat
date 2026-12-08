@@ -1,5 +1,7 @@
 package com.nszconverter.ui.components
 
+import com.nszconverter.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -40,7 +42,7 @@ fun StorageChips(keysOk: Boolean, modifier: Modifier = Modifier) {
     }
     val c = MaterialTheme.colorScheme
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (!keysOk) Chip("Keys missing", c.errorContainer, c.onErrorContainer)
+        if (!keysOk) Chip(stringResource(R.string.ui_keys_missing), c.errorContainer, c.onErrorContainer)
         free.forEach { (name, b) ->
             val low = b < (8L shl 30)
             Chip("$name ${gb(b)} free", if (low) c.errorContainer else c.surfaceContainerHighest, if (low) c.onErrorContainer else c.onSurfaceVariant)

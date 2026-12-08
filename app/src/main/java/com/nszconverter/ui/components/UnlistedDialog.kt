@@ -54,7 +54,7 @@ data class Unlisted(
 @Composable
 fun UnlistedDialog(
     games: List<Unlisted>,
-    nszNote: String = "a .nsz for Eden (game, update and DLC in one file)",
+    nszNote: String = com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_nsz_note),
     /** A title of its own (e.g. "Queue 5 games?") and a line under the list (e.g. what was skipped). */
     title: String? = null,
     footer: String? = null,
@@ -98,10 +98,10 @@ fun UnlistedDialog(
                         Text(stringResource(R.string.dialog_other_version_1_s, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 2.dp))
                     }
                     if (g.supported) Text(
-                        stringResource(R.string.dialog_supported_game_profile_in_1_s, g.profiles ?: "Peanuts Native / Banana Native"),
+                        stringResource(R.string.dialog_supported_game_profile_in_1_s, g.profiles ?: stringResource(R.string.ui_peanuts_native_banana_native)),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary, modifier = Modifier.padding(top = 2.dp),
                     ) else Text(
-                        if (g.experimental) stringResource(R.string.dialog_experimental_game_profile_in_1_s, g.profiles ?: "Banana Native")
+                        if (g.experimental) stringResource(R.string.dialog_experimental_game_profile_in_1_s, g.profiles ?: stringResource(R.string.ui_banana_native))
                         else stringResource(R.string.dialog_not_supported_no_game_profile_for),
                         style = MaterialTheme.typography.bodySmall,
                         color = if (g.experimental) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error,

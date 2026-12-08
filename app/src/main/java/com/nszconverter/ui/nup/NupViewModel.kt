@@ -38,7 +38,7 @@ data class NupPkg(val index: Int, val kind: Int, val titleId: String, val versio
 data class GameTitle(val titleId: String, val appId: String, val kind: Int, val version: Long, val name: String, val size: Long, val file: String, val displayVersion: String = "",
     /** A DLC: the oldest game version (update number) it's made for; 0 unknown or none. */
     val required: Long = 0) {
-    val kindLabel get() = when (kind) { 0 -> "Base"; 1 -> "Update"; else -> "DLC" }
+    val kindLabel get() = when (kind) { 0 -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_kind_base); 1 -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.library_update); else -> "DLC" }
 }
 
 /** A file in Convert files: what's in it, and whether it can be converted. */
@@ -365,10 +365,10 @@ class NupViewModel @Inject constructor(
     private fun stepLabel(step: String) = when {
         step.startsWith("unpack/") -> "Unpacking a solid NSZ"
         step.startsWith("check/") -> "Checking compressed data"
-        step.endsWith("/romfs") -> "Writing game data"
-        step.endsWith("/exefs") -> "Writing code"
-        step == "toc" -> "Finishing"
-        step == "probe" -> "Reading files"
+        step.endsWith("/romfs") -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.progress_writing_game_data)
+        step.endsWith("/exefs") -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.progress_writing_code)
+        step == "toc" -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.progress_finishing)
+        step == "probe" -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.progress_reading_files)
         else -> step
     }
 
@@ -382,7 +382,7 @@ class NupViewModel @Inject constructor(
             val w = withContext(Dispatchers.IO) {
                 runCatching {
                     val r = JSONObject(tools.callAttr("folder_info", p).toString())
-                    if (!r.optBoolean("ok")) return@runCatching "Not a dump folder this tool knows: ${r.optString("error")}"
+                    if (!r.optBoolean("ok")) return@runCatching com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_not_dump, r.optString("error"))
                     val a = r.getJSONArray("packages")
                     val pk = (0 until a.length()).map { a.getJSONObject(it) }
                     val app = (pk.firstOrNull { it.getInt("kind") == 0 } ?: pk.firstOrNull())?.getString("title_id") ?: return@runCatching null
@@ -454,7 +454,7 @@ class NupViewModel @Inject constructor(
         _state.update { it.copy(nupFiles = (it.nupFiles + ps).distinct(), nupFile = (it.nupFiles + ps).firstOrNull()) }
         viewModelScope.launch {
             for (p in ps.filter { it !in _state.value.nupInfo }) {
-                _state.update { it.copy(nupInfo = it.nupInfo + (p to NupCompInfo("Checking…"))) }
+                _state.update { it.copy(nupInfo = it.nupInfo + (p to NupCompInfo(com.nszconverter.util.Tr.s(R.string.msg_checking)))) }
                 val i = withContext(Dispatchers.IO) { compInfo(p) }
                 _state.update { it.copy(nupInfo = it.nupInfo + (p to i)) }
             }
@@ -464,7 +464,7 @@ class NupViewModel @Inject constructor(
     /** Looks through the searched folders for .nups that can still be compressed and lists them. */
     fun findUncompressed() {
         if (_state.value.nupSearching) return
-        _state.update { it.copy(nupSearching = true, nupSearchNote = "Looking in ${com.nszconverter.nup.FileFinder.summary(context)}…") }
+        _state.update { it.copy(nupSearching = true, nupSearchNote = com.nszconverter.util.Tr.s(com.nszconverter.R.string.libwork_looking_in_1_s, com.nszconverter.nup.FileFinder.summary(context))) }
         viewModelScope.launch {
             val found = withContext(Dispatchers.IO) {
                 com.nszconverter.nup.FileFinder.nups(context).map { it.absolutePath }
@@ -477,12 +477,12 @@ class NupViewModel @Inject constructor(
                     nupFiles = st.nupFiles + todo.map { it.first }, nupFile = (st.nupFiles + todo.map { it.first }).firstOrNull(),
                     nupInfo = st.nupInfo + todo, nupSearching = false,
                     nupSearchNote = when {
-                        found.isEmpty() -> "No .nup files found in ${com.nszconverter.nup.FileFinder.summary(context)}. Add the folder your .nups are in under Settings → Other folders to search."
-                        todo.isEmpty() -> "All ${found.size} .nup files found are already compressed."
+                        found.isEmpty() -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_none_found, com.nszconverter.nup.FileFinder.summary(context))
+                        todo.isEmpty() -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_all_compressed, found.size)
                         else -> {
                             val small = todo.count { it.second.optional }
-                            "Found ${todo.size - small} worth compressing" + (if (small > 0) ", $small with a small gain (tick to include)" else "") +
-                                (if (found.size > todo.size) " · ${found.size - todo.size} already compressed" else "") + " — listed below."
+                            com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_found_worth, todo.size - small) + (if (small > 0) ", " + com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_small_gain, small) else "") +
+                                (if (found.size > todo.size) " · " + com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_already_n, found.size - todo.size) else "") + " — " + com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_listed_below)
                         }
                     },
                 )
@@ -506,22 +506,22 @@ class NupViewModel @Inject constructor(
     /** Reads only the .nup's table: how much is raw and small enough to compress. Blocking. */
     private fun compInfo(p: String): NupCompInfo {
         val r = runCatching { JSONObject(tools.callAttr("compress_info", p, _state.value.capMb.toLong() shl 20).toString()) }
-            .getOrElse { return NupCompInfo("Couldn't read it: ${it.message}") }
-        if (!r.optBoolean("ok")) return NupCompInfo("Couldn't read it: ${r.optString("error")}")
+            .getOrElse { return NupCompInfo(com.nszconverter.util.Tr.s(R.string.msg_couldn_t_read_it_1_s, it.message)) }
+        if (!r.optBoolean("ok")) return NupCompInfo(com.nszconverter.util.Tr.s(R.string.msg_couldn_t_read_it_1_s, r.optString("error")))
         when (r.optString("unfinished")) {
-            "inplace" -> return NupCompInfo("Compressing was stopped partway — this continues it")
-            "pack" -> return NupCompInfo("This .nup wasn't finished being built — finish it in Dump folder first", nothing = true)
+            "inplace" -> return NupCompInfo(com.nszconverter.util.Tr.s(R.string.msg_compressing_was_stopped_partway_this_continues))
+            "pack" -> return NupCompInfo(com.nszconverter.util.Tr.s(R.string.msg_this_nup_wasn_t_finished_being), nothing = true)
         }
         val comp = r.optLong("compressible"); val done = r.optLong("compressed"); val big = r.optLong("big")
-        val bigNote = if (big > 0) " · ${human(big)} in files over ${_state.value.capMb} MB stays raw on purpose" else ""
+        val bigNote = if (big > 0) " · " + com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_big_raw, human(big), _state.value.capMb) else ""
         return when {
-            comp == 0L -> NupCompInfo("Already compressed", nothing = true)
+            comp == 0L -> NupCompInfo(com.nszconverter.util.Tr.s(R.string.msg_already_compressed), nothing = true)
             else -> {
                 val saved = r.optLong("saved"); val total = r.optLong("total").coerceAtLeast(1)
                 val pct = (saved * 100 / total).toInt()
-                val what = if (done == 0L) "Not compressed" else "Partly compressed"
-                if (saved >= WORTH || saved >= total * WORTH_PART) NupCompInfo("$what · saves ~${human(saved)} ($pct %)")
-                else NupCompInfo("$what · only ~${human(saved)} ($pct %) — tick to compress anyway", optional = true)
+                val what = if (done == 0L) com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_not_compressed_cap) else com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_partly_compressed_cap)
+                if (saved >= WORTH || saved >= total * WORTH_PART) NupCompInfo(com.nszconverter.util.Tr.s(R.string.msg_1_s_saves_2_s_3, what, human(saved), pct))
+                else NupCompInfo(com.nszconverter.util.Tr.s(R.string.msg_1_s_only_2_s_3, what, human(saved), pct), optional = true)
             }
         }
     }
@@ -539,7 +539,9 @@ class NupViewModel @Inject constructor(
                 val inPlace = resume || freeAt(f.parent ?: p) < f.length() + (256L shl 20)
                 if (inPlace) com.nszconverter.tasks.TaskQueue.markResumable()
                 log(if (inPlace) "Not enough free space for a second copy: compressing inside the file. Don't open the game until it's done; if it stops, add it again to continue."
-                    else "Writing a compressed copy, then replacing the original.")
+                    else "Writing a compressed copy, then replacing the original.",
+                    if (inPlace) com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_inplace)
+                    else com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_copy))
                 val r = pyPoll {
                     JSONObject(
                         if (inPlace) tools.callAttr("compress_nup_inplace", p, 3, st.capMb.toLong() shl 20, 4).toString()
@@ -588,16 +590,16 @@ class NupViewModel @Inject constructor(
             val r = JSONObject(Python.getInstance().getModule("nup_to_nsz").callAttr("describe", p).toString())
             return when {
                 !r.optBoolean("ok") -> ConvFile(p, r.optString("error"), false, true)
-                !r.optBoolean("has_game") -> ConvFile(p, "Only DLC in it — Eden needs the game too", false, true)
+                !r.optBoolean("has_game") -> ConvFile(p, com.nszconverter.util.Tr.s(R.string.msg_only_dlc_in_it_eden_needs), false, true)
                 else -> ConvFile(p, buildString {
-                    append("→ .nsz · ").append(r.optString("title").ifEmpty { "Game" })
-                    r.optString("update").takeIf { it.isNotEmpty() }?.let { append(" · update $it built in") }
-                    val d = r.optInt("dlc"); if (d > 0) append(" · $d DLC")
+                    append(com.nszconverter.util.Tr.s(R.string.msg_nsz)).append(r.optString("title").ifEmpty { com.nszconverter.util.Tr.s(R.string.msg_game) })
+                    r.optString("update").takeIf { it.isNotEmpty() }?.let { append(com.nszconverter.util.Tr.s(R.string.msg_update_1_s_built_in, it)) }
+                    val d = r.optInt("dlc"); if (d > 0) append(com.nszconverter.util.Tr.s(R.string.msg_1_s_dlc, d))
                 }, true, true)
             }
         }
         val err = NupNative.loadKeys(fileManager.keysFile().absolutePath)
-        if (err.isNotEmpty()) return ConvFile(p, "Keys: $err", false, false)
+        if (err.isNotEmpty()) return ConvFile(p, com.nszconverter.util.Tr.s(R.string.msg_keys_1_s, err), false, false)
         val r = NupNative.probe(p)
         if (r.trimStart().startsWith("{")) return ConvFile(p, JSONObject(r).optString("error"), false, false)
         val t = JSONArray(r).let { a -> (0 until a.length()).map { i -> a.getJSONObject(i) }.map { o ->
@@ -608,10 +610,10 @@ class NupViewModel @Inject constructor(
         val upd = t.filter { it.kind == 1 }.maxByOrNull { it.version }
         val name = t.firstOrNull { it.name.isNotEmpty() }?.name ?: apps.firstOrNull()?.uppercase().orEmpty()
         val info = when {
-            t.isEmpty() -> "No game found in it"
-            apps.size > 1 -> "More than one game in it"
-            !game -> "Only DLC in it"
-            else -> name + (upd?.let { " · update ${it.displayVersion.ifEmpty { "v${it.version}" }}" } ?: "") + t.count { it.kind == 2 }.let { if (it > 0) " · $it DLC" else "" }
+            t.isEmpty() -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_no_game)
+            apps.size > 1 -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_more_games)
+            !game -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_only_dlc)
+            else -> name + (upd?.let { " · " + com.nszconverter.util.Tr.s(com.nszconverter.R.string.library_update_1_s, it.displayVersion.ifEmpty { "v${it.version}" }) } ?: "") + t.count { it.kind == 2 }.let { if (it > 0) " · " + com.nszconverter.util.Tr.s(com.nszconverter.R.string.tools_1_s_dlc, it) else "" }
         }
         val mism = if (game) com.nszconverter.nup.GameLists.mismatch(context, apps.single(), upd?.version, upd?.displayVersion?.ifEmpty { null } ?: t.firstOrNull { it.kind == 0 }?.displayVersion) else null
         return ConvFile(p, info, t.isNotEmpty(), false, apps.singleOrNull()?.lowercase(), name, game, mism)
@@ -685,10 +687,15 @@ class NupViewModel @Inject constructor(
         offerUpdate = f.update?.version
         openEdit(f.nup)
         addEditPaths(f.files)
+        val port = if (f.appId.startsWith("04")) "Banana Native" else "Peanuts Native"
         log("${f.game}: " + listOfNotNull(
-            f.update?.let { "update ${it.displayVersion.ifEmpty { "v${it.version}" }} added" + (if (f.matchesProfile) " (the version ${if (f.appId.startsWith("04")) "Banana Native" else "Peanuts Native"} supports)" else "") + if (f.haveVersion > 0) ", the update it had unticked" else "" },
+            f.update?.let { "update ${it.displayVersion.ifEmpty { "v${it.version}" }} added" + (if (f.matchesProfile) " (the version $port supports)" else "") + if (f.haveVersion > 0) ", the update it had unticked" else "" },
             f.dlc.size.takeIf { it > 0 }?.let { "$it DLC added" },
-        ).joinToString(", ") + ". Check the list, then add it to the queue.")
+        ).joinToString(", ") + ". Check the list, then add it to the queue.",
+            "${f.game}: " + listOfNotNull(
+                f.update?.let { com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_o_upd_added, it.displayVersion.ifEmpty { "v${it.version}" }) + (if (f.matchesProfile) " (" + com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_o_port_supports, port) + ")" else "") + if (f.haveVersion > 0) ", " + com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_o_old_unticked) else "" },
+                f.dlc.size.takeIf { it > 0 }?.let { com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_o_dlc_added, it) },
+            ).joinToString(", ") + ". " + com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_o_check_list))
     }
 
     /**
@@ -703,7 +710,7 @@ class NupViewModel @Inject constructor(
         launchTool(NupTool.EDIT, "Check: base data in ${File(nup).name}") {
             val k = NupNative.loadKeys(fileManager.keysFile().absolutePath)
             if (k.isNotEmpty()) fail("Keys: $k", Tr.s(R.string.work_keys_1_s, k))
-            com.nszconverter.tasks.TaskQueue.progress(0.5f, "Reading the update's patch table")
+            com.nszconverter.tasks.TaskQueue.progress(0.5f, com.nszconverter.util.Tr.s(R.string.msg_reading_the_update_s_patch_table))
             val r = JSONObject(NupNative.bktrCoverage(base, upd.file))
             if (r.has("error")) error(r.getString("error"))
             val bs = r.optLong("base_section"); val reused = r.optLong("base_reused_unique")
@@ -911,7 +918,8 @@ class NupViewModel @Inject constructor(
             for (p in paths) {
                 val mine = titles.filter { it.file == p }
                 if (mine.isEmpty()) log("${File(p).name}: no game found in it", Tr.s(R.string.work_1_s_no_game_found_in, File(p).name))
-                mine.forEach { x -> log("${File(p).name}: ${x.kindLabel.lowercase()} ${x.displayVersion.ifEmpty { "" }} (v${x.version})" + if (x.kind == 0) " — used as the base game file" else " — added") }
+                mine.forEach { x -> log("${File(p).name}: ${x.kindLabel.lowercase()} ${x.displayVersion.ifEmpty { "" }} (v${x.version})" + if (x.kind == 0) " — used as the base game file" else " — added",
+                    "${File(p).name}: ${x.kindLabel.lowercase()} ${x.displayVersion.ifEmpty { "" }} (v${x.version}) — " + if (x.kind == 0) com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_o_used_as_base) else com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_o_added)) }
             }
             _state.update { s ->
                 s.copy(
@@ -1009,7 +1017,8 @@ class NupViewModel @Inject constructor(
             if (titles.isEmpty()) { log("${File(p).name}: no update or DLC in it${if (pk.any { it.getInt("kind") == 0 }) " (only a base game)" else ""}.", Tr.s(R.string.work_1_s_no_update_or_dlc, File(p).name, if (pk.any { it.getInt("kind") == 0 }) " (only a base game)" else "")); return@launch }
             if (pk.any { it.getInt("kind") == 0 }) log("${File(p).name}: its base game is left out — only its updates and DLC are added.", Tr.s(R.string.work_1_s_its_base_game_is, File(p).name))
             _state.update { s -> s.copy(editSrc = p, editAdd = (s.editAdd.filter { it.file != s.editSrc } + titles).distinctBy { it.titleId + "/" + it.version }) }
-            log("${File(p).name}: " + titles.joinToString(", ") { "${it.kindLabel.lowercase()} ${it.displayVersion.ifEmpty { "v${it.version}" }}" } + " — added as they are, no base game file needed")
+            log("${File(p).name}: " + titles.joinToString(", ") { "${it.kindLabel.lowercase()} ${it.displayVersion.ifEmpty { "v${it.version}" }}" } + " — added as they are, no base game file needed",
+                "${File(p).name}: " + titles.joinToString(", ") { "${it.kindLabel.lowercase()} ${it.displayVersion.ifEmpty { "v${it.version}" }}" } + " — " + com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_o_added_as_is))
         }
     }
 
@@ -1034,7 +1043,7 @@ class NupViewModel @Inject constructor(
     fun pickIndexUpdate(uri: Uri) {
         val p = pathOf(uri, dir = false) ?: run { log("That file can't be read as a path — pick it on the phone storage or SD card.", Tr.s(R.string.work_that_file_can_t_be_read_3)); return }
         val nup = _state.value.editFile ?: return
-        _state.update { it.copy(editIndexNote = "Making the index…") }
+        _state.update { it.copy(editIndexNote = com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_making_index)) }
         viewModelScope.launch {
             val err = withContext(Dispatchers.IO) {
                 NupNative.loadKeys(fileManager.keysFile().absolutePath).ifEmpty { null } ?: com.nszconverter.nup.Kmaps.make(context, p)
@@ -1042,9 +1051,9 @@ class NupViewModel @Inject constructor(
             withContext(Dispatchers.IO) { refreshIndex(nup) }
             val st = _state.value
             _state.update { it.copy(editIndexNote = when {
-                err != null -> "Couldn't make it: $err"
-                st.editIndexReady -> "Index ready — updates can go in without the base file."
-                else -> "That's not the update this .nup holds (v${st.editHasUpd?.second ?: "?"}) — pick that one."
+                err != null -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_couldnt_make, err)
+                st.editIndexReady -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_index_ready)
+                else -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_wrong_update, st.editHasUpd?.second ?: "?")
             }) }
         }
     }
@@ -1127,7 +1136,7 @@ class NupViewModel @Inject constructor(
                 }
             }
             if (badIn.isNotEmpty()) {
-                _state.update { it.copy(editDlcAsk = badIn, editDlcAskNote = "the .nup will have ${if (newUpd > 0) "update v$newUpd" else "no update"}") }
+                _state.update { it.copy(editDlcAsk = badIn, editDlcAskNote = if (newUpd > 0) com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_will_have_upd, newUpd) else com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_will_have_none)) }
                 return@launch
             }
             queueEdit(copyFirst = false)
@@ -1163,7 +1172,7 @@ class NupViewModel @Inject constructor(
                 f.inputStream().use { inp -> copy.outputStream().use { out ->
                     val buf = ByteArray(8 shl 20); var done = 0L; val total = f.length()
                     while (true) { val n = inp.read(buf); if (n < 0) break; out.write(buf, 0, n); done += n
-                        com.nszconverter.tasks.TaskQueue.progress(done.toFloat() / total, "Copying the original · ${human(done)} of ${human(total)}") }
+                        com.nszconverter.tasks.TaskQueue.progress(done.toFloat() / total, com.nszconverter.util.Tr.s(R.string.msg_copying_the_original_1_s_of, human(done), human(total))) }
                 } }
             }
             if (!st.editResume) {
@@ -1198,7 +1207,7 @@ class NupViewModel @Inject constructor(
                         if (rr.optInt("found") < rr.optInt("files")) log("Note: ${rr.optInt("files") - rr.optInt("found")} of the update's files aren't in the .nup as they were (${rr.optJSONArray("missing")})", Tr.s(R.string.work_note_1_s_of_the_update, rr.optInt("files") - rr.optInt("found"), rr.optJSONArray("missing")))
                         com.nszconverter.nup.BaseGaps.use(context, iapp)   // the base's own bytes outside its files, when saved before
                         for (u in st.editAdd.filter { it.kind == 1 && it.file != st.editSrc }.map { it.file }.distinct()) {
-                            com.nszconverter.tasks.TaskQueue.progress(0f, "Checking the .nup has the base data the update needs")
+                            com.nszconverter.tasks.TaskQueue.progress(0f, com.nszconverter.util.Tr.s(R.string.msg_checking_the_nup_has_the_base))
                             val c = JSONObject(NupNative.vbaseCheck(u, resolved.absolutePath, path))
                             if (c.has("error")) { poll.cancel(); error(c.getString("error")) }
                             val miss = c.optLong("missing")
@@ -1216,7 +1225,7 @@ class NupViewModel @Inject constructor(
                         val sv = NupNative.setVbase(resolved.absolutePath, path)
                         if (sv.isNotEmpty()) { poll.cancel(); error(sv) }
                         log("vbase: index ${kmap.name}, base data read from the .nup; saved base bytes: ${com.nszconverter.nup.BaseGaps.fileFor(context, iapp).let { if (it.isFile) "${it.length()} B" else "none" }}", Tr.s(R.string.work_vbase_index_1_s_base_data, kmap.name, com.nszconverter.nup.BaseGaps.fileFor(context, iapp).let { if (it.isFile) "${it.length()} B" else "none" }))
-                        com.nszconverter.tasks.TaskQueue.progress(0f, "Index detected, build proceeding")
+                        com.nszconverter.tasks.TaskQueue.progress(0f, com.nszconverter.util.Tr.s(R.string.msg_index_detected_build_proceeding))
                     }
                     val e = try {
                         NupNative.writeNup(tmp.absolutePath, inputs.toTypedArray(), app, false, 3, st.capMb.toLong() shl 20, threads, unpack.absolutePath)
