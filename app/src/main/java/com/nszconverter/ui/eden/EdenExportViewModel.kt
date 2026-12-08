@@ -1,5 +1,9 @@
 package com.nszconverter.ui.eden
 
+import com.nszconverter.util.shownMessage
+import com.nszconverter.R
+import com.nszconverter.util.fail
+import com.nszconverter.util.Tr
 import com.nszconverter.util.humanBytes
 import android.content.Context
 import android.content.Intent
@@ -90,7 +94,7 @@ object EdenFreeOffer {
             files.forEach { p ->
                 val f = java.io.File(p); val size = f.length()
                 if (f.delete()) com.nszconverter.tasks.TaskQueue.log("✓ Deleted ${f.name} · freed ${size.humanBytes()}")
-                else error("Couldn't delete ${f.name}")
+                else fail("Couldn't delete ${f.name}", Tr.s(R.string.edenwork_couldn_t_delete_1_s, f.name))
             }
         }
     }
@@ -197,7 +201,7 @@ class EdenExportViewModel @Inject constructor(
     private fun staleScan(): Boolean {
         if (scannedGen == source.generation) return false
         if (com.nszconverter.tasks.TaskQueue.pending("EDEN")) return false   // our own queued removals; read again once they're done
-        log("Eden was read again elsewhere — scanning again; tap the button once it's done.")
+        log("Eden was read again elsewhere — scanning again; tap the button once it's done.", Tr.s(R.string.edenwork_eden_was_read_again_elsewhere_scanning))
         scan()
         return true
     }
@@ -221,9 +225,10 @@ class EdenExportViewModel @Inject constructor(
         }
     }
 
-    private fun log(msg: String) {
-        com.nszconverter.tasks.TaskQueue.log(msg)    // inside a queued job: into its log too
-        _state.update { it.copy(log = (it.log + msg).takeLast(200)) }
+    /** [en] goes into the job's log (English, for bug reports); [shown] onto the screen, in the app's language. */
+    private fun log(en: String, shown: String = en) {
+        com.nszconverter.tasks.TaskQueue.log(en)    // inside a queued job: into its log too
+        _state.update { it.copy(log = (it.log + shown).takeLast(200)) }
     }
 
     /** Tapping an Eden app: its folder straight away if picked before, else null (open the picker in it). */
@@ -244,14 +249,14 @@ class EdenExportViewModel @Inject constructor(
     fun addEdenFolders() {
         val w = _state.value.where ?: return
         w.newFolders.forEach { com.nszconverter.nup.FileFinder.addFolder(context, it) }
-        log("Added to the folders Kumquat searches: ${w.newFolders.joinToString(", ") { it.removePrefix("/storage/") }}")
+        log("Added to the folders Kumquat searches: ${w.newFolders.joinToString(", ") { it.removePrefix("/storage/") }}", Tr.s(R.string.edenwork_added_to_the_folders_kumquat_searches, w.newFolders.joinToString(", ") { it.removePrefix("/storage/") }))
         _state.update { it.copy(where = w.copy(newFolders = emptyList())) }
     }
 
     /** Eden's app folder picked for its keys only (the NAND stays where it was picked): keep access, read again. */
     fun onKeysFolderPicked(uri: Uri) {
         runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-        if (source.providerLabelFor(uri) == null) log("That isn't Eden's app folder — open it from the Eden button so Kumquat can find its keys folder.")
+        if (source.providerLabelFor(uri) == null) log("That isn't Eden's app folder — open it from the Eden button so Kumquat can find its keys folder.", Tr.s(R.string.edenwork_that_isn_t_eden_s_app))
         if (_state.value.sourceUri != null) scan()
     }
 
@@ -264,7 +269,7 @@ class EdenExportViewModel @Inject constructor(
             // kept for good (beside prod.keys), so every tool — and the importer — uses them from now on
             val n = withContext(Dispatchers.IO) { com.nszconverter.util.TitleKeys.add(context, text) }
             _state.update { it.copy(extraTitleKeys = true) }
-            log("Title keys from ${fileManager.queryDisplayName(uri) ?: "file"}: $n new, ${com.nszconverter.util.TitleKeys.count(context)} kept in Kumquat (Settings → Title keys)")
+            log("Title keys from ${fileManager.queryDisplayName(uri) ?: "file"}: $n new, ${com.nszconverter.util.TitleKeys.count(context)} kept in Kumquat (Settings → Title keys)", Tr.s(R.string.edenwork_title_keys_from_1_s_2, fileManager.queryDisplayName(uri) ?: "file", n, com.nszconverter.util.TitleKeys.count(context)))
             if (_state.value.sourceUri != null) scan()
         }
     }
@@ -281,40 +286,40 @@ class EdenExportViewModel @Inject constructor(
 
     fun scan() {
         val uri = _state.value.sourceUri ?: return
-        if (com.nszconverter.tasks.TaskQueue.pending("EDEN")) { log("Eden jobs are still in the queue — read Eden again once they're done."); return }
+        if (com.nszconverter.tasks.TaskQueue.pending("EDEN")) { log("Eden jobs are still in the queue — read Eden again once they're done.", Tr.s(R.string.edenwork_eden_jobs_are_still_in_the)); return }
         if (!fileManager.keysFile().exists()) {
-            log("prod.keys isn't set up — add it in Settings first.")
+            log("prod.keys isn't set up — add it in Settings first.", Tr.s(R.string.edenwork_prod_keys_isn_t_set_up))
             return
         }
         work?.cancel()
         work = viewModelScope.launch {
-            _state.update { it.copy(busy = true, titles = emptyList(), selected = emptySet(), itemState = emptyMap(), status = "Reading Eden folder…", progress = 0f) }
+            _state.update { it.copy(busy = true, titles = emptyList(), selected = emptySet(), itemState = emptyMap(), status = Tr.s(R.string.edenwork_reading_eden_folder), progress = 0f) }
             try {
                 val tree = withContext(Dispatchers.IO) {
                     source.load(uri) { msg -> _state.update { s -> s.copy(status = msg) } }
                 }
                 scannedGen = source.generation
-                log("NAND: ${tree.nandWhere} (${tree.ncaCount} NCAs) · keys: ${tree.titleKeysWhere ?: "not found"} · ticket saves: ${tree.ticketSaves}${tree.ticketsWhere?.let { " ($it)" } ?: ""}")
+                log("NAND: ${tree.nandWhere} (${tree.ncaCount} NCAs) · keys: ${tree.titleKeysWhere ?: "not found"} · ticket saves: ${tree.ticketSaves}${tree.ticketsWhere?.let { " ($it)" } ?: ""}", Tr.s(R.string.edenwork_nand_1_s_2_s_ncas, tree.nandWhere, tree.ncaCount, tree.titleKeysWhere ?: "not found", tree.ticketSaves, tree.ticketsWhere?.let { " ($it)" } ?: ""))
                 val newFolders = tree.edenFolders.filter { f -> java.io.File(f).isDirectory && f !in com.nszconverter.nup.FileFinder.extraFolders(context) && f !in com.nszconverter.util.GlobalFolders.all(context) }
                 _state.update { it.copy(keysMissing = tree.titleKeysWhere == null,
                     where = EdenWhere(tree.nandWhere, tree.ncaCount, tree.titleKeysWhere, tree.ticketsWhere, tree.ticketSaves, newFolders)) }
-                if (tree.titleKeysWhere == null) log("⚠ Eden's title keys weren't found. Open your Eden app with its button (Kumquat then reads keys/ in its app folder), or add your title.keys in Settings → Title keys.")
+                if (tree.titleKeysWhere == null) log("⚠ Eden's title keys weren't found. Open your Eden app with its button (Kumquat then reads keys/ in its app folder), or add your title.keys in Settings → Title keys.", Tr.s(R.string.edenwork_eden_s_title_keys_weren_t))
                 val req = JSONObject(tree.requestJson)
                 val own = com.nszconverter.util.TitleKeys.text(context)
                 if (own.isNotBlank() || extraTitleKeys.isNotBlank()) req.put("title_keys", req.optString("title_keys") + "\n" + own + "\n" + extraTitleKeys)
 
-                _state.update { it.copy(status = "Reading NCA headers…") }
+                _state.update { it.copy(status = Tr.s(R.string.edenwork_reading_nca_headers)) }
                 val poll = launch { pollProgress() }
                 val res = withContext(Dispatchers.IO) {
                     JSONObject(py.callAttr("scan", req.toString(), fileManager.keysFile().absolutePath).toString())
                 }
                 poll.cancel()
                 if (!res.optBoolean("ok")) {
-                    log("Scan failed: ${res.optString("error")}")
-                    _state.update { it.copy(status = "Scan failed") }
+                    log("Scan failed: ${res.optString("error")}", Tr.s(R.string.edenwork_scan_failed_1_s, res.optString("error")))
+                    _state.update { it.copy(status = Tr.s(R.string.edenwork_scan_failed)) }
                     return@launch
                 }
-                log("Title keys readable: ${res.optInt("title_keys")} (common tickets: ${res.optInt("common_tickets")}, personalized tickets Kumquat can't use: ${res.optInt("personalized_tickets")})")
+                log("Title keys readable: ${res.optInt("title_keys")} (common tickets: ${res.optInt("common_tickets")}, personalized tickets Kumquat can't use: ${res.optInt("personalized_tickets")})", Tr.s(R.string.edenwork_title_keys_readable_1_s_common, res.optInt("title_keys"), res.optInt("common_tickets"), res.optInt("personalized_tickets")))
                 val arr = res.getJSONArray("titles")
                 val titles = (0 until arr.length()).map { i ->
                     val o = arr.getJSONObject(i)
@@ -343,12 +348,12 @@ class EdenExportViewModel @Inject constructor(
                     it.copy(
                         titles = titles,
                         selected = defaultSel,
-                        status = "${titles.size} installed title(s) found",
+                        status = Tr.s(R.string.edenwork_1_s_installed_title_s_found, titles.size),
                     )
                 }
             } catch (e: Exception) {
-                log("Error: ${e.message}")
-                _state.update { it.copy(status = "Error") }
+                log("Error: ${e.message}", Tr.s(R.string.edenwork_error_1_s, e.shownMessage()))
+                _state.update { it.copy(status = Tr.s(R.string.edenwork_error)) }
             } finally {
                 _state.update { it.copy(busy = false, progress = 0f) }
             }
@@ -372,18 +377,18 @@ class EdenExportViewModel @Inject constructor(
     /** The base game's NSP/NSZ/XCI/XCZ (Eden keeps only updates and DLC installed). */
     fun pickBaseFile(uri: Uri) {
         val f = fileManager.resolveDocumentToPath(uri, requireExists = false)
-        if (f == null || !f.isFile) { log("That file can't be read as a path. Turn on All files access, and pick a file on the phone storage or SD card."); return }
+        if (f == null || !f.isFile) { log("That file can't be read as a path. Turn on All files access, and pick a file on the phone storage or SD card.", Tr.s(R.string.edenwork_that_file_can_t_be_read)); return }
         viewModelScope.launch {
             val titles = withContext(Dispatchers.IO) {
                 val err = NupNative.loadKeys(fileManager.keysFile().absolutePath)
-                if (err.isNotEmpty()) { log("Keys: $err"); return@withContext emptyList() }
+                if (err.isNotEmpty()) { log("Keys: $err", Tr.s(R.string.edenwork_keys_1_s, err)); return@withContext emptyList() }
                 val r = NupNative.probe(f.absolutePath)
                 if (r.trimStart().startsWith("{")) { log("${f.name}: ${JSONObject(r).optString("error")}"); emptyList() }
                 else org.json.JSONArray(r).let { a -> (0 until a.length()).map { i -> a.getJSONObject(i) }.map { o ->
                     GameTitle(o.getString("title_id"), o.getString("app_id"), o.getInt("kind"), o.getLong("version"), o.optString("name"), o.optLong("size"), f.absolutePath, o.optString("display_version"), required = o.optLong("required"))
                 } }
             }
-            if (titles.none { it.kind == 0 }) { log("${f.name} has no base game in it."); return@launch }
+            if (titles.none { it.kind == 0 }) { log("${f.name} has no base game in it.", Tr.s(R.string.edenwork_1_s_has_no_base_game, f.name)); return@launch }
             val newApp = titles.first { it.kind == 0 }.appId
             _state.update { it.copy(baseFile = f.absolutePath, baseTitles = titles, extraTitles = it.extraTitles.filter { e -> e.appId.equals(newApp, true) }, found = emptyList()) }
             findFiles()
@@ -395,7 +400,7 @@ class EdenExportViewModel @Inject constructor(
 
     private suspend fun probeFile(f: File): List<GameTitle> = withContext(Dispatchers.IO) {
         val err = NupNative.loadKeys(fileManager.keysFile().absolutePath)
-        if (err.isNotEmpty()) { log("Keys: $err"); return@withContext emptyList() }
+        if (err.isNotEmpty()) { log("Keys: $err", Tr.s(R.string.edenwork_keys_1_s, err)); return@withContext emptyList() }
         val r = NupNative.probe(f.absolutePath)
         if (r.trimStart().startsWith("{")) { log("${f.name}: ${JSONObject(r).optString("error")}"); emptyList() }
         else org.json.JSONArray(r).let { a -> (0 until a.length()).map { i -> a.getJSONObject(i) }.map { o ->
@@ -407,7 +412,7 @@ class EdenExportViewModel @Inject constructor(
     fun addExtraFiles(uris: List<Uri>) {
         val files = uris.mapNotNull { u ->
             val f = fileManager.resolveDocumentToPath(u, requireExists = false)
-            if (f == null || !f.isFile) { log("Skipped ${f?.name ?: fileManager.queryDisplayName(u) ?: "a file"}: can't be read where it is — pick it from the phone storage / SD card in the picker (not Downloads or Recent)${if (!hasAllFiles()) ", and allow All files access" else ""}."); null } else f
+            if (f == null || !f.isFile) { log("Skipped ${f?.name ?: fileManager.queryDisplayName(u) ?: "a file"}: can't be read where it is — pick it from the phone storage / SD card in the picker (not Downloads or Recent)${if (!hasAllFiles()) ", and allow All files access" else ""}.", Tr.s(R.string.edenwork_skipped_1_s_can_t_be, f?.name ?: fileManager.queryDisplayName(u) ?: "a file", if (!hasAllFiles()) ", and allow All files access" else "")); null } else f
         }
         addExtraPaths(files)
     }
@@ -415,7 +420,7 @@ class EdenExportViewModel @Inject constructor(
     fun addFound(file: String) = addExtraPaths(listOf(File(file)))
 
     fun addFinderFolder(uri: Uri) {
-        val d = fileManager.resolveTreeToDir(uri) ?: run { log("That folder can't be searched — pick one on the phone storage or SD card."); return }
+        val d = fileManager.resolveTreeToDir(uri) ?: run { log("That folder can't be searched — pick one on the phone storage or SD card.", Tr.s(R.string.edenwork_that_folder_can_t_be_searched)); return }
         com.nszconverter.nup.FileFinder.addFolder(context, d.absolutePath)
         findFiles()
     }
@@ -431,18 +436,18 @@ class EdenExportViewModel @Inject constructor(
             val f = withContext(Dispatchers.IO) { runCatching { com.nszconverter.nup.FileFinder.find(context, fileManager.keysFile().absolutePath, app) }.getOrDefault(emptyList()) }
             _state.update { it.copy(found = f, finding = false) }
             val n = _state.value.suggestions.map { it.file }.distinct().size
-            if (n > 0) log("Found $n file(s) for this game in your folders — tap Add to put them in.")
+            if (n > 0) log("Found $n file(s) for this game in your folders — tap Add to put them in.", Tr.s(R.string.edenwork_found_1_s_file_s_for, n))
         }
     }
 
     private fun addExtraPaths(files: List<File>) {
-        val app = _state.value.baseAppId ?: run { log("Pick the base game file first."); return }
+        val app = _state.value.baseAppId ?: run { log("Pick the base game file first.", Tr.s(R.string.edenwork_pick_the_base_game_file_first)); return }
         viewModelScope.launch {
             val add = mutableListOf<GameTitle>()
             for (f in files) {
                 val label = f.name
                 val ts = probeFile(f)
-                if (ts.isEmpty()) { log("$label: no game found in it"); continue }
+                if (ts.isEmpty()) { log("$label: no game found in it", Tr.s(R.string.edenwork_1_s_no_game_found_in, label)); continue }
                 val mine = ts.filter { it.appId.equals(app, true) && it.kind != 0 }
                 if (mine.isEmpty()) {
                     log(if (ts.any { it.appId.equals(app, true) }) "$label: only the base game — nothing to add" else "$label: belongs to another game (${ts.first().name.ifEmpty { ts.first().appId }}) — skipped")
@@ -455,7 +460,7 @@ class EdenExportViewModel @Inject constructor(
             _state.value.let { s ->
                 val keep = s.chosenPackages
                 s.extraTitles.filter { e -> keep.none { it.from == e.file && it.titleId == e.titleId.lowercase() } }.forEach { e ->
-                    log("Note: ${File(e.file).name} won't be used — a newer ${if (e.kind == 1) "update" else "copy of that DLC"} is already chosen.")
+                    log("Note: ${File(e.file).name} won't be used — a newer ${if (e.kind == 1) "update" else "copy of that DLC"} is already chosen.", Tr.s(R.string.edenwork_note_1_s_won_t_be, File(e.file).name, if (e.kind == 1) "update" else "copy of that DLC"))
                 }
             }
         }
@@ -495,20 +500,20 @@ class EdenExportViewModel @Inject constructor(
         if (staleScan()) return
         val st = _state.value
         val outUri = st.outputUri
-        val baseFile = st.baseFile ?: run { log("Pick the base game file first."); return }
+        val baseFile = st.baseFile ?: run { log("Pick the base game file first.", Tr.s(R.string.edenwork_pick_the_base_game_file_first)); return }
         val base = st.baseTitles.firstOrNull { it.kind == 0 } ?: return
         val pk = st.chosenPackages
         val picked0 = st.visibleTitles.filter { it.metaId in st.selected }
         val keyless = picked0.filter { it.missingTitleKeys > 0 }
-        keyless.forEach { log("Leaving out Eden's ${it.type} ${it.displayVersion.ifEmpty { "v${it.version}" }} — ${noKeyReason(it)}") }
+        keyless.forEach { log("Leaving out Eden's ${it.type} ${it.displayVersion.ifEmpty { "v${it.version}" }} — ${noKeyReason(it)}", Tr.s(R.string.edenwork_leaving_out_eden_s_1_s, it.type, it.displayVersion.ifEmpty { "v${it.version}" }, noKeyReason(it))) }
         val picked = picked0 - keyless.toSet()
         val todo = picked.filter { t -> pk.any { it.metaId == t.metaId } }
-        picked.filter { it !in todo }.forEach { log("Skipping Eden's ${it.type} ${it.displayVersion.ifEmpty { "v${it.version}" }} — a newer one from a file is used.") }
+        picked.filter { it !in todo }.forEach { log("Skipping Eden's ${it.type} ${it.displayVersion.ifEmpty { "v${it.version}" }} — a newer one from a file is used.", Tr.s(R.string.edenwork_skipping_eden_s_1_s_2, it.type, it.displayVersion.ifEmpty { "v${it.version}" })) }
         val extraFiles = pk.mapNotNull { p -> p.from.takeIf { p.metaId == null && it != baseFile } }.distinct()
         val other = todo.filter { !it.appId.equals(base.appId, true) }
-        if (other.isNotEmpty()) { log("Selected items of another game (${other.first().name.ifEmpty { other.first().appId }}) — untick them; a .nup holds one game."); return }
+        if (other.isNotEmpty()) { log("Selected items of another game (${other.first().name.ifEmpty { other.first().appId }}) — untick them; a .nup holds one game.", Tr.s(R.string.edenwork_selected_items_of_another_game_1, other.first().name.ifEmpty { other.first().appId })); return }
         val outDir = (outUri?.let { fileManager.resolveTreeToDir(Uri.parse(it)) } ?: st.defaultDir?.let { File(it) }?.takeIf { outUri == null })
-            ?: run { log("For a .nup, choose an output folder on the phone storage or SD card."); return }
+            ?: run { log("For a .nup, choose an output folder on the phone storage or SD card.", Tr.s(R.string.edenwork_for_a_nup_choose_an_output)); return }
         val name = nupName(st) ?: return
         val app = base.appId.lowercase()
         val updPk = pk.firstOrNull { it.kind == 1 }
@@ -521,12 +526,12 @@ class EdenExportViewModel @Inject constructor(
         }
         val nsz = ask && app !in asNup.orEmpty()
         val out = File(outDir, if (nsz) ".$name.tmp" else name)
-        if (!nsz && out.exists()) { log("$name exists already in that folder."); return }
+        if (!nsz && out.exists()) { log("$name exists already in that folder.", Tr.s(R.string.edenwork_1_s_exists_already_in_that, name)); return }
         com.nszconverter.tasks.SpaceGuard.check(mapOf(outDir.absolutePath to edenNeed(todo, listOf(baseFile) + extraFiles, nsz)), listOf(name)) {
             queueNup(name, out, outDir, baseFile, base.appId, todo, extraFiles, nsz)
             // ready for the next game: pick its base file and queue it too
             _state.update { it.copy(baseFile = null, baseTitles = emptyList(), extraTitles = emptyList(), found = emptyList()) }
-            log("Added to the queue: ${if (nsz) name.removeSuffix(".nup") + ".nsz" else name}")
+            log("Added to the queue: ${if (nsz) name.removeSuffix(".nup") + ".nsz" else name}", Tr.s(R.string.edenwork_added_to_the_queue_1_s, if (nsz) name.removeSuffix(".nup") + ".nsz" else name))
         }
     }
 
@@ -541,7 +546,7 @@ class EdenExportViewModel @Inject constructor(
             val nsps = mutableListOf<File>()
             try {
                 for ((n, t) in todo.withIndex()) {
-                    _state.update { s -> s.copy(itemState = s.itemState + (t.metaId to ItemState.RUNNING), status = "Step 1/2 · taking ${n + 1}/${todo.size} out of Eden: ${t.type} ${t.displayVersion.ifEmpty { "v${t.version}" }}", progress = 0f, phase = "exporting") }
+                    _state.update { s -> s.copy(itemState = s.itemState + (t.metaId to ItemState.RUNNING), status = Tr.s(R.string.edenwork_step_1_2_taking_1_s, n + 1, todo.size, t.type, t.displayVersion.ifEmpty { "v${t.version}" }), progress = 0f, phase = "exporting") }
                     val poll = launch { pollProgress() }
                     val f = File(tmp, fileManager.sanitizeFileName(py.callAttr("suggested_name", t.metaId).toString()))
                     val res = withContext(Dispatchers.IO) {
@@ -555,7 +560,7 @@ class EdenExportViewModel @Inject constructor(
                         error("${t.type} ${t.displayVersion.ifEmpty { "v${t.version}" }}: ${noKeyReason(t)}")
                     nsps += f
                 }
-                _state.update { it.copy(status = "Step 2/2 · building $name", progress = 0f, phase = "packing") }
+                _state.update { it.copy(status = Tr.s(R.string.edenwork_step_2_2_building_1_s, name), progress = 0f, phase = "packing") }
                 val poll = launch {
                     while (isActive) {
                         val p = NupNative.progress().split('\t')
@@ -584,8 +589,8 @@ class EdenExportViewModel @Inject constructor(
                 val inSize = (listOf(baseFile) + extraFiles).sumOf { File(it).length() } + nsps.sumOf { it.length() }
                 var outSize = out.length()
                 if (nsz) {
-                    log("Building a .nsz for Eden instead of the .nup (not supported — no game profile for native play — or experimental and set to .nsz)")
-                    _state.update { it.copy(status = "Building the .nsz", progress = 0f, phase = "converting") }
+                    log("Building a .nsz for Eden instead of the .nup (not supported — no game profile for native play — or experimental and set to .nsz)", Tr.s(R.string.edenwork_building_a_nsz_for_eden_instead))
+                    _state.update { it.copy(status = Tr.s(R.string.edenwork_building_the_nsz), progress = 0f, phase = "converting") }
                     try { outSize = withContext(Dispatchers.IO) { com.nszconverter.tasks.RepackOps.nupToNsz(out, com.nszconverter.util.GlobalFolders.nszOut(context, outDir.absolutePath), fileManager.keysFile().absolutePath) } }
                     finally { out.delete() }
                 }
@@ -595,17 +600,17 @@ class EdenExportViewModel @Inject constructor(
                 // everything Eden has of this game is now in the file: offer to free that space
                 val inEden = _state.value.titles.filter { it.appId.equals(appId, true) }
                 if (inEden.isNotEmpty()) EdenFreeOffer.offer(if (nsz) name.removeSuffix(".nup") + ".nsz" else name, inEden, baseFile) { l, title -> removeFromEden(l, title) }
-                _state.update { it.copy(status = "Done: $name") }
+                _state.update { it.copy(status = Tr.s(R.string.edenwork_done_1_s, name)) }
             } catch (e: Exception) {
                 log("✗ ${e.message}")
-                _state.update { it.copy(status = "Failed") }
+                _state.update { it.copy(status = Tr.s(R.string.edenwork_failed)) }
                 throw e
             } finally {
                 withContext(Dispatchers.IO) { nsps.forEach { it.delete() }; if (nsz) out.delete(); if (tmp.list().isNullOrEmpty()) tmp.delete() }
                 _state.update { it.copy(busy = false, progress = 0f, phase = "") }
             }
         } }
-        log("Added to the queue: $name")
+        log("Added to the queue: $name", Tr.s(R.string.edenwork_added_to_the_queue_1_s, name))
     }
 
     /**
@@ -638,9 +643,9 @@ class EdenExportViewModel @Inject constructor(
         val st = _state.value
         val outUri = st.outputUri
         val outDir = (outUri?.let { fileManager.resolveTreeToDir(Uri.parse(it)) } ?: st.defaultDir?.let { File(it) }?.takeIf { outUri == null })
-            ?: run { log("Choose an output folder on the phone storage or SD card first."); return }
+            ?: run { log("Choose an output folder on the phone storage or SD card first.", Tr.s(R.string.edenwork_choose_an_output_folder_on_the)); return }
         val keyless = st.titles.filter { it.type != "Base" && it.missingNcas == 0 && it.missingTitleKeys > 0 }
-        keyless.forEach { log("${it.name.ifEmpty { it.appId.uppercase() }}: ${it.type} ${it.displayVersion.ifEmpty { "v${it.version}" }} left out — ${noKeyReason(it)}") }
+        keyless.forEach { log("${it.name.ifEmpty { it.appId.uppercase() }}: ${it.type} ${it.displayVersion.ifEmpty { "v${it.version}" }} left out — ${noKeyReason(it)}", Tr.s(R.string.edenwork_1_s_2_s_3_s, it.name.ifEmpty { it.appId.uppercase() }, it.type, it.displayVersion.ifEmpty { "v${it.version}" }, noKeyReason(it))) }
         val broken = st.titles.filter { it.type != "Base" && it.missingNcas > 0 }
         // per game: what can't go in and why, shown in the popup next to the game (or in its list of games left out)
         val leftOut = (keyless.map { it to shortNoKey(it) } + broken.map { it to "${it.missingNcas} of its files are missing from Eden's NAND — reinstall it in Eden" })
@@ -650,7 +655,7 @@ class EdenExportViewModel @Inject constructor(
         val unbuildable = leftOut.filterKeys { it !in byGame }.map { (app, why) -> "${nameOf[app]}: ${why.joinToString("; ")}" }
         if (byGame.isEmpty()) {
             log(if (keyless.isNotEmpty()) "Nothing to build: Eden's updates / DLC have no title key Kumquat can read (see above)." else "Eden has no updates or DLC installed.")
-            if (unbuildable.isNotEmpty()) _state.update { it.copy(notice = "Nothing can be built:\n" + unbuildable.joinToString("\n") { "• $it" } + "\n\nFor missing title keys: add your title.keys in Settings → Title keys, then Read Eden again.") }
+            if (unbuildable.isNotEmpty()) _state.update { it.copy(notice = Tr.s(R.string.edenwork_nothing_can_be_built_n) + unbuildable.joinToString("\n") { "• $it" } + "\n\nFor missing title keys: add your title.keys in Settings → Title keys, then Read Eden again.") }
             return
         }
         viewModelScope.launch {
@@ -697,8 +702,8 @@ class EdenExportViewModel @Inject constructor(
             _state.update { it.copy(orphans = orphans) }   // asked after the queue question (or right away when nothing is to be built)
             val notBuilt = skipped + unbuildable
             if (plans.isEmpty()) {
-                log("No game added: none of Eden's games has its base file in your folders.")
-                _state.update { it.copy(notice = "Nothing can be built:\n" + notBuilt.joinToString("\n") { "• $it" }) }
+                log("No game added: none of Eden's games has its base file in your folders.", Tr.s(R.string.edenwork_no_game_added_none_of_eden))
+                _state.update { it.copy(notice = Tr.s(R.string.edenwork_nothing_can_be_built_n) + notBuilt.joinToString("\n") { "• $it" }) }
                 return@launch
             }
             // every game found is listed for a yes before anything is queued: update, .nup / .nsz, or skip
@@ -728,9 +733,9 @@ class EdenExportViewModel @Inject constructor(
             val ids = chosen.flatMap { it.ncas }.map { it.lowercase() }.filter { it !in keep }.distinct()
             val n = withContext(Dispatchers.IO) { source.deleteNcasKeepOpen(ids) }
             // one line per item, for History → Clean up
-            chosen.forEach { t -> log("From Eden: ${t.name.ifEmpty { t.appId }} ${t.type} ${t.displayVersion.ifEmpty { "v${t.version}" }} · ${t.size.humanSize()}") }
-            if (n == ids.size) log("✓ Removed from Eden — Freed about ${chosen.sumOf { it.size }.humanSize()}")
-            else error("Removed $n of ${ids.size} files from Eden — is Eden closed?")
+            chosen.forEach { t -> log("From Eden: ${t.name.ifEmpty { t.appId }} ${t.type} ${t.displayVersion.ifEmpty { "v${t.version}" }} · ${t.size.humanSize()}", Tr.s(R.string.edenwork_from_eden_1_s_2_s, t.name.ifEmpty { t.appId }, t.type, t.displayVersion.ifEmpty { "v${t.version}" }, t.size.humanSize())) }
+            if (n == ids.size) log("✓ Removed from Eden — Freed about ${chosen.sumOf { it.size }.humanSize()}", Tr.s(R.string.edenwork_removed_from_eden_freed_about_1, chosen.sumOf { it.size }.humanSize()))
+            else fail("Removed $n of ${ids.size} files from Eden — is Eden closed?", Tr.s(R.string.edenwork_removed_1_s_of_2_s, n, ids.size))
             _state.update { s -> s.copy(titles = s.titles.filter { t -> chosen.none { it.metaId == t.metaId } }) }
         }
     }
@@ -765,14 +770,14 @@ class EdenExportViewModel @Inject constructor(
     /** "Pick from disk" in the popup: an update file of this game, used for it instead of the offered one. */
     fun pickUpdateFor(app: String, uri: Uri) {
         val path = fileManager.resolveDocumentToPath(uri, requireExists = true)?.absolutePath
-            ?: run { log("That file can't be read as a path. Pick one on the phone storage or SD card, with All files access on."); return }
+            ?: run { log("That file can't be read as a path. Pick one on the phone storage or SD card, with All files access on.", Tr.s(R.string.edenwork_that_file_can_t_be_read_2)); return }
         val plan = allPlans.firstOrNull { it.app == app } ?: return
         viewModelScope.launch {
             val t = probeFile(File(path))
             val u = t.filter { it.kind == 1 && it.appId.equals(app, true) }.maxByOrNull { it.version }
             when {
-                u == null -> log("${File(path).name}: no update of ${plan.gameName} in it.")
-                t.any { it.kind == 0 || !it.appId.equals(app, true) } -> log("${File(path).name}: holds more than an update of ${plan.gameName} — pick an update file.")
+                u == null -> log("${File(path).name}: no update of ${plan.gameName} in it.", Tr.s(R.string.edenwork_1_s_no_update_of_2, File(path).name, plan.gameName))
+                t.any { it.kind == 0 || !it.appId.equals(app, true) } -> log("${File(path).name}: holds more than an update of ${plan.gameName} — pick an update file.", Tr.s(R.string.edenwork_1_s_holds_more_than_an, File(path).name, plan.gameName))
                 else -> {
                     val p2 = plan.copy(picked = UpdOpt(u.version, u.displayVersion, "from disk: ${File(path).name}", file = path))
                     allPlans = allPlans.map { if (it.app == app) p2 else it }
@@ -789,20 +794,20 @@ class EdenExportViewModel @Inject constructor(
         val jobs = mutableListOf<Pair<String, () -> Unit>>()
         var need = 0L
         for (p in allPlans) {
-            if (p.app in skip) { log("${p.gameName}: skipped."); continue }
+            if (p.app in skip) { log("${p.gameName}: skipped.", Tr.s(R.string.edenwork_1_s_skipped, p.gameName)); continue }
             val u = if ((upd[p.app] ?: 0) == 1 && p.picked != null) p.picked else p.offered
             val name = NupNaming.fileName(p.gameName, u?.display?.ifEmpty { null }, u?.version, p.dlcCount)
             val nsz = p.app !in asNup
             val out = File(outDir, if (nsz) ".$name.tmp" else name)
-            if (!nsz && out.exists()) { log("$name exists already — skipped."); continue }
+            if (!nsz && out.exists()) { log("$name exists already — skipped.", Tr.s(R.string.edenwork_1_s_exists_already_skipped, name)); continue }
             // the chosen update only: Eden's other updates stay out, a file's goes in as an extra file.
             // DLC made for a newer game version than that update would stop the game starting: they stay out (Eden keeps them)
             val uv = u?.version ?: 0L
-            val edenDlc = p.edenDlc.filter { d -> (d.required > uv).also { if (it) log("${p.gameName}: DLC ${d.titleId} stays out — it needs update v${d.required} or newer, this build has ${if (uv > 0) "v$uv" else "none"}.") }.not() }
+            val edenDlc = p.edenDlc.filter { d -> (d.required > uv).also { if (it) log("${p.gameName}: DLC ${d.titleId} stays out — it needs update v${d.required} or newer, this build has ${if (uv > 0) "v$uv" else "none"}.", Tr.s(R.string.edenwork_1_s_dlc_2_s_stays, p.gameName, d.titleId, d.required, if (uv > 0) "v$uv" else "none")) }.not() }
             val fileDlc = p.fileDlc.filter { f ->
                 val ts = runCatching { com.nszconverter.nup.FileFinder.titlesOf(f) }.getOrDefault(emptyList())
                 val tooNew = ts.isNotEmpty() && ts.all { it.kind == 2 && it.required > uv }
-                if (tooNew) log("${p.gameName}: ${File(f).name} stays out — its DLC needs a newer update than ${if (uv > 0) "v$uv" else "none"}.")
+                if (tooNew) log("${p.gameName}: ${File(f).name} stays out — its DLC needs a newer update than ${if (uv > 0) "v$uv" else "none"}.", Tr.s(R.string.edenwork_1_s_2_s_stays_out, p.gameName, File(f).name, if (uv > 0) "v$uv" else "none"))
                 !tooNew
             }
             val todo = edenDlc + listOfNotNull(u?.eden)
@@ -811,10 +816,10 @@ class EdenExportViewModel @Inject constructor(
             need += edenNeed(todo, listOf(p.base.file) + extra, nsz)
         }
         allPlans = emptyList()
-        if (jobs.isEmpty()) { log("No game added."); return }
+        if (jobs.isEmpty()) { log("No game added.", Tr.s(R.string.edenwork_no_game_added)); return }
         com.nszconverter.tasks.SpaceGuard.check(mapOf(outDir.absolutePath to need), jobs.map { it.first }) {
             jobs.forEach { it.second() }
-            log("${jobs.size} game(s) added to the queue.")
+            log("${jobs.size} game(s) added to the queue.", Tr.s(R.string.edenwork_1_s_game_s_added_to, jobs.size))
         }
     }
 
@@ -878,16 +883,16 @@ class EdenExportViewModel @Inject constructor(
                         val keep = _state.value.titles.filter { t -> g.none { it.metaId == t.metaId } }.flatMap { it.ncas }.map { it.lowercase() }.toSet()
                         val ids = g.flatMap { it.ncas }.map { it.lowercase() }.filter { it !in keep }.distinct()
                         val n2 = withContext(Dispatchers.IO) { source.deleteNcasKeepOpen(ids) }
-                        if (n2 == ids.size) log("  removed from Eden — freed about ${g.sumOf { it.size }.humanSize()}. In Eden, add the output folder as an External Content folder so it finds it.")
-                        else log("  ⚠ removed $n2 of ${ids.size} of its files from Eden — is Eden closed?")
+                        if (n2 == ids.size) log("  removed from Eden — freed about ${g.sumOf { it.size }.humanSize()}. In Eden, add the output folder as an External Content folder so it finds it.", Tr.s(R.string.edenwork_removed_from_eden_freed_about_1_2, g.sumOf { it.size }.humanSize()))
+                        else log("  ⚠ removed $n2 of ${ids.size} of its files from Eden — is Eden closed?", Tr.s(R.string.edenwork_removed_1_s_of_2_s_2, n2, ids.size))
                         _state.update { s -> s.copy(titles = s.titles.filter { t -> g.none { it.metaId == t.metaId } }, selected = s.selected - g.map { it.metaId }.toSet()) }
-                    } else if (st.removeFromEden) log("  kept in Eden: the file has warnings, check it first")
+                    } else if (st.removeFromEden) log("  kept in Eden: the file has warnings, check it first", Tr.s(R.string.edenwork_kept_in_eden_the_file_has))
                 }.onFailure { e ->
                     _state.update { s -> s.copy(itemState = s.itemState + g.associate { it.metaId to ItemState.FAILED }) }
                     throw e
                 }
             }
-            log("Added to the queue: $title")
+            log("Added to the queue: $title", Tr.s(R.string.edenwork_added_to_the_queue_1_s, title))
         }
     }
 
@@ -904,8 +909,8 @@ class EdenExportViewModel @Inject constructor(
     /** Write the NSP straight into the output folder. */
     private fun exportPlain(g: List<EdenTitle>, name: String, tree: DocumentFile?): Pair<String, List<String>> {
         tree?.findFile(name)?.delete()
-        val doc = tree?.createFile("application/octet-stream", name) ?: error("Can't create file in output folder")
-        val pfd = context.contentResolver.openFileDescriptor(doc.uri, "w") ?: error("Can't open output file")
+        val doc = tree?.createFile("application/octet-stream", name) ?: fail("Can't create file in output folder", Tr.s(R.string.edenwork_can_t_create_file_in_output))
+        val pfd = context.contentResolver.openFileDescriptor(doc.uri, "w") ?: fail("Can't open output file", Tr.s(R.string.edenwork_can_t_open_output_file))
         val res = pfd.use { JSONObject(py.callAttr("export_titles", org.json.JSONArray(g.map { it.metaId }).toString(), it.fd).toString()) }
         if (!res.optBoolean("ok")) {
             doc.delete()
@@ -937,11 +942,11 @@ class EdenExportViewModel @Inject constructor(
             val threads = Runtime.getRuntime().availableProcessors().coerceIn(1, 8)
             val c = python.compress(nsp.absolutePath, tmp.absolutePath, p.compressionLevel, threads, p.verifyIntegrity)
             nsp.delete()
-            if (!c.success) error("NSZ compression failed: ${c.error}")
+            if (!c.success) fail("NSZ compression failed: ${c.error}", Tr.s(R.string.edenwork_nsz_compression_failed_1_s, c.error))
             val nsz = File(c.outputPath)
             val nszName = nspName.removeSuffix(".nsp") + ".nsz"
             DocumentFile.fromTreeUri(context, treeUri)?.findFile(nszName)?.delete()
-            fileManager.moveOrCopyToTree(nsz, treeUri, nszName) ?: error("Couldn't move ${nsz.name} to the output folder")
+            fileManager.moveOrCopyToTree(nsz, treeUri, nszName) ?: fail("Couldn't move ${nsz.name} to the output folder", Tr.s(R.string.edenwork_couldn_t_move_1_s_to, nsz.name))
             nsz.delete()
             return nszName to warnings
         } finally {

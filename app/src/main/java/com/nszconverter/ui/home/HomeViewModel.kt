@@ -1,5 +1,8 @@
 package com.nszconverter.ui.home
 
+import com.nszconverter.R
+import com.nszconverter.util.fail
+import com.nszconverter.util.Tr
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
@@ -196,7 +199,7 @@ class HomeViewModel @Inject constructor(
         val log = { l: String -> com.nszconverter.tasks.TaskQueue.log(l) }
         val compress = Formats.modeOf(name) == com.nszconverter.util.ConversionMode.COMPRESS
         val keys = fileManager.keysFile()
-        if (!keys.exists() || keys.length() == 0L) error("prod.keys isn't set up (Settings)")
+        if (!keys.exists() || keys.length() == 0L) fail("prod.keys isn't set up (Settings)", Tr.s(R.string.jobwork_prod_keys_isn_t_set_up))
         python.setupKeys(keys.absolutePath)
         val size = fileManager.querySize(src).coerceAtLeast(0L)
         val direct = fileManager.resolveDocumentToPath(src, requireExists = true)
@@ -205,15 +208,15 @@ class HomeViewModel @Inject constructor(
         val need = (if (direct == null) size else 0L) + Formats.estimateOutputBytes(name, size).coerceAtLeast(size) + 256L * 1024 * 1024
         val free = fileManager.availableBytes(work)
         log("${if (compress) "Compressing" else "Decompressing"} $name (${size.humanBytes()})")
-        if (free < need) error("Not enough space in ${work.absolutePath}: needs ${need.humanBytes()}, ${free.humanBytes()} free")
+        if (free < need) fail("Not enough space in ${work.absolutePath}: needs ${need.humanBytes()}, ${free.humanBytes()} free", Tr.s(R.string.jobwork_not_enough_space_in_1_s, work.absolutePath, need.humanBytes(), free.humanBytes()))
         val id = UUID.randomUUID().toString().take(8)
         val copy = if (direct == null) java.io.File(fileManager.workingOutputDir(), "$id.${Formats.extensionOf(name)}") else null
         val tmp = java.io.File(work, ".nsz_tmp_$id").apply { mkdirs() }
         try {
             val input = direct ?: copy!!.also {
-                log("Copying the file to app storage first (it isn't on a readable path)")
+                log(Tr.s(R.string.jobwork_copying_the_file_to_app_storage))
                 com.nszconverter.tasks.TaskQueue.progress(0f, "Copying")
-                if (!fileManager.copyUriToFile(src, it) || it.length() == 0L) error("Couldn't read $name")
+                if (!fileManager.copyUriToFile(src, it) || it.length() == 0L) fail("Couldn't read $name", Tr.s(R.string.jobwork_couldn_t_read_1_s, name))
             }
             com.nszconverter.tasks.TaskQueue.progress(0f, if (compress) "Compressing" else "Decompressing")
             val p = prefs.preferences.first()
@@ -225,10 +228,10 @@ class HomeViewModel @Inject constructor(
                 error(r.error.ifEmpty { "nsz failed" })
             }
             val made = java.io.File(r.outputPath)
-            if (!made.exists() || made.length() == 0L) error("nsz didn't write an output file")
+            if (!made.exists() || made.length() == 0L) fail("nsz didn't write an output file", Tr.s(R.string.jobwork_nsz_didn_t_write_an_output))
             com.nszconverter.tasks.TaskQueue.progress(0.97f, "Saving")
             val outName = fileManager.sanitizeFileName(Formats.outputName(name))
-            fileManager.moveOrCopyToTree(made, outTree, outName) ?: error("Couldn't write to the output folder")
+            fileManager.moveOrCopyToTree(made, outTree, outName) ?: fail("Couldn't write to the output folder", Tr.s(R.string.jobwork_couldn_t_write_to_the_output))
             log("✓ $outName (${made.length().humanBytes()}) in %.0f s".format(r.durationSeconds))
             if (p.deleteSourceOnSuccess) {
                 val gone = runCatching { androidx.documentfile.provider.DocumentFile.fromSingleUri(context, src)?.delete() == true }.getOrDefault(false)

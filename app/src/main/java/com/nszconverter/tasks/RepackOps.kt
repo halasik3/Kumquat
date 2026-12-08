@@ -1,5 +1,8 @@
 package com.nszconverter.tasks
 
+import com.nszconverter.R
+import com.nszconverter.util.fail
+import com.nszconverter.util.Tr
 import com.chaquo.python.Python
 import com.nszconverter.nup.NupNaming
 import com.nszconverter.nup.NupNative
@@ -37,7 +40,7 @@ object RepackOps {
     fun nupToNsz(nup: File, outDir: String, keysPath: String): Long {
         val need = nup.length() + (256L shl 20)
         val f = free(outDir)
-        if (f in 0 until need) error("Not enough free space in ${File(outDir).name}: about ${human(need)} needed, ${human(f)} free.")
+        if (f in 0 until need) fail("Not enough free space in ${File(outDir).name}: about ${human(need)} needed, ${human(f)} free.", Tr.s(R.string.jobwork_not_enough_free_space_in_1, File(outDir).name, human(need), human(f)))
         val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 8)
         val r = kotlinx.coroutines.runBlocking {
             Progress.polling(Progress::nupTools) {
@@ -54,10 +57,10 @@ object RepackOps {
     fun zip(file: File, outDir: String, keysPath: String, compress: Boolean, level: Int, verify: Boolean) {
         val outName = com.nszconverter.util.Formats.outputName(file.name)
         val dest = File(outDir, outName)
-        if (dest.exists()) error("$outName exists already in that folder.")
+        if (dest.exists()) fail("$outName exists already in that folder.", Tr.s(R.string.jobwork_1_s_exists_already_in_that, outName))
         val need = if (compress) file.length() / 2 else file.length() * 2
         val f = free(outDir)
-        if (f in 0 until need) error("Not enough free space in ${File(outDir).name}: about ${human(need)} needed, ${human(f)} free.")
+        if (f in 0 until need) fail("Not enough free space in ${File(outDir).name}: about ${human(need)} needed, ${human(f)} free.", Tr.s(R.string.jobwork_not_enough_free_space_in_1, File(outDir).name, human(need), human(f)))
         val conv = Python.getInstance().getModule("converter")
         conv.callAttr("setup_keys", keysPath)
         val tmp = File(outDir, ".kumquat_tmp_${System.nanoTime()}").apply { mkdirs() }
@@ -77,7 +80,7 @@ object RepackOps {
                 error(get("error").ifEmpty { "nsz failed" })
             }
             val made = File(get("output_path"))
-            if (!made.isFile || made.length() == 0L) error("nsz didn't write an output file")
+            if (!made.isFile || made.length() == 0L) fail("nsz didn't write an output file", Tr.s(R.string.jobwork_nsz_didn_t_write_an_output))
             if (!made.renameTo(dest)) { made.copyTo(dest); made.delete() }
             TaskQueue.log("✓ $outName · ${human(dest.length())}")
             if (compress) TaskQueue.sizes(file.length(), dest.length())
@@ -87,19 +90,19 @@ object RepackOps {
     /** A game's NSZ / NSP / XCI / XCZ (one file of one game) -> a .nup in outDir. */
     fun toNup(file: File, outDir: String, keysPath: String, cacheDir: File, capMb: Int = 64) {
         val err = NupNative.loadKeys(keysPath)
-        if (err.isNotEmpty()) error("Keys: $err")
+        if (err.isNotEmpty()) fail("Keys: $err", Tr.s(R.string.jobwork_keys_1_s, err))
         val r = NupNative.probe(file.absolutePath)
         if (r.trimStart().startsWith("{")) error(JSONObject(r).optString("error"))
         val titles = JSONArray(r).let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
         val apps = titles.map { it.getString("app_id") }.distinct()
         if (apps.size != 1) error(if (apps.isEmpty()) "No game in it." else "More than one game in it — use Repack → Game files.")
-        if (titles.none { it.getInt("kind") == 0 || it.getInt("kind") == 1 }) error("No game in it, only DLC — a .nup needs the game.")
+        if (titles.none { it.getInt("kind") == 0 || it.getInt("kind") == 1 }) fail("No game in it, only DLC — a .nup needs the game.", Tr.s(R.string.jobwork_no_game_in_it_only_dlc))
         val name = titles.firstOrNull { it.optString("name").isNotEmpty() }?.optString("name") ?: apps[0].uppercase()
         val upd = titles.filter { it.getInt("kind") == 1 }.maxByOrNull { it.getLong("version") }
             ?: titles.firstOrNull { it.getInt("kind") == 0 && it.getLong("version") > 0 }   // an .nsz made from a .nup: update built in
         val dlcs = titles.filter { it.getInt("kind") == 2 }.map { it.getString("title_id") }.distinct().size
         val out = File(outDir, NupNaming.fileName(name, upd?.optString("display_version"), upd?.getLong("version"), dlcs))
-        if (out.exists()) error("${out.name} exists already in that folder.")
+        if (out.exists()) fail("${out.name} exists already in that folder.", Tr.s(R.string.jobwork_1_s_exists_already_in_that, out.name))
         val tmp = File(cacheDir, "nup-unpack").apply { mkdirs() }
         val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 6)
         val e = kotlinx.coroutines.runBlocking {

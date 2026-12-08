@@ -74,7 +74,7 @@ object LogStore {
             f, field("Id") ?: f.name, field("Job") ?: f.name, kind, result,
             size?.getOrNull(0)?.toLongOrNull() ?: 0, size?.getOrNull(1)?.toLongOrNull() ?: 0,
             time("Started"), time("Finished") ?: f.lastModified(), field("Game"), field("Output"),
-            body.lastOrNull { it.startsWith("✗ ") }?.removePrefix("✗ "),
+            field("Shown") ?: body.lastOrNull { it.startsWith("✗ ") }?.removePrefix("✗ "),
         ).also { it.lines = body }
     }
 

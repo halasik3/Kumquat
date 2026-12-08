@@ -188,8 +188,9 @@ private fun summaryFreed(list: List<LogStore.Entry>): String {
 
 /** What a tool's kind is called on a card. */
 private fun kindLabel(kind: String) = when (kind) {
-    "GAME" -> "Game files"; "EDIT" -> "Edit"; "FOLDER" -> "Dump folder"; "COMPRESS" -> "Compress"; "TO_EDEN", "CONVERT" -> "Convert files"
-    "EDEN" -> "Eden installs"; "CLEANUP" -> "Clean up"; else -> kind.lowercase().replaceFirstChar { it.uppercase() }
+    "GAME" -> com.nszconverter.util.Tr.s(R.string.tool_game_files); "EDIT" -> com.nszconverter.util.Tr.s(R.string.tool_edit); "FOLDER" -> com.nszconverter.util.Tr.s(R.string.tool_dump_folder)
+    "COMPRESS" -> com.nszconverter.util.Tr.s(R.string.tool_compress); "TO_EDEN", "CONVERT" -> com.nszconverter.util.Tr.s(R.string.tool_convert_files)
+    "EDEN" -> com.nszconverter.util.Tr.s(R.string.tool_eden_installs); "CLEANUP" -> com.nszconverter.util.Tr.s(R.string.tool_clean_up); else -> kind.lowercase().replaceFirstChar { it.uppercase() }
 }
 
 @Composable

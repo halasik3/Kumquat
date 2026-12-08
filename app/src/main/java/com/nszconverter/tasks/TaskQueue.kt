@@ -67,6 +67,8 @@ object TaskQueue {
         /** The game it was about (its application id) and the file it made, for History's cards (icon, Show in Library). */
         val game: String? = null,
         val output: String? = null,
+        /** A failure in the app's language (the log has it in English), for the History card. */
+        val shownError: String? = null,
     ) {
         /** Bytes saved by a finished job, or 0. */
         val saved get() = if (state == State.DONE && before > after && after > 0) before - after else 0L
@@ -212,6 +214,7 @@ object TaskQueue {
             appendLine("Id: ${t.id}")
             t.game?.let { appendLine("Game: $it") }
             t.output?.let { appendLine("Output: $it") }
+            t.shownError?.let { appendLine("Shown: ${it.replace('\n', ' ')}") }
             if (t.before > 0 && t.after > 0) appendLine("Size: ${t.before} → ${t.after} bytes")
             appendLine("Added: ${f.format(t.added)}" + (t.started?.let { "   Started: ${f.format(it)}" } ?: "") + (t.finished?.let { "   Finished: ${f.format(it)}" } ?: ""))
             appendLine()
@@ -266,13 +269,15 @@ object TaskQueue {
                 val block = synchronized(blocks) { blocks.remove(next.id) }
                 if (block == null) { edit(next.id) { it.copy(state = State.STOPPED) }; continue }
                 runningId = next.id
-                edit(next.id) { it.copy(state = State.RUNNING, phase = "Starting", started = System.currentTimeMillis()) }
+                edit(next.id) { it.copy(state = State.RUNNING, phase = com.nszconverter.util.Tr.s(R.string.queue_starting), started = System.currentTimeMillis()) }
                 val poll = launch { pollProgress() }
                 var failed: String? = null
+                var shownFailed: String? = null
                 var trace: String? = null
                 val j = launch(local.asContextElement(next.id)) {
                     try { block() } catch (e: CancellationException) { throw e } catch (e: Throwable) {
                         failed = e.message ?: e.javaClass.simpleName; trace = e.stackTraceToString().take(8000)
+                        shownFailed = (e as? com.nszconverter.util.UserError)?.shown
                     }
                 }
                 current = j
@@ -282,7 +287,7 @@ object TaskQueue {
                     // paused partway: back to the top, the same block runs again on Resume and picks up its own progress
                     requeueId = null
                     synchronized(blocks) { blocks[next.id] = block }
-                    edit(next.id) { it.copy(state = State.WAITING, phase = "Paused partway", resumable = false,
+                    edit(next.id) { it.copy(state = State.WAITING, phase = com.nszconverter.util.Tr.s(R.string.queue_paused_partway), resumable = false,
                         log = (it.log + "Paused here — Resume continues from this point").takeLast(MAX_LOG),
                         stamps = (it.stamps + System.currentTimeMillis()).takeLast(MAX_LOG)) }
                     _tasks.update { l -> l.filter { it.id == next.id } + l.filter { it.id != next.id } }
@@ -296,7 +301,7 @@ object TaskQueue {
                         progress = if (failed == null && !stopped) 1f else it.progress, phase = "",
                         log = if (failed != null) (it.log + "✗ $failed").takeLast(MAX_LOG) else if (stopped) (it.log + "Stopped").takeLast(MAX_LOG) else it.log,
                         stamps = if (failed != null || stopped) (it.stamps + System.currentTimeMillis()).takeLast(MAX_LOG) else it.stamps,
-                        finished = System.currentTimeMillis(), trace = trace,
+                        finished = System.currentTimeMillis(), trace = trace, shownError = shownFailed,
                     )
                 }
                 runningId = null
@@ -343,15 +348,15 @@ object TaskQueue {
     private fun notifyFinished(t: Task) {
         if (t.state == State.STOPPED) return
         val ok = t.state == State.DONE
-        val text = if (ok) (if (t.saved > 0) "Saved ${t.saved.humanBytes()} · ${t.before.humanBytes()} → ${t.after.humanBytes()}" else t.log.lastOrNull()?.removePrefix("✓ ") ?: "Done")
-            else t.log.lastOrNull()?.removePrefix("✗ ") ?: "Failed"
+        val text = if (ok) (if (t.saved > 0) com.nszconverter.util.Tr.s(R.string.notify_saved, t.saved.humanBytes(), t.before.humanBytes(), t.after.humanBytes()) else t.log.lastOrNull()?.removePrefix("✓ ") ?: com.nszconverter.util.Tr.s(R.string.notify_done))
+            else t.shownError ?: t.log.lastOrNull()?.removePrefix("✗ ") ?: com.nszconverter.util.Tr.s(R.string.notify_failed)
         val left = _tasks.value.count { it.active }
         val tap = PendingIntent.getActivity(app, 2, Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = NotificationCompat.Builder(app, NSZConverterApp.DONE_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle((if (ok) "Done: " else "Failed: ") + t.title)
-            .setContentText(text + if (left > 0) " · $left more in the queue" else "")
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text + if (left > 0) "\n$left more in the queue" else ""))
+            .setContentTitle(com.nszconverter.util.Tr.s(if (ok) R.string.notify_done_title else R.string.notify_failed_title, t.title))
+            .setContentText(text + if (left > 0) " · " + com.nszconverter.util.Tr.p(R.plurals.notify_more_in_queue, left) else "")
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text + if (left > 0) "\n" + com.nszconverter.util.Tr.p(R.plurals.notify_more_in_queue, left) else ""))
             .setAutoCancel(true).setContentIntent(tap)
             .build()
         runCatching { androidx.core.app.NotificationManagerCompat.from(app).notify(t.id.hashCode(), n) }   // no permission: nothing shown
@@ -362,8 +367,8 @@ object TaskQueue {
         val l = _tasks.value
         val run = l.firstOrNull { it.state == State.RUNNING }
         val waiting = l.count { it.state == State.WAITING }
-        val title = run?.title ?: if (_paused.value) "Queue paused" else "Queue"
-        val more = if (waiting > 0) " · $waiting waiting" else ""
+        val title = run?.title ?: com.nszconverter.util.Tr.s(if (_paused.value) R.string.notify_queue_paused else R.string.notify_queue)
+        val more = if (waiting > 0) " · " + com.nszconverter.util.Tr.p(R.plurals.notify_waiting, waiting) else ""
         return "$title${run?.phase?.takeIf { it.isNotEmpty() }?.let { " — $it" } ?: ""}$more" to ((run?.progress ?: 0f) * 100).toInt()
     }
 }
@@ -393,7 +398,7 @@ class TaskService : Service() {
         val tap = PendingIntent.getActivity(this, 1, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         return NotificationCompat.Builder(this, NSZConverterApp.NOTIFICATION_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("Kumquat queue")
+            .setContentTitle(com.nszconverter.util.Tr.s(R.string.notify_kumquat_queue))
             .setContentText(text.take(90))
             .setProgress(100, pct.coerceIn(0, 100), false)
             .setOngoing(true).setOnlyAlertOnce(true).setContentIntent(tap)

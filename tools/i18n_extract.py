@@ -104,6 +104,7 @@ def is_ui_text(parts, before, after):
     words = re.findall(r"[A-Za-z]{2,}", text)
     if not words: return False
     if re.fullmatch(r"\.?[a-z0-9]{1,5}", text.strip()): return False          # "nup", ".nsz", "eden"
+    if re.fullmatch(r"[a-z0-9_:.\-/]+", text.strip()): return False          # "tmp:", "dlc_names_online": identifiers
     if re.search(r"(==|!=)\s*$", before) or re.match(r"\s*(==|!=|->)", after): return False
     if re.search(r"(startsWith|endsWith|contains|equals|setOf|listOf\(\s*\"[a-z]+\"\s*to)\(\s*$", before): return False
     if re.match(r"\s*to\s", after) and re.fullmatch(r"[a-z_]+", text): return False   # "name" to "Name": the key
@@ -191,6 +192,83 @@ def convert(path, prefix, table):
     return n
 
 
+# ---------------------------------------------------------------- working code (view models): Tr.s(...) instead of stringResource
+VM_FIELDS = r"(?<![A-Za-z0-9_.])(status|notice|reason|note|warning|message)\s*=\s*(?=\")"
+
+
+def convert_vm(path, prefix, table, log_mode):
+    """log("…") → log("…", Tr.s(…)) (log_mode "both": the job log keeps English) or log(Tr.s(…)) ("screen");
+    status/notice/reason/note/warning = "…" → Tr.s(…); error("…") → fail("…", Tr.s(…))."""
+    s = open(path, encoding="utf-8").read()
+    edits = []   # (start, end, kind, parts)
+    def literal_at(j):
+        k, parts = scan_string(s, j)
+        return k, parts
+    for m in re.finditer(r"(?<![A-Za-z0-9_.])(log|error)\(\s*\"", s):
+        j = m.end() - 1
+        if s.startswith('"""', j): continue
+        k, parts = literal_at(j)
+        rest = s[k:k + 3].lstrip()
+        if not rest.startswith(")"): continue          # log("a" + x): leave
+        if not is_ui_text(parts, "", ""): continue
+        edits.append((j, k, m.group(1), parts))
+    for m in re.finditer(VM_FIELDS, s):
+        j = m.end()
+        k, parts = literal_at(j)
+        if not is_ui_text(parts, "", s[k:k + 12]): continue
+        edits.append((j, k, "field", parts))
+    for m in re.finditer(r"(?<![A-Za-z0-9_.])Candidate\(", s):
+        st = m.end() - 1
+        en = match_paren(s, st); j = st
+        while j < en:
+            if s[j] == '"' and not s.startswith('"""', j):
+                k, parts = literal_at(j)
+                if is_ui_text(parts, s[max(st, j - 40):j], s[k:k + 12]) and not any(a <= j < b for a, b, _, _ in edits):
+                    edits.append((j, k, "field", parts))
+                j = k; continue
+            j += 1
+    if not edits: return 0
+    edits.sort()
+    out, last = [], 0
+    for (j, k, kind, parts) in edits:
+        fmt, args = [], []
+        has_args = any(p[0] == 'e' for p in parts)
+        for p in parts:
+            if p[0] == 't':
+                t = unescape_kt(p[1]); fmt.append(t.replace('%', '%%') if has_args else t)
+            else:
+                args.append(p[1].strip()); fmt.append(f"%{len(args)}$s")
+        text = ''.join(fmt)
+        key = table.get((prefix, text))
+        if key is None:
+            key = base = key_for(prefix, text); x = 2
+            used = set(table.values())
+            while key in used: key = f"{base}_{x}"; x += 1
+            table[(prefix, text)] = key
+        tr = f"Tr.s(R.string.{key}" + "".join(f", {a}" for a in args) + ")"
+        lit = s[j:k]
+        if kind == "log":
+            new = f"{lit}, {tr}" if log_mode == "both" else tr
+        elif kind == "error":
+            # error("…") → fail("…", …): the word before the literal is rewritten too
+            new = None
+        else:
+            new = tr
+        if kind == "error":
+            pos = s.rindex("error(", 0, j)
+            out.append(s[last:pos]); out.append(f"fail({lit}, {tr}"); last = k
+            continue
+        out.append(s[last:j]); out.append(new); last = k
+    out.append(s[last:])
+    s2 = ''.join(out)
+    for imp in ["import com.nszconverter.util.Tr", "import com.nszconverter.util.fail", "import com.nszconverter.R"]:
+        if imp + "\n" not in s2:
+            pos = s2.index("\nimport ") + 1
+            s2 = s2[:pos] + imp + "\n" + s2[pos:]
+    open(path, "w", encoding="utf-8").write(s2)
+    return len(edits)
+
+
 def write_strings(table, prefix):
     x = open(RES, encoding="utf-8").read()
     have = set(re.findall(r'<string name="([^"]+)"', x))
@@ -231,6 +309,14 @@ def check():
 if __name__ == "__main__":
     if sys.argv[1:] == ["--check"]:
         check(); sys.exit(0)
+    if sys.argv[1] in ("--vm-both", "--vm-screen"):
+        mode = "both" if sys.argv[1] == "--vm-both" else "screen"
+        prefix, files = sys.argv[2], sys.argv[3:]
+        table = existing_table(); total = 0
+        for f in files:
+            n = convert_vm(f, prefix, table, mode); print(f"{f}: {n} texts"); total += n
+        print(f"{write_strings(table, prefix)} new strings under <!-- {prefix} -->, {total} uses")
+        sys.exit(0)
     prefix, files = sys.argv[1], sys.argv[2:]
     table = existing_table()
     total = 0

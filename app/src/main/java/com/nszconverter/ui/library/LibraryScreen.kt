@@ -1,5 +1,7 @@
 package com.nszconverter.ui.library
 
+import com.nszconverter.util.fail
+import com.nszconverter.util.Tr
 import com.nszconverter.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.lazy.grid.items as gridItems
@@ -145,7 +147,7 @@ class LibraryViewModel(app: android.app.Application) : androidx.lifecycle.Androi
 
     fun load() {
         if (_state.value.loading) return
-        _state.update { it.copy(loading = true, note = "Looking in ${FileFinder.summary(ctx)}…") }
+        _state.update { it.copy(loading = true, note = Tr.s(R.string.libwork_looking_in_1_s, FileFinder.summary(ctx))) }
         viewModelScope.launch {
             val games = withContext(Dispatchers.IO) { runCatching { scan() }.getOrDefault(emptyList()) }
             _state.update {

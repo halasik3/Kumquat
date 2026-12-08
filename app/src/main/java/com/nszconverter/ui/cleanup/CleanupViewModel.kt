@@ -1,5 +1,9 @@
 package com.nszconverter.ui.cleanup
 
+import com.nszconverter.util.shownMessage
+import com.nszconverter.R
+import com.nszconverter.util.fail
+import com.nszconverter.util.Tr
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -132,7 +136,7 @@ class CleanupViewModel @Inject constructor(
 
     fun addFolder(uri: Uri) {
         val f = fileManager.resolveDocumentToPath(uri, requireExists = false)
-        if (f == null || !f.isDirectory) { log("That folder can't be read as a path. Turn on All files access and pick one on the phone storage or SD card."); return }
+        if (f == null || !f.isDirectory) { log(Tr.s(R.string.cleanwork_that_folder_can_t_be_read)); return }
         val all = (_state.value.folders + f.absolutePath).distinct().sorted()
         com.nszconverter.nup.FileFinder.addFolder(context, f.absolutePath)
         _state.update { it.copy(folders = all) }
@@ -184,8 +188,8 @@ class CleanupViewModel @Inject constructor(
         return com.nszconverter.util.Leftovers.find(context).map { f ->
             val size = com.nszconverter.util.Leftovers.sizeOf(f)
             Candidate("tmp:" + f.absolutePath, Holder("tmp:" + f.absolutePath, f.name, "tmp", f.absolutePath, emptyList(), size, emptyList()), Action.DELETE,
-                "Temporary files from a job that was cut off (app closed or phone restarted) — no job is running, so nothing uses them.",
-                preticked = true, game = "Kumquat's leftovers", frees = size)
+                Tr.s(R.string.cleanwork_temporary_files_from_a_job_that),
+                preticked = true, game = Tr.s(R.string.cleanwork_kumquat_s_leftovers), frees = size)
         }
     }
 
@@ -202,14 +206,14 @@ class CleanupViewModel @Inject constructor(
     fun scan() {
         if (_state.value.busy) return
         viewModelScope.launch {
-            _state.update { it.copy(busy = true, status = "Looking for game files…", candidates = emptyList(), selected = emptySet()) }
+            _state.update { it.copy(busy = true, status = Tr.s(R.string.cleanwork_looking_for_game_files), candidates = emptyList(), selected = emptySet()) }
             try {
                 val holders = withContext(Dispatchers.IO) { collect() }
                 val cands = decide(holders) + withContext(Dispatchers.IO) { leftovers() }
                 if (cands.isEmpty()) {
                     // say what was looked at, so a miss can be told apart from "really nothing"
                     holders.take(30).forEach { h -> log("Checked ${h.label}: " + h.titles.joinToString(", ") { t -> "${when (t.kind) { 0 -> "base"; 1 -> "update"; else -> "DLC" }} ${t.titleId.uppercase()} v${t.version}" }) }
-                    if (_state.value.edenUri == null) log("Eden isn't included — pick it above to also find updates / DLC still installed there.")
+                    if (_state.value.edenUri == null) log(Tr.s(R.string.cleanwork_eden_isn_t_included_pick_it))
                 }
                 CleanupSummary.set(context, cands.filter { it.preticked }.sumOf { it.frees })
                 lastScan = System.currentTimeMillis()
@@ -221,7 +225,7 @@ class CleanupViewModel @Inject constructor(
                 }
             } catch (e: Exception) {
                 log("✗ ${e.message}")
-                _state.update { it.copy(status = "Scan failed") }
+                _state.update { it.copy(status = Tr.s(R.string.cleanwork_scan_failed)) }
             } finally {
                 _state.update { it.copy(busy = false) }
             }
@@ -237,29 +241,29 @@ class CleanupViewModel @Inject constructor(
         val seen = HashSet<String>(); files.retainAll { seen.add(it.canonicalPath) }   // nested folders: each file once
         val tools = Python.getInstance().getModule("nup_tools")
         val keysErr = if (fileManager.keysFile().exists()) NupNative.loadKeys(fileManager.keysFile().absolutePath) else "prod.keys isn't set up"
-        if (keysErr.isNotEmpty() && files.any { it.extension.lowercase() != "nup" }) log("Keys: $keysErr — game files can't be read")
+        if (keysErr.isNotEmpty() && files.any { it.extension.lowercase() != "nup" }) log(Tr.s(R.string.cleanwork_keys_1_s_game_files_can, keysErr))
         for ((n, f) in files.withIndex()) {
-            _state.update { it.copy(status = "Reading ${n + 1}/${files.size}: ${f.name}") }
+            _state.update { it.copy(status = Tr.s(R.string.cleanwork_reading_1_s_2_s_3, n + 1, files.size, f.name)) }
             val ext = f.extension.lowercase()
             val titles: List<Held> = if (ext == "nup") {
                 val r = com.nszconverter.ui.library.LibCache.get(context, f) ?: JSONObject(tools.callAttr("nup_contents", f.absolutePath).toString())
                 if (!r.optBoolean("ok")) { log("${f.name}: ${r.optString("error")}"); continue }
-                if (r.optBoolean("unfinished")) { log("${f.name}: unfinished (packing or compressing) — skipped"); continue }
+                if (r.optBoolean("unfinished")) { log(Tr.s(R.string.cleanwork_1_s_unfinished_packing_or_compressing, f.name)); continue }
                 val a = r.getJSONArray("packages")
                 (0 until a.length()).map { a.getJSONObject(it) }.map { o -> Held(o.getInt("kind"), o.getString("title_id"), appOf(o.getInt("kind"), o.getString("title_id")), o.getLong("version")) }
             } else {
                 if (keysErr.isNotEmpty()) continue
                 val ts = com.nszconverter.nup.FileFinder.titlesOf(f.absolutePath)   // probed once per file version, shared with the rest of the app
-                if (ts.isEmpty()) { log("${f.name}: couldn't be read"); continue }
+                if (ts.isEmpty()) { log(Tr.s(R.string.cleanwork_1_s_couldn_t_be_read, f.name)); continue }
                 ts.map { t -> Held(t.kind, t.titleId, t.appId, t.version, t.name, t.displayVersion) }
             }
             if (titles.isNotEmpty()) out += Holder("f:" + f.absolutePath, f.name, ext, f.absolutePath, emptyList(), f.length(), titles)
         }
         // what Eden has installed
         edenTitles = emptyList()
-        if (st.edenUri != null && com.nszconverter.tasks.TaskQueue.pending("EDEN")) log("Eden skipped: Eden jobs are still in the queue.")
+        if (st.edenUri != null && com.nszconverter.tasks.TaskQueue.pending("EDEN")) log(Tr.s(R.string.cleanwork_eden_skipped_eden_jobs_are_still))
         st.edenUri?.takeIf { !com.nszconverter.tasks.TaskQueue.pending("EDEN") }?.let { u ->
-            _state.update { it.copy(status = "Reading Eden…") }
+            _state.update { it.copy(status = Tr.s(R.string.cleanwork_reading_eden)) }
             runCatching {
                 val tree = eden.load(Uri.parse(u)) { msg -> _state.update { it.copy(status = msg) } }
                 val r = JSONObject(Python.getInstance().getModule("eden_export").callAttr("scan", tree.requestJson, fileManager.keysFile().absolutePath).toString())
@@ -273,7 +277,7 @@ class CleanupViewModel @Inject constructor(
                         listOf(Held(kind, o.getString("title_id").lowercase(), o.getString("app_id").lowercase(), o.optLong("version"), o.optString("name"), o.optString("display_version"))))
                 }
                 out += edenTitles
-            }.onFailure { log("Eden: ${it.message}") }
+            }.onFailure { log(Tr.s(R.string.cleanwork_eden_1_s, it.shownMessage())) }
         }
         return out
     }
@@ -307,7 +311,7 @@ class CleanupViewModel @Inject constructor(
             // a) every title has a newer version elsewhere (updates, DLC)
             if (f.titles.all { it.kind != 0 } && f.titles.all { newer(it, f) != null }) {
                 val (h, t) = newer(f.titles.first(), f)!!
-                out += Candidate(f.key, f, Action.DELETE, "Older ${kindName(f.titles.first())} (${ver(f.titles.first())}) — ${ver(t)} is in ${h.label}", null, true, gameOf(f), f.size)
+                out += Candidate(f.key, f, Action.DELETE, Tr.s(R.string.cleanwork_older_1_s_2_s_3, kindName(f.titles.first()), ver(f.titles.first()), ver(t), h.label), null, true, gameOf(f), f.size)
                 done += f.key; continue
             }
             // b) the same titles and versions in another file: keep the compressed one, else the first
@@ -315,7 +319,7 @@ class CleanupViewModel @Inject constructor(
                 o.titles.map { Triple(it.kind, (if (it.kind == 1) it.appId else it.titleId).lowercase(), it.version) }.toSet() == f.titles.map { Triple(it.kind, (if (it.kind == 1) it.appId else it.titleId).lowercase(), it.version) }.toSet() }
             if (twin != null && (!f.compressed || twin.compressed)) {
                 out += Candidate(f.key, f, Action.DELETE,
-                    if (twin.compressed && !f.compressed) "Same content as ${twin.label} (compressed)" else "Exact duplicate of ${twin.label}", null, true, gameOf(f), f.size)
+                    if (twin.compressed && !f.compressed) Tr.s(R.string.cleanwork_same_content_as_1_s_compressed, twin.label) else Tr.s(R.string.cleanwork_exact_duplicate_of_1_s, twin.label), null, true, gameOf(f), f.size)
                 done += f.key; continue
             }
             // c) covered by a .nup
@@ -324,10 +328,10 @@ class CleanupViewModel @Inject constructor(
                 val nup = covering.first()!!
                 val hasBase = f.titles.any { it.kind == 0 }
                 if (!hasBase) {
-                    out += Candidate(f.key, f, Action.DELETE, "Inside ${nup.label}", "Eden can't read .nup files — keep this if Eden should still use it.", true, gameOf(f), f.size)
+                    out += Candidate(f.key, f, Action.DELETE, Tr.s(R.string.cleanwork_inside_1_s, nup.label), Tr.s(R.string.cleanwork_eden_can_t_read_nup_files), true, gameOf(f), f.size)
                 } else {
-                    out += Candidate(f.key, f, Action.DELETE, "Base game — the game is inside ${nup.label}",
-                        "A .nup leaves the base game's own data out (the update holds the full game). After deleting this, only Peanuts Native can play it — Eden and other emulators can't.",
+                    out += Candidate(f.key, f, Action.DELETE, Tr.s(R.string.cleanwork_base_game_the_game_is_inside, nup.label),
+                        Tr.s(R.string.cleanwork_a_nup_leaves_the_base_game),
                         false, gameOf(f), f.size)
                 }
                 done += f.key
@@ -344,20 +348,20 @@ class CleanupViewModel @Inject constructor(
             val nup = nupWith(t)
             when {
                 t.kind != 0 && file == null && nup == null && !gamePresent(t.appId) -> out += Candidate(e.key, e, Action.DELETE,
-                    "Leftover ${kindName(t)} — the game itself is no longer here (not installed in Eden, not in your folders)",
-                    "If the game's file is in a folder Clean up doesn't look in, add that folder above first. Close Eden before deleting.",
+                    Tr.s(R.string.cleanwork_leftover_1_s_the_game_itself, kindName(t)),
+                    Tr.s(R.string.cleanwork_if_the_game_s_file_is),
                     true, gameOf(e), e.size)
-                file != null && t.kind == 2 && file.titles.none { it.kind != 2 } -> out += Candidate(e.key, e, Action.DELETE, "Installed in Eden — also in ${file.label}",
-                    "DLC: after removing it, Eden only finds this DLC if that file's folder is added as an External Content folder — and a game started from a frontend (Cocoon, Beacon…) skips that folder, so the DLC disappears there. A game .nsz with the DLC inside (.nup → Eden makes one) avoids this. Close Eden before deleting.",
+                file != null && t.kind == 2 && file.titles.none { it.kind != 2 } -> out += Candidate(e.key, e, Action.DELETE, Tr.s(R.string.cleanwork_installed_in_eden_also_in_1, file.label),
+                    Tr.s(R.string.cleanwork_dlc_after_removing_it_eden_only),
                     false, gameOf(e), e.size)
-                file != null && t.kind == 2 -> out += Candidate(e.key, e, Action.DELETE, "Installed in Eden — also in ${file.label}",
-                    "DLC: that file holds the game too, so Eden loads this DLC from it once that file is the one you start. Check the DLC shows in the game's Add-ons before deleting. Close Eden first.",
+                file != null && t.kind == 2 -> out += Candidate(e.key, e, Action.DELETE, Tr.s(R.string.cleanwork_installed_in_eden_also_in_1, file.label),
+                    Tr.s(R.string.cleanwork_dlc_that_file_holds_the_game),
                     false, gameOf(e), e.size)
-                file != null -> out += Candidate(e.key, e, Action.DELETE, "Installed in Eden — also in ${file.label}",
-                    "Eden can play it from that file instead: add its folder in Eden (external content / game folders). Close Eden before deleting.", true, gameOf(e), e.size)
-                nup != null -> out += Candidate(e.key, e, Action.DELETE, "Installed in Eden — inside ${nup.label}",
-                    "Eden can't read .nup files: after removing this, Eden plays the game without this ${kindName(t)}" +
-                        (if (t.kind == 2) " — the DLC disappears in Eden. Make a game .nsz with the DLC inside first (Repack → Convert files)." else ".") + " Close Eden before deleting.",
+                file != null -> out += Candidate(e.key, e, Action.DELETE, Tr.s(R.string.cleanwork_installed_in_eden_also_in_1, file.label),
+                    Tr.s(R.string.cleanwork_eden_can_play_it_from_that), true, gameOf(e), e.size)
+                nup != null -> out += Candidate(e.key, e, Action.DELETE, Tr.s(R.string.cleanwork_installed_in_eden_inside_1_s, nup.label),
+                    Tr.s(R.string.cleanwork_eden_can_t_read_nup_files_2, kindName(t)) +
+                        (if (t.kind == 2) Tr.s(R.string.cleanwork_the_dlc_disappears_in_eden_make) else ".") + Tr.s(R.string.cleanwork_close_eden_before_deleting),
                     false, gameOf(e), e.size)
             }
         }
@@ -374,7 +378,7 @@ class CleanupViewModel @Inject constructor(
                 com.nszconverter.nup.GameLists.mismatch(context, app, u.version, u.display.ifEmpty { null }) == null
             val why = listOfNotNull("the newest update".takeIf { keepNew && u.version == newest },
                 "${if (app.startsWith("04")) "Banana Native" else "Peanuts Native"}'s version".takeIf { keepNat && native })
-            if (why.isEmpty()) cnd else cnd.copy(preticked = false, reason = "Kept: ${why.joinToString(" and ")} (Settings → Keep update files) · ${cnd.reason}")
+            if (why.isEmpty()) cnd else cnd.copy(preticked = false, reason = Tr.s(R.string.cleanwork_kept_1_s_settings_keep_update, why.joinToString(" and "), cnd.reason))
         }
         return kept.sortedWith(compareBy({ it.game.lowercase() }, { it.holder.label }))
     }
@@ -408,7 +412,7 @@ class CleanupViewModel @Inject constructor(
         if (chosen.isEmpty() || st.busy) return
         val remaining = edenTitles
         _state.update { it.copy(busy = true, candidates = emptyList(), selected = emptySet(), scanned = false) }
-        log("Deleting ${chosen.size} item(s) — see the Queue; the log stays in History → Logs.")
+        log(Tr.s(R.string.cleanwork_deleting_1_s_item_s_see, chosen.size))
         com.nszconverter.tasks.TaskQueue.add("Clean up: delete ${chosen.size} item(s)", "CLEANUP") {
             val q = com.nszconverter.tasks.TaskQueue
             var freed = 0L

@@ -21,6 +21,7 @@ class NSZConverterApp : Application(), Configuration.Provider {
         super.onCreate()
         initPython()
         createNotificationChannel()
+        com.nszconverter.util.Tr.ctx = this
         com.nszconverter.tasks.TaskQueue.init(this)
         com.nszconverter.ui.cleanup.CleanupSummary.init(this)
         com.nszconverter.util.Leftovers.sweepOnStart(this)
