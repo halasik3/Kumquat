@@ -45,7 +45,7 @@ Kumquat follows the phone's language. On Android 13+ it can also be set per app:
 Job logs (Queue → Repacks → a job's Log) stay in English, so bug reports can be read by the developer. The README and the reference guide are
 English for now.
 
-## Checking your translation
+## After you send it
 
-Every push builds the app (Actions tab → the newest run → `Kumquat` artifact). Install it, set your phone or Kumquat to your language,
-and look through the screens. If you can't, the maintainer will build it for you.
+Your translation is included in the next version of Kumquat. Once it's out, look through the screens in your language and send
+fixes the same way.
