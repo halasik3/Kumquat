@@ -112,6 +112,10 @@ Download `Kumquat.apk` from [Releases](../../releases). Android 8.0+ (arm64). Af
 own updates (Settings → Updates) and Android installs them over the old version, keeping your settings.
 Building it yourself: see the [guide](docs/GUIDE.md#building).
 
+## Translations
+
+Kumquat can be translated by people who speak the language — no machine translation. See **[TRANSLATING.md](TRANSLATING.md)**: one text file, no coding.
+
 ## Reporting a bug
 
 Open an [issue](https://github.com/halasik3/Kumquat/issues/new/choose) and pick **Bug report**. Attach the
