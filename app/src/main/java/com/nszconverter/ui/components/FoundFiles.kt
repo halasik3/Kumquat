@@ -1,5 +1,7 @@
 package com.nszconverter.ui.components
 
+import com.nszconverter.R
+import androidx.compose.ui.res.stringResource
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -37,11 +39,11 @@ fun FoundFiles(
     var editing by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     if (editing) SearchFoldersDialog(onDismiss = { editing = false; onRescan() })
     Column(Modifier.padding(top = 8.dp)) {
-        Text("Found in your folders", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("Searched: ${folders.ifEmpty { "nothing yet" }}. Nothing is added until you tap Add.",
+        Text(stringResource(R.string.tools_found_in_your_folders), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.tools_searched_1_s_nothing_is_added, folders.ifEmpty { "nothing yet" }),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (finding) { Spacer(Modifier.height(4.dp)); LinearProgressIndicator(Modifier.padding(vertical = 2.dp)) }
-        else if (found.isEmpty()) Text("Nothing newer for this game.", style = MaterialTheme.typography.bodySmall)
+        else if (found.isEmpty()) Text(stringResource(R.string.tools_nothing_newer_for_this_game), style = MaterialTheme.typography.bodySmall)
         found.groupBy { it.file }.forEach { (file, ts) ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -49,12 +51,12 @@ fun FoundFiles(
                     Text(ts.joinToString(" · ") { "${it.kindLabel} ${it.displayVersion.ifEmpty { "v${it.version}" }}" } + " · " + File(file).parentFile?.name.orEmpty(),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                TextButton(onClick = { onAdd(file) }, enabled = enabled) { Text("Add") }
+                TextButton(onClick = { onAdd(file) }, enabled = enabled) { Text(stringResource(R.string.tools_add)) }
             }
         }
         Row {
-            TextButton(onClick = { editing = true }, enabled = enabled && !finding) { Text("Folders…") }
-            TextButton(onClick = onRescan, enabled = enabled && !finding) { Text("Search again") }
+            TextButton(onClick = { editing = true }, enabled = enabled && !finding) { Text(stringResource(R.string.tools_folders)) }
+            TextButton(onClick = onRescan, enabled = enabled && !finding) { Text(stringResource(R.string.tools_search_again)) }
         }
     }
 }
