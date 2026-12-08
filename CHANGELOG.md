@@ -6,6 +6,13 @@ The in-app updater only offers published version releases.
 
 ## [Unreleased]
 
+## [1.3.2] — 2026-12-08
+
+### Fixed
+- Translations: the rest of the on-screen text is translated too — switches, big buttons, tool tiles, setup steps, the Queue tabs
+  and guide, Eden installs steps, the Game lists status, popups and notes. (Job logs stay English, for bug reports.)
+- Settings → About: "Kumquat by halasik3 · based on nsz-to-nsp-android by ArticunoFruna", linking the original app.
+
 ## [1.3.1] — 2026-12-08
 
 ### Fixed
