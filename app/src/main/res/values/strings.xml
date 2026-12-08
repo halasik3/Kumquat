@@ -106,7 +106,6 @@
     <string name="settings_github_nsz">github.com/nicoboss/nsz</string>
 
     <!-- Job detail -->
-    <!-- where: ui/detail/JobDetailScreen.kt -->
     <string name="detail_cancel">Cancel conversion</string>
     <!-- where: ui/detail/JobDetailScreen.kt -->
     <string name="detail_share">Share file</string>
@@ -337,20 +336,24 @@
     <!-- where: the Keep update files choice (setup, Settings, a popup after updating) · button, keep it short -->
     <string name="settings_not_now">Not now</string>
 
-    <!-- where: Settings -->
+    <!-- where: Settings → Language list -->
     <string name="settings_language">Language</string>
     <!-- where: Settings -->
     <string name="settings_language_body">Kumquat follows your phone\'s language when it has it, otherwise English. Want Kumquat in your language? Translations are welcome — see TRANSLATING.md on GitHub; you can try yours here first.</string>
-    <!-- where: Settings -->
-    <!-- where: Settings → Language · button, keep it short. For translators: opens their own strings.xml to see it in the app -->
+    <!-- Settings → Language · button, keep it short. For translators: opens their own strings.xml to see it in the app -->
     <string name="settings_translation_try">Try a translation file</string>
-    <!-- where: Settings → Language · shown while a translation file is being tried -->
+    <!-- Settings → Language · shown while a translation file is being tried -->
     <string name="settings_translation_showing">Showing your translation file. Texts it doesn\'t have stay English.</string>
-    <!-- where: Settings → Language · button, keep it short: pick the file again after editing it -->
+    <!-- Settings → Language · button, keep it short: pick the file again after editing it -->
     <string name="settings_translation_reload">Load it again</string>
-    <!-- where: Settings → Language · button, keep it short: back to Kumquat\'s own texts -->
+    <!-- Settings → Language · button, keep it short: back to Kumquat's own texts -->
     <string name="settings_translation_stop">Stop</string>
-    <string name="settings_language_change">Change Kumquat\'s language</string>
+    <!-- Settings → Language · button that opens the language list, keep it short. %1$s = the language in use, e.g. "English" or "Phone's language" -->
+    <string name="settings_language_change">Language: %1$s</string>
+    <!-- Settings → Language list · first choice: the phone's own language when Kumquat has it, otherwise English -->
+    <string name="language_phone">Phone\'s language</string>
+    <!-- Settings → Language list · note under the list -->
+    <string name="language_more">Only languages Kumquat has a translation for are listed. Want yours? See TRANSLATING.md on GitHub.</string>
 
     <!-- update -->
     <!-- where: app updates (popup, Settings → Updates) · title · %1$s = a version, e.g. 1.2.0 -->

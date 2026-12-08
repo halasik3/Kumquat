@@ -17,6 +17,8 @@ class NSZConverterApp : Application(), Configuration.Provider {
 
     @Inject lateinit var workerFactory: HiltWorkerFactory
 
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(com.nszconverter.util.Lang.wrap(base))
+
     override fun onCreate() {
         super.onCreate()
         initPython()

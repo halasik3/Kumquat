@@ -29,7 +29,7 @@ You only edit one text file; no coding, no tools needed.
 4. **Send it in** — either open a pull request, or attach the file to a new issue (or to the language's issue, e.g. #2 for Simplified
    Chinese). Partial translations are fine: anything not translated shows in English.
 
-Kumquat follows the phone's language. On Android 13+ it can also be set per app: **Settings → Language** in Kumquat.
+Kumquat follows the phone's language, or pick one in Kumquat: **Settings → Language** (it lists only the languages Kumquat has).
 
 ## Rules
 

@@ -56,6 +56,8 @@ class MainActivity : ComponentActivity() {
         OpenWith.pending.value = f.absolutePath
     }
 
+    override fun attachBaseContext(base: android.content.Context) = super.attachBaseContext(com.nszconverter.util.Lang.wrap(base))
+
     override fun onNewIntent(intent: android.content.Intent) { super.onNewIntent(intent); handleOpen(intent) }
 
     // Android 13+: the queue's notifications (progress, finished jobs) need this; asked once, when the first job is queued

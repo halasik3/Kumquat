@@ -74,8 +74,9 @@ fun NavGraph(
             CleanupScreen(padding = padding)
         }
         composable(Destination.Settings.route) {
-            SettingsScreen(padding = padding)
+            SettingsScreen(padding = padding, onLanguage = { navController.navigate("settings/language") })
         }
+        composable("settings/language") { com.nszconverter.ui.settings.LanguageScreen(padding = padding, onBack = { navController.popBackStack() }) }
         composable(Destination.JobDetail.route) { entry ->
             val id = entry.arguments?.getString("id").orEmpty()
             JobDetailScreen(

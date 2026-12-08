@@ -51,6 +51,7 @@ import com.nszconverter.domain.model.ThemeMode
 @Composable
 fun SettingsScreen(
     padding: PaddingValues,
+    onLanguage: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -143,10 +144,11 @@ fun SettingsScreen(
             Section(stringResource(R.string.settings_language)) {
                 val ctxL = androidx.compose.ui.platform.LocalContext.current
                 Text(stringResource(R.string.settings_language_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (android.os.Build.VERSION.SDK_INT >= 33) androidx.compose.material3.TextButton(onClick = {
-                    runCatching { ctxL.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_LOCALE_SETTINGS,
-                        android.net.Uri.parse("package:${ctxL.packageName}"))) }
-                }) { Text(stringResource(R.string.settings_language_change)) }
+                val now = remember { com.nszconverter.util.Lang.current(ctxL) }
+                androidx.compose.material3.TextButton(onClick = onLanguage) {
+                    Text(stringResource(R.string.settings_language_change, if (now.isEmpty()) stringResource(R.string.language_phone)
+                        else com.nszconverter.util.Lang.name(now.substringBefore(','))))
+                }
                 // translators: see their strings.xml in the app straight away, before sending it in
                 fun activity(c: android.content.Context): android.app.Activity? {
                     var x: android.content.Context? = c

@@ -24,7 +24,7 @@ SCREENS = [
     ("ui/home/", "Queue tab"), ("tasks/TaskCards", "Queue → a job's card"), ("tasks/TaskQueue", "Queue: job cards and notifications"),
     ("tasks/Progress", "Queue → a running job's step line"), ("tasks/RepackOps", "a Repack job's messages"),
     ("ui/history/", "Queue → Repacks / Clean up (finished jobs)"), ("ui/components/Setup", "setup (first start, and Settings)"),
-    ("ui/onboarding/", "first start"), ("ui/settings/", "Settings"), ("ui/components/SearchFolders", "Settings → Other folders to search"),
+    ("ui/onboarding/", "first start"), ("ui/settings/LanguageScreen", "Settings → Language list"), ("ui/settings/", "Settings"), ("ui/components/SearchFolders", "Settings → Other folders to search"),
     ("ui/components/UpdateKeepChooser", "the Keep update files choice (setup, Settings, a popup after updating)"),
     ("ui/components/StorageChips", "top bar"), ("update/", "app updates (popup, Settings → Updates)"),
     ("ui/library/", "Library"), ("nup/UpdateFinder", "Library offers"), ("ui/components/PortBadge", "Library: the 🥜 / 🍌 badge"),
