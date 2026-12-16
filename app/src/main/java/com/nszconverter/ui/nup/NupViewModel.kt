@@ -251,6 +251,7 @@ class NupViewModel @Inject constructor(
         val r = pyPoll { JSONObject(Python.getInstance().getModule("nup_to_nsz").callAttr("convert", nup.absolutePath, outDir, 18, threads, fileManager.keysFile().absolutePath, split).toString()) }
         if (!r.optBoolean("ok")) error(r.optString("error"))
         val outs = r.optJSONArray("outputs")
+        log("Folder: $outDir")
         if (split && outs != null) {
             for (i in 0 until outs.length()) log("✓ ${outs.getString(i)} · ${human(File(outDir, outs.getString(i)).length())}")
             return (0 until outs.length()).sumOf { File(outDir, outs.getString(it)).length() }
