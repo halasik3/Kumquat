@@ -617,7 +617,7 @@ def convert(path, out_dir, level=18, threads=4, keys_path="", split=False):
     # the title's version: the update's when it's built in, so a .nup made back from this file (and Peanuts'
     # version check) sees the version the code really is
     gver = game["version"]
-    tag = f" (Update {disp})" if game["kind"] == F.KIND_UPDATE and disp else ""
+    tag = f" (game + update {disp})" if game["kind"] == F.KIND_UPDATE and disp else ""
     os.makedirs(out_dir, exist_ok=True)
 
     # sizes for the progress bar: hashing pass + writing pass over each RomFS

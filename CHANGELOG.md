@@ -13,6 +13,8 @@ The in-app updater only offers published version releases.
   the output had been set before. It's now used for a `.nup` going to a folder, and for **separate .nsz files** too, unless you
   picked an output folder by hand.
 - The job log of a `.nsz` for Eden names the folder the files went to.
+- A `.nsz` made from a `.nup` was named "(Update x.y.z)", though it is the whole game with that update built in, not the
+  update. It's now named "(game + update x.y.z)".
 
 ## [1.4.1] — 2026-12-16
 
