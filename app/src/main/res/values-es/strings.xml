@@ -329,6 +329,8 @@
     <string name="tools_a_folder_extract">Una carpeta (extraer)</string>
     <string name="tools_nsz_separate">Archivos .nsz separados</string>
     <string name="tools_nsz_separate_note">El juego (con su actualización incluida) en un .nsz y cada DLC en su propio .nsz. No se puede crear un archivo de actualización aparte: un .nup contiene el juego actualizado, no la actualización.</string>
+    <string name="tools_nsz_dlc_only">Solo DLC</string>
+    <string name="tools_nsz_dlc_only_note">Sin el juego: solo los archivos DLC, para un juego que ya está instalado.</string>
     <string name="tools_its_files_uncompressed_in_base_updates">Sus archivos, sin comprimir, en base/ updates/ dlc/ — p. ej. para mods. Necesita espacio libre para las partes que elijas; Añadir juegos → Carpeta de volcado lo vuelve a empaquetar.</string>
     <string name="extract_which_parts">Partes a escribir</string>
     <string name="extract_base">Juego base</string>

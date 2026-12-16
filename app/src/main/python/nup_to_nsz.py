@@ -590,10 +590,11 @@ def _title(nacp, meta):
 
 
 @T._result
-def convert(path, out_dir, level=18, threads=4, keys_path="", split=False):
+def convert(path, out_dir, level=18, threads=4, keys_path="", split=False, dlc_only=False):
     """A .nup into .nsz for Eden: by default one file (the game with its update built in, and every DLC);
     [split]: the game in one file and each DLC in a file of its own. (No separate update file: a .nup holds the
-    updated game whole, and an update file is a patch of the original base.)"""
+    updated game whole, and an update file is a patch of the original base.)
+    [dlc_only] (with split): only the DLC files, for a game that is already installed."""
     hk = _header_key(keys_path)
     _s, pkgs = E._load(path)
     games = [p for p in pkgs if p["kind"] in (F.KIND_BASE, F.KIND_UPDATE)]
@@ -623,7 +624,10 @@ def convert(path, out_dir, level=18, threads=4, keys_path="", split=False):
     # sizes for the progress bar: hashing pass + writing pass over each RomFS
     img_game = _romfs(game["romfs"])
     imgs_dlc = [_romfs(p["romfs"]) for p in dlcs]
-    total = 2 * (img_game.size + sum(i.size for i in imgs_dlc)) + s0.size
+    dlc_only = bool(dlc_only and split)
+    if dlc_only and not dlcs:
+        raise RuntimeError("this .nup holds no DLC")
+    total = 2 * ((0 if dlc_only else img_game.size) + sum(i.size for i in imgs_dlc)) + (0 if dlc_only else s0.size)
     done = [0]
     label = [""]
 
@@ -634,9 +638,10 @@ def convert(path, out_dir, level=18, threads=4, keys_path="", split=False):
     outputs = []
     try:
         # ---- the game
-        label[0] = "Hashing the game's files"
-        s1, rom_fsh = _section_romfs(img_game, progress)
-        prog = NcaPlan(NCA_PROGRAM, app_id, [(s0, exe_fsh), (s1, rom_fsh)], hk)
+        if not dlc_only:
+            label[0] = "Hashing the game's files"
+            s1, rom_fsh = _section_romfs(img_game, progress)
+            prog = NcaPlan(NCA_PROGRAM, app_id, [(s0, exe_fsh), (s1, rom_fsh)], hk)
         cimg = _romfs(ctl_root)
         cs, cfsh = _section_romfs(cimg, lambda n: None)
         ctl = NcaPlan(NCA_CONTROL, app_id, [(cs, cfsh)], hk)
@@ -705,8 +710,9 @@ def convert(path, out_dir, level=18, threads=4, keys_path="", split=False):
             else:
                 files += entries
 
-        _write_container(dst, files)
-        outputs.append(name)
+        if not dlc_only:
+            _write_container(dst, files)
+            outputs.append(name)
         for dname, entries in apart:
             _write_container(os.path.join(out_dir, dname), entries)
             outputs.append(dname)

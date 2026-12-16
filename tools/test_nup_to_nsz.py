@@ -297,6 +297,16 @@ def main():
                 assert f"[{p['title_id']:016X}]" in n, n
                 check_nsz(out2 / n, keys, None, None, {p["title_id"]: files_of(p["romfs"])})
             print(f"  split: {res2['outputs']}: each checked")
+            E._load = patched
+            try:
+                out3 = tmp / f"dlconly_{label.replace(' ', '_')}"
+                res3 = json.loads(C.convert(nup, str(out3), 1, 3, str(keys_path), True, True))
+                assert res3["ok"], res3
+            finally:
+                E._load = real_load
+            assert res3["outputs"] == res2["outputs"][1:], res3["outputs"]
+            assert sorted(os.listdir(out3)) == sorted(res3["outputs"])
+            print(f"  DLC only: {res3['outputs']}")
             assert not [n for n in os.listdir(out) if n.endswith(".part")]
         # an NCA whose body is a whole number of NCZ blocks
         print("ALL OK")

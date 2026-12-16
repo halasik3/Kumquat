@@ -16,6 +16,10 @@ The in-app updater only offers published version releases.
 - A `.nsz` made from a `.nup` was named "(Update x.y.z)", though it is the whole game with that update built in, not the
   update. It's now named "(game + update x.y.z)".
 
+### Added
+- Convert files → Separate .nsz files: a **DLC only** switch, for a game that's already installed: only the DLC files,
+  without writing the game again.
+
 ## [1.4.1] — 2026-12-16
 
 ### Added

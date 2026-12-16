@@ -378,8 +378,21 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                             FilterChip(selected = st.convNupTo == "split", onClick = { vm.setConvNupTo("split") }, label = { Text(stringResource(R.string.tools_nsz_separate)) }, enabled = !st.busy)
                             FilterChip(selected = st.convNupTo == "folder", onClick = { vm.setConvNupTo("folder") }, label = { Text(stringResource(R.string.tools_a_folder_extract)) }, enabled = !st.busy)
                         }
-                        if (st.convNupTo == "split") Text(stringResource(R.string.tools_nsz_separate_note),
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (st.convNupTo == "split") {
+                            Text(stringResource(R.string.tools_nsz_separate_note),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Row(
+                                Modifier.fillMaxWidth().handheldClickable(MaterialTheme.shapes.medium, !st.busy) { vm.setNszDlcOnly(!st.nszDlcOnly) }.padding(vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Switch(checked = st.nszDlcOnly, onCheckedChange = null, enabled = !st.busy)
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(stringResource(R.string.tools_nsz_dlc_only), style = MaterialTheme.typography.titleSmall)
+                                    Text(stringResource(R.string.tools_nsz_dlc_only_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
                         if (st.convNupTo == "folder") {
                             Text(stringResource(R.string.tools_its_files_uncompressed_in_base_updates),
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -325,6 +325,8 @@
     <string name="tools_a_folder_extract">文件夹（解包）</string>
     <string name="tools_nsz_separate">分开的 .nsz 文件</string>
     <string name="tools_nsz_separate_note">游戏（已包含更新）为一个 .nsz，每个 DLC 各为一个 .nsz。无法单独生成更新文件：.nup 里存的是已更新的游戏，而不是更新本身。</string>
+    <string name="tools_nsz_dlc_only">仅 DLC</string>
+    <string name="tools_nsz_dlc_only_note">不包含游戏：只生成 DLC 文件，用于已安装的游戏。</string>
     <string name="tools_its_files_uncompressed_in_base_updates">它的文件，未压缩，放在 base/ updates/ dlc/ 中——例如用于 mod。需要足够存放所选部分的空间；添加游戏 → 转储文件夹 可重新打包。</string>
     <string name="extract_which_parts">要写出的部分</string>
     <string name="extract_base">本体游戏</string>
