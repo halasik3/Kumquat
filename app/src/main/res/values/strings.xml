@@ -749,6 +749,16 @@
     <string name="tools_1_s_use_compress">%1$s — use Compress</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
     <string name="tools_inside_untick_to_remove">Inside — untick to remove</string>
+    <!-- where: Repack → Edit · a pill on a base / update of a Switch 2 Edition, keep it short -->
+    <string name="edit_program_switch1">Switch 1 game</string>
+    <!-- where: Repack → Edit · a pill on a base / update of a Switch 2 Edition, keep it short -->
+    <string name="edit_program_switch2">Switch 2 program</string>
+    <!-- where: Repack → Edit · switch, shown for a Switch 2 Edition's .nup -->
+    <string name="edit_merge_programs">Merge into one program</string>
+    <!-- where: Repack → Edit · under that switch -->
+    <string name="edit_merge_programs_note">For apps that take one base only (e.g. cherry-native\'s \"2 bases\" error): the Switch 2 program\'s code with both programs\' files. Only the file\'s table changes; nothing is copied.</string>
+    <!-- where: Repack → Edit · job log -->
+    <string name="work_programs_merged">Programs merged into one base package (the Switch 2 program\'s code, both programs\' files).</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · %1$s = from the code: kept -->
     <string name="tools_1_s_kept">" · %1$s kept"</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->

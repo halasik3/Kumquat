@@ -32,6 +32,16 @@ import javax.inject.Inject
 
 enum class NupTool { GAME, FOLDER, COMPRESS, EDIT, TO_EDEN }
 
+/**
+ * Two game IDs of the same game: equal once the program index and update bits (the last three digits) are
+ * dropped and a Switch 2 Edition's program (04…) is read as its Switch 1 application (01…). A Switch 2 Edition
+ * is the Switch 1 application with a second program, so its DLC and updates carry the 01… ID.
+ */
+fun sameGame(a: String?, b: String?): Boolean {
+    fun norm(id: String?) = id?.trim()?.lowercase()?.takeIf { it.length == 16 }?.let { (if (it.startsWith("04")) "01" + it.substring(2) else it).dropLast(3) }
+    return a.equals(b, true) || (norm(a) != null && norm(a) == norm(b))
+}
+
 /** A package inside a .nup (Edit a .nup). kind: 0 base, 1 update, 2 DLC. */
 data class NupPkg(val index: Int, val kind: Int, val titleId: String, val version: Long, val display: String, val name: String, val size: Long)
 
@@ -122,6 +132,11 @@ data class NupUiState(
     val editResume: Boolean = false,
     /** Editing an .nsz (or .nsp / .xci): it goes through a .nup on the way and comes back as an .nsz. */
     val editIsNsz: Boolean = false,
+    /** A .nup's game programs (2: a Switch 2 Edition's Switch 1 game and Switch 2 program); package index → program index. */
+    val editPrograms: Int = 1,
+    val editProgramOf: Map<Int, Int> = emptyMap(),
+    /** Edit: fold those programs into one base package (for apps that take one only). */
+    val editMerge: Boolean = false,
     /** For a .nup: how compressed it is (Compress a .nup's check). */
     val editComp: NupCompInfo? = null,
     /** The .nup's current update (app id, version) and whether its index exists: then an update goes in without the base file. */
@@ -778,7 +793,7 @@ class NupViewModel @Inject constructor(
     private fun openEdit(p: String) {
         val ext = File(p).extension.lowercase()
         if (ext !in setOf("nup", "nsz", "nsp", "xci", "xcz")) { log("Pick a .nup or an .nsz.", Tr.s(R.string.work_pick_a_nup_or_an_nsz)); return }
-        _state.update { it.copy(editFile = p, editPkgs = emptyList(), editRemove = emptySet(), editAdd = emptyList(), editAddFiles = emptyList(), editBase = null, editSrc = null, editIsNsz = ext != "nup", editResume = false, editComp = null) }
+        _state.update { it.copy(editFile = p, editPkgs = emptyList(), editRemove = emptySet(), editAdd = emptyList(), editAddFiles = emptyList(), editBase = null, editSrc = null, editIsNsz = ext != "nup", editResume = false, editComp = null, editPrograms = 1, editProgramOf = emptyMap(), editMerge = false) }
         if (ext == "nup") loadEdit() else loadEditNsz(p)
     }
 
@@ -810,7 +825,7 @@ class NupViewModel @Inject constructor(
             if (st.editRemove.size == st.editPkgs.size && st.editAdd.isEmpty()) fail("That would leave the file empty.", Tr.s(R.string.work_that_would_leave_the_file_empty))
             if (editNeedsBase(st)) fail("Adding an update needs the base game file.", Tr.s(R.string.work_adding_an_update_needs_the_base))
             val app = editAppId(st) ?: fail("Can't tell which game this file is.", Tr.s(R.string.work_can_t_tell_which_game_this))
-            if (st.editAdd.any { !it.appId.equals(app, true) }) fail("Some added files are of another game.", Tr.s(R.string.work_some_added_files_are_of_another))
+            if (st.editAdd.any { !sameGame(it.appId, app) }) fail("Some added files are of another game.", Tr.s(R.string.work_some_added_files_are_of_another))
             val need = 2 * f.length() + st.editAddFiles.sumOf { File(it).length() } + (256L shl 20)
             if (freeAt(f.parent ?: path) < need) fail("Not enough free space: about ${human(need)} needed for the work copies, ${human(freeAt(f.parent ?: path))} free.", Tr.s(R.string.work_not_enough_free_space_about_1, human(need), human(freeAt(f.parent ?: path))))
             work.deleteRecursively(); work.mkdirs()
@@ -825,7 +840,7 @@ class NupViewModel @Inject constructor(
                 var e = NupNative.writeNup(nup.absolutePath, arrayOf(path), app, true, 3, st.capMb.toLong() shl 20, threads, unpack.absolutePath)
                 val add = File(work, "add.nup")
                 if (e.isEmpty() && st.editAdd.isNotEmpty())
-                    e = NupNative.writeNup(add.absolutePath, (listOfNotNull(st.editBase) + st.editAddFiles).toTypedArray(), app, false, 3, st.capMb.toLong() shl 20, threads, unpack.absolutePath)
+                    e = NupNative.writeNup(add.absolutePath, (listOfNotNull(st.editBase) + st.editAddFiles).toTypedArray(), st.editAdd.firstOrNull()?.appId ?: app, false, 3, st.capMb.toLong() shl 20, threads, unpack.absolutePath)
                 poll.cancel()
                 unpack.deleteRecursively()
                 if (e.isNotEmpty()) error(e)
@@ -878,7 +893,11 @@ class NupViewModel @Inject constructor(
             }
             val older = offerUpdate?.let { nv -> pk.filter { it.kind == 1 && it.version != nv }.map { it.index }.toSet() }.orEmpty()
             offerUpdate = null
-            _state.update { it.copy(editPkgs = pk, editResume = false, editComp = null, editRemove = it.editRemove + older, editIndexNote = "") }
+            val pr = if (p.endsWith(".nup", true)) withContext(Dispatchers.IO) { runCatching { JSONObject(editor.callAttr("programs", p).toString()) }.getOrNull() } else null
+            val progs = pr?.optJSONArray("programs")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.orEmpty()
+            val programOf = progs.flatMap { o -> o.getJSONArray("packages").let { ix -> (0 until ix.length()).map { ix.getInt(it) to o.getInt("index") } } }.toMap()
+            _state.update { it.copy(editPkgs = pk, editResume = false, editComp = null, editRemove = it.editRemove + older, editIndexNote = "",
+                editPrograms = progs.size.coerceAtLeast(1), editProgramOf = programOf, editMerge = false) }
             findFor(NupTool.EDIT)
             if (p.endsWith(".nup", true)) withContext(Dispatchers.IO) { refreshIndex(p) }
             if (p.endsWith(".nup", true)) {
@@ -1038,6 +1057,8 @@ class NupViewModel @Inject constructor(
             ?: st.editAdd.firstOrNull()?.appId
     }
 
+    fun setEditMerge(v: Boolean) = _state.update { it.copy(editMerge = v) }
+
     fun editNeedsBase(st: NupUiState) = st.editAdd.any { it.kind == 1 && it.file != st.editSrc } && st.editBase == null && !st.editIndexReady
 
     /** The .nup's current update and whether an index for it exists (updates without the base file). */
@@ -1185,12 +1206,12 @@ class NupViewModel @Inject constructor(
                 } }
             }
             if (!st.editResume) {
-                if (st.editAdd.isEmpty() && st.editRemove.isEmpty()) fail("Nothing to change: add files or untick a package.", Tr.s(R.string.work_nothing_to_change_add_files_or))
+                if (st.editAdd.isEmpty() && st.editRemove.isEmpty() && !st.editMerge) fail("Nothing to change: add files or untick a package.", Tr.s(R.string.work_nothing_to_change_add_files_or))
                 if (st.editRemove.size == st.editPkgs.size && st.editAdd.isEmpty()) fail("That would leave the .nup empty.", Tr.s(R.string.work_that_would_leave_the_nup_empty))
                 if (editNeedsBase(st)) fail("Adding an update needs the base game file.", Tr.s(R.string.work_adding_an_update_needs_the_base))
                 if (st.editSrc != null && st.editAddFiles.isNotEmpty()) fail("Add either game files (NSP / NSZ / XCI / XCZ) or one .nup / dump folder at a time — clear one of them.", Tr.s(R.string.work_add_either_game_files_nsp_nsz))
                 val app = if (st.editAdd.isNotEmpty()) editAppId(st) ?: fail("Can't tell which game this .nup is.", Tr.s(R.string.work_can_t_tell_which_game_this_2)) else ""
-                if (st.editAdd.any { !it.appId.equals(app, true) }) fail("Some added files are of another game.", Tr.s(R.string.work_some_added_files_are_of_another))
+                if (st.editAdd.any { !sameGame(it.appId, app) }) fail("Some added files are of another game.", Tr.s(R.string.work_some_added_files_are_of_another))
                 tmp.delete()
                 if (st.editSrc != null && File(st.editSrc).isDirectory) {
                     // a dump folder: packed into the temporary .nup first (the folder is left as it is)
@@ -1237,7 +1258,7 @@ class NupViewModel @Inject constructor(
                         com.nszconverter.tasks.TaskQueue.progress(0f, com.nszconverter.util.Tr.s(R.string.msg_index_detected_build_proceeding))
                     }
                     val e = try {
-                        NupNative.writeNup(tmp.absolutePath, inputs.toTypedArray(), app, false, 3, st.capMb.toLong() shl 20, threads, unpack.absolutePath)
+                        NupNative.writeNup(tmp.absolutePath, inputs.toTypedArray(), st.editAdd.firstOrNull()?.appId ?: app, false, 3, st.capMb.toLong() shl 20, threads, unpack.absolutePath)
                     } finally { if (noBase) { NupNative.setVbase("", ""); NupNative.vbaseGaps("") } }
                     poll.cancel()
                     unpack.deleteRecursively()
@@ -1248,9 +1269,10 @@ class NupViewModel @Inject constructor(
             val r = pyPoll {
                 val add = when { tmp.exists() -> tmp.absolutePath; st.editSrc != null && File(st.editSrc).isFile -> st.editSrc; else -> "" }
                 JSONObject(editor.callAttr("edit", path, add,
-                    Python.getInstance().getModule("json").callAttr("loads", removeList), 3, st.capMb.toLong() shl 20, 4).toString())
+                    Python.getInstance().getModule("json").callAttr("loads", removeList), 3, st.capMb.toLong() shl 20, 4, st.editMerge).toString())
             }
             if (!r.optBoolean("ok")) error(r.optString("error"))
+            if (st.editMerge) log("Programs merged into one base package (the Switch 2 program's code, both programs' files).", Tr.s(R.string.work_programs_merged))
             tmp.delete()
             // the update that went in: its index, so the next one needs no base file either
             st.editAdd.filter { it.kind == 1 && it.file != st.editSrc }.map { it.file }.distinct().forEach { u ->
@@ -1278,7 +1300,7 @@ class NupViewModel @Inject constructor(
                 }
             } else log("Couldn't read the finished .nup back to name it: ${d.optString("error")}", Tr.s(R.string.work_couldn_t_read_the_finished_nup, d.optString("error")))
             com.nszconverter.tasks.TaskQueue.tag(st.editPkgs.firstOrNull { it.kind != 2 }?.titleId?.let { it.dropLast(3) + "000" }, finalPath)
-            _state.update { it.copy(editFile = finalPath, editRemove = emptySet(), editAdd = emptyList(), editAddFiles = emptyList(), editBase = null, editSrc = null, editResume = false) }
+            _state.update { it.copy(editFile = finalPath, editRemove = emptySet(), editAdd = emptyList(), editAddFiles = emptyList(), editBase = null, editSrc = null, editResume = false, editMerge = false) }
             loadEdit()
         }
     }

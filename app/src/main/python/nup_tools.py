@@ -975,6 +975,9 @@ def extract_nup(path, out_dir, parts="base,updates,dlc") -> str:
         jobs = []                                       # (target path, file)
         dlc_n = {}
         want = {x.strip() for x in str(parts).split(",") if x.strip()}
+        # a .nup with several programs (a Switch 2 Edition): program 0 as usual, each other one in program<n>/
+        pids = {p["title_id"] & ~0x800 for p in pkgs if int(p["kind"]) in (F.KIND_BASE, F.KIND_UPDATE)}
+        multi = len(pids) > 1
         if not want:
             raise RuntimeError("nothing picked to extract")
         for p in pkgs:
@@ -982,10 +985,12 @@ def extract_nup(path, out_dir, parts="base,updates,dlc") -> str:
             part = "base" if kind == F.KIND_BASE else "updates" if kind == F.KIND_UPDATE else "dlc"
             if part not in want:
                 continue
+            ix = (p["title_id"] & 0x7FF) if multi and kind in (F.KIND_BASE, F.KIND_UPDATE) else 0
+            pre = f"program{ix}" if ix else ""
             if kind == F.KIND_BASE:
-                rel = "base"
+                rel = os.path.join(pre, "base")
             elif kind == F.KIND_UPDATE:
-                rel = os.path.join("updates", str(int(p["version"])))
+                rel = os.path.join(pre, "updates", str(int(p["version"])))
             else:
                 tid = f"{p['title_id']:016x}"
                 n = dlc_n.get(tid, 0)

@@ -14,6 +14,13 @@ The in-app updater only offers published version releases.
 - Extract (Convert files → a folder, or Extract in the Library): pick which parts to write — base game, updates, DLC,
   any of them. Updates and DLC can come out without the base.
 - Setup: an optional **Extracted files folder**, where Extract puts a `.nup`'s files.
+- Edit, Switch 2 Editions: a `.nup` holding two programs (the Switch 1 game and the Switch 2 program) shows them as such, and
+  **Merge into one program** folds them into one base package, for apps that take one only (cherry-native: "2 bases").
+  Only the table of contents changes; nothing is copied. Not yet tried with a game on a device.
+- Edit: updates and DLC of the Switch 1 game can go into its Switch 2 Edition's `.nup` (`01…` and `04…` IDs count as one game).
+
+### Fixed
+- Extract of a `.nup` with two programs wrote both into `base/`; the second now goes to `program1/`.
 
 ## [1.3.3] — 2026-12-09
 

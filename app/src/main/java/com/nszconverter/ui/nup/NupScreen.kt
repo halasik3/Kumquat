@@ -485,7 +485,8 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                         var dlcOpen by androidx.compose.runtime.saveable.rememberSaveable(st.editFile) { androidx.compose.runtime.mutableStateOf(false) }
                         val fold = dlcs.size > 3
                         val newUpd = st.editAdd.any { it.kind == 1 }   // an update going in: the old one's data it shares stays
-                        (st.editPkgs.filter { it.kind != 2 || !fold }).forEach { p -> PkgRow(p, p.index !in st.editRemove, !st.busy, red, blue, amber, replaced = p.kind == 1 && newUpd) { vm.toggleRemove(p.index) } }
+                        (st.editPkgs.filter { it.kind != 2 || !fold }).forEach { p -> PkgRow(p, p.index !in st.editRemove, !st.busy, red, blue, amber, replaced = p.kind == 1 && newUpd,
+                            program = if (st.editPrograms > 1) st.editProgramOf[p.index] else null) { vm.toggleRemove(p.index) } }
                         if (fold) {
                             val kept = dlcs.count { it.index !in st.editRemove }
                             Row(
@@ -522,6 +523,21 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                                         style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text("${p.size.humanBytes()}${if (!keep) " · " + stringResource(R.string.tools_will_be_removed) else ""}", style = MaterialTheme.typography.bodySmall,
                                         color = if (keep) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
+                                }
+                            }
+                        }
+                        // a Switch 2 Edition: the Switch 1 game and the Switch 2 program, two base packages; some apps take one only
+                        if (st.editPrograms > 1 && !st.editIsNsz) {
+                            Spacer(Modifier.height(6.dp))
+                            Row(
+                                Modifier.fillMaxWidth().handheldClickable(MaterialTheme.shapes.medium, !st.busy) { vm.setEditMerge(!st.editMerge) }.padding(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Switch(checked = st.editMerge, onCheckedChange = null, enabled = !st.busy)
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(stringResource(R.string.edit_merge_programs), style = MaterialTheme.typography.titleSmall)
+                                    Text(stringResource(R.string.edit_merge_programs_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                         }
@@ -584,7 +600,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                         st.editFile == null -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_pick_nup)
                         st.editResume -> null
                         st.editPkgs.isEmpty() -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_reading)
-                        st.editAdd.isEmpty() && st.editRemove.isEmpty() -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_add_or_untick)
+                        st.editAdd.isEmpty() && st.editRemove.isEmpty() && !st.editMerge -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_add_or_untick)
                         vm.editNeedsBase(st) -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_pick_base)
                         !st.keysOk && st.editAdd.isNotEmpty() -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_add_keys)
                         else -> null
@@ -700,7 +716,9 @@ private fun TitleRow(t: GameTitle, red: Color, blue: Color, amber: Color, needs:
 }
 
 @Composable
-private fun PkgRow(p: NupPkg, keep: Boolean, enabled: Boolean, red: Color, blue: Color, amber: Color, modifier: Modifier = Modifier, replaced: Boolean = false, onToggle: () -> Unit) {
+private fun PkgRow(p: NupPkg, keep: Boolean, enabled: Boolean, red: Color, blue: Color, amber: Color, modifier: Modifier = Modifier, replaced: Boolean = false,
+                   /** In a .nup of several programs (a Switch 2 Edition): which one this base / update belongs to. */
+                   program: Int? = null, onToggle: () -> Unit) {
     Row(
         modifier.fillMaxWidth().handheldClickable(MaterialTheme.shapes.medium, enabled, onToggle).padding(6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -708,6 +726,10 @@ private fun PkgRow(p: NupPkg, keep: Boolean, enabled: Boolean, red: Color, blue:
         Switch(checked = keep, onCheckedChange = null, enabled = enabled)
         Spacer(Modifier.width(10.dp))
         Pill(when (p.kind) { 0 -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_kind_base); 1 -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.library_update); else -> "DLC" }, when (p.kind) { 0 -> red; 1 -> blue; else -> amber })
+        if (program != null && p.kind != 2) {
+            Spacer(Modifier.width(6.dp))
+            Pill(if (program == 0) stringResource(R.string.edit_program_switch1) else stringResource(R.string.edit_program_switch2), if (program == 0) blue else red)
+        }
         Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f)) {
             val dlcNames by com.nszconverter.nup.DlcNames.names.collectAsStateWithLifecycle()

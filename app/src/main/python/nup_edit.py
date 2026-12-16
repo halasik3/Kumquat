@@ -4,6 +4,11 @@ Edit a .nup in place: add packages (update / DLC) from another .nup, remove pack
   describe(path)                     the packages with name, display version, size
   edit(path, add_path, remove, ...)  the work; resumable: run it again after a crash or Stop
   unfinished(path)                   True when an edit of path was interrupted
+  programs(path)                     the game programs a .nup holds (a Switch 2 Edition: the Switch 1 game, index 0,
+                                     and the Switch 2 program, index 1)
+  edit(path, merge=True)             folds those programs into one base package: the highest program's code, every
+                                     program's RomFS files laid over each other (the highest's win). Only the table of
+                                     contents changes: the files stay where they are.
 
 How (no second copy of the game needed):
   1. plan   the new TOC is computed up front (kept packages + the added ones, files equal by
@@ -212,13 +217,13 @@ def unfinished(path) -> bool:
 
 
 @T._result
-def edit(path, add_path="", remove=(), level=3, cap=T.DEFAULT_CAP, threads=4):
+def edit(path, add_path="", remove=(), level=3, cap=T.DEFAULT_CAP, threads=4, merge=False):
     plan_path, log_path = path + ".edit", path + ".editlog"
     if os.path.exists(plan_path):
         with open(plan_path, "rb") as f:
             plan = pickle.load(f)
     else:
-        plan = _plan(path, add_path, set(int(i) for i in remove))
+        plan = _plan(path, add_path, set(int(i) for i in remove), merge)
         with open(plan_path + ".tmp", "wb") as f:
             pickle.dump(plan, f)
             f.flush()
@@ -322,9 +327,14 @@ def edit(path, add_path="", remove=(), level=3, cap=T.DEFAULT_CAP, threads=4):
             "added_list": plan.get("added_list", []), "skipped_list": plan.get("skipped_list", [])}
 
 
-def _plan(path, add_path, remove):
+def _plan(path, add_path, remove, merge=False):
     s, pkgs = _load(path)
     kept = [p for i, p in enumerate(pkgs) if i not in remove]
+    merged = 0
+    if merge:
+        n0 = len(kept)
+        kept = _merge_programs(kept)
+        merged = n0 - len(kept) + 1          # packages folded away (+1: the new one replaces them)
     if not kept and not add_path:
         raise RuntimeError("that would leave the .nup empty")
     have = {(p["kind"], p["title_id"], p["version"]) for p in kept}
@@ -391,8 +401,81 @@ def _plan(path, add_path, remove):
     sb = F.pack_super(F.MAGIC, F.HEADER_SIZE, s["header_version"], F.HEADER_SIZE, len(toc), hashlib.sha256(toc).digest(),
                       blob, end, len(result), s["flags"], s["uuid"])
     return {"toc": toc, "sb": sb, "blob": blob, "end": end, "delta": delta, "old_blob": old_blob, "old_end": old_end,
-            "append": append, "add_path": add_path, "removed": len(remove), "added": len(added), "before": old_end,
+            "append": append, "add_path": add_path, "removed": len(remove) + merged, "added": len(added), "before": old_end,
             "added_list": [_label(p) for p in added], "skipped_list": [_label(p) for p in skipped]}
+
+
+def _program_id(p):
+    """A base / update package's program: its title ID without the update bit (…800)."""
+    return p["title_id"] & ~0x800
+
+
+def _program_ix(pid):
+    return pid & 0x7FF
+
+
+def programs(path) -> str:
+    """{"ok", "programs": [{"program_id", "index", "packages"}]}: more than one = a Switch 2 Edition's two programs."""
+    try:
+        _s, pkgs = _load(path)
+        progs = {}
+        for i, p in enumerate(pkgs):
+            if p["kind"] in (F.KIND_BASE, F.KIND_UPDATE):
+                progs.setdefault(_program_id(p), []).append(i)
+        out = [{"program_id": f"{pid:016x}", "index": _program_ix(pid), "packages": ix} for pid, ix in sorted(progs.items(), key=lambda kv: _program_ix(kv[0]))]
+        return json.dumps({"ok": True, "programs": out})
+    except Exception as ex:  # noqa
+        return json.dumps({"ok": False, "error": str(ex)})
+
+
+def _clone(d):
+    return D(d.name, [_clone(k) if isinstance(k, D) else k for k in d.kids])
+
+
+def _overlay(dst, src):
+    """src's files over dst's (same path: src's wins), directories merged."""
+    by = {k.name: i for i, k in enumerate(dst.kids)}
+    for k in src.kids:
+        i = by.get(k.name)
+        if i is None:
+            dst.kids.append(_clone(k) if isinstance(k, D) else k)
+            by[k.name] = len(dst.kids) - 1
+        elif isinstance(k, D) and isinstance(dst.kids[i], D):
+            _overlay(dst.kids[i], k)
+        else:
+            dst.kids[i] = _clone(k) if isinstance(k, D) else k
+
+
+def _merge_programs(pkgs):
+    """One base package in place of every program's base and updates (see the module's notes)."""
+    progs = {}
+    for p in pkgs:
+        if p["kind"] in (F.KIND_BASE, F.KIND_UPDATE):
+            progs.setdefault(_program_id(p), []).append(p)
+    if len(progs) < 2:
+        raise RuntimeError("this .nup holds one program only: nothing to merge")
+    order = sorted(progs, key=_program_ix)
+    # each program as it plays: its newest update (complete in a .nup), else its base
+    eff = {pid: max(ps, key=lambda p: (p["kind"] == F.KIND_UPDATE, p["version"])) for pid, ps in progs.items()}
+    top = eff[order[-1]]
+    if top["exefs"] is None:
+        raise RuntimeError(f"program {order[-1]:016x} has no code (ExeFS)")
+    romfs = D(b"romfs")
+    for pid in order:
+        if eff[pid]["romfs"] is not None:
+            _overlay(romfs, eff[pid]["romfs"])
+    root = D(top["root"].name, [top["exefs"], romfs])
+    new = dict(top)
+    new.update({"title_id": order[-1], "kind": F.KIND_BASE, "version": 0, "flags": 0, "root": root, "romfs": romfs})
+    out, placed = [], False
+    for p in pkgs:
+        if p["kind"] in (F.KIND_BASE, F.KIND_UPDATE):
+            if not placed:
+                out.append(new)
+                placed = True
+        else:
+            out.append(p)
+    return out
 
 
 def _label(p):

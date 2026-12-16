@@ -353,6 +353,11 @@
     <string name="tools_rename_to_1_s">重命名为“%1$s”</string>
     <string name="tools_1_s_use_compress">%1$s——请使用“压缩”</string>
     <string name="tools_inside_untick_to_remove">内容——取消勾选以移除</string>
+    <string name="edit_program_switch1">Switch 1 游戏</string>
+    <string name="edit_program_switch2">Switch 2 程序</string>
+    <string name="edit_merge_programs">合并为一个程序</string>
+    <string name="edit_merge_programs_note">用于只接受一个本体的应用（例如 cherry-native 的“2 bases”错误）：Switch 2 程序的代码加上两个程序的文件。只改动文件的目录，不复制任何数据。</string>
+    <string name="work_programs_merged">程序已合并为一个本体（Switch 2 程序的代码，两个程序的文件）。</string>
     <string name="tools_1_s_kept">· 保留 %1$s</string>
     <string name="tools_to_add">待添加</string>
     <string name="tools_1_s_needs_update_v_2">🔒 %1$s · 需要更新 v%2$s</string>

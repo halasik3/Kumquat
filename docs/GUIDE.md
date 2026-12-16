@@ -132,6 +132,14 @@ checked against its checksum. It needs free space for the parts picked; a stoppe
 **Extracted files folder** set (Settings → setup), that's where it goes. The folder is the layout **Add games → Dump folder** reads, so after changing files (mods) it packs back into a `.nup`. A Switch 1 `.nup` usually holds only
 the update package — the whole game as patched — so that's what comes out, not a separate untouched base game.
 
+## Switch 2 Editions
+
+A Switch 2 Edition is the Switch 1 game plus a second program for the Switch 2 (its ID starts with `04` and ends in `1`) and an
+upgrade add-on (a DLC). Its `.nup` can hold two base packages: Edit labels them **Switch 1 game** and **Switch 2 program**. Some
+apps take one base only (cherry-native: "nup contains 2 bases"). **Merge into one program** in Edit folds them into one base: the
+Switch 2 program's code, with every program's files laid over each other (the Switch 2 program's own win). Only the table of
+contents is rewritten; the files stay where they are. Updates and DLC of the Switch 1 game (`01…`) can be added to such a `.nup`.
+
 ## Compress
 
 Makes an uncompressed `.nup` smaller — e.g. one your native port imported. It compresses a small sample first and estimates the

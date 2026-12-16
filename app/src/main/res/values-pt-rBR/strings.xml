@@ -357,6 +357,11 @@
     <string name="tools_rename_to_1_s">Renomear para “%1$s”</string>
     <string name="tools_1_s_use_compress">%1$s: use Comprimir</string>
     <string name="tools_inside_untick_to_remove">Conteúdo: desmarque para remover</string>
+    <string name="edit_program_switch1">Jogo de Switch 1</string>
+    <string name="edit_program_switch2">Programa de Switch 2</string>
+    <string name="edit_merge_programs">Juntar em um só programa</string>
+    <string name="edit_merge_programs_note">Para apps que aceitam só uma base (ex.: o erro \"2 bases\" do cherry-native): o código do programa de Switch 2 com os arquivos dos dois programas. Só o índice do arquivo muda; nada é copiado.</string>
+    <string name="work_programs_merged">Programas juntados em uma só base (o código do programa de Switch 2, os arquivos dos dois).</string>
     <string name="tools_1_s_kept">· %1$s mantidas</string>
     <string name="tools_to_add">Para adicionar</string>
     <string name="tools_1_s_needs_update_v_2">🔒 %1$s · precisa da atualização v%2$s</string>
