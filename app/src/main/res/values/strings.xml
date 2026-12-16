@@ -689,6 +689,10 @@
     <string name="tools_nsz_for_eden">.nsz for Eden</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · filter chip, keep it short -->
     <string name="tools_a_folder_extract">A folder (extract)</string>
+    <!-- where: Repack → Convert files · chip, keep it short -->
+    <string name="tools_nsz_separate">Separate .nsz files</string>
+    <!-- where: Repack → Convert files · under the chips -->
+    <string name="tools_nsz_separate_note">The game (its update built in) in one .nsz, and each DLC in a .nsz of its own. A separate update file can\'t be made: a .nup holds the updated game, not the update.</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
     <string name="tools_its_files_uncompressed_in_base_updates">Its files, uncompressed, in base/ updates/ dlc/ — e.g. for mods. Needs free space for the parts you pick; Add games → Dump folder packs it back.</string>
     <!-- where: Repack → Convert files, a .nup to a folder -->

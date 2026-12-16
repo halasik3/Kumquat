@@ -239,15 +239,20 @@ class NupViewModel @Inject constructor(
     fun setGameOutput(v: String) = _state.update { it.copy(gameOutput = v) }
 
     /** A .nup's game as one Eden .nsz next to it (nup_to_nsz). Blocking; run inside launchTool. */
-    private suspend fun makeEdenNsz(nup: File, nupDir: String): Long {
+    /** [split]: the game in one .nsz and each DLC in its own (else all in one file). */
+    private suspend fun makeEdenNsz(nup: File, nupDir: String, split: Boolean = false): Long {
         val outDir = com.nszconverter.util.GlobalFolders.nszOut(context, nupDir)
         val need = nup.length() + (256L shl 20)
         if (freeAt(outDir) < need) { log("⚠ No .nsz for Eden: about ${human(need)} free space needed, ${human(freeAt(outDir))} free.", Tr.s(R.string.work_no_nsz_for_eden_about_1, human(need), human(freeAt(outDir)))); return 0 }
         log("Making the .nsz for Eden from ${nup.name}…", Tr.s(R.string.work_making_the_nsz_for_eden_from, nup.name))
         val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 8)
-        val r = pyPoll { JSONObject(Python.getInstance().getModule("nup_to_nsz").callAttr("convert", nup.absolutePath, outDir, 18, threads, fileManager.keysFile().absolutePath).toString()) }
+        val r = pyPoll { JSONObject(Python.getInstance().getModule("nup_to_nsz").callAttr("convert", nup.absolutePath, outDir, 18, threads, fileManager.keysFile().absolutePath, split).toString()) }
         if (!r.optBoolean("ok")) error(r.optString("error"))
         val outs = r.optJSONArray("outputs")
+        if (split && outs != null) {
+            for (i in 0 until outs.length()) log("✓ ${outs.getString(i)} · ${human(File(outDir, outs.getString(i)).length())}")
+            return (0 until outs.length()).sumOf { File(outDir, outs.getString(it)).length() }
+        }
         if (outs != null) for (i in 0 until outs.length()) log("✓ ${outs.getString(i)} · ${human(File(outDir, outs.getString(i)).length())} — for Eden: game, update and DLC in one file", Tr.s(R.string.work_1_s_2_s_for_eden, outs.getString(i), human(File(outDir, outs.getString(i)).length())))
         return if (outs == null) 0 else (0 until outs.length()).sumOf { File(outDir, outs.getString(it)).length() }
     }
@@ -670,10 +675,10 @@ class NupViewModel @Inject constructor(
                 f.isNup && st.convNupTo == "folder" -> launchTool(NupTool.TO_EDEN, "${file.name} → folder") {
                     com.nszconverter.tasks.RepackOps.extract(file, out, st.extractParts)
                 }
-                f.isNup -> launchTool(NupTool.TO_EDEN, "${file.name} → .nsz") {
+                f.isNup -> launchTool(NupTool.TO_EDEN, "${file.name} → .nsz" + if (st.convNupTo == "split") " (separate files)" else "") {
                     val need = file.length() + (256L shl 20)
                     if (freeAt(out) in 0 until need) fail("Not enough free space in ${File(out).name}: about ${human(need)} needed, ${human(freeAt(out))} free.", Tr.s(R.string.work_not_enough_free_space_in_1, File(out).name, human(need), human(freeAt(out))))
-                    makeEdenNsz(file, out)
+                    makeEdenNsz(file, out, split = st.convNupTo == "split")
                 }
                 toNup && f.game && !(ask(f) && f.path !in asNup.orEmpty()) ->
                     launchTool(NupTool.TO_EDEN, "${file.name} → .nup") {

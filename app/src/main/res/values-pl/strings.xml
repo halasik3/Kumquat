@@ -335,6 +335,8 @@
     <string name="tools_nup_files_become">Pliki .nup stają się:</string>
     <string name="tools_nsz_for_eden">.nsz dla Edena</string>
     <string name="tools_a_folder_extract">Folderem (wypakowanie)</string>
+    <string name="tools_nsz_separate">Osobne pliki .nsz</string>
+    <string name="tools_nsz_separate_note">Gra (z wbudowaną aktualizacją) w jednym .nsz, a każde DLC we własnym .nsz. Osobnego pliku aktualizacji nie da się zrobić: .nup zawiera zaktualizowaną grę, a nie samą aktualizację.</string>
     <string name="tools_its_files_uncompressed_in_base_updates">Jego pliki, nieskompresowane, w base/ updates/ dlc/ — np. do modów. Potrzeba wolnego miejsca na wybrane części; Dodaj gry → Folder zrzutu pakuje je z powrotem.</string>
     <string name="extract_which_parts">Części do zapisania</string>
     <string name="extract_base">Gra podstawowa</string>

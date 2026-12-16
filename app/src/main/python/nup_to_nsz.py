@@ -590,7 +590,10 @@ def _title(nacp, meta):
 
 
 @T._result
-def convert(path, out_dir, level=18, threads=4, keys_path=""):
+def convert(path, out_dir, level=18, threads=4, keys_path="", split=False):
+    """A .nup into .nsz for Eden: by default one file (the game with its update built in, and every DLC);
+    [split]: the game in one file and each DLC in a file of its own. (No separate update file: a .nup holds the
+    updated game whole, and an update file is a patch of the original base.)"""
     hk = _header_key(keys_path)
     _s, pkgs = E._load(path)
     games = [p for p in pkgs if p["kind"] in (F.KIND_BASE, F.KIND_UPDATE)]
@@ -638,7 +641,7 @@ def convert(path, out_dir, level=18, threads=4, keys_path=""):
         cs, cfsh = _section_romfs(cimg, lambda n: None)
         ctl = NcaPlan(NCA_CONTROL, app_id, [(cs, cfsh)], hk)
         ndlc = len(dlcs)
-        name = f"{title} [{app_id:016X}][v{gver}]{tag}" + (f" + {ndlc} DLC{'s' if ndlc > 1 else ''}" if ndlc else "") + ".nsz"
+        name = f"{title} [{app_id:016X}][v{gver}]{tag}" + (f" + {ndlc} DLC{'s' if ndlc > 1 else ''}" if ndlc and not split else "") + ".nsz"
         dst = os.path.join(out_dir, name)
         got = {}
 
@@ -668,6 +671,7 @@ def convert(path, out_dir, level=18, threads=4, keys_path=""):
             return sha[:16].hex() + ".cnmt.nca", out.tell() - at
 
         files = [("0" * 32 + ".ncz", w_prog), ("0" * 32 + ".nca", w_ctl), ("0" * 32 + ".cnmt.nca", w_meta)]
+        apart = []          # split: (file name, its entries) per DLC
 
         # ---- each DLC goes into the same file: one NSZ per game is what Eden (and frontends
         # that start Eden with one file) load most reliably, as with merged dumps
@@ -695,10 +699,17 @@ def convert(path, out_dir, level=18, threads=4, keys_path=""):
                 sha = _write_nca(mp, out, lambda n: None)
                 return sha[:16].hex() + ".cnmt.nca", out.tell() - at
 
-            files += [("0" * 32 + ".ncz", w_data), ("0" * 32 + ".cnmt.nca", w_dmeta)]
+            entries = [("0" * 32 + ".ncz", w_data), ("0" * 32 + ".cnmt.nca", w_dmeta)]
+            if split:
+                apart.append((f"{title} DLC [{tid:016X}][v{p['version']}].nsz", entries))
+            else:
+                files += entries
 
         _write_container(dst, files)
         outputs.append(name)
+        for dname, entries in apart:
+            _write_container(os.path.join(out_dir, dname), entries)
+            outputs.append(dname)
     except BaseException:
         for n in os.listdir(out_dir):
             if n.endswith(".nsz.part"):

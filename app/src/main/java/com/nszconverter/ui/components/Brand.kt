@@ -44,7 +44,7 @@ fun KumquatWordmark(modifier: Modifier = Modifier, size: Dp = 28.dp) {
 @Composable
 fun KumquatIconTile(size: Dp, modifier: Modifier = Modifier) {
     Box(
-        modifier.size(size).clip(androidx.compose.foundation.shape.RoundedCornerShape(size * 0.22f)).background(Color(0xFF1A1C22)),
+        modifier.size(size).clip(androidx.compose.foundation.shape.RoundedCornerShape(size * 0.22f)).background(Color(0xFF2E3038)),
         contentAlignment = Alignment.Center,
     ) {
         Image(painterResource(R.drawable.kumquat_mark), contentDescription = "Kumquat", modifier = Modifier.height(size * 0.72f).aspectRatio(300f / 394f))

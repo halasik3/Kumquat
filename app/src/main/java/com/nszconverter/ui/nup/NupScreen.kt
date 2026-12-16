@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Compress
@@ -372,10 +373,13 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                     Spacer(Modifier.height(10.dp))
                     if (st.convFiles.any { it.isNup }) {
                         Text(stringResource(R.string.tools_nup_files_become), style = MaterialTheme.typography.labelLarge)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             FilterChip(selected = st.convNupTo == "nsz", onClick = { vm.setConvNupTo("nsz") }, label = { Text(stringResource(R.string.tools_nsz_for_eden)) }, enabled = !st.busy)
+                            FilterChip(selected = st.convNupTo == "split", onClick = { vm.setConvNupTo("split") }, label = { Text(stringResource(R.string.tools_nsz_separate)) }, enabled = !st.busy)
                             FilterChip(selected = st.convNupTo == "folder", onClick = { vm.setConvNupTo("folder") }, label = { Text(stringResource(R.string.tools_a_folder_extract)) }, enabled = !st.busy)
                         }
+                        if (st.convNupTo == "split") Text(stringResource(R.string.tools_nsz_separate_note),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (st.convNupTo == "folder") {
                             Text(stringResource(R.string.tools_its_files_uncompressed_in_base_updates),
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

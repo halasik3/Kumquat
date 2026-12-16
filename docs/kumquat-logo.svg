@@ -7,7 +7,7 @@
     </radialGradient>
     <clipPath id="fruit"><ellipse cx="256" cy="300" rx="132" ry="158" transform="rotate(-14 256 300)"/></clipPath>
   </defs>
-  <rect width="512" height="512" rx="112" fill="#1A1C22"/>
+  <rect width="512" height="512" rx="112" fill="#2E3038"/>
   <!-- Joy-Con leaves -->
   <path d="M262 150 C 222 96, 150 92, 112 122 C 150 156, 214 170, 262 150 Z" fill="#00C3E3"/>
   <path d="M262 150 C 290 92, 360 70, 404 92 C 376 136, 314 162, 262 150 Z" fill="#FF4554"/>

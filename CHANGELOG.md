@@ -6,6 +6,13 @@ The in-app updater only offers published version releases.
 
 ## [Unreleased]
 
+### Added
+- Convert files: a `.nup` can become **separate .nsz files**: the game (its update built in) in one, each DLC in its own.
+  (A separate update file can't be made: a `.nup` holds the updated game, not the update.)
+
+### Changed
+- The icon's background is charcoal (#2E3038) instead of near-black.
+
 ## [1.4.0] — 2026-12-16
 
 ### Changed

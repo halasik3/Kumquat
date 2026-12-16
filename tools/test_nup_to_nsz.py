@@ -193,7 +193,7 @@ def check_nsz(path, keys, want_exefs, want_romfs, want_dlc):
         (metas if n.endswith(".cnmt.nca") else []).append(b)
         if not n.endswith(".cnmt.nca"):
             ncas[nid] = b
-    assert len(metas) == 1 + len(want_dlc), (len(metas), len(want_dlc))
+    assert len(metas) == (1 if want_exefs is not None else 0) + len(want_dlc), (len(metas), len(want_dlc))
     seen_dlc = set()
     used = set()
     for mb in metas:
@@ -282,6 +282,21 @@ def main():
             check_nsz(out / res["outputs"][0], keys, want_ex, want_rom, {p["title_id"]: files_of(p["romfs"]) for p in dl})
             assert "Test Game" in res["outputs"][0] and "[v131072] (Update 2.0.0) + 1 DLC.nsz" in res["outputs"][0], res["outputs"][0]
             print(f"  one NSZ (game + {len(dl)} DLC): NCZ decompresses with nsz's reader; hashes, ExeFS, RomFS, IVFC, CNMTs ok")
+            # split: the game alone, then each DLC in a file of its own
+            E._load = patched
+            try:
+                out2 = tmp / f"split_{label.replace(' ', '_')}"
+                res2 = json.loads(C.convert(nup, str(out2), 1, 3, str(keys_path), True))
+                assert res2["ok"], res2
+            finally:
+                E._load = real_load
+            assert len(res2["outputs"]) == 1 + len(dl), res2["outputs"]
+            assert "+ 1 DLC" not in res2["outputs"][0] and "[v131072] (Update 2.0.0).nsz" in res2["outputs"][0], res2["outputs"][0]
+            check_nsz(out2 / res2["outputs"][0], keys, want_ex, want_rom, {})
+            for p, n in zip(sorted(dl, key=lambda p: p["title_id"]), res2["outputs"][1:]):
+                assert f"[{p['title_id']:016X}]" in n, n
+                check_nsz(out2 / n, keys, None, None, {p["title_id"]: files_of(p["romfs"])})
+            print(f"  split: {res2['outputs']}: each checked")
             assert not [n for n in os.listdir(out) if n.endswith(".part")]
         # an NCA whose body is a whole number of NCZ blocks
         print("ALL OK")

@@ -323,6 +323,8 @@
     <string name="tools_nup_files_become">.nup 檔案轉換為：</string>
     <string name="tools_nsz_for_eden">給 Eden 的 .nsz</string>
     <string name="tools_a_folder_extract">資料夾（解包）</string>
+    <string name="tools_nsz_separate">分開的 .nsz 檔案</string>
+    <string name="tools_nsz_separate_note">遊戲（已包含更新）為一個 .nsz，每個 DLC 各為一個 .nsz。無法單獨產生更新檔案：.nup 裡存的是已更新的遊戲，而不是更新本身。</string>
     <string name="tools_its_files_uncompressed_in_base_updates">它的檔案，未壓縮，放在 base/ updates/ dlc/ 中——例如用於 mod。需要足夠存放所選部分的空間；新增遊戲 → 轉儲資料夾 可重新打包。</string>
     <string name="extract_which_parts">要寫出的部分</string>
     <string name="extract_base">本體遊戲</string>
