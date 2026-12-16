@@ -368,7 +368,7 @@ class NupViewModel @Inject constructor(
     fun previewName(st: NupUiState): String? =
         if (st.gameTitles.isEmpty() || st.gameTitles.map { it.appId }.distinct().size != 1) null else nupNameFor(st.gameTitles)
 
-    /** "Title (Update 1.5.0) + 3 DLCs.nup" from the probed titles. */
+    /** "Title (game + update 1.5.0) + 3 DLCs.nup" from the probed titles. */
     fun nameFor(titles: List<GameTitle>) = nupNameFor(titles)
 
     private fun nupNameFor(titles: List<GameTitle>): String {
@@ -593,7 +593,7 @@ class NupViewModel @Inject constructor(
         if (ok.isEmpty()) return
         viewModelScope.launch {
             val added = withContext(Dispatchers.IO) { ok.filter { p -> _state.value.convFiles.none { it.path == p } }.map { describeConv(it) } }
-            _state.update { it.copy(convFiles = it.convFiles + added, toEdenOut = convOut(it, it.convNupTo, com.nszconverter.util.GlobalFolders.switch1(context) ?: File(ok.first()).parent)) }
+            _state.update { it.copy(convFiles = it.convFiles + added, toEdenOut = convOut(it, it.convNupTo, com.nszconverter.util.GlobalFolders.convOut(context) ?: com.nszconverter.util.GlobalFolders.switch1(context) ?: File(ok.first()).parent)) }
         }
     }
 
@@ -719,7 +719,13 @@ class NupViewModel @Inject constructor(
         return st.toEdenOut ?: fallback
     }
 
-    fun pickToEdenOut(uri: Uri) { pathOf(uri, dir = true)?.let { p -> _state.update { it.copy(toEdenOut = p, toEdenOutPicked = true) } } ?: log("That folder can't be written as a path. Pick one on the phone storage or SD card.", Tr.s(R.string.work_that_folder_can_t_be_written)) }
+    /** A folder picked here is remembered: for a .nup to a folder / separate files it becomes the extracted files folder
+     *  (the same one as in setup), otherwise Convert files' own last folder. */
+    fun pickToEdenOut(uri: Uri) { pathOf(uri, dir = true)?.let { p ->
+        val st = _state.value
+        if (st.convFiles.any { it.isNup } && (st.convNupTo == "folder" || st.convNupTo == "split")) com.nszconverter.util.GlobalFolders.setExtract(context, p)
+        else com.nszconverter.util.GlobalFolders.setConvOut(context, p)
+        _state.update { it.copy(toEdenOut = p, toEdenOutPicked = true) } } ?: log("That folder can't be written as a path. Pick one on the phone storage or SD card.", Tr.s(R.string.work_that_folder_can_t_be_written)) }
 
     // ------------------------------------------------------------ 4. edit a .nup
 
@@ -1114,15 +1120,15 @@ class NupViewModel @Inject constructor(
         }
     }
 
-    /** "Title (Update x) + n DLCs.nup" for exactly these packages (a finished .nup's own list). */
+    /** "Title (game + update x) + n DLCs.nup" for exactly these packages (a finished .nup's own list). */
     private fun nameOf(pkgs: List<NupPkg>, fallback: String): String {
-        val name = pkgs.firstOrNull { it.name.isNotEmpty() }?.name ?: fallback.substringBefore(" (Update").substringBefore(" + ")
+        val name = pkgs.firstOrNull { it.name.isNotEmpty() }?.name ?: com.nszconverter.nup.NupNaming.titleOf(fallback)
         val upd = pkgs.filter { it.kind == 1 }.maxByOrNull { it.version }
         val dlcs = pkgs.filter { it.kind == 2 }.map { it.titleId.lowercase() }.distinct().size
         return com.nszconverter.nup.NupNaming.fileName(name, upd?.display, upd?.version, dlcs)
     }
 
-    /** "Title (Update x) + n DLCs.nup" after the edit (preview). */
+    /** "Title (game + update x) + n DLCs.nup" after the edit (preview). */
     fun editNewName(st: NupUiState): String? {
         if (st.editPkgs.isEmpty()) return null
         val kept = st.editPkgs.filter { it.index !in st.editRemove }
@@ -1131,7 +1137,7 @@ class NupViewModel @Inject constructor(
         data class U(val v: Long, val d: String)
         val upd = (kept.filter { it.kind == 1 }.map { U(it.version, it.display) } + st.editAdd.filter { it.kind == 1 }.map { U(it.version, it.displayVersion) }).maxByOrNull { it.v }
         val dlcs = (kept.filter { it.kind == 2 }.map { it.titleId.lowercase() } + st.editAdd.filter { it.kind == 2 }.map { it.titleId.lowercase() }).distinct().size
-        return com.nszconverter.nup.NupNaming.fileName(name.substringBefore(" (Update").substringBefore(" + "), upd?.d, upd?.v, dlcs)
+        return com.nszconverter.nup.NupNaming.fileName(com.nszconverter.nup.NupNaming.titleOf(name), upd?.d, upd?.v, dlcs)
     }
 
     fun editWarning(st: NupUiState): String? {
@@ -1146,7 +1152,10 @@ class NupViewModel @Inject constructor(
     fun matchingName(st: NupUiState): String? {
         val f = File(st.editFile ?: return null)
         if (st.editPkgs.isEmpty() || st.editResume) return null
-        return nameOf(st.editPkgs, f.nameWithoutExtension).takeIf { it != f.name }
+        val want = nameOf(st.editPkgs, f.nameWithoutExtension)
+        // a name in the style before 1.4.2 ("(Update x)") for the same contents is right too: not flagged
+        val old = want.replace(" (game + update ", " (Update ")
+        return want.takeIf { it != f.name && old != f.name }
     }
 
     /** Only renames the file (nothing inside changes). */

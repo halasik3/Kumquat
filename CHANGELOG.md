@@ -14,11 +14,14 @@ The in-app updater only offers published version releases.
   picked an output folder by hand.
 - The job log of a `.nsz` for Eden names the folder the files went to.
 - A `.nsz` made from a `.nup` was named "(Update x.y.z)", though it is the whole game with that update built in, not the
-  update. It's now named "(game + update x.y.z)".
+  update. It's now named "(game + update x.y.z)". New `.nup` files are named that way too; a `.nup` named the old way
+  ("(Update x.y.z)") isn't flagged as misnamed.
 
 ### Added
 - Convert files → Separate .nsz files: a **DLC only** switch, for a game that's already installed: only the DLC files,
   without writing the game again.
+- Convert files remembers the output folder you pick: for a `.nup` to a folder or separate files it becomes the
+  **Extracted files folder** (the same one as in setup); for anything else, the folder Convert files starts in next time.
 
 ## [1.4.1] — 2026-12-16
 

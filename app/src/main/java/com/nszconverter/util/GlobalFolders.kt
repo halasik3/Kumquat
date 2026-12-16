@@ -30,6 +30,9 @@ object GlobalFolders {
     /** Where Extract puts a .nup's files (optional; unset: next to the .nup or the folder picked in Convert files). */
     fun extract(ctx: Context): String? = sp(ctx).getString("extract", null)?.takeIf { File(it).isDirectory }
     fun setExtract(ctx: Context, path: String?) = sp(ctx).edit().putString("extract", path).apply()
+    /** The output folder last picked by hand in Convert files (for anything but a .nup to a folder / separate files). */
+    fun convOut(ctx: Context): String? = sp(ctx).getString("conv_out", null)?.takeIf { File(it).isDirectory }
+    fun setConvOut(ctx: Context, path: String?) = sp(ctx).edit().putString("conv_out", path).apply()
     /** The folder a .nsz for Eden goes to: the Eden folder when set, else [fallback]. */
     fun nszOut(ctx: Context, fallback: String): String = eden(ctx) ?: fallback
     fun all(ctx: Context): List<String> = listOfNotNull(switch1(ctx), switch2(ctx), eden(ctx)).distinct()
