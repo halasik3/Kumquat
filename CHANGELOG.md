@@ -6,9 +6,12 @@ The in-app updater only offers published version releases.
 
 ## [Unreleased]
 
+## [1.4.1] — 2026-12-16
+
 ### Added
 - Convert files: a `.nup` can become **separate .nsz files**: the game (its update built in) in one, each DLC in its own.
-  (A separate update file can't be made: a `.nup` holds the updated game, not the update.)
+  (A separate update file can't be made: a `.nup` holds the updated game, not the update.) Tried with Digimon Story Time
+  Stranger 1.2.2 and its 11 DLC.
 
 ### Changed
 - The icon's background is charcoal (#2E3038) instead of near-black.
