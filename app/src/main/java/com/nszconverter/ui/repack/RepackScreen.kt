@@ -110,9 +110,7 @@ fun RepackScreen(padding: PaddingValues, open: (String) -> Unit) {
                 )
             }
             if (!com.nszconverter.ui.components.setupDone(ctx)) item(span = full) { com.nszconverter.ui.components.SetupCard(title = stringResource(R.string.ui_finish_setup)) }
-            item { GridTile(stringResource(R.string.repack_eden_installs), stringResource(R.string.repack_from_eden), Icons.Outlined.Inventory2, red) { open(RepackRoutes.EDEN) } }
-            item { GridTile(stringResource(R.string.repack_game_files), stringResource(R.string.repack_switch_1_files), Icons.Outlined.SportsEsports, red) { open(RepackRoutes.GAME) } }
-            item { GridTile(stringResource(R.string.repack_dump_folder), stringResource(R.string.repack_switch_2_dumps), Icons.Outlined.FolderZip, blue) { open(RepackRoutes.FOLDER) } }
+            item { GridTile(stringResource(R.string.repack_add_games), stringResource(R.string.repack_add_games_sub), Icons.Outlined.SportsEsports, red) { open(RepackRoutes.GAME) } }
             item { GridTile(stringResource(R.string.repack_convert_files), stringResource(R.string.repack_nup_nsz_and_more), Icons.Outlined.SwapHoriz, red) { open(RepackRoutes.TO_EDEN) } }
             item { GridTile(stringResource(R.string.repack_edit), stringResource(R.string.repack_updates_and_dlc), Icons.Outlined.Layers, blue) { open(RepackRoutes.EDIT) } }
             item { GridTile(stringResource(R.string.repack_compress), stringResource(R.string.repack_shrink_a_nup), Icons.Outlined.Compress, amber) { open(RepackRoutes.COMPRESS) } }

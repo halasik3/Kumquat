@@ -40,7 +40,7 @@
     <!-- where: Queue tab -->
     <string name="home_empty">The queue is empty</string>
     <!-- where: Queue tab -->
-    <string name="home_empty_hint">Start a job in Repack — Eden installs, Game files, Edit… — and it runs here, one after another.</string>
+    <string name="home_empty_hint">Start a job in Repack — Add games, Edit… — and it runs here, one after another.</string>
 
     <!-- Job status -->
 
@@ -318,7 +318,7 @@
     <!-- where: Settings -->
     <string name="settings_fonts_fredoka_and_nunito_sil_open">Fonts: Fredoka and Nunito (SIL Open Font License 1.1).</string>
     <!-- where: Settings → Other folders to search -->
-    <string name="settings_searched_for_base_games_updates_and">Searched for base games, updates and DLC, besides your Switch 1 / Switch 2 folders: by Eden installs, Game files, Edit, Queue all games and Clean up.</string>
+    <string name="settings_searched_for_base_games_updates_and">Searched for base games, updates and DLC, besides your Switch 1 / Switch 2 folders: by Add games, Edit, Queue all games and Clean up.</string>
     <!-- where: Settings → Other folders to search · button, keep it short -->
     <string name="settings_add_folder">Add folder</string>
     <!-- where: Settings → Other folders to search -->
@@ -490,11 +490,11 @@
     <!-- where: Repack tab -->
     <string name="repack_which_peanuts_native_and_banana_native">which Peanuts Native and Banana Native play directly.</string>
     <!-- where: Repack tab -->
-    <string name="repack_updates_dlc_installed_in_eden_eden">Updates / DLC installed in Eden: Eden installs.</string>
+    <string name="repack_updates_dlc_installed_in_eden_eden">Updates / DLC installed in Eden: Add games → From Eden.</string>
     <!-- where: Repack tab -->
-    <string name="repack_switch_1_game_files_nsp_nsz">Switch 1 game files (NSP / NSZ / XCI): Game files.</string>
+    <string name="repack_switch_1_game_files_nsp_nsz">Game files (NSP / NSZ / XCI): Add games → Files.</string>
     <!-- where: Repack tab -->
-    <string name="repack_a_switch_2_dump_folder_dump">A Switch 2 dump folder: Dump folder.</string>
+    <string name="repack_a_switch_2_dump_folder_dump">A dump folder (e.g. a Switch 2 dump): Add games → Dump folder.</string>
     <!-- where: Repack tab -->
     <string name="repack_an_uncompressed_nup_compress">An uncompressed .nup: Compress.</string>
     <!-- where: Repack tab -->
@@ -517,6 +517,16 @@
     <string name="repack_dump_folder">Dump folder</string>
     <!-- where: Repack tab -->
     <string name="repack_switch_2_dumps">Switch 2 dumps</string>
+    <!-- where: Repack tab -->
+    <string name="repack_add_games">Add games</string>
+    <!-- where: Repack tab · tile subtitle -->
+    <string name="repack_add_games_sub">Files, dump folders, Eden</string>
+    <!-- where: Repack → Add games · tab, keep it short -->
+    <string name="add_tab_files">Files</string>
+    <!-- where: Repack → Add games · tab, keep it short -->
+    <string name="add_tab_folder">Dump folder</string>
+    <!-- where: Repack → Add games · tab, keep it short -->
+    <string name="add_tab_eden">From Eden</string>
     <!-- where: Repack tab -->
     <string name="repack_convert_files">Convert files</string>
     <!-- where: Repack tab -->
@@ -568,9 +578,9 @@
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
     <string name="tools_peanuts_native_and_banana_native_play">Peanuts Native and Banana Native play a .nup straight away — no import step, so no second copy of the game on your storage.</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
-    <string name="tools_switch_1_games_peanuts_native_use">Switch 1 games (Peanuts Native): use \"Game files\".</string>
+    <string name="tools_switch_1_games_peanuts_native_use">Game files (NSP / NSZ / XCI): the Files tab.</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
-    <string name="tools_switch_2_dump_folders_banana_native">Switch 2 dump folders (Banana Native): use \"Dump folder\".</string>
+    <string name="tools_switch_2_dump_folders_banana_native">Dump folders (e.g. Switch 2 dumps): the Dump folder tab.</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
     <string name="tools_already_have_a_big_nup_that">Already have a big .nup that Peanuts made? \"Compress a .nup\" shrinks it, even with no free space.</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
@@ -582,7 +592,7 @@
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
     <string name="tools_open_setting">Open setting</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
-    <string name="tools_prod_keys_isn_t_set_up">prod.keys isn\'t set up — add it in Settings (needed for Game files).</string>
+    <string name="tools_prod_keys_isn_t_set_up">prod.keys isn\'t set up — add it in Settings (needed for game files).</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · title -->
     <string name="tools_how_to_use">How to use</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
@@ -668,7 +678,7 @@
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
     <string name="tools_check_the_output_folder_your_switch">Check the output folder (your Switch 1 games folder by default) and tap Add to the queue.</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
-    <string name="tools_several_files_of_one_game_base">Several files of one game (base, update, DLC) into one .nup or .nsz? Use Game files instead.</string>
+    <string name="tools_several_files_of_one_game_base">Several files of one game (base, update, DLC) into one .nup or .nsz? Use Add games → Files instead.</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
     <string name="tools_the_nsz_made_from_a_nup">The .nsz made from a .nup is the updated game as one title: don\'t install another update for it in Eden — make a new .nsz from a newer .nup.</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
@@ -680,7 +690,15 @@
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · filter chip, keep it short -->
     <string name="tools_a_folder_extract">A folder (extract)</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
-    <string name="tools_its_files_uncompressed_in_base_updates">Its files, uncompressed, in base/ updates/ dlc/ — e.g. for mods. Needs the game\'s full size free; Dump folder packs it back.</string>
+    <string name="tools_its_files_uncompressed_in_base_updates">Its files, uncompressed, in base/ updates/ dlc/ — e.g. for mods. Needs free space for the parts you pick; Add games → Dump folder packs it back.</string>
+    <!-- where: Repack → Convert files, a .nup to a folder -->
+    <string name="extract_which_parts">Parts to write</string>
+    <!-- where: Repack → Convert files, a .nup to a folder · chip -->
+    <string name="extract_base">Base game</string>
+    <!-- where: Repack → Convert files, a .nup to a folder · chip -->
+    <string name="extract_updates">Updates</string>
+    <!-- where: Repack → Convert files, a .nup to a folder · chip -->
+    <string name="extract_dlc">DLC</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
     <string name="tools_game_files_nsp_nsz_xci_xcz">Game files (.nsp / .nsz / .xci / .xcz) become:</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · filter chip, keep it short -->
@@ -883,7 +901,7 @@
     <!-- where: Repack → Eden installs -->
     <string name="eden_saves_space_while_it_works_close">Saves space while it works. Close Eden first.</string>
     <!-- where: Repack → Eden installs -->
-    <string name="eden_needs_all_files_access_game_files">Needs All files access (Game files page → Open setting).</string>
+    <string name="eden_needs_all_files_access_game_files">Needs All files access (Files tab → Open setting).</string>
     <!-- where: Repack → Eden installs -->
     <string name="eden_base_game_file">Base game file</string>
     <!-- where: Repack → Eden installs -->
@@ -1678,6 +1696,10 @@
     <string name="ui_eden_games_folder_optional">Eden games folder (optional)</string>
     <!-- where: setup (first start, and Settings) -->
     <string name="ui_where_nsz_files_for_eden_go">Where .nsz files for Eden go.</string>
+    <!-- where: setup (first start, and Settings) -->
+    <string name="ui_extract_folder_optional">Extracted files folder (optional)</string>
+    <!-- where: setup (first start, and Settings) -->
+    <string name="ui_where_extract_puts_files">Where Extract puts a .nup\'s files. Not set: next to the .nup.</string>
     <!-- where: top bar -->
     <string name="ui_keys_missing">Keys missing</string>
     <!-- where: shared parts -->
@@ -1775,7 +1797,7 @@
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
     <string name="msg_compressing_was_stopped_partway_this_continues">Compressing was stopped partway — this continues it</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
-    <string name="msg_this_nup_wasn_t_finished_being">This .nup wasn\'t finished being built — finish it in Dump folder first</string>
+    <string name="msg_this_nup_wasn_t_finished_being">This .nup wasn\'t finished being built — finish it in Add games → Dump folder first</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
     <string name="msg_already_compressed">Already compressed</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · %1$s = from the code: what · %2$s = a size, e.g. 3.1 GB · %3$s = from the code: pct -->
@@ -1988,7 +2010,7 @@
     <!-- where: Repack → Eden installs -->
     <string name="m_e_step2">Step 2: choose an output folder</string>
     <!-- where: Repack → Eden installs -->
-    <string name="m_e_allfiles">Turn on All files access (Repack → Game files)</string>
+    <string name="m_e_allfiles">Turn on All files access (Repack → Add games)</string>
     <!-- where: Repack → Eden installs -->
     <string name="m_e_pick_base">Pick the base game file</string>
     <!-- where: Repack → Eden installs -->

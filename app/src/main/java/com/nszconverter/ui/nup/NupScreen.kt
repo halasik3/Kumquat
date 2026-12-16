@@ -75,7 +75,9 @@ import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: NupViewModel = hiltViewModel()) {
+fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: NupViewModel = hiltViewModel(),
+              /** Shown first on the page, with "Add games" as its title: the source tabs of [com.nszconverter.ui.repack.AddGamesScreen]. */
+              header: (@Composable () -> Unit)? = null) {
     val st by vm.state.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
     androidx.compose.runtime.LaunchedEffect(Unit) { if (tool == NupTool.EDIT) vm.takeUpdateOffer(); vm.takeLaunch(tool) }
@@ -141,7 +143,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        when (tool) { NupTool.GAME -> stringResource(R.string.tools_game_files); NupTool.FOLDER -> stringResource(R.string.tools_dump_folder); NupTool.COMPRESS -> stringResource(R.string.tools_compress); NupTool.EDIT -> stringResource(R.string.tools_edit); NupTool.TO_EDEN -> stringResource(R.string.tools_convert_files) },
+                        if (header != null) stringResource(R.string.repack_add_games) else when (tool) { NupTool.GAME -> stringResource(R.string.tools_game_files); NupTool.FOLDER -> stringResource(R.string.tools_dump_folder); NupTool.COMPRESS -> stringResource(R.string.tools_compress); NupTool.EDIT -> stringResource(R.string.tools_edit); NupTool.TO_EDEN -> stringResource(R.string.tools_convert_files) },
                         style = MaterialTheme.typography.titleLarge,
                     )
                 },
@@ -154,6 +156,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            if (header != null) item { header() }
             item {
                 GuideCard(
                     title = stringResource(R.string.tools_what_s_a_nup),
@@ -373,8 +376,16 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                             FilterChip(selected = st.convNupTo == "nsz", onClick = { vm.setConvNupTo("nsz") }, label = { Text(stringResource(R.string.tools_nsz_for_eden)) }, enabled = !st.busy)
                             FilterChip(selected = st.convNupTo == "folder", onClick = { vm.setConvNupTo("folder") }, label = { Text(stringResource(R.string.tools_a_folder_extract)) }, enabled = !st.busy)
                         }
-                        if (st.convNupTo == "folder") Text(stringResource(R.string.tools_its_files_uncompressed_in_base_updates),
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (st.convNupTo == "folder") {
+                            Text(stringResource(R.string.tools_its_files_uncompressed_in_base_updates),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.extract_which_parts), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf("base" to R.string.extract_base, "updates" to R.string.extract_updates, "dlc" to R.string.extract_dlc).forEach { (k, r) ->
+                                    FilterChip(selected = k in st.extractParts, onClick = { vm.toggleExtractPart(k) }, label = { Text(stringResource(r)) }, enabled = !st.busy)
+                                }
+                            }
+                        }
                         Spacer(Modifier.height(6.dp))
                     }
                     val games = st.convFiles.count { !it.isNup }
@@ -408,7 +419,8 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                     val n = st.convFiles.count { it.ok }
                     if (st.convMode == "nup") CapPicker(st.capMb, !st.busy, vm::setCap)
                     BigButton(if (n > 1) stringResource(R.string.ui_add_1_s_files_to_the, n) else stringResource(R.string.ui_add_to_the_queue), red,
-                        enabled = !st.busy && st.allFiles && st.keysOk && n > 0 && st.toEdenOut != null, onClick = { vm.startConvert() })
+                        enabled = !st.busy && st.allFiles && st.keysOk && n > 0 && st.toEdenOut != null &&
+                            !(st.convNupTo == "folder" && st.extractParts.isEmpty() && st.convFiles.any { it.isNup }), onClick = { vm.startConvert() })
                 }
             }
 

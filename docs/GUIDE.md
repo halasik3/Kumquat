@@ -126,9 +126,10 @@ Each DLC records the oldest game version it's made for. A DLC newer than the gam
 ## Extracting a .nup
 
 **Convert files** (".nup files become: A folder") or **Extract** on a game's page in the Library puts a `.nup`'s files back into a
-folder: `base/`, `updates/<version>/` and `dlc/<title id>/<n>/`, each with its `exefs/` and `romfs/`. Every file is decompressed and
-checked against its checksum. It needs the game's full uncompressed size free; a stopped run continues where it left off. The folder
-is the layout **Dump folder** reads, so after changing files (mods) it packs back into a `.nup`. A Switch 1 `.nup` usually holds only
+folder: `base/`, `updates/<version>/` and `dlc/<title id>/<n>/`, each with its `exefs/` and `romfs/`. Tick which parts to write:
+base game, updates, DLC, any of them — an update in a `.nup` is complete, so it can go out on its own. Every file is decompressed and
+checked against its checksum. It needs free space for the parts picked; a stopped run continues where it left off. With an
+**Extracted files folder** set (Settings → setup), that's where it goes. The folder is the layout **Add games → Dump folder** reads, so after changing files (mods) it packs back into a `.nup`. A Switch 1 `.nup` usually holds only
 the update package — the whole game as patched — so that's what comes out, not a separate untouched base game.
 
 ## Compress

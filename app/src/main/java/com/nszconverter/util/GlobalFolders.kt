@@ -27,6 +27,9 @@ object GlobalFolders {
     /** Where .nsz files for Eden go (optional; unset: next to the .nup or in the job's output folder). */
     fun eden(ctx: Context): String? = sp(ctx).getString("eden", null)?.takeIf { File(it).isDirectory }
     fun setEden(ctx: Context, path: String?) = sp(ctx).edit().putString("eden", path).apply()
+    /** Where Extract puts a .nup's files (optional; unset: next to the .nup or the folder picked in Convert files). */
+    fun extract(ctx: Context): String? = sp(ctx).getString("extract", null)?.takeIf { File(it).isDirectory }
+    fun setExtract(ctx: Context, path: String?) = sp(ctx).edit().putString("extract", path).apply()
     /** The folder a .nsz for Eden goes to: the Eden folder when set, else [fallback]. */
     fun nszOut(ctx: Context, fallback: String): String = eden(ctx) ?: fallback
     fun all(ctx: Context): List<String> = listOfNotNull(switch1(ctx), switch2(ctx), eden(ctx)).distinct()

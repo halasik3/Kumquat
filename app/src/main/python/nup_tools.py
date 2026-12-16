@@ -962,9 +962,10 @@ def verify(path):
     return {"output": path}
 
 
-def extract_nup(path, out_dir) -> str:
-    """A .nup's files back out into a folder, in the dump layout Dump folder packs again:
+def extract_nup(path, out_dir, parts="base,updates,dlc") -> str:
+    """A .nup's files back out into a folder, in the dump layout Add games → Dump folder packs again:
     base/, updates/<version>/, dlc/<title id>/<n>/ — each with its exefs/ and romfs/ as in the .nup.
+    [parts]: which of base, updates, dlc to write (comma-separated); an update in a .nup is complete, so it can go out alone.
     Every file is decompressed and checked against its SHA-256. Files already there with the right size are
     kept, so a stopped run continues where it left off. {"ok", "files", "bytes", "skipped", "out"} or {"ok": false, "error"}"""
     import nup_edit
@@ -973,8 +974,14 @@ def extract_nup(path, out_dir) -> str:
         _s, pkgs = nup_edit._load(path)
         jobs = []                                       # (target path, file)
         dlc_n = {}
+        want = {x.strip() for x in str(parts).split(",") if x.strip()}
+        if not want:
+            raise RuntimeError("nothing picked to extract")
         for p in pkgs:
             kind = int(p["kind"])
+            part = "base" if kind == F.KIND_BASE else "updates" if kind == F.KIND_UPDATE else "dlc"
+            if part not in want:
+                continue
             if kind == F.KIND_BASE:
                 rel = "base"
             elif kind == F.KIND_UPDATE:
@@ -995,6 +1002,8 @@ def extract_nup(path, out_dir) -> str:
                         stack.append((k, os.path.join(at, nm)))
                     else:
                         jobs.append((os.path.join(at, nm), k))
+        if not jobs:
+            raise RuntimeError("this .nup holds none of the picked parts")
         total = sum(k.size for _, k in jobs) or 1
         left = sum(k.size for t, k in jobs if not (os.path.isfile(t) and os.path.getsize(t) == k.size))
         os.makedirs(out_dir, exist_ok=True)

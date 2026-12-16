@@ -51,6 +51,7 @@ fun SetupCard(modifier: Modifier = Modifier, title: String = stringResource(R.st
     val s1 = GlobalFolders.switch1(ctx)
     val s2 = GlobalFolders.switch2(ctx)
     val se = GlobalFolders.eden(ctx)
+    val sx = GlobalFolders.extract(ctx)
     var err by remember { mutableIntStateOf(0) }
     val pick1 = rememberLauncherForActivityResult(OpenFolderIn(StartIn.SWITCH1)) { u ->
         u?.let { GlobalFolders.treeToPath(it) }?.let { GlobalFolders.setSwitch1(ctx, it); tick++ } ?: run { if (u != null) err = 1 }
@@ -60,6 +61,9 @@ fun SetupCard(modifier: Modifier = Modifier, title: String = stringResource(R.st
     }
     val pickE = rememberLauncherForActivityResult(OpenFolderIn(StartIn.SWITCH1)) { u ->
         u?.let { GlobalFolders.treeToPath(it) }?.let { GlobalFolders.setEden(ctx, it); tick++ } ?: run { if (u != null) err = 3 }
+    }
+    val pickX = rememberLauncherForActivityResult(OpenFolderIn(StartIn.SWITCH1)) { u ->
+        u?.let { GlobalFolders.treeToPath(it) }?.let { GlobalFolders.setExtract(ctx, it); tick++ } ?: run { if (u != null) err = 4 }
     }
     Card(modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
@@ -93,6 +97,16 @@ fun SetupCard(modifier: Modifier = Modifier, title: String = stringResource(R.st
                 Row {
                     OutlinedButton(onClick = { pickE.launch(null) }, enabled = all) { Text(if (se == null) stringResource(R.string.setup_choose) else stringResource(R.string.setup_change)) }
                     if (se != null) TextButton(onClick = { GlobalFolders.setEden(ctx, null); tick++ }) { Text(stringResource(R.string.setup_clear)) }
+                }
+            }
+            Step(
+                done = sx != null, n = 5, name = stringResource(R.string.ui_extract_folder_optional),
+                what = stringResource(R.string.ui_where_extract_puts_files),
+                value = sx ?: stringResource(R.string.ui_not_set),
+            ) {
+                Row {
+                    OutlinedButton(onClick = { pickX.launch(null) }, enabled = all) { Text(if (sx == null) stringResource(R.string.setup_choose) else stringResource(R.string.setup_change)) }
+                    if (sx != null) TextButton(onClick = { GlobalFolders.setExtract(ctx, null); tick++ }) { Text(stringResource(R.string.setup_clear)) }
                 }
             }
             if (!all) Text(stringResource(R.string.setup_allow_all_files_access_first_the), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

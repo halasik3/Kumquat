@@ -64,9 +64,10 @@ fun NavGraph(
         composable(Destination.Repack.route) {
             RepackScreen(padding = padding, open = { navController.navigate(it) })
         }
-        composable(RepackRoutes.EDEN) { EdenExportScreen(padding = padding, onBack = { navController.popBackStack() }) }
-        composable(RepackRoutes.GAME) { NupScreen(padding = padding, tool = NupTool.GAME, onBack = { navController.popBackStack() }) }
-        composable(RepackRoutes.FOLDER) { NupScreen(padding = padding, tool = NupTool.FOLDER, onBack = { navController.popBackStack() }) }
+        // Add games: files, a dump folder and Eden installs are tabs of one page; each old route opens its tab
+        composable(RepackRoutes.GAME) { com.nszconverter.ui.repack.AddGamesScreen(padding = padding, start = 0, onBack = { navController.popBackStack() }) }
+        composable(RepackRoutes.FOLDER) { com.nszconverter.ui.repack.AddGamesScreen(padding = padding, start = 1, onBack = { navController.popBackStack() }) }
+        composable(RepackRoutes.EDEN) { com.nszconverter.ui.repack.AddGamesScreen(padding = padding, start = 2, onBack = { navController.popBackStack() }) }
         composable(RepackRoutes.EDIT) { NupScreen(padding = padding, tool = NupTool.EDIT, onBack = { navController.popBackStack() }) }
         composable(RepackRoutes.TO_EDEN) { NupScreen(padding = padding, tool = NupTool.TO_EDEN, onBack = { navController.popBackStack() }) }
         composable(RepackRoutes.COMPRESS) { NupScreen(padding = padding, tool = NupTool.COMPRESS, onBack = { navController.popBackStack() }) }

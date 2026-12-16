@@ -84,6 +84,8 @@ data class NupUiState(
     val convMode: String = "nup",
     /** What a .nup becomes in Convert files: "nsz" (one file for Eden) or "folder" (its files, extracted). */
     val convNupTo: String = "nsz",
+    /** Convert files → a folder: which parts of the .nup go out ("base", "updates", "dlc"). */
+    val extractParts: Set<String> = setOf("base", "updates", "dlc"),
     // 2. folder -> .nup
     val folder: String? = null,
     val folders: List<String> = emptyList(),
@@ -573,13 +575,20 @@ class NupViewModel @Inject constructor(
     fun removeConvFile(path: String) = _state.update { it.copy(convFiles = it.convFiles.filter { f -> f.path != path }) }
     fun clearConvFiles() = _state.update { it.copy(convFiles = emptyList()) }
     fun setConvMode(m: String) = _state.update { it.copy(convMode = m) }
-    fun setConvNupTo(m: String) = _state.update { it.copy(convNupTo = m) }
+    fun setConvNupTo(m: String) = _state.update {
+        // a folder for extracted files, when one is set, becomes the output (the picker can still change it)
+        val ex = if (m == "folder") com.nszconverter.util.GlobalFolders.extract(context) else null
+        it.copy(convNupTo = m, toEdenOut = ex ?: it.toEdenOut)
+    }
+    fun toggleExtractPart(part: String) = _state.update { s ->
+        s.copy(extractParts = if (part in s.extractParts) s.extractParts - part else s.extractParts + part)
+    }
 
     /** Library → Extract: Convert files with this .nup picked, set to a folder. */
     private fun addConvPath(p: String, nupTo: String) {
         viewModelScope.launch {
             val added = withContext(Dispatchers.IO) { listOf(p).filter { q -> _state.value.convFiles.none { it.path == q } }.map { describeConv(it) } }
-            _state.update { it.copy(convFiles = it.convFiles + added, convNupTo = nupTo, toEdenOut = it.toEdenOut ?: File(p).parent) }
+            _state.update { it.copy(convFiles = it.convFiles + added, convNupTo = nupTo, toEdenOut = it.toEdenOut ?: (if (nupTo == "folder") com.nszconverter.util.GlobalFolders.extract(context) else null) ?: File(p).parent) }
         }
     }
 
@@ -644,7 +653,7 @@ class NupViewModel @Inject constructor(
             val ext = file.extension.lowercase()
             when {
                 f.isNup && st.convNupTo == "folder" -> launchTool(NupTool.TO_EDEN, "${file.name} → folder") {
-                    com.nszconverter.tasks.RepackOps.extract(file, out)
+                    com.nszconverter.tasks.RepackOps.extract(file, out, st.extractParts)
                 }
                 f.isNup -> launchTool(NupTool.TO_EDEN, "${file.name} → .nsz") {
                     val need = file.length() + (256L shl 20)

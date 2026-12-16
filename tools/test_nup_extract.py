@@ -58,6 +58,18 @@ def main():
         assert json.loads(T.extract_nup(str(nup2), str(out2)))["ok"]
         assert norm(tree_of_dump(out2)) == want
         print("round trip: extracted folder → .nup → folder, identical")
+
+        # only some parts: updates + DLC, without the base
+        out3 = tmp / "out3"
+        r = json.loads(T.extract_nup(str(nup), str(out3), "updates,dlc"))
+        assert r.get("ok"), r
+        got3 = norm(tree_of_dump(out3))
+        want3 = {k: v for k, v in want.items() if not k.startswith("base/")}
+        assert got3 == want3 and not (out3 / "base").exists(), sorted(set(want3) ^ set(got3))[:10]
+        r = json.loads(T.extract_nup(str(nup), str(tmp / "out4"), "base"))
+        assert r.get("ok") and set(norm(tree_of_dump(tmp / "out4"))) == {k for k in want if k.startswith("base/")}
+        assert not json.loads(T.extract_nup(str(nup), str(tmp / "out5"), ""))["ok"]
+        print("parts: updates + DLC alone, base alone, nothing picked refused")
     print("all ok")
 
 

@@ -6,6 +6,15 @@ The in-app updater only offers published version releases.
 
 ## [Unreleased]
 
+### Changed
+- Repack: **Eden installs**, **Game files** and **Dump folder** are one page, **Add games**, with three tabs: Files,
+  Dump folder, From Eden. They work as before; only where you find them changed.
+
+### Added
+- Extract (Convert files → a folder, or Extract in the Library): pick which parts to write — base game, updates, DLC,
+  any of them. Updates and DLC can come out without the base.
+- Setup: an optional **Extracted files folder**, where Extract puts a `.nup`'s files.
+
 ## [1.3.3] — 2026-12-09
 
 ### Fixed

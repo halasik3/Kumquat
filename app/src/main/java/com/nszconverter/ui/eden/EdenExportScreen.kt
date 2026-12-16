@@ -62,6 +62,8 @@ fun EdenExportScreen(
     padding: PaddingValues,
     onBack: () -> Unit = {},
     viewModel: EdenExportViewModel = hiltViewModel(),
+    /** Shown first on the page, with "Add games" as its title: the source tabs of [com.nszconverter.ui.repack.AddGamesScreen]. */
+    header: (@Composable () -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -121,7 +123,7 @@ fun EdenExportScreen(
         modifier = Modifier.padding(padding),
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(stringResource(R.string.eden_eden_installs), style = MaterialTheme.typography.titleLarge) },
+                title = { Text(if (header != null) stringResource(R.string.repack_add_games) else stringResource(R.string.eden_eden_installs), style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = { com.nszconverter.ui.repack.BackArrow(onBack) },
                 actions = {
                     IconButton(onClick = { viewModel.refresh(); viewModel.scan() }, enabled = !state.busy) {
@@ -136,6 +138,7 @@ fun EdenExportScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            if (header != null) item { header() }
             item {
                 GuideCard(
                     title = stringResource(R.string.eden_what_s_this_for),

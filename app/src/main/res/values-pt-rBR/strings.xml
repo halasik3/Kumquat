@@ -17,7 +17,7 @@
     <string name="nav_library">Biblioteca</string>
     <string name="nav_cleanup">Limpeza</string>
     <string name="home_empty">A fila está vazia</string>
-    <string name="home_empty_hint">Inicie uma tarefa em Reempacotar (Instalações do Eden, Arquivos de jogo, Editar…) e ela roda aqui, uma depois da outra.</string>
+    <string name="home_empty_hint">Inicie uma tarefa em Reempacotar — Adicionar jogos, Editar… — e ela roda aqui, uma após a outra.</string>
     <string name="output_pick_folder">Escolher pasta de destino</string>
     <string name="output_free_space">Espaço livre: %1$s</string>
     <string name="output_estimated_size">Tamanho estimado: %1$s</string>
@@ -146,7 +146,7 @@
     <string name="settings_last_lookup_failed_1_s">" · o último download falhou: %1$s"</string>
     <string name="settings_version_1_s_nsz_2_s">Versão %1$s · nsz %2$s</string>
     <string name="settings_fonts_fredoka_and_nunito_sil_open">Fontes: Fredoka e Nunito (SIL Open Font License 1.1).</string>
-    <string name="settings_searched_for_base_games_updates_and">Onde se procuram jogos base, atualizações e DLC, além das suas pastas de Switch 1 / Switch 2: usado por Instalações do Eden, Arquivos de jogo, Editar, Pôr todos na fila e Limpeza.</string>
+    <string name="settings_searched_for_base_games_updates_and">Aqui são procurados jogos base, atualizações e DLC, além das suas pastas de Switch 1 / Switch 2: por Adicionar jogos, Editar, Enfileirar todos os jogos e Limpeza.</string>
     <string name="settings_add_folder">Adicionar pasta</string>
     <string name="settings_done">Pronto</string>
     <string name="settings_kept_updates_let_you_switch_versions">Atualizações mantidas permitem trocar de versão depois. A Limpeza não mexe nelas.</string>
@@ -228,9 +228,9 @@
     <string name="repack_which_one_do_i_need">Qual eu preciso?</string>
     <string name="repack_repack_turns_your_games_into_other">Reempacotar transforma seus jogos em outros formatos. Um .nup = um jogo inteiro (base + atualização + DLC) em um único arquivo comprimido,</string>
     <string name="repack_which_peanuts_native_and_banana_native">que o Peanuts Native e o Banana Native rodam direto.</string>
-    <string name="repack_updates_dlc_installed_in_eden_eden">Atualizações / DLC instaladas no Eden: Instalações do Eden.</string>
-    <string name="repack_switch_1_game_files_nsp_nsz">Arquivos de jogo de Switch 1 (NSP / NSZ / XCI): Arquivos de jogo.</string>
-    <string name="repack_a_switch_2_dump_folder_dump">Uma pasta de dump de Switch 2: Pasta de dump.</string>
+    <string name="repack_updates_dlc_installed_in_eden_eden">Atualizações / DLC instalados no Eden: Adicionar jogos → Do Eden.</string>
+    <string name="repack_switch_1_game_files_nsp_nsz">Arquivos de jogo (NSP / NSZ / XCI): Adicionar jogos → Arquivos.</string>
+    <string name="repack_a_switch_2_dump_folder_dump">Uma pasta de dump (ex.: um dump de Switch 2): Adicionar jogos → Pasta de dump.</string>
     <string name="repack_an_uncompressed_nup_compress">Um .nup sem compressão: Comprimir.</string>
     <string name="repack_a_nup_that_needs_another_update">Um .nup que precisa de outra atualização ou DLC: Editar.</string>
     <string name="repack_a_switch_2_nup_that_needs">Um .nup de Switch 2 que precisa de uma atualização nova: faça o dump só dela, depois Editar → Adicionar pasta de dump.</string>
@@ -242,6 +242,11 @@
     <string name="repack_switch_1_files">Arquivos de Switch 1</string>
     <string name="repack_dump_folder">Pasta de dump</string>
     <string name="repack_switch_2_dumps">Dumps de Switch 2</string>
+    <string name="repack_add_games">Adicionar jogos</string>
+    <string name="repack_add_games_sub">Arquivos, pastas de dump, Eden</string>
+    <string name="add_tab_files">Arquivos</string>
+    <string name="add_tab_folder">Pasta de dump</string>
+    <string name="add_tab_eden">Do Eden</string>
     <string name="repack_convert_files">Converter arquivos</string>
     <string name="repack_nup_nsz_and_more">.nup ⇄ .nsz e mais</string>
     <string name="repack_edit">Editar</string>
@@ -266,14 +271,14 @@
     <string name="tools_what_s_a_nup">O que é um .nup?</string>
     <string name="tools_one_file_that_holds_a_whole">Um arquivo com um jogo inteiro: base, atualização e DLC, já descriptografados e comprimidos arquivo por arquivo.</string>
     <string name="tools_peanuts_native_and_banana_native_play">O Peanuts Native e o Banana Native rodam um .nup na hora: sem importação, então sem uma segunda cópia do jogo no armazenamento.</string>
-    <string name="tools_switch_1_games_peanuts_native_use">Jogos de Switch 1 (Peanuts Native): use \"Arquivos de jogo\".</string>
-    <string name="tools_switch_2_dump_folders_banana_native">Pastas de dump de Switch 2 (Banana Native): use \"Pasta de dump\".</string>
+    <string name="tools_switch_1_games_peanuts_native_use">Arquivos de jogo (NSP / NSZ / XCI): a aba Arquivos.</string>
+    <string name="tools_switch_2_dump_folders_banana_native">Pastas de dump (ex.: dumps de Switch 2): a aba Pasta de dump.</string>
     <string name="tools_already_have_a_big_nup_that">Já tem um .nup grande feito pelo Peanuts? \"Comprimir um .nup\" o encolhe, mesmo sem espaço livre.</string>
     <string name="tools_files_over_the_size_limit_below">Arquivos acima do limite de tamanho abaixo ficam sem compressão: o jogo carrega um arquivo comprimido inteiro na RAM.</string>
     <string name="tools_allow_all_files_access">Permitir acesso a todos os arquivos</string>
     <string name="tools_needed_to_work_on_game_files">Necessário para trabalhar nos arquivos de jogo onde eles estão.</string>
     <string name="tools_open_setting">Abrir configuração</string>
-    <string name="tools_prod_keys_isn_t_set_up">O prod.keys não está configurado: adicione nas Configurações (necessário para Arquivos de jogo).</string>
+    <string name="tools_prod_keys_isn_t_set_up">prod.keys não está configurado — adicione em Configurações (necessário para arquivos de jogo).</string>
     <string name="tools_how_to_use">Como usar</string>
     <string name="tools_turns_a_game_s_nsp_nsz">Transforma os arquivos NSP / NSZ / XCI / XCZ de um jogo (base, atualização e DLC) em um único .nup comprimido.</string>
     <string name="tools_add_the_base_game_and_its">Adicione o jogo base e os arquivos de atualização e DLC dele (os exportados do Eden também servem). Vários jogos de uma vez tudo bem: eles são separados por jogo.</string>
@@ -316,13 +321,17 @@
     <string name="tools_a_nup_one_nsz_for_eden">Um .nup → um .nsz para o Eden: o jogo com a atualização embutida, DLC dentro.</string>
     <string name="tools_a_game_s_nsp_nsz_xci">Um .nsp / .nsz / .xci / .xcz de um jogo → um .nup para Peanuts Native / Banana Native (Criar .nup), ou comprimido / descomprimido: .nsp ⇄ .nsz, .xci ⇄ .xcz.</string>
     <string name="tools_check_the_output_folder_your_switch">Confira a pasta de saída (por padrão, sua pasta de jogos de Switch 1) e toque em Adicionar à fila.</string>
-    <string name="tools_several_files_of_one_game_base">Vários arquivos de um mesmo jogo (base, atualização, DLC) em um único .nup ou .nsz? Use Arquivos de jogo.</string>
+    <string name="tools_several_files_of_one_game_base">Vários arquivos de um jogo (base, atualização, DLC) em um só .nup ou .nsz? Use Adicionar jogos → Arquivos.</string>
     <string name="tools_the_nsz_made_from_a_nup">O .nsz feito a partir de um .nup é o jogo atualizado como um único título: não instale outra atualização para ele no Eden; crie um .nsz novo a partir de um .nup mais recente.</string>
     <string name="tools_needs_free_space_about_the_size">Precisa de espaço livre do tamanho aproximado de cada arquivo novo.</string>
     <string name="tools_nup_files_become">Arquivos .nup viram:</string>
     <string name="tools_nsz_for_eden">.nsz para o Eden</string>
     <string name="tools_a_folder_extract">Uma pasta (extrair)</string>
-    <string name="tools_its_files_uncompressed_in_base_updates">Os arquivos dele, sem compressão, em base/ updates/ dlc/ (por ex. para mods). Precisa do tamanho completo do jogo livre; Pasta de dump empacota de volta.</string>
+    <string name="tools_its_files_uncompressed_in_base_updates">Os arquivos dele, sem compressão, em base/ updates/ dlc/ — ex.: para mods. Precisa de espaço livre para as partes escolhidas; Adicionar jogos → Pasta de dump empacota de volta.</string>
+    <string name="extract_which_parts">Partes a gravar</string>
+    <string name="extract_base">Jogo base</string>
+    <string name="extract_updates">Atualizações</string>
+    <string name="extract_dlc">DLC</string>
     <string name="tools_game_files_nsp_nsz_xci_xcz">Arquivos de jogo (.nsp / .nsz / .xci / .xcz) viram:</string>
     <string name="tools_compress_decompress">Comprimir / descomprimir</string>
     <string name="tools_pick_files">Escolher arquivos</string>
@@ -422,7 +431,7 @@
     <string name="eden_a_separate_file_for_the_update">Um arquivo separado para a atualização e para cada DLC.</string>
     <string name="eden_remove_from_eden_as_it_goes">Remover do Eden durante o processo</string>
     <string name="eden_saves_space_while_it_works_close">Economiza espaço enquanto trabalha. Feche o Eden antes.</string>
-    <string name="eden_needs_all_files_access_game_files">Precisa de acesso a todos os arquivos (página Arquivos de jogo → Abrir configuração).</string>
+    <string name="eden_needs_all_files_access_game_files">Precisa de acesso a todos os arquivos (aba Arquivos → Abrir configuração).</string>
     <string name="eden_base_game_file">Arquivo do jogo base</string>
     <string name="eden_eden_keeps_only_updates_and_dlc">O Eden só guarda atualizações e DLC: escolha o NSP / NSZ / XCI / XCZ do jogo.</string>
     <string name="eden_pick_base_game">Escolher jogo base</string>
@@ -816,6 +825,8 @@
     <string name="ui_your_switch_2_games_and_dumps">Seus jogos e dumps de Switch 2.</string>
     <string name="ui_eden_games_folder_optional">Pasta de jogos do Eden (opcional)</string>
     <string name="ui_where_nsz_files_for_eden_go">Para onde vão os arquivos .nsz para o Eden.</string>
+    <string name="ui_extract_folder_optional">Pasta de arquivos extraídos (opcional)</string>
+    <string name="ui_where_extract_puts_files">Onde Extrair salva os arquivos de um .nup. Não definida: ao lado do .nup.</string>
     <string name="ui_keys_missing">Faltam chaves</string>
     <string name="ui_change_folder">Trocar pasta</string>
     <string name="ui_job">Tarefa</string>
@@ -861,7 +872,7 @@
     <string name="msg_checking">Verificando…</string>
     <string name="msg_couldn_t_read_it_1_s">Não foi possível ler: %1$s</string>
     <string name="msg_compressing_was_stopped_partway_this_continues">A compressão parou no meio: isto a continua</string>
-    <string name="msg_this_nup_wasn_t_finished_being">A criação deste .nup não terminou: termine antes em Pasta de dump</string>
+    <string name="msg_this_nup_wasn_t_finished_being">Este .nup não terminou de ser criado — termine primeiro em Adicionar jogos → Pasta de dump</string>
     <string name="msg_already_compressed">Já comprimido</string>
     <string name="msg_1_s_saves_2_s_3">%1$s · economiza ~%2$s (%3$s %%)</string>
     <string name="msg_1_s_only_2_s_3">%1$s · só ~%2$s (%3$s %%): marque para comprimir mesmo assim</string>
@@ -965,7 +976,7 @@
     <string name="m_e_step1">Passo 1: toque no seu app do Eden acima</string>
     <string name="m_e_nothing">Nada instalado encontrado no Eden: veja o log abaixo</string>
     <string name="m_e_step2">Passo 2: escolha uma pasta de saída</string>
-    <string name="m_e_allfiles">Ligue o acesso a todos os arquivos (Reempacotar → Arquivos de jogo)</string>
+    <string name="m_e_allfiles">Ative o acesso a todos os arquivos (Reempacotar → Adicionar jogos)</string>
     <string name="m_e_pick_base">Escolha o arquivo do jogo base</string>
     <string name="m_e_tick">Marque o que exportar</string>
     <string name="m_e_missing_ncas">Faltam %1$s dos arquivos dele na NAND do Eden: reinstale-o no Eden</string>
