@@ -821,7 +821,7 @@
     <string name="ui_eden_games_folder_optional">Eden 游戏文件夹（可选）</string>
     <string name="ui_where_nsz_files_for_eden_go">给 Eden 的 .nsz 文件保存在这里。</string>
     <string name="ui_extract_folder_optional">解包文件夹（可选）</string>
-    <string name="ui_where_extract_puts_files">“解包”存放 .nup 文件的位置。未设置：放在 .nup 旁边。</string>
+    <string name="ui_where_extract_puts_files">“解包”存放 .nup 文件的位置，也是分开的 .nsz 文件（游戏、每个 DLC）的存放位置。未设置：放在 .nup 旁边。</string>
     <string name="ui_keys_missing">缺少密钥</string>
     <string name="ui_change_folder">更改文件夹</string>
     <string name="ui_job">任务</string>

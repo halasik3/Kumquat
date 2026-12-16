@@ -242,8 +242,8 @@ class NupViewModel @Inject constructor(
 
     /** A .nup's game as one Eden .nsz next to it (nup_to_nsz). Blocking; run inside launchTool. */
     /** [split]: the game in one .nsz and each DLC in its own (else all in one file). */
-    private suspend fun makeEdenNsz(nup: File, nupDir: String, split: Boolean = false): Long {
-        val outDir = com.nszconverter.util.GlobalFolders.nszOut(context, nupDir)
+    private suspend fun makeEdenNsz(nup: File, nupDir: String, split: Boolean = false, outDirOverride: String? = null): Long {
+        val outDir = outDirOverride ?: com.nszconverter.util.GlobalFolders.nszOut(context, nupDir)
         val need = nup.length() + (256L shl 20)
         if (freeAt(outDir) < need) { log("⚠ No .nsz for Eden: about ${human(need)} free space needed, ${human(freeAt(outDir))} free.", Tr.s(R.string.work_no_nsz_for_eden_about_1, human(need), human(freeAt(outDir)))); return 0 }
         log("Making the .nsz for Eden from ${nup.name}…", Tr.s(R.string.work_making_the_nsz_for_eden_from, nup.name))
@@ -602,7 +602,7 @@ class NupViewModel @Inject constructor(
         val ex = com.nszconverter.util.GlobalFolders.extract(context)
         val out = when {
             it.toEdenOutPicked -> it.toEdenOut
-            m == "folder" -> ex ?: it.toEdenOut
+            m == "folder" || m == "split" -> ex ?: it.toEdenOut
             ex != null && it.toEdenOut == ex -> com.nszconverter.util.GlobalFolders.switch1(context) ?: it.convFiles.firstOrNull()?.let { f -> File(f.path).parent } ?: it.toEdenOut
             else -> it.toEdenOut
         }
@@ -686,7 +686,9 @@ class NupViewModel @Inject constructor(
                 f.isNup -> launchTool(NupTool.TO_EDEN, "${file.name} → .nsz" + if (st.convNupTo == "split") " (separate files)" else "") {
                     val need = file.length() + (256L shl 20)
                     if (freeAt(out) in 0 until need) fail("Not enough free space in ${File(out).name}: about ${human(need)} needed, ${human(freeAt(out))} free.", Tr.s(R.string.work_not_enough_free_space_in_1, File(out).name, human(need), human(freeAt(out))))
-                    makeEdenNsz(file, out, split = st.convNupTo == "split")
+                    // separate files: in the extracted files folder when one is set (unless an output was picked by hand)
+                    val sepOut = if (st.convNupTo == "split") (if (st.toEdenOutPicked) out else com.nszconverter.util.GlobalFolders.extract(context)) else null
+                    makeEdenNsz(file, out, split = st.convNupTo == "split", outDirOverride = sepOut)
                 }
                 toNup && f.game && !(ask(f) && f.path !in asNup.orEmpty()) ->
                     launchTool(NupTool.TO_EDEN, "${file.name} → .nup") {
@@ -709,7 +711,7 @@ class NupViewModel @Inject constructor(
     /** Convert files' output: a folder picked by hand stays; else, a .nup going to a folder goes to the extracted files folder when one is set. */
     private fun convOut(st: NupUiState, mode: String, fallback: String?): String? {
         if (st.toEdenOutPicked) return st.toEdenOut ?: fallback
-        if (mode == "folder") com.nszconverter.util.GlobalFolders.extract(context)?.let { return it }
+        if (mode == "folder" || mode == "split") com.nszconverter.util.GlobalFolders.extract(context)?.let { return it }
         return st.toEdenOut ?: fallback
     }
 

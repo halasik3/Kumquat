@@ -8,7 +8,8 @@ The in-app updater only offers published version releases.
 
 ### Fixed
 - Convert files: the **Extracted files folder** was skipped when the files were picked after choosing "A folder", or when
-  the output had been set before. It's now used for a `.nup` going to a folder unless you picked an output folder by hand.
+  the output had been set before. It's now used for a `.nup` going to a folder, and for **separate .nsz files** too, unless you
+  picked an output folder by hand.
 
 ## [1.4.1] — 2026-12-16
 

@@ -833,7 +833,7 @@
     <string name="ui_eden_games_folder_optional">Pasta de jogos do Eden (opcional)</string>
     <string name="ui_where_nsz_files_for_eden_go">Para onde vão os arquivos .nsz para o Eden.</string>
     <string name="ui_extract_folder_optional">Pasta de arquivos extraídos (opcional)</string>
-    <string name="ui_where_extract_puts_files">Onde Extrair salva os arquivos de um .nup. Não definida: ao lado do .nup.</string>
+    <string name="ui_where_extract_puts_files">Onde Extrair salva os arquivos de um .nup e para onde vão os arquivos .nsz separados (o jogo, cada DLC). Não definida: ao lado do .nup.</string>
     <string name="ui_keys_missing">Faltam chaves</string>
     <string name="ui_change_folder">Trocar pasta</string>
     <string name="ui_job">Tarefa</string>

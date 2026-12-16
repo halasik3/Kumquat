@@ -858,7 +858,7 @@
     <string name="ui_eden_games_folder_optional">Папка игр Eden (необязательно)</string>
     <string name="ui_where_nsz_files_for_eden_go">Сюда сохраняются файлы .nsz для Eden.</string>
     <string name="ui_extract_folder_optional">Папка для распакованных файлов (необязательно)</string>
-    <string name="ui_where_extract_puts_files">Куда «Распаковать» кладёт файлы .nup. Не задана: рядом с .nup.</string>
+    <string name="ui_where_extract_puts_files">Куда «Распаковать» кладёт файлы .nup и куда попадают отдельные файлы .nsz (игра, каждое DLC). Не задана: рядом с .nup.</string>
     <string name="ui_keys_missing">Нет ключей</string>
     <string name="ui_change_folder">Сменить папку</string>
     <string name="ui_job">Задача</string>

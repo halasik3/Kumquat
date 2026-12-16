@@ -851,7 +851,7 @@
     <string name="ui_eden_games_folder_optional">Folder gier Edena (opcjonalny)</string>
     <string name="ui_where_nsz_files_for_eden_go">Tu trafiają pliki .nsz dla Edena.</string>
     <string name="ui_extract_folder_optional">Folder wypakowanych plików (opcjonalnie)</string>
-    <string name="ui_where_extract_puts_files">Gdzie Wypakuj zapisuje pliki z .nup. Nie ustawiono: obok pliku .nup.</string>
+    <string name="ui_where_extract_puts_files">Gdzie Wypakuj zapisuje pliki z .nup i gdzie trafiają osobne pliki .nsz (gra, każde DLC). Nie ustawiono: obok pliku .nup.</string>
     <string name="ui_keys_missing">Brak kluczy</string>
     <string name="ui_change_folder">Zmień folder</string>
     <string name="ui_job">Zadanie</string>

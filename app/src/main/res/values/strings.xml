@@ -1713,7 +1713,7 @@
     <!-- where: setup (first start, and Settings) -->
     <string name="ui_extract_folder_optional">Extracted files folder (optional)</string>
     <!-- where: setup (first start, and Settings) -->
-    <string name="ui_where_extract_puts_files">Where Extract puts a .nup\'s files. Not set: next to the .nup.</string>
+    <string name="ui_where_extract_puts_files">Where Extract puts a .nup\'s files, and where separate .nsz files (the game, each DLC) go. Not set: next to the .nup.</string>
     <!-- where: top bar -->
     <string name="ui_keys_missing">Keys missing</string>
     <!-- where: shared parts -->
