@@ -6,6 +6,8 @@ The in-app updater only offers published version releases.
 
 ## [Unreleased]
 
+## [1.4.0] — 2026-12-16
+
 ### Changed
 - Repack: **Eden installs**, **Game files** and **Dump folder** are one page, **Add games**, with three tabs: Files,
   Dump folder, From Eden. They work as before; only where you find them changed.
@@ -16,7 +18,8 @@ The in-app updater only offers published version releases.
 - Setup: an optional **Extracted files folder**, where Extract puts a `.nup`'s files.
 - Edit, Switch 2 Editions: a `.nup` holding two programs (the Switch 1 game and the Switch 2 program) shows them as such, and
   **Merge into one program** folds them into one base package, for apps that take one only (cherry-native: "2 bases").
-  Only the table of contents changes; nothing is copied. Not yet tried with a game on a device.
+  Only the table of contents changes; nothing is copied. Tried with Xenoblade Chronicles: Definitive Edition – Nintendo Switch 2
+  Edition: cherry-native 1.1.3 takes the merged file and prepares it (the game then stops in cherry-native itself, a separate issue).
 - Edit: updates and DLC of the Switch 1 game can go into its Switch 2 Edition's `.nup` (`01…` and `04…` IDs count as one game).
 
 ### Fixed
