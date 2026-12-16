@@ -9,6 +9,8 @@ The in-app updater only offers published version releases.
 ## [1.4.2] — 2026-12-16
 
 ### Fixed
+- A `.nsz` from a `.nup`: free space is checked in the folder the files really go to, and for DLC only, against the DLC's
+  size, not the whole game's. The Queue says "(DLC only)" for those jobs.
 - Convert files: the **Extracted files folder** was skipped when the files were picked after choosing "A folder", or when
   the output had been set before. It's now used for a `.nup` going to a folder, and for **separate .nsz files** too, unless you
   picked an output folder by hand.

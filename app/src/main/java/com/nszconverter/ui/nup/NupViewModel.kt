@@ -243,10 +243,18 @@ class NupViewModel @Inject constructor(
     fun setGameOutput(v: String) = _state.update { it.copy(gameOutput = v) }
 
     /** A .nup's game as one Eden .nsz next to it (nup_to_nsz). Blocking; run inside launchTool. */
+    /** Free space a .nsz from this .nup needs: about the .nup's size, or for DLC only, the DLC's size (plus a margin). */
+    private suspend fun nszNeed(nup: File, dlcOnly: Boolean): Long {
+        if (!dlcOnly) return nup.length() + (256L shl 20)
+        val d = withContext(Dispatchers.IO) { runCatching { JSONObject(editor.callAttr("describe", nup.absolutePath).toString()) }.getOrNull() }
+        val a = d?.optJSONArray("packages") ?: return nup.length() + (256L shl 20)
+        return (0 until a.length()).map { a.getJSONObject(it) }.filter { it.getInt("kind") == 2 }.sumOf { it.optLong("size") } + (64L shl 20)
+    }
+
     /** [split]: the game in one .nsz and each DLC in its own (else all in one file). */
     private suspend fun makeEdenNsz(nup: File, nupDir: String, split: Boolean = false, outDirOverride: String? = null, dlcOnly: Boolean = false): Long {
         val outDir = outDirOverride ?: com.nszconverter.util.GlobalFolders.nszOut(context, nupDir)
-        val need = nup.length() + (256L shl 20)
+        val need = nszNeed(nup, dlcOnly)
         if (freeAt(outDir) < need) { log("⚠ No .nsz for Eden: about ${human(need)} free space needed, ${human(freeAt(outDir))} free.", Tr.s(R.string.work_no_nsz_for_eden_about_1, human(need), human(freeAt(outDir)))); return 0 }
         log("Making the .nsz for Eden from ${nup.name}…", Tr.s(R.string.work_making_the_nsz_for_eden_from, nup.name))
         val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 8)
@@ -687,12 +695,20 @@ class NupViewModel @Inject constructor(
                 f.isNup && st.convNupTo == "folder" -> launchTool(NupTool.TO_EDEN, "${file.name} → folder") {
                     com.nszconverter.tasks.RepackOps.extract(file, out, st.extractParts)
                 }
-                f.isNup -> launchTool(NupTool.TO_EDEN, "${file.name} → .nsz" + if (st.convNupTo == "split") " (separate files)" else "") {
-                    val need = file.length() + (256L shl 20)
-                    if (freeAt(out) in 0 until need) fail("Not enough free space in ${File(out).name}: about ${human(need)} needed, ${human(freeAt(out))} free.", Tr.s(R.string.work_not_enough_free_space_in_1, File(out).name, human(need), human(freeAt(out))))
+                f.isNup -> launchTool(NupTool.TO_EDEN, "${file.name} → .nsz" + when {
+                    st.convNupTo == "split" && st.nszDlcOnly -> " (DLC only)"
+                    st.convNupTo == "split" -> " (separate files)"
+                    else -> ""
+                }) {
+                    val split = st.convNupTo == "split"
+                    val dlcOnly = split && st.nszDlcOnly
                     // separate files: in the extracted files folder when one is set (unless an output was picked by hand)
-                    val sepOut = if (st.convNupTo == "split") (if (st.toEdenOutPicked) out else com.nszconverter.util.GlobalFolders.extract(context)) else null
-                    makeEdenNsz(file, out, split = st.convNupTo == "split", outDirOverride = sepOut, dlcOnly = st.convNupTo == "split" && st.nszDlcOnly)
+                    val sepOut = if (split) (if (st.toEdenOutPicked) out else com.nszconverter.util.GlobalFolders.extract(context)) else null
+                    // the space check is for the folder the files really go to, and for what is really written
+                    val dir = sepOut ?: com.nszconverter.util.GlobalFolders.nszOut(context, out)
+                    val need = nszNeed(file, dlcOnly)
+                    if (freeAt(dir) in 0 until need) fail("Not enough free space in ${File(dir).name}: about ${human(need)} needed, ${human(freeAt(dir))} free.", Tr.s(R.string.work_not_enough_free_space_in_1, File(dir).name, human(need), human(freeAt(dir))))
+                    makeEdenNsz(file, out, split = split, outDirOverride = sepOut, dlcOnly = dlcOnly)
                 }
                 toNup && f.game && !(ask(f) && f.path !in asNup.orEmpty()) ->
                     launchTool(NupTool.TO_EDEN, "${file.name} → .nup") {
