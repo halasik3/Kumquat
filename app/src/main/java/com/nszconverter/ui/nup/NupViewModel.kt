@@ -116,6 +116,8 @@ data class NupUiState(
     // 5. .nup -> Eden files
     val toEdenFile: String? = null,
     val toEdenOut: String? = null,
+    /** The output folder was picked by hand in Convert files: the extracted files folder no longer replaces it. */
+    val toEdenOutPicked: Boolean = false,
     val toEdenInfo: String = "",
     val toEdenOk: Boolean = false,
     /** The picked file's titles when it's an NSP/NSZ/XCI/XCZ (made into a .nup); empty for a .nup. */
@@ -588,7 +590,7 @@ class NupViewModel @Inject constructor(
         if (ok.isEmpty()) return
         viewModelScope.launch {
             val added = withContext(Dispatchers.IO) { ok.filter { p -> _state.value.convFiles.none { it.path == p } }.map { describeConv(it) } }
-            _state.update { it.copy(convFiles = it.convFiles + added, toEdenOut = it.toEdenOut ?: com.nszconverter.util.GlobalFolders.switch1(context) ?: File(ok.first()).parent) }
+            _state.update { it.copy(convFiles = it.convFiles + added, toEdenOut = convOut(it, it.convNupTo, com.nszconverter.util.GlobalFolders.switch1(context) ?: File(ok.first()).parent)) }
         }
     }
 
@@ -597,8 +599,14 @@ class NupViewModel @Inject constructor(
     fun setConvMode(m: String) = _state.update { it.copy(convMode = m) }
     fun setConvNupTo(m: String) = _state.update {
         // a folder for extracted files, when one is set, becomes the output (the picker can still change it)
-        val ex = if (m == "folder") com.nszconverter.util.GlobalFolders.extract(context) else null
-        it.copy(convNupTo = m, toEdenOut = ex ?: it.toEdenOut)
+        val ex = com.nszconverter.util.GlobalFolders.extract(context)
+        val out = when {
+            it.toEdenOutPicked -> it.toEdenOut
+            m == "folder" -> ex ?: it.toEdenOut
+            ex != null && it.toEdenOut == ex -> com.nszconverter.util.GlobalFolders.switch1(context) ?: it.convFiles.firstOrNull()?.let { f -> File(f.path).parent } ?: it.toEdenOut
+            else -> it.toEdenOut
+        }
+        it.copy(convNupTo = m, toEdenOut = out)
     }
     fun toggleExtractPart(part: String) = _state.update { s ->
         s.copy(extractParts = if (part in s.extractParts) s.extractParts - part else s.extractParts + part)
@@ -608,7 +616,7 @@ class NupViewModel @Inject constructor(
     private fun addConvPath(p: String, nupTo: String) {
         viewModelScope.launch {
             val added = withContext(Dispatchers.IO) { listOf(p).filter { q -> _state.value.convFiles.none { it.path == q } }.map { describeConv(it) } }
-            _state.update { it.copy(convFiles = it.convFiles + added, convNupTo = nupTo, toEdenOut = it.toEdenOut ?: (if (nupTo == "folder") com.nszconverter.util.GlobalFolders.extract(context) else null) ?: File(p).parent) }
+            _state.update { it.copy(convFiles = it.convFiles + added, convNupTo = nupTo, toEdenOut = convOut(it, nupTo, File(p).parent)) }
         }
     }
 
@@ -698,7 +706,14 @@ class NupViewModel @Inject constructor(
         _state.update { it.copy(convFiles = emptyList()) }
     }
 
-    fun pickToEdenOut(uri: Uri) { pathOf(uri, dir = true)?.let { p -> _state.update { it.copy(toEdenOut = p) } } ?: log("That folder can't be written as a path. Pick one on the phone storage or SD card.", Tr.s(R.string.work_that_folder_can_t_be_written)) }
+    /** Convert files' output: a folder picked by hand stays; else, a .nup going to a folder goes to the extracted files folder when one is set. */
+    private fun convOut(st: NupUiState, mode: String, fallback: String?): String? {
+        if (st.toEdenOutPicked) return st.toEdenOut ?: fallback
+        if (mode == "folder") com.nszconverter.util.GlobalFolders.extract(context)?.let { return it }
+        return st.toEdenOut ?: fallback
+    }
+
+    fun pickToEdenOut(uri: Uri) { pathOf(uri, dir = true)?.let { p -> _state.update { it.copy(toEdenOut = p, toEdenOutPicked = true) } } ?: log("That folder can't be written as a path. Pick one on the phone storage or SD card.", Tr.s(R.string.work_that_folder_can_t_be_written)) }
 
     // ------------------------------------------------------------ 4. edit a .nup
 
