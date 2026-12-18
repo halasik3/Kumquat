@@ -2437,4 +2437,15 @@
     <string name="opt_name_taken_replace">Replace the older file</string>
     <string name="opt_name_taken_number">Add a number</string>
     <string name="opt_name_taken_note">Replace: the older file goes only after the new one is complete.</string>
+    <string name="saves_setup_title">Where the saves are</string>
+    <string name="saves_auto_on">Syncs by itself</string>
+    <string name="saves_auto_off">Only when you tap</string>
+    <string name="saves_options">Sync options</string>
+    <string name="saves_all_same">Every copy is the same</string>
+    <string name="saves_one_copy">One copy</string>
+    <string name="saves_n_different">%1$d different saves: use the one you want</string>
+    <string name="saves_app_backup">Banana backup</string>
+    <string name="saves_offline">not on the network</string>
+    <string name="saves_use_this">Use this one</string>
+    <string name="saves_using_copy">Putting the save everywhere…</string>
 </resources>

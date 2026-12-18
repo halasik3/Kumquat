@@ -1320,4 +1320,15 @@
     <string name="opt_name_taken_replace">Zastąp starszy plik</string>
     <string name="opt_name_taken_number">Dodaj numer</string>
     <string name="opt_name_taken_note">Zastąpienie: starszy plik znika dopiero, gdy nowy jest gotowy.</string>
+    <string name="saves_setup_title">Gdzie są zapisy</string>
+    <string name="saves_auto_on">Synchronizuje samo</string>
+    <string name="saves_auto_off">Tylko po dotknięciu</string>
+    <string name="saves_options">Opcje synchronizacji</string>
+    <string name="saves_all_same">Każda kopia jest taka sama</string>
+    <string name="saves_one_copy">Jedna kopia</string>
+    <string name="saves_n_different">Różne zapisy: %1$d — użyj tego, który chcesz</string>
+    <string name="saves_app_backup">Kopia Banana</string>
+    <string name="saves_offline">poza siecią</string>
+    <string name="saves_use_this">Użyj tego</string>
+    <string name="saves_using_copy">Wstawiam zapis wszędzie…</string>
 </resources>

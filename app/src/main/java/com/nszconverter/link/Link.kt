@@ -29,8 +29,8 @@ import java.net.Socket
 interface SaveHost {
     /** This device's save of each game: key, name, fp, bytes, mtime, edenId, nativeId. */
     fun saveList(): JSONArray
-    /** Copies this device's save of [key] into dir/main and dir/device. */
-    fun saveExport(key: String, dir: File)
+    /** Copies this device's save of [key] into dir/main and dir/device; [from]: "eden" or "native" for that copy, null for the agreed one. */
+    fun saveExport(key: String, dir: File, from: String?)
     /** Puts a save from [peerName] into this device (backups first); returns its fingerprint here. */
     fun saveImport(peerId: String, peerName: String, info: JSONObject, main: File, device: File, auto: Boolean): String
     /** Both fingerprints right after a sync with [peerId]. */
@@ -296,7 +296,7 @@ object Link {
             "save-get" -> {
                 val dir = File(app.cacheDir, "link-saves/out-" + System.nanoTime())
                 try {
-                    val e = runCatching { host.saveExport(m.getString("key"), dir) }.exceptionOrNull()
+                    val e = runCatching { host.saveExport(m.getString("key"), dir, m.optString("from").ifEmpty { null }) }.exceptionOrNull()
                     if (e != null) { ch.send(JSONObject().put("t", "save-error").put("why", e.message ?: "failed")); return }
                     sendTree(ch, dir)
                 } finally { dir.deleteRecursively() }

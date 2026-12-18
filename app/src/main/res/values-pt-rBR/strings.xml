@@ -1298,4 +1298,15 @@
     <string name="opt_name_taken_replace">Substituir o arquivo antigo</string>
     <string name="opt_name_taken_number">Adicionar um número</string>
     <string name="opt_name_taken_note">Substituir: o arquivo antigo só sai quando o novo está completo.</string>
+    <string name="saves_setup_title">Onde estão os saves</string>
+    <string name="saves_auto_on">Sincroniza sozinho</string>
+    <string name="saves_auto_off">Só quando você tocar</string>
+    <string name="saves_options">Opções de sincronização</string>
+    <string name="saves_all_same">Todas as cópias são iguais</string>
+    <string name="saves_one_copy">Uma cópia</string>
+    <string name="saves_n_different">%1$d saves diferentes: use o que quiser</string>
+    <string name="saves_app_backup">Backup do Banana</string>
+    <string name="saves_offline">fora da rede</string>
+    <string name="saves_use_this">Usar este</string>
+    <string name="saves_using_copy">Colocando o save em todos os lugares…</string>
 </resources>

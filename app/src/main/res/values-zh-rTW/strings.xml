@@ -1284,4 +1284,15 @@
     <string name="opt_name_taken_replace">取代舊檔案</string>
     <string name="opt_name_taken_number">加上編號</string>
     <string name="opt_name_taken_note">取代：新檔案完成後才會移除舊檔案。</string>
+    <string name="saves_setup_title">存檔位置</string>
+    <string name="saves_auto_on">自動同步</string>
+    <string name="saves_auto_off">僅在點按時</string>
+    <string name="saves_options">同步選項</string>
+    <string name="saves_all_same">所有副本都相同</string>
+    <string name="saves_one_copy">一個副本</string>
+    <string name="saves_n_different">%1$d 個不同的存檔：使用你要的那個</string>
+    <string name="saves_app_backup">Banana 備份</string>
+    <string name="saves_offline">不在網路上</string>
+    <string name="saves_use_this">使用這個</string>
+    <string name="saves_using_copy">正在把存檔放到各處…</string>
 </resources>

@@ -370,6 +370,10 @@ class SavesViewModel @Inject constructor(
             val o = JSONObject().put("key", r.key).put("name", r.name).put("fp", if (sp) "split:" + r.eden!!.fp + r.native!!.fp else m.fp)
                 .put("bytes", m.bytes).put("files", m.files).put("mtime", m.mtime)
                 .put("edenId", r.edenId).put("nativeId", r.nativeId ?: "").put("settled", !sp && r.busy == null).put("split", sp)
+                .put("busy", r.busy != null)
+            fun sideJson(x: SaveSide?) = x?.let { JSONObject().put("fp", it.fp).put("bytes", it.bytes).put("files", it.files).put("mtime", it.mtime).put("where", it.where) }
+            sideJson(r.eden)?.let { o.put("eden", it) }
+            sideJson(r.native)?.let { o.put("native", it).put("nativeBackup", r.nativeBackup != null) }
             iconFile(r.key).takeIf { it.isFile && it.length() in 1..(256 shl 10) }?.let { o.put("icon", android.util.Base64.encodeToString(it.readBytes(), android.util.Base64.NO_WRAP)) }
             arr.put(o)
         }
@@ -377,9 +381,7 @@ class SavesViewModel @Inject constructor(
     }
 
     /** Copies this device's save of [key] (from Eden, the native folder or its backup) into dir/main and dir/device. */
-    override fun saveExport(key: String, dir: File) = saveExport(key, dir, null)
-
-    fun saveExport(key: String, dir: File, from: String?) {
+    override fun saveExport(key: String, dir: File, from: String?) {
         val r = _state.value.rows.firstOrNull { it.key == key } ?: error(Tr.s(R.string.saves_x_no_save))
         if (from == null && split(r)) error(Tr.s(R.string.saves_x_split_there))
         val m = mineOf(r, false, from) ?: error(Tr.s(R.string.saves_x_no_save))
@@ -555,7 +557,7 @@ class SavesViewModel @Inject constructor(
             val dir = File(context.cacheDir, "link-saves/get-" + System.nanoTime())
             try {
                 com.nszconverter.link.Link.withPeer(peerId) { ch ->
-                    ch.send(JSONObject().put("t", "save-get").put("key", c.key))
+                    ch.send(JSONObject().put("t", "save-get").put("key", c.key).put("from", from ?: ""))
                     com.nszconverter.link.Link.recvTree(ch, dir)
                     val theirFp = JSONObject(py.callAttr("info", File(dir, "main").absolutePath, File(dir, "device").absolutePath).toString()).optString("fp")
                     val res = runCatching { saveImport(peerId, peerName, c.theirInfo, File(dir, "main"), File(dir, "device"), auto) }
@@ -617,6 +619,75 @@ class SavesViewModel @Inject constructor(
             } catch (e: Exception) {
                 log(Tr.s(R.string.saves_x_failed, peerName, e.message ?: e.javaClass.simpleName))
             } finally { _state.update { it.copy(crossBusy = null) } }
+        }
+    }
+
+    // ---------------------------------------------------------------- one list: every copy of a game's save
+
+    /** One copy of a game's save: on this device ([peerId] null) or a paired one, in Eden or the native player. */
+    data class Copy(val peerId: String?, val peerName: String, val app: String, val side: SaveSide, val backup: Boolean, val online: Boolean)
+
+    /** A game with every copy of its save that this screen knows of. */
+    data class GameSaves(val key: String, val name: String, val copies: List<Copy>, val busy: String?, val note: String?)
+
+    /** This device's games and each paired device's (as last compared), merged by game. */
+    fun games(st: SavesUiState, peers: List<com.nszconverter.link.Peer>, online: Set<String>): List<GameSaves> {
+        val local = st.rows.associateBy { it.key }
+        val keys = (local.keys + st.cross.values.flatten().map { it.key }).toSortedSet()
+        return keys.map { k ->
+            val r = local[k]
+            val copies = mutableListOf<Copy>()
+            r?.eden?.let { copies += Copy(null, "", "eden", it, false, true) }
+            r?.native?.let { copies += Copy(null, "", "native", it, r.nativeBackup != null, true) }
+            var name = r?.name; var note = r?.note
+            for (p in peers) {
+                val c = st.cross[p.id]?.firstOrNull { it.key == k } ?: continue
+                if (name == null) name = c.name
+                if (note == null) note = c.note
+                fun side(o: JSONObject?) = o?.optString("fp")?.takeIf { it.isNotEmpty() }?.let { SaveSide(it, o.optInt("files"), o.optLong("bytes"), o.optLong("mtime"), o.optString("where")) }
+                side(c.theirInfo.optJSONObject("eden"))?.let { copies += Copy(p.id, p.name, "eden", it, false, p.id in online) }
+                side(c.theirInfo.optJSONObject("native"))?.let { copies += Copy(p.id, p.name, "native", it, c.theirInfo.optBoolean("nativeBackup"), p.id in online) }
+            }
+            GameSaves(k, name ?: k.uppercase(), copies, r?.busy, note)
+        }.filter { it.copies.isNotEmpty() }.sortedBy { it.name.lowercase() }
+    }
+
+    /**
+     * [c] becomes the save everywhere: this device takes it (Eden ↔ native here, or from the paired device, by "Saves from other devices
+     * go to"), then every paired device on the network with a different copy gets it. Every replaced copy is backed up first.
+     */
+    fun useCopy(key: String, c: Copy, online: Map<String, String>) {
+        if (_state.value.busy || _state.value.crossBusy != null) return
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, crossBusy = "*", status = Tr.s(R.string.saves_using_copy)) }
+            try {
+                withContext(Dispatchers.IO) {
+                    if (c.peerId == null) {
+                        val r = _state.value.rows.firstOrNull { it.key == key } ?: error(Tr.s(R.string.saves_x_no_save))
+                        val other = if (c.app == "eden") r.native else r.eden
+                        if (other != null && other.fp != c.side.fp) apply(r, fromEden = c.app == "eden", auto = false)
+                    } else {
+                        val row = _state.value.cross[c.peerId]?.firstOrNull { it.key == key } ?: error(Tr.s(R.string.saves_x_closed))
+                        crossApply(c.peerId, c.peerName, row, toThem = false, auto = false, from = c.app)
+                    }
+                    refresh(setOf(key))
+                    // what this device holds now goes to every paired device whose copies differ from it
+                    val r = _state.value.rows.firstOrNull { it.key == key }
+                    val from = r?.let { if (mineOf(it, false) != null) null else if (it.eden?.fp == c.side.fp) "eden" else "native" }
+                    for ((pid, pname) in online) {
+                        val row = _state.value.cross[pid]?.firstOrNull { it.key == key } ?: continue
+                        val theirs = listOfNotNull(row.theirInfo.optJSONObject("eden"), row.theirInfo.optJSONObject("native")).map { it.optString("fp") }
+                        if (theirs.isNotEmpty() && theirs.all { it == c.side.fp }) continue
+                        runCatching { crossApply(pid, pname, row, toThem = true, auto = false, from = from) }
+                            .onFailure { log(Tr.s(R.string.saves_x_failed, pname, it.message ?: it.javaClass.simpleName)) }
+                    }
+                    for ((pid, _) in online) if (_state.value.cross.containsKey(pid)) runCatching { crossRead(pid) }.getOrNull()?.let { rows ->
+                        _state.update { it.copy(cross = it.cross + (pid to rows.first)) }
+                    }
+                }
+            } catch (e: Exception) {
+                log("✗ ${e.message ?: e.javaClass.simpleName}")
+            } finally { _state.update { it.copy(busy = false, crossBusy = null, status = "") } }
         }
     }
 }

@@ -1298,4 +1298,15 @@
     <string name="opt_name_taken_replace">Reemplazar el archivo anterior</string>
     <string name="opt_name_taken_number">Añadir un número</string>
     <string name="opt_name_taken_note">Reemplazar: el archivo anterior se va solo cuando el nuevo está completo.</string>
+    <string name="saves_setup_title">Dónde están las partidas</string>
+    <string name="saves_auto_on">Se sincroniza solo</string>
+    <string name="saves_auto_off">Solo cuando toques</string>
+    <string name="saves_options">Opciones de sincronización</string>
+    <string name="saves_all_same">Todas las copias son iguales</string>
+    <string name="saves_one_copy">Una copia</string>
+    <string name="saves_n_different">%1$d partidas distintas: usa la que quieras</string>
+    <string name="saves_app_backup">Copia de Banana</string>
+    <string name="saves_offline">fuera de la red</string>
+    <string name="saves_use_this">Usar esta</string>
+    <string name="saves_using_copy">Poniendo la partida en todas partes…</string>
 </resources>

@@ -1327,4 +1327,15 @@
     <string name="opt_name_taken_replace">Заменить старый файл</string>
     <string name="opt_name_taken_number">Добавить номер</string>
     <string name="opt_name_taken_note">Замена: старый файл удаляется только после того, как новый готов.</string>
+    <string name="saves_setup_title">Где сохранения</string>
+    <string name="saves_auto_on">Синхронизирует само</string>
+    <string name="saves_auto_off">Только по нажатию</string>
+    <string name="saves_options">Параметры синхронизации</string>
+    <string name="saves_all_same">Все копии одинаковы</string>
+    <string name="saves_one_copy">Одна копия</string>
+    <string name="saves_n_different">Разных сохранений: %1$d — используйте нужное</string>
+    <string name="saves_app_backup">Копия Banana</string>
+    <string name="saves_offline">не в сети</string>
+    <string name="saves_use_this">Использовать это</string>
+    <string name="saves_using_copy">Записываю сохранение везде…</string>
 </resources>
