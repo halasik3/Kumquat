@@ -12,10 +12,9 @@ The in-app updater only offers published version releases.
 - **Artwork for every game:** a game with no artwork of its own (like one packed from a dump folder) is looked up online by
   its ID. Switch 2 games usually aren't there, so you can also pick any image as a game's artwork on its page. Online lookup
   can be turned off in Settings › Game lists.
-- **Native forks' game lists:** cherry-native's list is built in, and any other fork's list can be added in Settings › Game lists
-  with a link (Check shows what it found first).
-  Games a fork lists count as playable, and the badge names the fork. Lists written in other ways (other columns, HTML, CSV,
-  JSON, plain lines) are read too.
+- **Game lists cover native forks too:** besides Peanuts and Banana Native's lists, cherry-native's is built in, and any other
+  fork's list can be added in Settings › Game lists with a link (Check shows what it found first). Games a fork lists count as
+  playable, and the badge names the fork. Lists written in other ways (other columns, HTML, CSV, JSON, plain lines) are read too.
 
 ### Fixed
 - Picking a folder that isn't a game dump (for example the folder above one) for **Dump folder → .nup** could close Kumquat. It now
