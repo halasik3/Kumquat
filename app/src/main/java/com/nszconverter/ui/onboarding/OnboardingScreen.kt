@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -75,11 +76,7 @@ fun OnboardingScreen(
             modifier = Modifier.weight(1f).fillMaxWidth(),
         ) { page ->
             when (page) {
-                0 -> Column(
-                    Modifier.fillMaxSize().padding(horizontal = 24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
+                0 -> PageColumn(Modifier.padding(horizontal = 24.dp), Alignment.CenterHorizontally) {
                     com.nszconverter.ui.components.KumquatHero(stringResource(R.string.onboarding_title_1))
                     Spacer(Modifier.height(20.dp))
                     Text(
@@ -116,10 +113,7 @@ fun OnboardingScreen(
                         KeysStatusLine(keys)
                     },
                 )
-                2 -> Column(
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp).then(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())),
-                    verticalArrangement = Arrangement.Center,
-                ) {
+                2 -> PageColumn(Modifier.padding(horizontal = 16.dp), Alignment.Start) {
                     Text(stringResource(R.string.setup_files_and_folders), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 8.dp))
                     Text(stringResource(R.string.setup_set_these_once_every_tool_then),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -177,11 +171,7 @@ private fun OnboardingPage(
     body: String,
     extra: @Composable () -> Unit = {},
 ) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
+    PageColumn(Modifier.padding(horizontal = 24.dp), Alignment.CenterHorizontally) {
         Icon(
             icon, null,
             modifier = Modifier.size(72.dp),
@@ -197,6 +187,21 @@ private fun OnboardingPage(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         extra()
+    }
+}
+
+/** A setup page: centred when it fits, scrolls when it doesn't (small screens, big font sizes, longer translations) instead of cutting text off. */
+@Composable
+private fun PageColumn(modifier: Modifier, align: Alignment.Horizontal, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+        val h = maxHeight
+        Column(
+            Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState())
+                .heightIn(min = h).then(modifier).padding(vertical = 8.dp),
+            horizontalAlignment = align,
+            verticalArrangement = Arrangement.Center,
+            content = content,
+        )
     }
 }
 
