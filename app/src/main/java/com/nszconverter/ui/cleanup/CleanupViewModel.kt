@@ -76,6 +76,10 @@ data class Candidate(
     val preticked: Boolean,
     val game: String,
     val frees: Long,
+    /** A separate base game file (NSP / NSZ / XCI) whose game is in a .nup. */
+    val baseFile: Boolean = false,
+    /** …and the .nup has an index, so adding updates doesn't need this file any more. */
+    val notNeeded: Boolean = false,
 )
 
 data class CleanupUiState(
@@ -344,9 +348,13 @@ class CleanupViewModel @Inject constructor(
                 if (!hasBase) {
                     out += Candidate(f.key, f, Action.DELETE, Tr.s(R.string.cleanwork_inside_1_s, nup.label), Tr.s(R.string.cleanwork_eden_can_t_read_nup_files), true, gameOf(f), f.size)
                 } else {
-                    out += Candidate(f.key, f, Action.DELETE, Tr.s(R.string.cleanwork_base_game_the_game_is_inside, nup.label),
-                        Tr.s(R.string.cleanwork_a_nup_leaves_the_base_game),
-                        false, gameOf(f), f.size)
+                    // with an index of the .nup's update, later updates go in without this file: it's only for Eden / other emulators then
+                    val upd = nup.titles.filter { it.kind == 1 }.maxByOrNull { it.version }
+                    val indexed = upd != null && com.nszconverter.nup.Kmaps.has(context, upd.appId.lowercase(), upd.version)
+                    out += Candidate(f.key, f, Action.DELETE,
+                        Tr.s(R.string.cleanwork_base_game_the_game_is_inside, nup.label) + if (indexed) Tr.s(R.string.cleanwork_base_not_needed) else "",
+                        Tr.s(R.string.cleanwork_a_nup_leaves_the_base_game) + " " + Tr.s(if (indexed) R.string.cleanwork_base_indexed else R.string.cleanwork_base_needed),
+                        false, gameOf(f), f.size, baseFile = true, notNeeded = indexed)
                 }
                 done += f.key
             }
@@ -425,6 +433,9 @@ class CleanupViewModel @Inject constructor(
     }
 
     fun selectAll(on: Boolean) = _state.update { st -> st.copy(selected = if (on) st.candidates.map { it.id }.toSet() else emptySet()) }
+
+    /** Ticks the separate base game files no longer needed for adding updates (their .nup has an index). */
+    fun tickUnneededBases() = _state.update { st -> st.copy(selected = st.selected + st.candidates.filter { it.notNeeded }.map { it.id }) }
 
     fun toggle(id: String) = _state.update { it.copy(selected = if (id in it.selected) it.selected - id else it.selected + id) }
 

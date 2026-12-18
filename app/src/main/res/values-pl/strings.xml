@@ -1431,4 +1431,10 @@
         <item quantity="many">zmieni nazwy %1$d plików</item>
         <item quantity="other">zmieni nazwy %1$d pliku</item>
     </plurals>
+    <string name="cleanwork_base_not_needed">" · niepotrzebny do aktualizacji"</string>
+    <string name="cleanwork_base_indexed">Jego .nup ma indeks, więc nowe aktualizacje wchodzą bez tego pliku.</string>
+    <string name="cleanwork_base_needed">Zachowaj go, by dodać nowszą aktualizację do .nup: nie ma jeszcze indeksu.</string>
+    <string name="cleanup_base_files">Pliki gier podstawowych z .nup: %1$d · %2$s</string>
+    <string name="cleanup_base_files_spare">" (%1$d niepotrzebnych do aktualizacji · %2$s)"</string>
+    <string name="cleanup_tick_spare">Zaznacz je</string>
 </resources>

@@ -241,6 +241,16 @@ fun CleanupScreen(padding: PaddingValues, vm: CleanupViewModel = hiltViewModel()
                     Text(stringResource(R.string.cleanup_kept_bases_1_s_2_s, kb.size, vm.human(kb.sumOf { it.frees })),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
                 }
+                // separate base game files (base.nsp and the like) whose game is in a .nup: their space, and how many aren't needed any more
+                st.candidates.filter { it.baseFile }.takeIf { it.isNotEmpty() }?.let { bf ->
+                    val spare = bf.filter { it.notNeeded }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.cleanup_base_files, bf.size, vm.human(bf.sumOf { it.frees })) +
+                            (if (spare.isNotEmpty()) stringResource(R.string.cleanup_base_files_spare, spare.size, vm.human(spare.sumOf { it.frees })) else ""),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary, modifier = Modifier.weight(1f))
+                        if (spare.isNotEmpty()) TextButton(onClick = vm::tickUnneededBases, enabled = !st.busy) { Text(stringResource(R.string.cleanup_tick_spare)) }
+                    }
+                }
             }
             for ((game, list) in st.candidates.groupBy { it.game }) {
                 val open = game in st.open

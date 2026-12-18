@@ -2546,4 +2546,10 @@
         <item quantity="one">renames %1$d file</item>
         <item quantity="other">renames %1$d files</item>
     </plurals>
+    <string name="cleanwork_base_not_needed"> · not needed for updates</string>
+    <string name="cleanwork_base_indexed">Its .nup has an index, so new updates go in without this file.</string>
+    <string name="cleanwork_base_needed">Keep it to add a newer update to the .nup: it has no index yet.</string>
+    <string name="cleanup_base_files">Base game files with a .nup: %1$d · %2$s</string>
+    <string name="cleanup_base_files_spare"> (%1$d not needed for updates · %2$s)</string>
+    <string name="cleanup_tick_spare">Tick those</string>
 </resources>

@@ -1392,4 +1392,10 @@
     <plurals name="cleanup_renames">
         <item quantity="other">重新命名 %1$d 個檔案</item>
     </plurals>
+    <string name="cleanwork_base_not_needed">" · 更新不再需要"</string>
+    <string name="cleanwork_base_indexed">它的 .nup 已有索引，新的更新無需此檔案即可加入。</string>
+    <string name="cleanwork_base_needed">請保留它以便向 .nup 加入更新的版本：還沒有索引。</string>
+    <string name="cleanup_base_files">有 .nup 的基礎遊戲檔案：%1$d · %2$s</string>
+    <string name="cleanup_base_files_spare">（%1$d 個更新不再需要 · %2$s）</string>
+    <string name="cleanup_tick_spare">勾選這些</string>
 </resources>

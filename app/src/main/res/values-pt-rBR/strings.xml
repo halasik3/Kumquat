@@ -1407,4 +1407,10 @@
         <item quantity="one">renomeia %1$d arquivo</item>
         <item quantity="other">renomeia %1$d arquivos</item>
     </plurals>
+    <string name="cleanwork_base_not_needed">" · não é preciso para atualizar"</string>
+    <string name="cleanwork_base_indexed">O .nup dele tem um índice, então novas atualizações entram sem este arquivo.</string>
+    <string name="cleanwork_base_needed">Guarde-o para adicionar uma atualização mais nova ao .nup: ele ainda não tem índice.</string>
+    <string name="cleanup_base_files">Arquivos de jogo base com .nup: %1$d · %2$s</string>
+    <string name="cleanup_base_files_spare">" (%1$d não precisos para atualizar · %2$s)"</string>
+    <string name="cleanup_tick_spare">Marcar esses</string>
 </resources>

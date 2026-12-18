@@ -1438,4 +1438,10 @@
         <item quantity="many">переименует %1$d файлов</item>
         <item quantity="other">переименует %1$d файла</item>
     </plurals>
+    <string name="cleanwork_base_not_needed">" · не нужен для обновлений"</string>
+    <string name="cleanwork_base_indexed">У его .nup есть индекс, так что новые обновления ставятся без этого файла.</string>
+    <string name="cleanwork_base_needed">Сохраните его, чтобы добавить в .nup более новое обновление: индекса ещё нет.</string>
+    <string name="cleanup_base_files">Файлы базовых игр с .nup: %1$d · %2$s</string>
+    <string name="cleanup_base_files_spare">" (%1$d не нужны для обновлений · %2$s)"</string>
+    <string name="cleanup_tick_spare">Отметить их</string>
 </resources>
