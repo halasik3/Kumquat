@@ -138,7 +138,7 @@ fun DevicesScreen(padding: PaddingValues, onBack: () -> Unit) {
             item { ThisDevice(listening) }
 
             // ---- transfers first while anything is moving
-            val active = transfers.filter { it.state == "running" || it.state == "waiting" }
+            val active = transfers.filter { it.state == "running" || it.state == "waiting" || it.state == "reconnecting" }
             if (active.isNotEmpty()) {
                 item { SectionTitle(stringResource(R.string.link_transfers)) }
                 items(active.reversed(), key = { it.key }) { TransferCard(it) }
@@ -192,7 +192,7 @@ fun DevicesScreen(padding: PaddingValues, onBack: () -> Unit) {
             }
 
             // ---- finished transfers
-            val finished = transfers.filter { it.state != "running" && it.state != "waiting" }
+            val finished = transfers.filter { it.state != "running" && it.state != "waiting" && it.state != "reconnecting" }
             if (finished.isNotEmpty()) {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -388,9 +388,19 @@ private fun TransferCard(t: Transfer) {
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     "waiting" -> Text(stringResource(R.string.link_waiting), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    "reconnecting" -> {
+                        LinearProgressIndicator(progress = { if (t.total > 0) t.done.toFloat() / t.total else 0f }, modifier = Modifier.fillMaxWidth().height(6.dp))
+                        Text(stringResource(R.string.link_reconnecting, t.done.humanBytes(), t.total.humanBytes()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+                    }
                     "done" -> Text("✓ " + stringResource(R.string.link_done_1_s, t.note), style = MaterialTheme.typography.bodySmall, color = okColor(), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     "declined" -> Text(stringResource(R.string.link_declined_1_s, t.note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
                     else -> Text(stringResource(R.string.link_failed_1_s, t.note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
+                // stop a send (what arrived stays there); continue it; or drop what a stopped receive kept
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (t.sending && t.state in setOf("running", "waiting", "reconnecting")) TextButton(onClick = { Link.cancel(t.key) }) { Text(stringResource(R.string.link_cancel_send)) }
+                    if (t.sending && t.state == "failed" && t.resumable) Button(onClick = { Link.resume(t.key) }) { Text(stringResource(R.string.link_resume)) }
+                    if (!t.sending && t.state == "failed" && t.resumable) TextButton(onClick = { Link.dropPartial(t.key) }) { Text(stringResource(R.string.link_delete_partial)) }
                 }
             }
         }

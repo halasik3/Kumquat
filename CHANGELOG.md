@@ -5,6 +5,7 @@ Every push to the development branch also updates the rolling `latest` pre-relea
 The in-app updater only offers published version releases.
 
 ## [Unreleased]
+- **Transfers resume:** data goes in 64 MB pieces, each checked and saved as it arrives; if the connection drops, what arrived is kept, the sender reconnects by itself for up to 10 minutes and continues where it stopped (no re-reading or combining afterwards). Stop / Resume on the sending side, Delete partial file on the receiving side; a resumed send goes to the same place without asking again.
 - **Index sync** (automatic) now runs whenever a paired device is reachable — any screen, or the background with Always — not only on the Devices screen; again at most every 30 minutes.
 - **Reachable for paired devices** (Devices › Receiving options): only on Devices and Saves, while Kumquat is open (default: send and pairing requests pop up on any screen), or always (background, with a notification; requests arrive as notifications). Saves still sync only while Saves is open on both.
 - **Faster:** Saves copies and fingerprints only save files that changed since it last looked (Eden's folders are listed once per read); transfers reuse their buffers and read the next piece while sending the current one (writing and checking happen beside receiving); Python starts in the background, so the first screen doesn't wait for it; game icons in memory are capped; the Saves list is merged only when something changed; indexes are streamed, not loaded whole.

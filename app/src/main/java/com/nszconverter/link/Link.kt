@@ -57,19 +57,21 @@ data class Transfer(val key: String, val peer: String, val label: String, val se
                     /** A game file of it on this device (its artwork on the card): the sent one, or the received one once saved. */
                     val art: String = "", val files: Int = 1,
                     /** The game's ID: its kept artwork (sent along with the offer), shown from the start on both sides. */
-                    val game: String = "")
+                    val game: String = "",
+                    /** Stopped with what arrived kept: Resume (sending side) or Delete partial (receiving side). */
+                    val resumable: Boolean = false, val resumeKey: String = "")
 
 /**
  * One file of an offer: its path inside the offer (folders kept), size, and how to read it on the sending side. [kind] says which game
  * folder it belongs in on the other device ("switch1", "switch2", "eden"), "" for other files.
  */
-data class OutFile(val path: String, val size: Long, val kind: String = "", val local: String = "", val game: String = "", val open: () -> java.io.InputStream)
+data class OutFile(val path: String, val size: Long, val kind: String = "", val local: String = "", val game: String = "", val stamp: Long = 0L, val open: () -> java.io.InputStream)
 
 /** A file from the Library: its own game folder kind (a Switch 2 .nup, a Switch 1 .nup, or a file for Eden). */
 fun outFileOf(path: String, format: String, appId: String): OutFile {
     val f = File(path)
     val kind = when (format) { "nup" -> if (appId.startsWith("04", true)) "switch2" else "switch1"; else -> "eden" }
-    return OutFile(f.name, f.length(), kind, f.absolutePath, appId.lowercase()) { f.inputStream() }
+    return OutFile(f.name, f.length(), kind, f.absolutePath, appId.lowercase(), f.lastModified()) { f.inputStream() }
 }
 
 /**
@@ -431,183 +433,309 @@ object Link {
         return parts.joinToString("/") { com.nszconverter.nup.NupNaming.sanitize(it).ifEmpty { "_" } }
     }
 
-    /** Send [files] to a paired device; it asks there where to save them. */
-    fun send(peerId: String, label: String, files: List<OutFile>) = scope.launch {
+    // ---------------------------------------------------------------- sending and receiving, resumable
+    //
+    // Data goes in 64 MB blocks; after each block the sender sends its fingerprint and the receiver checks the block it wrote, flushes
+    // it to storage and notes it beside the partial file. A dropped connection keeps the partial file: sending the same files again
+    // (the sender retries by itself for a while, or Resume) continues after the last checked block. Nothing is combined or re-read
+    // at the end; the last block's check is the file's.
+
+    private const val BLOCK = 64L shl 20
+
+    private class NoRetry(msg: String) : Exception(msg)
+
+    /** Outgoing sends that can be resumed or cancelled: transfer key → (peer, label, files), and the connection in use. */
+    private val outgoing = java.util.concurrent.ConcurrentHashMap<String, Triple<String, String, List<OutFile>>>()
+    private val sockets = java.util.concurrent.ConcurrentHashMap<String, Channel>()
+    private val cancelled = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    private fun hex(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
+    private fun fileKey(f: OutFile) = hex(sha((myId() + "|" + f.path + "|" + f.size + "|" + f.stamp).toByteArray())).take(20)
+
+    /** Send [files] to a paired device; it asks there where to save them. Reconnects by itself for up to 10 minutes if the connection drops. */
+    fun send(peerId: String, label: String, files: List<OutFile>, resumeOf: String? = null) = scope.launch {
         val total = files.sumOf { it.size }
-        val key = "out-" + System.nanoTime()
+        val key = resumeOf ?: ("out-" + System.nanoTime())
         val peerName = _peers.value.firstOrNull { it.id == peerId }?.name ?: peerId
-        _transfers.update { it + Transfer(key, peerName, label, true, total, state = "waiting",
+        outgoing[key] = Triple(peerId, label, files); cancelled.remove(key)
+        if (resumeOf != null) edit(key) { it.copy(state = "waiting", note = "") }
+        else _transfers.update { it + Transfer(key, peerName, label, true, total, state = "waiting",
             art = files.firstOrNull { it.kind.isNotEmpty() && it.local.isNotEmpty() }?.local.orEmpty(), files = files.size,
             game = files.firstOrNull { it.game.isNotEmpty() }?.game.orEmpty()) }
         busy(true)
-        runCatching {
-            withPeer(peerId) { ch ->
-                val arr = JSONArray(); files.forEach { arr.put(JSONObject().put("path", it.path).put("size", it.size).put("kind", it.kind)) }
-                val offer = JSONObject().put("t", "offer").put("label", label).put("files", arr).put("total", total)
-                // the game's artwork travels with the offer, so the other side shows it while it receives
-                files.firstOrNull { it.game.isNotEmpty() }?.game?.let { g ->
-                    offer.put("game", g)
-                    com.nszconverter.nup.GameIcons.gameFile(app, g).takeIf { it.isFile && it.length() in 1..(256 shl 10) }
-                        ?.let { offer.put("icon", android.util.Base64.encodeToString(it.readBytes(), android.util.Base64.NO_WRAP)) }
+        val deadline = System.currentTimeMillis() + 10 * 60_000
+        try {
+            while (true) {
+                val r = runCatching { sendOnce(key, peerId, peerName, label, files) }
+                if (r.isSuccess || key in cancelled) break
+                val e = r.exceptionOrNull()!!
+                if (e is NoRetry || System.currentTimeMillis() > deadline) {
+                    edit(key) { it.copy(state = "failed", note = e.message ?: e.javaClass.simpleName, resumable = e !is NoRetry) }
+                    log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_send_failed, label, e.message ?: e.javaClass.simpleName))
+                    break
                 }
-                ch.send(offer)
-                val a = ch.recvJson()
-                if (a.optString("t") != "accept") { edit(key) { it.copy(state = "declined", note = why(a.optString("why"))) }; return@withPeer }
-                edit(key) { it.copy(state = "running") }
-                var done = 0L; val t0 = System.nanoTime(); var shown = 0L
-                // a reader thread reads and fingerprints the next pieces while this one encrypts and sends (4 pieces of 1 MB, reused)
-                class Piece(val buf: ByteArray?, val n: Int, val sha: String? = null, val err: Throwable? = null)
-                val pool = java.util.concurrent.ArrayBlockingQueue<ByteArray>(4).apply { repeat(4) { add(ByteArray(1 shl 20)) } }
-                val q = java.util.concurrent.ArrayBlockingQueue<Piece>(5)
-                val reader = Thread {
-                    try {
-                        for (f in files) {
-                            val md = java.security.MessageDigest.getInstance("SHA-256")
-                            f.open().use { ins ->
-                                while (true) {
-                                    val b = pool.take()
-                                    val n = ins.read(b)
-                                    if (n < 0) { pool.put(b); break }
-                                    if (n == 0) { pool.put(b); continue }
-                                    md.update(b, 0, n); q.put(Piece(b, n))
-                                }
-                            }
-                            q.put(Piece(null, 0, md.digest().joinToString("") { "%02x".format(it) }))
+                // the connection dropped (or the device isn't found yet): wait and try again; what arrived stays there
+                edit(key) { it.copy(state = "reconnecting", note = e.message ?: e.javaClass.simpleName) }
+                kotlinx.coroutines.delay(5000)
+            }
+            if (key in cancelled) edit(key) { it.copy(state = "failed", note = com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_cancelled), resumable = true) }
+        } finally { busy(false); sockets.remove(key) }
+    }
+
+    /** Continues a send that stopped (what the other device has is kept there). */
+    fun resume(key: String) { val (p, l, f) = outgoing[key] ?: return; send(p, l, f, resumeOf = key) }
+
+    /** Stops a send; the other device keeps what it has, so Resume can continue later. */
+    fun cancel(key: String) { cancelled += key; sockets[key]?.close() }
+
+    private fun sendOnce(key: String, peerId: String, peerName: String, label: String, files: List<OutFile>) = withPeer(peerId) { ch ->
+        sockets[key] = ch
+        if (key in cancelled) throw NoRetry(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_cancelled))
+        val total = files.sumOf { it.size }
+        val keys = files.map { fileKey(it) }
+        val arr = JSONArray(); files.forEachIndexed { i, it -> arr.put(JSONObject().put("path", it.path).put("size", it.size).put("kind", it.kind).put("key", keys[i])) }
+        val offer = JSONObject().put("t", "offer").put("label", label).put("files", arr).put("total", total)
+            .put("okey", hex(sha(keys.joinToString(",").toByteArray())).take(20)).put("block", BLOCK)
+        // the game's artwork travels with the offer, so the other side shows it while it receives
+        files.firstOrNull { it.game.isNotEmpty() }?.game?.let { g ->
+            offer.put("game", g)
+            com.nszconverter.nup.GameIcons.gameFile(app, g).takeIf { it.isFile && it.length() in 1..(256 shl 10) }
+                ?.let { offer.put("icon", android.util.Base64.encodeToString(it.readBytes(), android.util.Base64.NO_WRAP)) }
+        }
+        ch.send(offer)
+        val a = ch.recvJson()
+        if (a.optString("t") != "accept") { edit(key) { it.copy(state = "declined", note = why(a.optString("why"))) }; return@withPeer }
+        // what the other device already has of each file: checked bytes (a whole number of blocks), or -1 for a finished file
+        val have = a.optJSONArray("have").let { h -> files.indices.map { i -> h?.optLong(i, 0L) ?: 0L } }
+        var done = files.indices.sumOf { i -> if (have[i] < 0) files[i].size else have[i] }
+        val startDone = done
+        edit(key) { it.copy(state = "running", done = done, note = "") }
+        val t0 = System.nanoTime(); var shown = done
+        // a reader thread reads and fingerprints ahead (4 pieces of 1 MB, reused) while this one encrypts and sends
+        class Piece(val buf: ByteArray? = null, val n: Int = 0, val blk: String? = null, val end: Int = -1, val err: Throwable? = null)
+        val pool = java.util.concurrent.ArrayBlockingQueue<ByteArray>(4).apply { repeat(4) { add(ByteArray(1 shl 20)) } }
+        val q = java.util.concurrent.ArrayBlockingQueue<Piece>(6)
+        val reader = Thread {
+            try {
+                for ((i, f) in files.withIndex()) {
+                    if (have[i] < 0) continue
+                    f.open().use { ins ->
+                        var skip = have[i]
+                        while (skip > 0) { val n = ins.skip(skip); if (n <= 0) { if (ins.read() < 0) error("${f.path} is shorter than before"); skip-- } else skip -= n }
+                        var pos = have[i]
+                        var md = java.security.MessageDigest.getInstance("SHA-256"); var inBlock = 0L
+                        while (pos < f.size) {
+                            val b = pool.take()
+                            val want = minOf(b.size.toLong(), BLOCK - inBlock, f.size - pos).toInt()
+                            val n = ins.read(b, 0, want)
+                            if (n < 0) { pool.put(b); error("${f.path} is shorter than before") }
+                            if (n == 0) { pool.put(b); continue }
+                            md.update(b, 0, n); q.put(Piece(b, n)); pos += n; inBlock += n
+                            if (inBlock == BLOCK || pos == f.size) { q.put(Piece(blk = hex(md.digest()))); md = java.security.MessageDigest.getInstance("SHA-256"); inBlock = 0 }
                         }
-                    } catch (_: InterruptedException) {
-                    } catch (e: Throwable) { runCatching { q.put(Piece(null, 0, err = e)) } }
-                }.apply { isDaemon = true; name = "kumquat-send-read"; start() }
-                try {
-                    var i = 0
-                    while (i < files.size) {
-                        val p = q.take()
-                        p.err?.let { throw it }
-                        if (p.sha != null) { ch.send(JSONObject().put("t", "file-end").put("i", i).put("sha", p.sha)); i++; continue }
+                    }
+                    q.put(Piece(end = i))
+                }
+            } catch (_: InterruptedException) {
+            } catch (e: Throwable) { runCatching { q.put(Piece(err = e)) } }
+        }.apply { isDaemon = true; name = "kumquat-send-read"; start() }
+        try {
+            var left = files.indices.count { have[it] >= 0 }
+            while (left > 0) {
+                val p = q.take()
+                p.err?.let { throw NoRetry(it.message ?: it.javaClass.simpleName) }
+                when {
+                    p.end >= 0 -> { ch.send(JSONObject().put("t", "file-end").put("i", p.end)); left-- }
+                    p.blk != null -> ch.send(JSONObject().put("t", "blk").put("sha", p.blk))
+                    else -> {
                         ch.send(2, p.buf!!, 0, p.n); pool.put(p.buf)
                         done += p.n
                         if (done - shown >= (8 shl 20) || done == total) {   // the progress at most every 8 MB
                             shown = done
                             val secs = (System.nanoTime() - t0) / 1e9
-                            edit(key) { it.copy(done = done, speed = if (secs > 0.5) (done / secs).toLong() else 0) }
+                            edit(key) { it.copy(done = done, speed = if (secs > 0.5) ((done - startDone) / secs).toLong() else 0) }
                         }
                     }
-                } finally { reader.interrupt() }
-                ch.send(JSONObject().put("t", "sent"))
-                val r = ch.recvJson()
-                if (r.optBoolean("ok")) { edit(key) { it.copy(state = "done", done = total, note = r.optString("where")) }; log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_sent, label, peerName)) }
-                else { edit(key) { it.copy(state = "failed", note = why(r.optString("why"))) }; log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_send_failed_there, label, peerName, why(r.optString("why")))) }
+                }
             }
-        }.onFailure { e -> edit(key) { it.copy(state = "failed", note = e.message ?: e.javaClass.simpleName) }; log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_send_failed, label, e.message ?: e.javaClass.simpleName)) }
-        busy(false)
+        } finally { reader.interrupt() }
+        ch.send(JSONObject().put("t", "sent"))
+        val r = ch.recvJson()
+        if (r.optBoolean("ok")) { edit(key) { it.copy(state = "done", done = total, note = r.optString("where"), resumable = false) }; outgoing.remove(key); log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_sent, label, peerName)) }
+        else { log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_send_failed_there, label, peerName, why(r.optString("why")))); error(why(r.optString("why"))) }
+    }
+
+    // ---- receiving: where an offer goes (kept so a resumed send needs no question) and its partial files
+
+    private fun resumeSp() = app.getSharedPreferences("link_resume", Context.MODE_PRIVATE)
+    private fun partOf(dir: File, rel: String, fkey: String): File { val w = File(dir, rel); return File(w.parentFile, ".kumquat-$fkey.part") }
+    private fun sideOf(part: File) = File(part.parentFile, part.name + ".json")
+
+    /** Deletes what a stopped receive kept (its partial files), so a later send starts over. */
+    fun dropPartial(key: String) {
+        val t = _transfers.value.firstOrNull { it.key == key } ?: return
+        val o = runCatching { JSONObject(resumeSp().getString(t.resumeKey, "{}")!!) }.getOrDefault(JSONObject())
+        o.optJSONArray("parts")?.let { a -> for (i in 0 until a.length()) { val f = File(a.getString(i)); f.delete(); sideOf(f).delete() } }
+        resumeSp().edit().remove(t.resumeKey).apply()
+        edit(key) { it.copy(resumable = false, note = com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_partial_deleted)) }
     }
 
     private suspend fun receive(ch: Channel, m: JSONObject) {
         val arr = m.getJSONArray("files")
-        data class In(val path: String, val size: Long, val kind: String)
-        val files = (0 until arr.length()).map { arr.getJSONObject(it) }.map { In(safePath(it.getString("path")) ?: error("bad file name"), it.getLong("size"), it.optString("kind")) }
+        data class In(val path: String, val size: Long, val kind: String, val key: String)
+        val files = (0 until arr.length()).map { arr.getJSONObject(it) }.map {
+            In(safePath(it.getString("path")) ?: error("bad file name"), it.getLong("size"), it.optString("kind"), it.optString("key").filter { c -> c.isLetterOrDigit() }.take(40).ifEmpty { "x" + System.nanoTime() })
+        }
         val total = files.sumOf { it.size }
         val label = m.optString("label").take(120)
+        val okey = m.optString("okey").filter { it.isLetterOrDigit() }.take(40)
+        val block = m.optLong("block", BLOCK)
         val game = m.optString("game").lowercase().takeIf { Regex("^[0-9a-f]{16}$").matches(it) }.orEmpty()
         if (game.isNotEmpty()) runCatching {
             val f = com.nszconverter.nup.GameIcons.gameFile(app, game)
             val b = android.util.Base64.decode(m.optString("icon"), android.util.Base64.NO_WRAP)
             if (!f.isFile && b.isNotEmpty() && android.graphics.BitmapFactory.decodeByteArray(b, 0, b.size) != null) f.writeBytes(b)
         }
-        val pick: String? = if (com.nszconverter.util.Opts.receive == "bygame" && files.all { it.kind.isNotEmpty() }) BY_GAME else {
-            val d = CompletableDeferred<String?>()
-            _offerAsk.value = OfferAsk(ch.peer.name, label, files.size, total, files.map { it.kind }.filter { it.isNotEmpty() }.toSet(), d)
-            notifyAsk(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_ask_offer, ch.peer.name, label))
-            val p = withTimeoutOrNull(300_000) { d.await() }
-            _offerAsk.value = null; clearAsk()
-            p
-        }
+        // a send that stopped before: the same place, without asking again
+        val earlier = okey.takeIf { it.isNotEmpty() }?.let { k -> runCatching { JSONObject(resumeSp().getString(k, null) ?: "") }.getOrNull() }
+        val pick: String? = earlier?.optString("pick")?.ifEmpty { null }
+            ?: if (com.nszconverter.util.Opts.receive == "bygame" && files.all { it.kind.isNotEmpty() }) BY_GAME else {
+                val d = CompletableDeferred<String?>()
+                _offerAsk.value = OfferAsk(ch.peer.name, label, files.size, total, files.map { it.kind }.filter { it.isNotEmpty() }.toSet(), d)
+                notifyAsk(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_ask_offer, ch.peer.name, label))
+                val p = withTimeoutOrNull(300_000) { d.await() }
+                _offerAsk.value = null; clearAsk()
+                p
+            }
         if (pick == null) { ch.send(JSONObject().put("t", "decline").put("why", "declined")); return }
         // where each file goes: the picked folder, or (by game) its own game folder on this device
         val dirs = files.map { f -> File(if (pick == BY_GAME) gameFolder(f.kind) else pick) }
-        val target = dirs.distinct().singleOrNull() ?: File(pick)
         for (t in dirs.distinct()) if (!t.isDirectory && !t.mkdirs()) { ch.send(JSONObject().put("t", "decline").put("why", "nowrite:${t.absolutePath}")); return }
-        // free space per storage (game folders may sit on different cards)
+        val parts = files.mapIndexed { i, f -> partOf(dirs[i], f.path, f.key) }
+        // what's here already: checked bytes of each partial file, or -1 when that file arrived completely before
+        val have = files.indices.map { i ->
+            val side = runCatching { JSONObject(sideOf(parts[i]).readText()) }.getOrNull()
+            when {
+                side == null || !parts[i].exists() && !side.optBoolean("done") -> 0L
+                side.optBoolean("done") && File(side.optString("dst")).exists() -> -1L
+                else -> minOf(side.optLong("verified"), parts[i].length()).let { it - it % block }.coerceAtLeast(0)
+            }
+        }
+        // free space per storage (game folders may sit on different cards), for what's still to come
         fun volume(p: String) = p.split('/').filter { it.isNotEmpty() }.let { s -> if (s.getOrNull(1) == "emulated") s.take(3) else s.take(2) }.joinToString("/")
-        val need = files.indices.groupBy { volume(dirs[it].absolutePath) }
-        for ((_, idx) in need) {
+        for ((_, idx) in files.indices.groupBy { volume(dirs[it].absolutePath) }) {
             val dir = dirs[idx[0]]
             val free = runCatching { android.os.StatFs(dir.absolutePath).availableBytes }.getOrDefault(Long.MAX_VALUE)
-            if (free < idx.sumOf { files[it].size } + (64L shl 20)) { ch.send(JSONObject().put("t", "decline").put("why", "nospace:${dir.absolutePath}")); log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_no_space, label, dir.absolutePath)); return }
+            if (free < idx.sumOf { if (have[it] < 0) 0 else files[it].size - have[it] } + (64L shl 20)) {
+                ch.send(JSONObject().put("t", "decline").put("why", "nospace:${dir.absolutePath}")); log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_no_space, label, dir.absolutePath)); return
+            }
         }
+        if (okey.isNotEmpty()) resumeSp().edit().putString(okey, JSONObject().put("pick", pick).put("label", label)
+            .put("parts", JSONArray(parts.map { it.absolutePath })).toString()).apply()
+        if (earlier != null) log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_resuming, label, ch.peer.name))
         val key = "in-" + System.nanoTime()
-        _transfers.update { it + Transfer(key, ch.peer.name, label, false, total, files = files.size, game = game) }
+        var done = files.indices.sumOf { i -> if (have[i] < 0) files[i].size else have[i] }
+        val startDone = done
+        _transfers.update { it + Transfer(key, ch.peer.name, label, false, total, done = done, files = files.size, game = game, resumeKey = okey) }
         busy(true)
         val written = mutableListOf<File>()
         try {
-            ch.send(JSONObject().put("t", "accept"))
-            var done = 0L; val t0 = System.nanoTime(); var shown = 0L
-            // a writer thread writes and fingerprints while this one receives and decrypts the next pieces (reused buffers)
-            class W(val buf: ByteArray? = null, val n: Int = 0, val open: File? = null, val end: Boolean = false, val stop: Boolean = false)
+            ch.send(JSONObject().put("t", "accept").put("have", JSONArray(have)))
+            val t0 = System.nanoTime(); var shown = done
+            // a writer thread writes, checks each block against the sender's fingerprint, and notes it as safe beside the partial file
+            class W(val buf: ByteArray? = null, val n: Int = 0, val open: Int = -1, val blk: String? = null, val end: Boolean = false, val stop: Boolean = false)
             val pool = java.util.concurrent.ArrayBlockingQueue<ByteArray>(4).apply { repeat(4) { add(ByteArray((1 shl 20) + 64)) } }
-            val wq = java.util.concurrent.ArrayBlockingQueue<W>(6)
-            val results = java.util.concurrent.ArrayBlockingQueue<Result<String>>(2)
+            val wq = java.util.concurrent.ArrayBlockingQueue<W>(8)
+            val results = java.util.concurrent.ArrayBlockingQueue<Result<Long>>(2)
             val writer = Thread {
-                var o: java.io.OutputStream? = null; var md: java.security.MessageDigest? = null; var err: Throwable? = null
+                var raf: java.io.RandomAccessFile? = null; var md = java.security.MessageDigest.getInstance("SHA-256")
+                var err: Throwable? = null; var verified = 0L; var inBlock = 0L; var cur = -1
+                fun note(done: Boolean = false, dst: String = "") = runCatching {
+                    sideOf(parts[cur]).writeText(JSONObject().put("verified", verified).put("done", done).put("dst", dst).toString())
+                }
                 while (true) {
                     val w = try { wq.take() } catch (_: InterruptedException) { break }
                     if (w.stop) break
-                    if (w.open != null) { err = null; md = java.security.MessageDigest.getInstance("SHA-256"); o = runCatching { w.open.outputStream().buffered(1 shl 20) }.getOrElse { err = it; null } }
+                    if (w.open >= 0) {
+                        cur = w.open; err = null; md = java.security.MessageDigest.getInstance("SHA-256"); inBlock = 0; verified = have[cur]
+                        raf = runCatching { parts[cur].parentFile?.mkdirs(); java.io.RandomAccessFile(parts[cur], "rw").apply { setLength(verified); seek(verified) } }.getOrElse { err = it; null }
+                        if (err == null) note()
+                    }
                     if (w.buf != null) {
-                        if (err == null) runCatching { o!!.write(w.buf, 1, w.n - 1); md!!.update(w.buf, 1, w.n - 1) }.onFailure { err = it }
+                        if (err == null) runCatching { raf!!.write(w.buf, 1, w.n - 1); md.update(w.buf, 1, w.n - 1); inBlock += w.n - 1 }.onFailure { err = it }
                         pool.put(w.buf)
                     }
+                    if (w.blk != null && err == null) {
+                        if (hex(md.digest()) == w.blk) {
+                            runCatching { raf!!.fd.sync() }   // on storage before it's noted as safe
+                            verified += inBlock; note()
+                        } else { err = IllegalStateException("a piece of ${files[cur].path} arrived damaged"); runCatching { raf!!.setLength(verified) } }
+                        md = java.security.MessageDigest.getInstance("SHA-256"); inBlock = 0
+                    }
                     if (w.end) {
-                        runCatching { o?.close() }.onFailure { if (err == null) err = it }
-                        results.put(err?.let { Result.failure(it) } ?: Result.success(md!!.digest().joinToString("") { "%02x".format(it) }))
-                        o = null
+                        runCatching { raf?.close() }.onFailure { if (err == null) err = it }
+                        results.put(err?.let { Result.failure(it) } ?: Result.success(verified)); raf = null
                     }
                 }
-                runCatching { o?.close() }
+                runCatching { raf?.close() }
             }.apply { isDaemon = true; name = "kumquat-recv-write"; start() }
             try {
-            for ((i, f) in files.withIndex()) {
-                val wanted = File(dirs[i], f.path)
-                // a file with that name already there: Devices › When a file exists
-                val skip = wanted.exists() && com.nszconverter.util.Opts.onExists == "skip"
-                val dst = when { skip -> File(wanted.parentFile, wanted.name + ".kumquat-skip"); com.nszconverter.util.Opts.onExists == "replace" -> wanted; else -> unique(wanted) }
-                dst.parentFile?.mkdirs()
-                val part = File(dst.parentFile, dst.name + ".kumquat-part")
-                var got = 0L
-                wq.put(W(open = part))
-                while (got < f.size) {
-                    val b = pool.take()
-                    val m = ch.recvInto(b)
-                    if (b[0].toInt() != 2) { pool.put(b); error("the other side stopped sending") }
-                    if (got + (m - 1) > f.size) { pool.put(b); error("more data than announced") }
-                    wq.put(W(b, m)); got += m - 1; done += m - 1
-                    if (done - shown >= (8 shl 20) || done == total) {   // the progress at most every 8 MB
-                        shown = done
-                        val secs = (System.nanoTime() - t0) / 1e9
-                        edit(key) { it.copy(done = done, speed = if (secs > 0.5) (done / secs).toLong() else 0) }
+                for ((i, f) in files.withIndex()) {
+                    if (have[i] < 0) continue   // arrived completely before
+                    wq.put(W(open = i))
+                    var got = have[i]
+                    while (true) {
+                        val b = pool.take()
+                        val n = ch.recvInto(b)
+                        if (b[0].toInt() == 2) {
+                            if (got + (n - 1) > f.size) { pool.put(b); error("more data than announced") }
+                            wq.put(W(b, n)); got += n - 1; done += n - 1
+                            if (done - shown >= (8 shl 20) || done == total) {   // the progress at most every 8 MB
+                                shown = done
+                                val secs = (System.nanoTime() - t0) / 1e9
+                                edit(key) { it.copy(done = done, speed = if (secs > 0.5) ((done - startDone) / secs).toLong() else 0) }
+                            }
+                            continue
+                        }
+                        val msg = JSONObject(String(b, 1, n - 1)); pool.put(b)
+                        when (msg.optString("t")) {
+                            "blk" -> wq.put(W(blk = msg.optString("sha")))
+                            "file-end" -> { require(msg.optInt("i") == i) { "transfer out of step" }; break }
+                            else -> error("transfer out of step")
+                        }
                     }
+                    wq.put(W(end = true))
+                    val verified = results.take().getOrThrow()
+                    require(verified == f.size) { "${f.path} arrived incomplete" }
+                    // in place: Devices › When a file with that name is already there
+                    val wanted = File(dirs[i], f.path)
+                    val dst = when {
+                        wanted.exists() && com.nszconverter.util.Opts.onExists == "skip" -> null
+                        com.nszconverter.util.Opts.onExists == "replace" -> wanted
+                        else -> unique(wanted)
+                    }
+                    if (dst == null) { parts[i].delete(); sideOf(parts[i]).delete(); continue }   // received and checked, then dropped
+                    // Replace: the old file is moved aside first and removed only once the new one is in place
+                    val aside = if (dst.exists()) File(dst.parentFile, dst.name + ".kumquat-old").also { it.delete(); if (!dst.renameTo(it)) error("couldn't replace ${dst.name}") } else null
+                    if (!parts[i].renameTo(dst)) { aside?.renameTo(dst); error("couldn't save ${dst.name}") }
+                    aside?.delete()
+                    runCatching { sideOf(parts[i]).writeText(JSONObject().put("verified", f.size).put("done", true).put("dst", dst.absolutePath).toString()) }
+                    written += dst
                 }
-                wq.put(W(end = true))
-                val end = ch.recvJson()
-                require(end.optString("t") == "file-end" && end.optInt("i") == i) { "transfer out of step" }
-                val sum = results.take().getOrElse { part.delete(); throw it }
-                if (sum != end.optString("sha")) { part.delete(); error("${f.path} arrived damaged") }
-                if (skip) { part.delete(); continue }   // received and checked, then dropped: the one there stays
-                // Replace: the old file is moved aside first and removed only once the new one is in place
-                val aside = if (dst.exists()) File(dst.parentFile, dst.name + ".kumquat-old").also { it.delete(); if (!dst.renameTo(it)) { part.delete(); error("couldn't replace ${dst.name}") } } else null
-                if (!part.renameTo(dst)) { aside?.renameTo(dst); part.delete(); error("couldn't save ${dst.name}") }
-                aside?.delete()
-                written += dst
-            }
             } finally { runCatching { wq.put(W(stop = true)) }; writer.join(5000) }
             require(ch.recvJson().optString("t") == "sent") { "transfer out of step" }
+            // all here: the resume notes go
+            parts.forEach { sideOf(it).delete() }
+            if (okey.isNotEmpty()) resumeSp().edit().remove(okey).apply()
             val where = dirs.distinct().joinToString(", ") { it.absolutePath }
             ch.send(JSONObject().put("t", "saved").put("ok", true).put("where", where))
             edit(key) { it.copy(state = "done", done = total, note = where, art = written.firstOrNull { it.extension.lowercase() in setOf("nup", "nsz", "nsp", "xci", "xcz") }?.absolutePath.orEmpty()) }
             log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_received, label, ch.peer.name, where))
         } catch (e: Exception) {
-            dirs.distinct().forEach { t -> t.walkTopDown().maxDepth(4).filter { it.name.endsWith(".kumquat-part") }.forEach { it.delete() } }
+            // what was checked stays (partial files and their notes): the same send continues from there
             runCatching { ch.send(JSONObject().put("t", "saved").put("ok", false).put("why", e.message ?: "failed")) }
-            edit(key) { it.copy(state = "failed", note = e.message ?: e.javaClass.simpleName) }
+            val kept = parts.any { it.exists() && it.length() > 0 }
+            edit(key) { it.copy(state = "failed", note = (e.message ?: e.javaClass.simpleName) + if (kept) " · " + com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_partial_kept) else "", resumable = kept) }
             log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_receive_failed, label, e.message ?: e.javaClass.simpleName) + if (written.isNotEmpty()) " " + com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_kept_before, written.size) else "")
         } finally { busy(false) }
     }
@@ -639,7 +767,7 @@ object Link {
 
     private fun edit(key: String, f: (Transfer) -> Transfer) = _transfers.update { l -> l.map { if (it.key == key) f(it) else it } }
 
-    fun clearFinished() = _transfers.update { l -> l.filter { it.state == "running" || it.state == "waiting" } }
+    fun clearFinished() = _transfers.update { l -> l.filter { it.state == "running" || it.state == "waiting" || it.state == "reconnecting" || it.resumable } }
 
     /** Keeps the app, CPU and Wi-Fi awake while anything is sent or received. */
     private fun busy(on: Boolean) {
@@ -662,7 +790,7 @@ object Link {
             for (c in d.listFiles()) {
                 val p = if (rel.isEmpty()) c.name.orEmpty() else rel + "/" + c.name
                 if (c.isDirectory) walk(c, p)
-                else out += OutFile(p, c.length(), "") { ctx.contentResolver.openInputStream(c.uri) ?: error("can't read ${c.name}") }
+                else out += OutFile(p, c.length(), "", stamp = c.lastModified()) { ctx.contentResolver.openInputStream(c.uri) ?: error("can't read ${c.name}") }
             }
         }
         walk(root, root.name.orEmpty().ifEmpty { "folder" })
@@ -674,7 +802,8 @@ object Link {
         ctx.contentResolver.query(u, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME, android.provider.OpenableColumns.SIZE), null, null, null)?.use { c ->
             if (c.moveToFirst()) { name = c.getString(0) ?: name; size = if (c.isNull(1)) 0 else c.getLong(1) }
         }
-        OutFile(name, size, "") { ctx.contentResolver.openInputStream(u) ?: error("can't read $name") }
+        val stamp = runCatching { ctx.contentResolver.query(u, arrayOf(android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED), null, null, null)?.use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else 0L } }.getOrNull() ?: 0L
+        OutFile(name, size, "", stamp = stamp) { ctx.contentResolver.openInputStream(u) ?: error("can't read $name") }
     }
 
     internal fun runAsync(block: suspend () -> Unit) = scope.launch { block() }

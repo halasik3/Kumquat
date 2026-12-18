@@ -1314,4 +1314,12 @@
     <string name="opt_visible_screens_note">两台设备都需要打开“设备”或“存档”。</string>
     <string name="opt_visible_open_note">在 Kumquat 的任何界面上；发送或配对请求会在你所在的位置弹出。</string>
     <string name="opt_visible_always_note">也在后台，开启时显示通知。请求会以通知形式到达；选择“游戏放入游戏文件夹”时，游戏会直接接收而不询问。会多用一点电量。</string>
+    <string name="link_cancelled">已取消</string>
+    <string name="link_partial_deleted">已删除部分文件</string>
+    <string name="link_partial_kept">已收到的部分会保留：再次发送会继续</string>
+    <string name="link_l_resuming">从中断处继续接收来自 %2$s 的 %1$s</string>
+    <string name="link_reconnecting">连接中断，正在重新连接… 已保留 %1$s / %2$s</string>
+    <string name="link_resume">继续</string>
+    <string name="link_cancel_send">停止</string>
+    <string name="link_delete_partial">删除部分文件</string>
 </resources>

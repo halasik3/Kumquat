@@ -1314,4 +1314,12 @@
     <string name="opt_visible_screens_note">兩台裝置都需要開啟「裝置」或「存檔」。</string>
     <string name="opt_visible_open_note">在 Kumquat 的任何畫面上；傳送或配對請求會在你所在的位置彈出。</string>
     <string name="opt_visible_always_note">也在背景中，開啟時顯示通知。請求會以通知形式到達；選擇「遊戲放入遊戲資料夾」時，遊戲會直接接收而不詢問。會多用一點電量。</string>
+    <string name="link_cancelled">已取消</string>
+    <string name="link_partial_deleted">已刪除部分檔案</string>
+    <string name="link_partial_kept">已收到的部分會保留：再次傳送會繼續</string>
+    <string name="link_l_resuming">從中斷處繼續接收來自 %2$s 的 %1$s</string>
+    <string name="link_reconnecting">連線中斷，正在重新連線… 已保留 %1$s / %2$s</string>
+    <string name="link_resume">繼續</string>
+    <string name="link_cancel_send">停止</string>
+    <string name="link_delete_partial">刪除部分檔案</string>
 </resources>

@@ -1328,4 +1328,12 @@
     <string name="opt_visible_screens_note">Ambos dispositivos necesitan Dispositivos o Partidas guardadas abierto.</string>
     <string name="opt_visible_open_note">En cualquier pantalla de Kumquat; una solicitud de envío o emparejamiento aparece donde estés.</string>
     <string name="opt_visible_always_note">También en segundo plano, con una notificación mientras esté activo. Las solicitudes llegan como notificaciones; con Juegos a sus carpetas, los juegos se reciben sin preguntar. Usa un poco más de batería.</string>
+    <string name="link_cancelled">Cancelado</string>
+    <string name="link_partial_deleted">Archivo parcial borrado</string>
+    <string name="link_partial_kept">lo que llegó se conserva: enviarlo de nuevo continúa</string>
+    <string name="link_l_resuming">Continuando %1$s de %2$s donde se detuvo</string>
+    <string name="link_reconnecting">Conexión perdida, reconectando… %1$s de %2$s conservados</string>
+    <string name="link_resume">Reanudar</string>
+    <string name="link_cancel_send">Detener</string>
+    <string name="link_delete_partial">Borrar archivo parcial</string>
 </resources>

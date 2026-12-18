@@ -2467,4 +2467,12 @@
     <string name="opt_visible_screens_note">Both devices need Devices or Saves open.</string>
     <string name="opt_visible_open_note">On any screen of Kumquat; a send or pairing request pops up wherever you are.</string>
     <string name="opt_visible_always_note">Also in the background, with a notification while it\'s on. Requests then arrive as notifications; with Games into game folders, games are received without asking. Uses a little more battery.</string>
+    <string name="link_cancelled">Cancelled</string>
+    <string name="link_partial_deleted">Partial file deleted</string>
+    <string name="link_partial_kept">what arrived is kept: sending it again continues</string>
+    <string name="link_l_resuming">Continuing %1$s from %2$s where it stopped</string>
+    <string name="link_reconnecting">Connection lost, reconnecting… %1$s of %2$s kept</string>
+    <string name="link_resume">Resume</string>
+    <string name="link_cancel_send">Stop</string>
+    <string name="link_delete_partial">Delete partial file</string>
 </resources>

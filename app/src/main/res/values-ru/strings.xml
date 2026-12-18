@@ -1357,4 +1357,12 @@
     <string name="opt_visible_screens_note">На обоих устройствах должны быть открыты «Устройства» или «Сохранения».</string>
     <string name="opt_visible_open_note">На любом экране Kumquat; запрос на отправку или сопряжение появится там, где вы находитесь.</string>
     <string name="opt_visible_always_note">Также в фоне, с уведомлением, пока включено. Запросы тогда приходят уведомлениями; с «Игры в папки игр» игры принимаются без вопроса. Расходует немного больше батареи.</string>
+    <string name="link_cancelled">Отменено</string>
+    <string name="link_partial_deleted">Частичный файл удалён</string>
+    <string name="link_partial_kept">полученное сохранено: повторная отправка продолжит</string>
+    <string name="link_l_resuming">Продолжаю %1$s от %2$s с места остановки</string>
+    <string name="link_reconnecting">Связь потеряна, переподключаюсь… сохранено %1$s из %2$s</string>
+    <string name="link_resume">Продолжить</string>
+    <string name="link_cancel_send">Остановить</string>
+    <string name="link_delete_partial">Удалить частичный файл</string>
 </resources>

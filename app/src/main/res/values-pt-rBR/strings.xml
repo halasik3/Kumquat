@@ -1328,4 +1328,12 @@
     <string name="opt_visible_screens_note">Os dois aparelhos precisam de Dispositivos ou Saves aberto.</string>
     <string name="opt_visible_open_note">Em qualquer tela do Kumquat; um pedido de envio ou pareamento aparece onde você estiver.</string>
     <string name="opt_visible_always_note">Também em segundo plano, com uma notificação enquanto estiver ativo. Os pedidos chegam como notificações; com Jogos nas pastas de jogos, os jogos são recebidos sem perguntar. Usa um pouco mais de bateria.</string>
+    <string name="link_cancelled">Cancelado</string>
+    <string name="link_partial_deleted">Arquivo parcial apagado</string>
+    <string name="link_partial_kept">o que chegou é mantido: enviar de novo continua</string>
+    <string name="link_l_resuming">Continuando %1$s de %2$s de onde parou</string>
+    <string name="link_reconnecting">Conexão perdida, reconectando… %1$s de %2$s mantidos</string>
+    <string name="link_resume">Retomar</string>
+    <string name="link_cancel_send">Parar</string>
+    <string name="link_delete_partial">Apagar arquivo parcial</string>
 </resources>
