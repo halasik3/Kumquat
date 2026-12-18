@@ -54,7 +54,7 @@
     <string name="notif_channel_name">Ход очереди</string>
     <string name="notif_channel_desc">Текущая задача и сколько ждут</string>
     <string name="notif_title_running">Конвертация %1$d/%2$d</string>
-    <string name="settings_compression_level">Уровень сжатия: %1$d</string>
+    <string name="settings_compression_level">Уровень сжатия .nsz: %1$d</string>
     <string name="settings_compression_level_hint">18 — значение nsz по умолчанию. Более высокие уровни намного медленнее, а файлы меньше лишь на несколько %.</string>
     <string name="queue_now_1_s">Сейчас · %1$s</string>
     <string name="queue_1_running_1_s_waiting">1 выполняется · ждут: %1$s</string>

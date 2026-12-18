@@ -54,7 +54,7 @@
     <string name="notif_channel_name">Progreso de la cola</string>
     <string name="notif_channel_desc">La tarea en curso y cuántas esperan</string>
     <string name="notif_title_running">Convirtiendo %1$d/%2$d</string>
-    <string name="settings_compression_level">Nivel de compresión: %1$d</string>
+    <string name="settings_compression_level">Nivel de compresión .nsz: %1$d</string>
     <string name="settings_compression_level_hint">18 es el valor por defecto de nsz. Los niveles más altos son mucho más lentos para archivos solo un pequeño % más pequeños.</string>
     <string name="queue_now_1_s">Ahora · %1$s</string>
     <string name="queue_1_running_1_s_waiting">1 en curso · %1$s en espera</string>

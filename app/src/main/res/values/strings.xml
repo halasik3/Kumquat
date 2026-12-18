@@ -126,7 +126,7 @@
 
     <!-- Common -->
     <!-- where: Settings · %1$d = from the code: level.roundToInt() -->
-    <string name="settings_compression_level">Compression level: %1$d</string>
+    <string name="settings_compression_level">.nsz compression level: %1$d</string>
     <!-- where: Settings -->
     <string name="settings_compression_level_hint">18 is the nsz default. Higher levels are much slower for a few % smaller files.</string>
 

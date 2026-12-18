@@ -54,7 +54,7 @@
     <string name="notif_channel_name">Postęp kolejki</string>
     <string name="notif_channel_desc">Bieżące zadanie i liczba oczekujących</string>
     <string name="notif_title_running">Konwersja %1$d/%2$d</string>
-    <string name="settings_compression_level">Poziom kompresji: %1$d</string>
+    <string name="settings_compression_level">Poziom kompresji .nsz: %1$d</string>
     <string name="settings_compression_level_hint">18 to domyślny poziom nsz. Wyższe poziomy są dużo wolniejsze, a pliki mniejsze tylko o kilka %.</string>
     <string name="queue_now_1_s">Teraz · %1$s</string>
     <string name="queue_1_running_1_s_waiting">1 w toku · %1$s czeka</string>

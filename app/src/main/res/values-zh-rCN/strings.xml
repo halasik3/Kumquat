@@ -54,7 +54,7 @@
     <string name="notif_channel_name">队列进度</string>
     <string name="notif_channel_desc">正在运行的任务及等待中的数量</string>
     <string name="notif_title_running">正在转换 %1$d/%2$d</string>
-    <string name="settings_compression_level">压缩等级：%1$d</string>
+    <string name="settings_compression_level">.nsz 压缩等级：%1$d</string>
     <string name="settings_compression_level_hint">18 是 nsz 的默认值。更高的等级慢得多，文件只小几 %。</string>
     <string name="queue_now_1_s">当前 · %1$s</string>
     <string name="queue_1_running_1_s_waiting">1 个运行中 · %1$s 个等待中</string>

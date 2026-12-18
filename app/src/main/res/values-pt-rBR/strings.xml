@@ -54,7 +54,7 @@
     <string name="notif_channel_name">Progresso da fila</string>
     <string name="notif_channel_desc">A tarefa em andamento e quantas estão esperando</string>
     <string name="notif_title_running">Convertendo %1$d/%2$d</string>
-    <string name="settings_compression_level">Nível de compressão: %1$d</string>
+    <string name="settings_compression_level">Nível de compressão .nsz: %1$d</string>
     <string name="settings_compression_level_hint">18 é o padrão do nsz. Níveis mais altos são muito mais lentos para arquivos só alguns % menores.</string>
     <string name="queue_now_1_s">Agora · %1$s</string>
     <string name="queue_1_running_1_s_waiting">1 em andamento · %1$s esperando</string>
