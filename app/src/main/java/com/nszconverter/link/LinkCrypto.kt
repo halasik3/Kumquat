@@ -85,27 +85,54 @@ class Channel private constructor(
 ) : java.io.Closeable {
     private var sendN = 0L; private var recvN = 0L
     private val sendLock = Any()
+    // one cipher and one buffer per direction, reused for every frame (a new nonce each time)
+    private val enc = Cipher.getInstance("AES/GCM/NoPadding"); private val dec = Cipher.getInstance("AES/GCM/NoPadding")
+    private val sendSpec = SecretKeySpec(sendKey, "AES"); private val recvSpec = SecretKeySpec(recvKey, "AES")
+    private var outBuf = ByteArray(0); private var inBuf = ByteArray(0)
+    private val kindByte = ByteArray(1)
 
     private fun nonce(n: Long) = ByteArray(12).also { for (i in 0 until 8) it[4 + i] = (n ushr (56 - 8 * i)).toByte() }
 
-    /** kind 1: a JSON message, kind 2: file data. */
-    fun send(kind: Int, body: ByteArray) = synchronized(sendLock) {
-        val c = Cipher.getInstance("AES/GCM/NoPadding")
-        c.init(Cipher.ENCRYPT_MODE, SecretKeySpec(sendKey, "AES"), GCMParameterSpec(128, nonce(sendN++)))
-        val enc = c.doFinal(byteArrayOf(kind.toByte()) + body)
-        out.writeInt(enc.size); out.write(enc); out.flush()
+    /** kind 1: a JSON message, kind 2: file data ([len] bytes of [body] from [off]). */
+    fun send(kind: Int, body: ByteArray, off: Int = 0, len: Int = body.size) = synchronized(sendLock) {
+        enc.init(Cipher.ENCRYPT_MODE, sendSpec, GCMParameterSpec(128, nonce(sendN++)))
+        val need = enc.getOutputSize(len + 1)
+        if (outBuf.size < need) outBuf = ByteArray(need)
+        kindByte[0] = kind.toByte()
+        var n = enc.update(kindByte, 0, 1, outBuf, 0)
+        n += enc.doFinal(body, off, len, outBuf, n)
+        out.writeInt(n); out.write(outBuf, 0, n); out.flush()
     }
 
     fun send(msg: JSONObject) = send(1, msg.toString().toByteArray())
 
-    /** (kind, body). Throws when the connection ends or a frame was changed on the way. */
-    fun recv(): Pair<Int, ByteArray> {
+    /** Max plaintext of one frame (file data is sent in 1 MB pieces). */
+    val frameMax = (8 shl 20)
+
+    /**
+     * The next frame decrypted into [into] (no new buffers): returns its length; into[0] is the kind (1 message, 2 data), the rest
+     * follows. [into] must hold the frame (a data piece: 1 MB + 1). Throws when the connection ends or a frame was changed.
+     */
+    fun recvInto(into: ByteArray): Int {
+        val n = readFrame()
+        require(into.size >= dec.getOutputSize(n)) { "frame larger than expected" }
+        return dec.doFinal(inBuf, 0, n, into, 0)
+    }
+
+    /** Reads the next frame into inBuf and readies the cipher for it; returns its length. */
+    private fun readFrame(): Int {
         val n = inp.readInt()
-        require(n in 17..(8 shl 20)) { "bad frame" }
-        val buf = ByteArray(n); inp.readFully(buf)
-        val c = Cipher.getInstance("AES/GCM/NoPadding")
-        c.init(Cipher.DECRYPT_MODE, SecretKeySpec(recvKey, "AES"), GCMParameterSpec(128, nonce(recvN++)))
-        val plain = c.doFinal(buf)
+        require(n in 17..frameMax) { "bad frame" }
+        if (inBuf.size < n) inBuf = ByteArray(n)
+        inp.readFully(inBuf, 0, n)
+        dec.init(Cipher.DECRYPT_MODE, recvSpec, GCMParameterSpec(128, nonce(recvN++)))
+        return n
+    }
+
+    /** (kind, body) as new arrays, sized to the frame: for messages and small pieces. */
+    fun recv(): Pair<Int, ByteArray> {
+        val n = readFrame()   // first: it may give inBuf a bigger array
+        val plain = dec.doFinal(inBuf, 0, n)
         return plain[0].toInt() to plain.copyOfRange(1, plain.size)
     }
 

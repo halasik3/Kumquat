@@ -42,11 +42,14 @@ object IndexSync {
     }
 
     private fun giveFiles(ch: Channel, files: List<File>) {
+        val buf = ByteArray(1 shl 20)
         for (f in files) {
-            val b = f.readBytes()
-            ch.send(JSONObject().put("t", "idx-file").put("name", f.name).put("size", b.size))
-            var o = 0
-            while (o < b.size) { val n = minOf(1 shl 20, b.size - o); ch.send(2, b.copyOfRange(o, o + n)); o += n }
+            // streamed in pieces, not loaded whole
+            val size = f.length().toInt()
+            ch.send(JSONObject().put("t", "idx-file").put("name", f.name).put("size", size))
+            var left = size
+            f.inputStream().use { ins -> while (left > 0) { val n = ins.read(buf, 0, minOf(buf.size, left)); if (n <= 0) break; ch.send(2, buf, 0, n); left -= n } }
+            require(left == 0) { "${f.name} changed while sending" }
         }
         ch.send(JSONObject().put("t", "idx-end"))
     }

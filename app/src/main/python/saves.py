@@ -66,6 +66,55 @@ def _sha(p):
     return h.hexdigest()
 
 
+# fingerprints of files already read: path → (size, mtime_ns, sha256, inode). A file whose size and time are unchanged isn't read again.
+_SHA = {}
+_SEEN = set()
+_CACHE = None
+_DIRTY = False
+
+
+def set_cache(path):
+    """Where the fingerprints are kept between runs (read once)."""
+    global _CACHE, _SHA
+    if _CACHE == path:
+        return
+    _CACHE = path
+    try:
+        with open(path, encoding="utf-8") as f:
+            _SHA = {k: tuple(v) for k, v in json.load(f).items()}
+    except Exception:  # noqa
+        _SHA = {}
+
+
+def save_cache():
+    """Writes the fingerprints out; only files seen this run are kept once the list grows big."""
+    global _DIRTY, _SHA
+    if not _CACHE or not _DIRTY:
+        return
+    if len(_SHA) > 20000:
+        _SHA = {k: v for k, v in _SHA.items() if k in _SEEN}
+    try:
+        tmp = _CACHE + ".new"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(_SHA, f)
+        os.replace(tmp, _CACHE)
+        _DIRTY = False
+    except Exception:  # noqa
+        pass
+
+
+def _sha_of(p, st):
+    global _DIRTY
+    _SEEN.add(p)
+    v = _SHA.get(p)
+    if v and len(v) == 4 and v[0] == st.st_size and v[1] == st.st_mtime_ns and v[3] == st.st_ino:
+        return v[2]
+    h = _sha(p)
+    _SHA[p] = (st.st_size, st.st_mtime_ns, h, st.st_ino)
+    _DIRTY = True
+    return h
+
+
 def _info(main, device):
     """The save's fingerprint (paths, sizes and contents of both parts), size, file count and newest file time."""
     h = hashlib.sha256()
@@ -74,7 +123,7 @@ def _info(main, device):
     for part, d in (("main", main), ("device", device)):
         for rel, p in _files(d):
             st = os.stat(p)
-            h.update(f"{part}/{rel}\0{st.st_size}\0{_sha(p)}\n".encode())
+            h.update(f"{part}/{rel}\0{st.st_size}\0{_sha_of(p, st)}\n".encode())
             n += 1
             size += st.st_size
             newest = max(newest, st.st_mtime)

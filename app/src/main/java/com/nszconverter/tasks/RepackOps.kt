@@ -21,7 +21,7 @@ object RepackOps {
         TaskQueue.markResumable()
         val r = org.json.JSONObject(kotlinx.coroutines.runBlocking {
             Progress.polling(Progress::nupTools) {
-                com.chaquo.python.Python.getInstance().getModule("nup_tools").callAttr("extract_nup", file.absolutePath, dest.absolutePath, listOf("base", "updates", "dlc").filter { it in parts }.joinToString(",")).toString()
+                com.chaquo.python.com.nszconverter.util.Py.get().getModule("nup_tools").callAttr("extract_nup", file.absolutePath, dest.absolutePath, listOf("base", "updates", "dlc").filter { it in parts }.joinToString(",")).toString()
             }
         })
         TaskQueue.markResumable(false)
@@ -44,7 +44,7 @@ object RepackOps {
         val threads = com.nszconverter.util.Opts.threadsOr(2, 8)
         val r = kotlinx.coroutines.runBlocking {
             Progress.polling(Progress::nupTools) {
-                JSONObject(Python.getInstance().getModule("nup_to_nsz").callAttr("convert", nup.absolutePath, outDir, 18, threads, keysPath).toString())
+                JSONObject(com.nszconverter.util.Py.get().getModule("nup_to_nsz").callAttr("convert", nup.absolutePath, outDir, 18, threads, keysPath).toString())
             }
         }
         if (!r.optBoolean("ok")) error(r.optString("error"))
@@ -61,7 +61,7 @@ object RepackOps {
         val need = if (compress) file.length() / 2 else file.length() * 2
         val f = free(outDir)
         if (f in 0 until need) fail("Not enough free space in ${File(outDir).name}: about ${human(need)} needed, ${human(f)} free.", Tr.s(R.string.jobwork_not_enough_free_space_in_1, File(outDir).name, human(need), human(f)))
-        val conv = Python.getInstance().getModule("converter")
+        val conv = com.nszconverter.util.Py.get().getModule("converter")
         conv.callAttr("setup_keys", keysPath)
         val tmp = File(outDir, ".kumquat_tmp_${System.nanoTime()}").apply { mkdirs() }
         try {

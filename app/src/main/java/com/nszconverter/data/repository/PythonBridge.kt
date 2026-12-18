@@ -11,7 +11,7 @@ import javax.inject.Singleton
 @Singleton
 class PythonBridge @Inject constructor() {
 
-    private val converter: PyObject get() = Python.getInstance().getModule("converter")
+    private val converter: PyObject get() = com.nszconverter.util.Py.get().getModule("converter")
 
     suspend fun validateKeys(localPath: String): KeysStatus = withContext(Dispatchers.IO) {
         val res = converter.callAttr("validate_keys", localPath)

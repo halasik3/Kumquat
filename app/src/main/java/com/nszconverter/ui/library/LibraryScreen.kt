@@ -172,7 +172,7 @@ class LibraryViewModel(app: android.app.Application) : androidx.lifecycle.Androi
 
     private fun scan(): List<LibGame> {
         val out = mutableListOf<LibGame>()
-        val tools by lazy { Python.getInstance().getModule("nup_tools") }
+        val tools by lazy { com.nszconverter.util.Py.get().getModule("nup_tools") }
         val seen = HashSet<String>()
         for (f in FileFinder.nups(ctx)) {
             seen += LibCache.key(f)
@@ -588,7 +588,7 @@ private fun portWords(g: LibGame): String {
 /** (kind, title id, "1.2.0 · 3.1 GB") per package / title. */
 private fun insideOf(ctx: Context, g: LibGame): List<Triple<Int, String, String>> =
     if (g.format == "nup") {
-        val r = JSONObject(Python.getInstance().getModule("nup_edit").callAttr("describe", g.path).toString())
+        val r = JSONObject(com.nszconverter.util.Py.get().getModule("nup_edit").callAttr("describe", g.path).toString())
         val a = r.getJSONArray("packages")
         (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
             val v = o.optString("display_version").ifEmpty { "v${o.getLong("version")}" }

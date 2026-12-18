@@ -65,7 +65,7 @@ object UpdateFinder {
             val nups = FileFinder.nups(ctx)
             if (nups.isEmpty()) { _found.value = emptyList(); return@withContext }
             val all = FileFinder.allTitles(ctx, keys.absolutePath)
-            val tools = Python.getInstance().getModule("nup_tools")
+            val tools = com.nszconverter.util.Py.get().getModule("nup_tools")
             val dismissed = prefs(ctx).getStringSet("dismissed", emptySet()).orEmpty()
             val out = mutableListOf<Found>()
             for (n in nups) {

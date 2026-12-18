@@ -33,11 +33,8 @@ class NSZConverterApp : Application(), Configuration.Provider {
         com.nszconverter.util.Leftovers.sweepOnStart(this)
     }
 
-    private fun initPython() {
-        if (!Python.isStarted()) {
-            Python.start(AndroidPlatform(this))
-        }
-    }
+    /** In the background: the first screen doesn't wait for it (Py.get waits where Python is needed). */
+    private fun initPython() = com.nszconverter.util.Py.start(this)
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

@@ -241,7 +241,7 @@ class CleanupViewModel @Inject constructor(
         (com.nszconverter.util.GlobalFolders.all(context) + st.folders).distinct().forEach { walk(File(it), 0, files) }
         files.sortBy { it.absolutePath }
         val seen = HashSet<String>(); files.retainAll { seen.add(it.canonicalPath) }   // nested folders: each file once
-        val tools = Python.getInstance().getModule("nup_tools")
+        val tools = com.nszconverter.util.Py.get().getModule("nup_tools")
         val keysErr = if (fileManager.keysFile().exists()) NupNative.loadKeys(fileManager.keysFile().absolutePath) else com.nszconverter.util.Tr.s(com.nszconverter.R.string.jobwork_prod_keys_isn_t_set_up)
         if (keysErr.isNotEmpty() && files.any { it.extension.lowercase() != "nup" }) log(Tr.s(R.string.cleanwork_keys_1_s_game_files_can, keysErr))
         for ((n, f) in files.withIndex()) {
@@ -272,7 +272,7 @@ class CleanupViewModel @Inject constructor(
             _state.update { it.copy(status = Tr.s(R.string.cleanwork_reading_eden)) }
             runCatching {
                 val tree = eden.load(Uri.parse(u)) { msg -> _state.update { it.copy(status = msg) } }
-                val r = JSONObject(Python.getInstance().getModule("eden_export").callAttr("scan", tree.requestJson, fileManager.keysFile().absolutePath).toString())
+                val r = JSONObject(com.nszconverter.util.Py.get().getModule("eden_export").callAttr("scan", tree.requestJson, fileManager.keysFile().absolutePath).toString())
                 if (!r.optBoolean("ok")) error(r.optString("error"))
                 val a = r.getJSONArray("titles")
                 edenTitles = (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
@@ -449,8 +449,8 @@ class CleanupViewModel @Inject constructor(
                     }
                     // base packages out of .nups first (an Edit of each; the update in it is the whole game)
                     val bases = chosen.filter { it.action == Action.REMOVE_BASE }
-                    val edit = Python.getInstance().getModule("nup_edit")
-                    val json = Python.getInstance().getModule("json")
+                    val edit = com.nszconverter.util.Py.get().getModule("nup_edit")
+                    val json = com.nszconverter.util.Py.get().getModule("json")
                     for ((n, c) in bases.withIndex()) {
                         val f = File(c.holder.path ?: continue)
                         val idx = c.holder.keptBase?.first ?: continue

@@ -99,7 +99,10 @@ class SavesViewModel @Inject constructor(
     private val sp = context.getSharedPreferences("saves", Context.MODE_PRIVATE)
     private val _state = MutableStateFlow(SavesUiState())
     val state = _state.asStateFlow()
-    private val py get() = Python.getInstance().getModule("saves").also { it.callAttr("set_keep", com.nszconverter.util.Opts.saveBackups) }
+    private val py get() = com.nszconverter.util.Py.get().getModule("saves").also {
+        it.callAttr("set_keep", com.nszconverter.util.Opts.saveBackups)
+        it.callAttr("set_cache", File(context.cacheDir, "saves-fingerprints.json").absolutePath)   // read once
+    }
     private val staging get() = File(context.cacheDir, "saves-staging")
 
     init {
@@ -207,7 +210,9 @@ class SavesViewModel @Inject constructor(
     }
 
     /** [only]: these game keys alone (else everything). */
-    private fun read(only: Set<String>? = null): List<SaveRow> {
+    private fun read(only: Set<String>? = null): List<SaveRow> = try { readAll(only) } finally { runCatching { py.callAttr("save_cache") } }
+
+    private fun readAll(only: Set<String>? = null): List<SaveRow> {
         val st = _state.value
         // Eden
         var edenRows = emptyMap<String, Pair<String, SaveSide?>>()

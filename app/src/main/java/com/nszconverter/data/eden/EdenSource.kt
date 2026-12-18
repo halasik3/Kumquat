@@ -265,26 +265,43 @@ class EdenSource @Inject constructor(
         }
 
         /** A game's save copied out into dest/main and dest/device (each only when Eden has it); false when Eden has neither. */
+        /** Folder listings of this read, so each folder is asked for once (cleared by every write). */
+        private val listed = HashMap<String, List<Doc>>()
+        private fun kids(id: String) = listed.getOrPut(id) { fs.children(id) }
+        private fun kid(id: String, name: String) = kids(id).firstOrNull { it.name.equals(name, ignoreCase = true) }
+
+        /**
+         * Eden's save of [tid] as plain files in dest/main and dest/device. [dest] is kept between reads: a file with the same size
+         * and time as its copy there isn't copied again, files Eden no longer has are removed, a part Eden lacks is removed.
+         */
         fun copyOut(userId: String, tid: String, dest: java.io.File): Boolean {
-            dest.deleteRecursively()
             var any = false
             for ((u, part) in listOf(userId to "main", zeroUser to "device")) {
-                val d = fs.child(rootId, u)?.let { fs.child(it.id, tid) } ?: continue
-                copyTree(d.id, java.io.File(dest, part).apply { mkdirs() }); any = true
+                val to = java.io.File(dest, part)
+                val d = kid(rootId, u)?.let { kid(it.id, tid) }
+                if (d == null) { to.deleteRecursively(); continue }
+                syncOut(d.id, to.apply { mkdirs() }); any = true
             }
+            if (!any) dest.deleteRecursively()
             return any
         }
 
-        private fun copyTree(dirId: String, to: java.io.File) {
-            for (c in fs.children(dirId)) {
+        private fun syncOut(dirId: String, to: java.io.File) {
+            val items = kids(dirId)
+            val names = items.map { it.name }.toSet()
+            to.listFiles()?.forEach { if (it.name !in names) it.deleteRecursively() }
+            for (c in items) {
                 val t = java.io.File(to, c.name)
-                if (c.isDir) { t.mkdirs(); copyTree(c.id, t) }
-                else {
-                    (fs.open(c.id) ?: error("can't read ${c.name} in Eden's save")).use { pfd ->
-                        java.io.FileInputStream(pfd.fileDescriptor).use { i -> t.outputStream().use { o -> i.copyTo(o) } }
-                    }
-                    if (c.mtime > 0) t.setLastModified(c.mtime)
+                if (c.isDir) { if (t.isFile) t.delete(); t.mkdirs(); syncOut(c.id, t); continue }
+                // unchanged since the last copy (Eden's size and time, kept on the copy): not copied again
+                if (t.isFile && c.mtime > 0 && t.length() == c.size && t.lastModified() == c.mtime) continue
+                if (t.isDirectory) t.deleteRecursively()
+                val tmp = java.io.File(to, c.name + ".kumquat-in")
+                (fs.open(c.id) ?: error("can't read ${c.name} in Eden's save")).use { pfd ->
+                    java.io.FileInputStream(pfd.fileDescriptor).use { i -> tmp.outputStream().use { o -> i.copyTo(o, 1 shl 16) } }
                 }
+                if (!tmp.renameTo(t)) { t.delete(); if (!tmp.renameTo(t)) { tmp.delete(); error("can't copy ${c.name}") } }
+                if (c.mtime > 0) t.setLastModified(c.mtime)
             }
         }
 
@@ -293,6 +310,7 @@ class EdenSource @Inject constructor(
          * the source's files: missing folders made, files written over, files the source lacks removed. Eden must be closed.
          */
         fun writeIn(userId: String, tid: String, srcMain: java.io.File, srcDevice: java.io.File) {
+            listed.clear()   // what's read back after this must be Eden as it is then
             for ((u, src) in listOf(userId to srcMain, zeroUser to srcDevice)) {
                 if (!src.isDirectory || src.walkTopDown().none { it.isFile }) continue
                 val userDir = fs.child(rootId, u)?.id ?: mkdir(rootId, u)

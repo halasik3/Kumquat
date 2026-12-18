@@ -52,7 +52,7 @@ object Progress {
 
     /** The .nup tools (nup_tools.get_progress): "step · detail". The same words for every reader of it, so the card never alternates. */
     fun nupTools(): Pair<Float, String>? {
-        val o = JSONObject(Python.getInstance().getModule("nup_tools").callAttr("get_progress").toString())
+        val o = JSONObject(com.nszconverter.util.Py.get().getModule("nup_tools").callAttr("get_progress").toString())
         val ph = when (o.optString("phase")) {
             "scan" -> com.nszconverter.util.Tr.s(R.string.progress_reading_folder); "pack" -> com.nszconverter.util.Tr.s(R.string.progress_packing); "compress" -> com.nszconverter.util.Tr.s(R.string.progress_compressing)
             "finish" -> com.nszconverter.util.Tr.s(R.string.progress_finishing); "verify" -> com.nszconverter.util.Tr.s(R.string.progress_checking); "shift" -> com.nszconverter.util.Tr.s(R.string.progress_making_room)
@@ -81,7 +81,7 @@ object Progress {
 
     /** A Python module with get_progress() → {"phase", "fraction", "detail"?}; [labels] turns a phase into words. */
     fun python(module: String, labels: (String) -> String = { it }): Pair<Float, String>? {
-        val o = JSONObject(Python.getInstance().getModule(module).callAttr("get_progress").toString().let { s ->
+        val o = JSONObject(com.nszconverter.util.Py.get().getModule(module).callAttr("get_progress").toString().let { s ->
             // converter.get_progress returns a dict, not JSON
             if (s.trimStart().startsWith("{\"")) s else s.replace('\'', '"')
         })

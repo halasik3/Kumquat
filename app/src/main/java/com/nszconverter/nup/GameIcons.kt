@@ -39,7 +39,14 @@ import java.security.MessageDigest
  */
 object GameIcons {
     private val lock = Mutex()
-    private val mem = java.util.concurrent.ConcurrentHashMap<String, ImageBitmap>()
+    /** Decoded icons in memory: the most recent ones, up to 1/16 of the app's memory (they're re-read from the cache files after). */
+    private val mem = object {
+        private val lru = object : android.util.LruCache<String, ImageBitmap>((Runtime.getRuntime().maxMemory() / 16).toInt().coerceAtLeast(8 shl 20)) {
+            override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
+        }
+        operator fun get(k: String): ImageBitmap? = lru.get(k)
+        operator fun set(k: String, v: ImageBitmap) { lru.put(k, v) }
+    }
     @Volatile private var keysLoaded = false
 
     private fun key(f: File) = MessageDigest.getInstance("SHA-1")
@@ -69,7 +76,7 @@ object GameIcons {
             val tmp = File(dir, "$k.tmp")
             val ok = runCatching {
                 if (f.extension.equals("nup", true)) {
-                    val r = JSONObject(Python.getInstance().getModule("nup_tools").callAttr("nup_icon", path, tmp.absolutePath).toString())
+                    val r = JSONObject(com.nszconverter.util.Py.get().getModule("nup_tools").callAttr("nup_icon", path, tmp.absolutePath).toString())
                     r.optBoolean("found")
                 } else {
                     if (!keysLoaded) {

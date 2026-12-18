@@ -388,22 +388,44 @@ object Link {
                 val a = ch.recvJson()
                 if (a.optString("t") != "accept") { edit(key) { it.copy(state = "declined", note = why(a.optString("why"))) }; return@withPeer }
                 edit(key) { it.copy(state = "running") }
-                var done = 0L; val t0 = System.nanoTime()
-                val buf = ByteArray(1 shl 20)
-                for ((i, f) in files.withIndex()) {
-                    val md = java.security.MessageDigest.getInstance("SHA-256")
-                    f.open().use { ins ->
-                        while (true) {
-                            val n = ins.read(buf); if (n < 0) break
-                            md.update(buf, 0, n)
-                            ch.send(2, buf.copyOf(n))
-                            done += n
+                var done = 0L; val t0 = System.nanoTime(); var shown = 0L
+                // a reader thread reads and fingerprints the next pieces while this one encrypts and sends (4 pieces of 1 MB, reused)
+                class Piece(val buf: ByteArray?, val n: Int, val sha: String? = null, val err: Throwable? = null)
+                val pool = java.util.concurrent.ArrayBlockingQueue<ByteArray>(4).apply { repeat(4) { add(ByteArray(1 shl 20)) } }
+                val q = java.util.concurrent.ArrayBlockingQueue<Piece>(5)
+                val reader = Thread {
+                    try {
+                        for (f in files) {
+                            val md = java.security.MessageDigest.getInstance("SHA-256")
+                            f.open().use { ins ->
+                                while (true) {
+                                    val b = pool.take()
+                                    val n = ins.read(b)
+                                    if (n < 0) { pool.put(b); break }
+                                    if (n == 0) { pool.put(b); continue }
+                                    md.update(b, 0, n); q.put(Piece(b, n))
+                                }
+                            }
+                            q.put(Piece(null, 0, md.digest().joinToString("") { "%02x".format(it) }))
+                        }
+                    } catch (_: InterruptedException) {
+                    } catch (e: Throwable) { runCatching { q.put(Piece(null, 0, err = e)) } }
+                }.apply { isDaemon = true; name = "kumquat-send-read"; start() }
+                try {
+                    var i = 0
+                    while (i < files.size) {
+                        val p = q.take()
+                        p.err?.let { throw it }
+                        if (p.sha != null) { ch.send(JSONObject().put("t", "file-end").put("i", i).put("sha", p.sha)); i++; continue }
+                        ch.send(2, p.buf!!, 0, p.n); pool.put(p.buf)
+                        done += p.n
+                        if (done - shown >= (8 shl 20) || done == total) {   // the progress at most every 8 MB
+                            shown = done
                             val secs = (System.nanoTime() - t0) / 1e9
                             edit(key) { it.copy(done = done, speed = if (secs > 0.5) (done / secs).toLong() else 0) }
                         }
                     }
-                    ch.send(JSONObject().put("t", "file-end").put("i", i).put("sha", md.digest().joinToString("") { "%02x".format(it) }))
-                }
+                } finally { reader.interrupt() }
                 ch.send(JSONObject().put("t", "sent"))
                 val r = ch.recvJson()
                 if (r.optBoolean("ok")) { edit(key) { it.copy(state = "done", done = total, note = r.optString("where")) }; log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_sent, label, peerName)) }
@@ -451,7 +473,31 @@ object Link {
         val written = mutableListOf<File>()
         try {
             ch.send(JSONObject().put("t", "accept"))
-            var done = 0L; val t0 = System.nanoTime()
+            var done = 0L; val t0 = System.nanoTime(); var shown = 0L
+            // a writer thread writes and fingerprints while this one receives and decrypts the next pieces (reused buffers)
+            class W(val buf: ByteArray? = null, val n: Int = 0, val open: File? = null, val end: Boolean = false, val stop: Boolean = false)
+            val pool = java.util.concurrent.ArrayBlockingQueue<ByteArray>(4).apply { repeat(4) { add(ByteArray((1 shl 20) + 64)) } }
+            val wq = java.util.concurrent.ArrayBlockingQueue<W>(6)
+            val results = java.util.concurrent.ArrayBlockingQueue<Result<String>>(2)
+            val writer = Thread {
+                var o: java.io.OutputStream? = null; var md: java.security.MessageDigest? = null; var err: Throwable? = null
+                while (true) {
+                    val w = try { wq.take() } catch (_: InterruptedException) { break }
+                    if (w.stop) break
+                    if (w.open != null) { err = null; md = java.security.MessageDigest.getInstance("SHA-256"); o = runCatching { w.open.outputStream().buffered(1 shl 20) }.getOrElse { err = it; null } }
+                    if (w.buf != null) {
+                        if (err == null) runCatching { o!!.write(w.buf, 1, w.n - 1); md!!.update(w.buf, 1, w.n - 1) }.onFailure { err = it }
+                        pool.put(w.buf)
+                    }
+                    if (w.end) {
+                        runCatching { o?.close() }.onFailure { if (err == null) err = it }
+                        results.put(err?.let { Result.failure(it) } ?: Result.success(md!!.digest().joinToString("") { "%02x".format(it) }))
+                        o = null
+                    }
+                }
+                runCatching { o?.close() }
+            }.apply { isDaemon = true; name = "kumquat-recv-write"; start() }
+            try {
             for ((i, f) in files.withIndex()) {
                 val wanted = File(dirs[i], f.path)
                 // a file with that name already there: Devices › When a file exists
@@ -459,21 +505,24 @@ object Link {
                 val dst = when { skip -> File(wanted.parentFile, wanted.name + ".kumquat-skip"); com.nszconverter.util.Opts.onExists == "replace" -> wanted; else -> unique(wanted) }
                 dst.parentFile?.mkdirs()
                 val part = File(dst.parentFile, dst.name + ".kumquat-part")
-                val md = java.security.MessageDigest.getInstance("SHA-256")
                 var got = 0L
-                part.outputStream().buffered(1 shl 20).use { o ->
-                    while (got < f.size) {
-                        val (k, b) = ch.recv()
-                        require(k == 2) { "the other side stopped sending" }
-                        require(got + b.size <= f.size) { "more data than announced" }
-                        o.write(b); md.update(b); got += b.size; done += b.size
+                wq.put(W(open = part))
+                while (got < f.size) {
+                    val b = pool.take()
+                    val m = ch.recvInto(b)
+                    if (b[0].toInt() != 2) { pool.put(b); error("the other side stopped sending") }
+                    if (got + (m - 1) > f.size) { pool.put(b); error("more data than announced") }
+                    wq.put(W(b, m)); got += m - 1; done += m - 1
+                    if (done - shown >= (8 shl 20) || done == total) {   // the progress at most every 8 MB
+                        shown = done
                         val secs = (System.nanoTime() - t0) / 1e9
                         edit(key) { it.copy(done = done, speed = if (secs > 0.5) (done / secs).toLong() else 0) }
                     }
                 }
+                wq.put(W(end = true))
                 val end = ch.recvJson()
                 require(end.optString("t") == "file-end" && end.optInt("i") == i) { "transfer out of step" }
-                val sum = md.digest().joinToString("") { "%02x".format(it) }
+                val sum = results.take().getOrElse { part.delete(); throw it }
                 if (sum != end.optString("sha")) { part.delete(); error("${f.path} arrived damaged") }
                 if (skip) { part.delete(); continue }   // received and checked, then dropped: the one there stays
                 // Replace: the old file is moved aside first and removed only once the new one is in place
@@ -482,6 +531,7 @@ object Link {
                 aside?.delete()
                 written += dst
             }
+            } finally { runCatching { wq.put(W(stop = true)) }; writer.join(5000) }
             require(ch.recvJson().optString("t") == "sent") { "transfer out of step" }
             val where = dirs.distinct().joinToString(", ") { it.absolutePath }
             ch.send(JSONObject().put("t", "saved").put("ok", true).put("where", where))

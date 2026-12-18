@@ -207,7 +207,7 @@ class EdenExportViewModel @Inject constructor(
     }
     private var work: Job? = null
 
-    private val py get() = Python.getInstance().getModule("eden_export")
+    private val py get() = com.nszconverter.util.Py.get().getModule("eden_export")
 
     init {
         refresh()

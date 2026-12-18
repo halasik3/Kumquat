@@ -117,7 +117,8 @@ fun SavesScreen(padding: PaddingValues, onBack: () -> Unit, vm: SavesViewModel =
     var setupOpen by rememberSaveable { mutableStateOf(false) }
     var optionsOpen by rememberSaveable { mutableStateOf(false) }
     var logOpen by rememberSaveable { mutableStateOf(false) }
-    val games = vm.games(st, peers, online)
+    // merged only when the saves, the paired devices or who's online change (not on every redraw)
+    val games = remember(st.rows, st.cross, peers, online) { vm.games(st, peers, online) }
     val onlineNames = peers.filter { it.id in online }.associate { it.id to it.name }
     val working = st.busy || st.crossBusy != null
 

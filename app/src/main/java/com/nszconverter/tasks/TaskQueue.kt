@@ -256,7 +256,7 @@ object TaskQueue {
 
     private fun cancelNative() {
         runCatching { NupNative.cancel() }
-        runCatching { Python.getInstance().getModule("nup_tools").callAttr("cancel") }
+        runCatching { com.nszconverter.util.Py.get().getModule("nup_tools").callAttr("cancel") }
     }
 
     @Synchronized
@@ -326,7 +326,7 @@ object TaskQueue {
 
     /** Whatever engine is busy reports here: the native importer, the .nup tools, nsz, Eden export. */
     private suspend fun pollProgress() {
-        val py = runCatching { Python.getInstance() }.getOrNull()
+        val py = runCatching { com.nszconverter.util.Py.get() }.getOrNull()
         while (kotlinx.coroutines.currentCoroutineContext().isActive) {
             runCatching {
                 // only a fallback for jobs that don't report their own progress: two readers with different words take turns,
