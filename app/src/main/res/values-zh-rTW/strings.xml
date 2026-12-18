@@ -1322,4 +1322,12 @@
     <string name="link_resume">繼續</string>
     <string name="link_cancel_send">停止</string>
     <string name="link_delete_partial">刪除部分檔案</string>
+    <string name="opt_partial_keep">未完成的傳輸保留</string>
+    <string name="opt_partial_1h">1 小時</string>
+    <string name="opt_partial_24h">24 小時</string>
+    <string name="opt_partial_7d">7 天</string>
+    <string name="opt_partial_keep_note">中斷傳輸已收到的部分會保留，以便再次傳送時繼續；之後會被刪除。清理也會列出它們。</string>
+    <string name="link_l_partial_expired">已刪除未完成的傳輸：%1$s（%2$s）</string>
+    <string name="cleanwork_unfinished_transfer">未完成的傳輸，最後資料 %1$s：再次傳送會繼續</string>
+    <string name="cleanwork_unfinished_transfers">未完成的傳輸</string>
 </resources>

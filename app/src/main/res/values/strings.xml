@@ -2475,4 +2475,12 @@
     <string name="link_resume">Resume</string>
     <string name="link_cancel_send">Stop</string>
     <string name="link_delete_partial">Delete partial file</string>
+    <string name="opt_partial_keep">Keep unfinished transfers for</string>
+    <string name="opt_partial_1h">1 hour</string>
+    <string name="opt_partial_24h">24 hours</string>
+    <string name="opt_partial_7d">7 days</string>
+    <string name="opt_partial_keep_note">What arrived of a stopped transfer is kept so sending it again continues; after this it\'s deleted. Clean up lists them too.</string>
+    <string name="link_l_partial_expired">Deleted an unfinished transfer: %1$s (%2$s)</string>
+    <string name="cleanwork_unfinished_transfer">Unfinished transfer, last data %1$s: sending it again would continue it</string>
+    <string name="cleanwork_unfinished_transfers">Unfinished transfers</string>
 </resources>

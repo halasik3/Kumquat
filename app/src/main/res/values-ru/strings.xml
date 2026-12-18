@@ -1365,4 +1365,12 @@
     <string name="link_resume">Продолжить</string>
     <string name="link_cancel_send">Остановить</string>
     <string name="link_delete_partial">Удалить частичный файл</string>
+    <string name="opt_partial_keep">Хранить незавершённые передачи</string>
+    <string name="opt_partial_1h">1 час</string>
+    <string name="opt_partial_24h">24 часа</string>
+    <string name="opt_partial_7d">7 дней</string>
+    <string name="opt_partial_keep_note">Полученное от прерванной передачи сохраняется, чтобы повторная отправка продолжила; потом удаляется. «Очистка» тоже их показывает.</string>
+    <string name="link_l_partial_expired">Удалена незавершённая передача: %1$s (%2$s)</string>
+    <string name="cleanwork_unfinished_transfer">Незавершённая передача, последние данные %1$s: повторная отправка продолжит её</string>
+    <string name="cleanwork_unfinished_transfers">Незавершённые передачи</string>
 </resources>

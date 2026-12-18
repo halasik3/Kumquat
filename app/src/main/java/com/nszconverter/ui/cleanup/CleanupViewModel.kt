@@ -28,6 +28,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import com.nszconverter.util.ago
 import javax.inject.Inject
 
 /**
@@ -195,6 +196,13 @@ class CleanupViewModel @Inject constructor(
         }
     }
 
+    /** Unfinished transfers (partial files kept for resuming): ticked; one still arriving is never listed. */
+    private fun partials(): List<Candidate> = runCatching { com.nszconverter.link.Link.init(context); com.nszconverter.link.Link.partials() }.getOrDefault(emptyList()).map { p ->
+        Candidate("part:" + p.file.absolutePath, Holder("part:" + p.file.absolutePath, p.label.ifEmpty { p.file.name }, "part", p.file.absolutePath, emptyList(), p.size, emptyList()),
+            Action.DELETE, Tr.s(R.string.cleanwork_unfinished_transfer, p.modified.ago()), preticked = true,
+            game = Tr.s(R.string.cleanwork_unfinished_transfers), frees = p.size)
+    }
+
     private fun appOf(kind: Int, tid: String): String {
         val v = tid.toULongOrNull(16) ?: return tid.lowercase()
         val app = when (kind) { 1 -> v and 0x800uL.inv(); 2 -> (v - 0x1000uL) and 0xFFFuL.inv(); else -> v }
@@ -211,7 +219,7 @@ class CleanupViewModel @Inject constructor(
             _state.update { it.copy(busy = true, status = Tr.s(R.string.cleanwork_looking_for_game_files), candidates = emptyList(), selected = emptySet()) }
             try {
                 val holders = withContext(Dispatchers.IO) { collect() }
-                val cands = decide(holders) + withContext(Dispatchers.IO) { leftovers() }
+                val cands = decide(holders) + withContext(Dispatchers.IO) { leftovers() + partials() }
                 if (cands.isEmpty()) {
                     // say what was looked at, so a miss can be told apart from "really nothing"
                     holders.take(30).forEach { h -> log("Checked ${h.label}: " + h.titles.joinToString(", ") { t -> "${when (t.kind) { 0 -> "base"; 1 -> "update"; else -> "DLC" }} ${t.titleId.uppercase()} v${t.version}" }) }
@@ -467,6 +475,8 @@ class CleanupViewModel @Inject constructor(
                     for ((n, c) in files.withIndex()) {
                         q.progress(n.toFloat() / files.size.coerceAtLeast(1), com.nszconverter.util.Tr.s(R.string.msg_deleting_files))
                         val f = File(c.holder.path ?: continue)
+                        // an unfinished transfer: always deleted for good, with its resume note
+                        if (c.holder.format == "part") { val sz0 = f.length(); com.nszconverter.link.Link.deletePartial(f); if (!f.exists()) { freed += sz0; q.log("Deleted unfinished transfer ${f.absolutePath} · ${human(sz0)}") }; continue }
                         val sz = f.length()
                         val tree = f.isDirectory
                         val szAll = if (tree) f.walkTopDown().filter { it.isFile }.sumOf { it.length() } else sz

@@ -102,7 +102,7 @@ private fun okColor(): Color = if (MaterialTheme.colorScheme.background.luminanc
 @Composable
 fun DevicesScreen(padding: PaddingValues, onBack: () -> Unit) {
     val ctx = LocalContext.current
-    DisposableEffect(Unit) { Link.init(ctx); Link.start(); onDispose { Link.stop() } }
+    DisposableEffect(Unit) { Link.init(ctx); Link.start(); Link.sweepPartials(); onDispose { Link.stop() } }
     val nearby by Link.nearby.collectAsState()
     val peers by Link.peers.collectAsState()
     val transfers by Link.transfers.collectAsState()
@@ -219,6 +219,8 @@ fun DevicesScreen(padding: PaddingValues, onBack: () -> Unit) {
                                     o.receive, o::useReceive, if (o.receive == "bygame") stringResource(R.string.opt_receive_bygame_note) else null)
                                 com.nszconverter.ui.settings.Choice(stringResource(R.string.opt_exists), listOf("both" to stringResource(R.string.opt_exists_both), "replace" to stringResource(R.string.opt_exists_replace), "skip" to stringResource(R.string.opt_exists_skip)),
                                     o.onExists, o::useOnExists)
+                                com.nszconverter.ui.settings.Choice(stringResource(R.string.opt_partial_keep), listOf(1 to stringResource(R.string.opt_partial_1h), 24 to stringResource(R.string.opt_partial_24h), 168 to stringResource(R.string.opt_partial_7d)),
+                                    o.partialHours, o::usePartialHours, stringResource(R.string.opt_partial_keep_note))
                                 com.nszconverter.ui.settings.Choice(stringResource(R.string.opt_index_sync), listOf(true to stringResource(R.string.opt_index_auto), false to stringResource(R.string.opt_index_manual)),
                                     o.indexAuto, o::useIndexAuto)
                             }

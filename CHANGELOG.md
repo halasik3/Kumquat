@@ -5,6 +5,7 @@ Every push to the development branch also updates the rolling `latest` pre-relea
 The in-app updater only offers published version releases.
 
 ## [Unreleased]
+- **Unfinished transfers** are deleted after 24 hours without a resume (1 hour / 24 hours / 7 days under Devices › Receiving options), checked at start and on the Devices screen; Clean up lists them too.
 - **Transfers resume:** data goes in 64 MB pieces, each checked and saved as it arrives; if the connection drops, what arrived is kept, the sender reconnects by itself for up to 10 minutes and continues where it stopped (no re-reading or combining afterwards). Stop / Resume on the sending side, Delete partial file on the receiving side; a resumed send goes to the same place without asking again.
 - **Index sync** (automatic) now runs whenever a paired device is reachable — any screen, or the background with Always — not only on the Devices screen; again at most every 30 minutes.
 - **Reachable for paired devices** (Devices › Receiving options): only on Devices and Saves, while Kumquat is open (default: send and pairing requests pop up on any screen), or always (background, with a notification; requests arrive as notifications). Saves still sync only while Saves is open on both.

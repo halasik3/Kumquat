@@ -39,6 +39,8 @@ object Opts {
     var nameTaken by mutableStateOf("replace"); private set
     /** Reachable for paired devices: "screens" (Devices and Saves only), "open" (while Kumquat is open), "always" (background too). */
     var linkVisible by mutableStateOf("open"); private set
+    /** Hours an unfinished received transfer (its partial files) is kept for resuming, then deleted. */
+    var partialHours by mutableStateOf(24); private set
 
     fun load(c: Context) {
         ctx = c.applicationContext
@@ -56,6 +58,7 @@ object Opts {
         nameStyle = p.getString("name_style", "detailed") ?: "detailed"
         nameTaken = p.getString("name_taken", "replace") ?: "replace"
         linkVisible = p.getString("link_visible", "open") ?: "open"
+        partialHours = p.getInt("partial_hours", 24)
     }
 
     fun useVibrate(v: Boolean) { vibrate = v; sp().edit().putBoolean("vibrate", v).apply() }
@@ -68,6 +71,7 @@ object Opts {
     fun useOnExists(v: String) { onExists = v; sp().edit().putString("on_exists", v).apply() }
     fun useReceive(v: String) { receive = v; sp().edit().putString("receive", v).apply() }
     fun useIndexAuto(v: Boolean) { indexAuto = v; sp().edit().putBoolean("index_auto", v).apply() }
+    fun usePartialHours(v: Int) { partialHours = v; sp().edit().putInt("partial_hours", v).apply(); com.nszconverter.link.Link.sweepPartials() }
     fun useLinkVisible(v: String) { linkVisible = v; sp().edit().putString("link_visible", v).apply(); com.nszconverter.link.Link.applyVisibility() }
     fun useNameTaken(v: String) { nameTaken = v; sp().edit().putString("name_taken", v).apply() }
     fun useNameStyle(v: String) { nameStyle = v; sp().edit().putString("name_style", v).apply() }

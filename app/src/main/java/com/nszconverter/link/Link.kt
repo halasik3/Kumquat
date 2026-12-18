@@ -108,7 +108,11 @@ object Link {
     @Volatile var keepVisible = false; private set
     private val running = java.util.concurrent.atomic.AtomicInteger(0)
 
-    fun init(ctx: Context) { if (!::app.isInitialized) { app = ctx.applicationContext; loadPeers(); applyVisibility() } }
+    fun init(ctx: Context) {
+        if (::app.isInitialized) return
+        app = ctx.applicationContext; loadPeers(); applyVisibility()
+        scope.launch { kotlinx.coroutines.delay(5000); sweepPartials() }
+    }
 
     /** Kumquat came on screen / left it: reachable meanwhile when Settings say "while open" (or "always"). */
     @Synchronized
@@ -565,6 +569,46 @@ object Link {
         else { log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_send_failed_there, label, peerName, why(r.optString("why")))); error(why(r.optString("why"))) }
     }
 
+    // ---- unfinished transfers: kept for resuming, then deleted (Devices › Keep unfinished transfers for)
+
+    /** A partial file of an unfinished receive: the file, its size, what it was, when it was last added to. */
+    data class Partial(val file: File, val size: Long, val label: String, val modified: Long)
+
+    /** Receives still running: their partial files are never listed or deleted. */
+    private fun busyParts(): Set<String> {
+        val running = _transfers.value.filter { !it.sending && it.state == "running" }.map { it.resumeKey }.toSet()
+        return running.flatMap { k -> runCatching { JSONObject(resumeSp().getString(k, "{}")!!).optJSONArray("parts")?.let { a -> (0 until a.length()).map { a.getString(it) } } }.getOrNull().orEmpty() }.toSet()
+    }
+
+    /** Every unfinished transfer's partial file in the folders a send can go to (and the ones remembered for resuming). */
+    fun partials(): List<Partial> {
+        val labels = HashMap<String, String>()
+        val known = mutableSetOf<File>()
+        resumeSp().all.forEach { (_, v) -> runCatching { val o = JSONObject(v as String); o.optJSONArray("parts")?.let { a -> for (i in 0 until a.length()) { val f = File(a.getString(i)); labels[f.absolutePath] = o.optString("label"); known += f } } } }
+        val roots = listOfNotNull(com.nszconverter.util.GlobalFolders.switch1(app), com.nszconverter.util.GlobalFolders.switch2(app), com.nszconverter.util.GlobalFolders.eden(app),
+            com.nszconverter.util.GlobalFolders.extract(app), downloads()).map { File(it) }.filter { it.isDirectory }
+        val found = known.filter { it.isFile } + roots.flatMap { r -> r.walkTopDown().maxDepth(4).filter { it.isFile && it.name.startsWith(".kumquat-") && it.name.endsWith(".part") }.toList() }
+        val busy = busyParts()
+        return found.distinctBy { it.absolutePath }.filter { it.absolutePath !in busy }.map { Partial(it, it.length(), labels[it.absolutePath].orEmpty(), maxOf(it.lastModified(), sideOf(it).lastModified())) }
+    }
+
+    /** Deletes a partial file with its note (and the resume entry once none of its files is left). */
+    fun deletePartial(f: File) {
+        f.delete(); sideOf(f).delete()
+        val sp = resumeSp(); val e = sp.edit()
+        sp.all.forEach { (k, v) -> runCatching { val a = JSONObject(v as String).optJSONArray("parts"); if (a != null && (0 until a.length()).none { File(a.getString(it)).exists() }) e.remove(k) } }
+        e.apply()
+    }
+
+    /** Unfinished transfers older than the setting are deleted (at start, on Devices, and when the setting changes). */
+    fun sweepPartials() {
+        if (!::app.isInitialized) return
+        scope.launch {
+            val limit = System.currentTimeMillis() - com.nszconverter.util.Opts.partialHours * 3_600_000L
+            runCatching { partials().filter { it.modified < limit }.forEach { p -> deletePartial(p.file); log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_partial_expired, p.label.ifEmpty { p.file.name }, p.size.let { com.nszconverter.util.humanBytesOf(it) })) } }
+        }
+    }
+
     // ---- receiving: where an offer goes (kept so a resumed send needs no question) and its partial files
 
     private fun resumeSp() = app.getSharedPreferences("link_resume", Context.MODE_PRIVATE)
@@ -575,7 +619,7 @@ object Link {
     fun dropPartial(key: String) {
         val t = _transfers.value.firstOrNull { it.key == key } ?: return
         val o = runCatching { JSONObject(resumeSp().getString(t.resumeKey, "{}")!!) }.getOrDefault(JSONObject())
-        o.optJSONArray("parts")?.let { a -> for (i in 0 until a.length()) { val f = File(a.getString(i)); f.delete(); sideOf(f).delete() } }
+        o.optJSONArray("parts")?.let { a -> for (i in 0 until a.length()) deletePartial(File(a.getString(i))) }
         resumeSp().edit().remove(t.resumeKey).apply()
         edit(key) { it.copy(resumable = false, note = com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_partial_deleted)) }
     }

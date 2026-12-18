@@ -1336,4 +1336,12 @@
     <string name="link_resume">Retomar</string>
     <string name="link_cancel_send">Parar</string>
     <string name="link_delete_partial">Apagar arquivo parcial</string>
+    <string name="opt_partial_keep">Manter transferências incompletas por</string>
+    <string name="opt_partial_1h">1 hora</string>
+    <string name="opt_partial_24h">24 horas</string>
+    <string name="opt_partial_7d">7 dias</string>
+    <string name="opt_partial_keep_note">O que chegou de uma transferência interrompida é mantido para que reenviar continue; depois é apagado. A Limpeza também as lista.</string>
+    <string name="link_l_partial_expired">Transferência incompleta apagada: %1$s (%2$s)</string>
+    <string name="cleanwork_unfinished_transfer">Transferência incompleta, últimos dados %1$s: reenviar a continuaria</string>
+    <string name="cleanwork_unfinished_transfers">Transferências incompletas</string>
 </resources>

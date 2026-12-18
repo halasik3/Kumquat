@@ -1358,4 +1358,12 @@
     <string name="link_resume">Wznów</string>
     <string name="link_cancel_send">Zatrzymaj</string>
     <string name="link_delete_partial">Usuń częściowy plik</string>
+    <string name="opt_partial_keep">Przechowuj nieukończone przesyłania przez</string>
+    <string name="opt_partial_1h">1 godzinę</string>
+    <string name="opt_partial_24h">24 godziny</string>
+    <string name="opt_partial_7d">7 dni</string>
+    <string name="opt_partial_keep_note">To, co dotarło z przerwanego przesyłania, zostaje, aby ponowne wysłanie kontynuowało; potem jest usuwane. Czyszczenie też je pokazuje.</string>
+    <string name="link_l_partial_expired">Usunięto nieukończone przesyłanie: %1$s (%2$s)</string>
+    <string name="cleanwork_unfinished_transfer">Nieukończone przesyłanie, ostatnie dane %1$s: ponowne wysłanie by je kontynuowało</string>
+    <string name="cleanwork_unfinished_transfers">Nieukończone przesyłania</string>
 </resources>
