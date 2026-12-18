@@ -6,22 +6,25 @@ The in-app updater only offers published version releases.
 
 ## [Unreleased]
 
-### New
-- **Native forks' game lists:** cherry-native's list is built in, and any other fork can be added in Settings › Game lists with a
-  link (Check shows what it found first). Games a fork lists count as playable, and the badge names the fork. Lists written in
-  other ways (other columns, HTML, CSV, JSON, plain lines) are read too.
+## [1.6.0] — 2026-12-19
 
 ### New
 - **Artwork for every game:** a game with no artwork of its own (like one packed from a dump folder) is looked up online by
-  its ID. You can also pick any image as a game's artwork on its page. Online lookup can be turned off in Settings › Game lists.
+  its ID. Switch 2 games usually aren't there, so you can also pick any image as a game's artwork on its page. Online lookup
+  can be turned off in Settings › Game lists.
+
+### Improved
+- **Native forks' game lists:** add any fork's list in Settings › Game lists with a link (Check shows what it found first).
+  Games a fork lists count as playable, and the badge names the fork. Lists written in other ways (other columns, HTML, CSV,
+  JSON, plain lines) are read too.
 
 ### Fixed
 - Picking a folder that isn't a game dump (for example the folder above one) for **Dump folder → .nup** could close Kumquat. It now
   shows what's wrong, and when the folder holds game dumps, each one inside becomes its own `.nup`.
-- Settings › Game lists had two update buttons. Now there's one, **Update all lists**.
 - Switch 2 Editions a fork lists (like Xenoblade on cherry-native) got no badge. They do now, and a game a fork plays
   experimentally says which fork.
 - A game's page named Peanuts or Banana Native, and could show a wrong version warning, for a game a fork plays.
+- Settings › Game lists had two update buttons. Now there's one, **Update all lists**.
 - First-start setup cut off text at the bottom on smaller screens or bigger font sizes. Its pages now scroll.
 
 ## [1.5.1] — 2026-12-18
