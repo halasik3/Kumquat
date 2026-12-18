@@ -184,9 +184,7 @@ fun SettingsScreen(
                 Text(stringResource(R.string.settings_which_games_peanuts_native_and_banana),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(6.dp))
-                com.nszconverter.ui.repack.GameListStatus(listOf("Peanuts Native" to p, "Banana Native" to b)) {
-                    scope3.launch(kotlinx.coroutines.Dispatchers.IO) { com.nszconverter.nup.GameLists.refreshAll(ctx3, force = true) }
-                }
+                com.nszconverter.ui.repack.GameListStatus(listOf("Peanuts Native" to p, "Banana Native" to b), onUpdate = null)
                 Spacer(Modifier.height(10.dp))
                 ForkListsEditor()
                 Spacer(Modifier.height(10.dp))
@@ -455,7 +453,7 @@ private fun ForkListsEditor() {
     }
     androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
         OutlinedButton(onClick = { adding = true }) { Text(stringResource(R.string.fork_add)) }
-        TextButton(onClick = { scope.launch(kotlinx.coroutines.Dispatchers.IO) { com.nszconverter.nup.ForkLists.refreshAll(ctx, force = true) } }) { Text(stringResource(R.string.fork_update)) }
+        TextButton(onClick = { scope.launch(kotlinx.coroutines.Dispatchers.IO) { com.nszconverter.nup.GameLists.refreshAll(ctx, force = true) } }) { Text(stringResource(R.string.fork_update_all)) }
     }
     if (adding) AddForkDialog { adding = false }
 }

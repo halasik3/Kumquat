@@ -169,7 +169,8 @@ private fun MenuTile(title: String, subtitle: String, icon: ImageVector, accent:
 
 /** One line per game list ("Peanuts Native · 153 games · checked 2 h ago"), with Update now. */
 @Composable
-fun GameListStatus(lists: List<Pair<String, com.nszconverter.nup.GameList.Status>>, onUpdate: () -> Unit) {
+/** [onUpdate] null: no button here (Settings has one button below for every list, forks included). */
+fun GameListStatus(lists: List<Pair<String, com.nszconverter.nup.GameList.Status>>, onUpdate: (() -> Unit)?) {
     Card(
         Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
@@ -190,7 +191,7 @@ fun GameListStatus(lists: List<Pair<String, com.nszconverter.nup.GameList.Status
                 }
             }
             if (lists.any { it.second.updating }) androidx.compose.material3.CircularProgressIndicator(Modifier.padding(12.dp).size(20.dp), strokeWidth = 2.dp)
-            else androidx.compose.material3.TextButton(onClick = onUpdate) { Text(stringResource(R.string.repack_update_now)) }
+            else if (onUpdate != null) androidx.compose.material3.TextButton(onClick = onUpdate) { Text(stringResource(R.string.repack_update_now)) }
         }
     }
 }

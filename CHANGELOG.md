@@ -14,6 +14,7 @@ The in-app updater only offers published version releases.
 ### Fixed
 - Picking a folder that isn't a game dump (for example the folder above one) for **Dump folder → .nup** could close Kumquat. It now
   shows what's wrong, and when the folder holds game dumps, each one inside becomes its own `.nup`.
+- Settings › Game lists had two update buttons. Now there's one, **Update all lists**.
 - First-start setup cut off text at the bottom on smaller screens or bigger font sizes. Its pages now scroll.
 
 ## [1.5.1] — 2026-12-18

@@ -1380,4 +1380,5 @@
     <string name="fork_check">Verificar</string>
     <string name="fork_add_it">Adicionar</string>
     <string name="work_dumps_inside">%1$s não é um dump de jogo: foram encontrados %2$d dentro (%3$s). Cada um vira seu próprio .nup.</string>
+    <string name="fork_update_all">Atualizar todas as listas</string>
 </resources>
