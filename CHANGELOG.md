@@ -5,6 +5,8 @@ Every push to the development branch also updates the rolling `latest` pre-relea
 The in-app updater only offers published version releases.
 
 ## [Unreleased]
+- **Fixed (saves between devices):** a save without a device save going into Eden no longer fails after writing (only the parts it has are checked); the sync record is what the device holds afterwards, so a kept device save no longer makes the next compare send it back; when Eden and native differ on a device nothing is guessed from dates — Send Eden's / Send native's there, and the other device waits for a choice; a clear reason when a game's save here is only in Banana's backups.
+- **Fixed:** Devices › Replace keeps the old file until the new one is in place; Title-only file names: a taken name is replaced once the new file is complete, or gets a number (your choice) instead of being skipped or silently overwritten; Kumquat trash sits at the top of the real storage; labels for index sync and "not seen" say what actually happens.
 - **Artwork:** Send games shows the library as artwork tiles to tick; every save card in Saves shows the game's artwork, and a paired device sends its artwork along for games this one hasn't seen.
 - **Saves:** "In sync" now only means the same files on both sides (dates can still differ, e.g. copies made before file dates were kept). Saves that differ but where neither side changed since the last sync were wrongly shown as in sync; they now say so and offer both Keep buttons.
 - **Fixed:** Settings › Compression level now applies to every .nsz (Convert to .nsz, separate files, Original base game used 18 regardless).

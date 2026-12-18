@@ -251,6 +251,8 @@ fun SettingsScreen(
                     o.threads, o::useThreads, stringResource(R.string.opt_threads_note, cores))
                 Choice(stringResource(R.string.opt_names), listOf("detailed" to "Title (game + update 1.5.0 + 3 DLCs)", "id" to "Title [0100…] (game + update 1.5.0 + 3 DLCs)", "plain" to "Title"),
                     o.nameStyle, o::useNameStyle, stringResource(R.string.opt_names_note))
+                if (o.nameStyle == "plain") Choice(stringResource(R.string.opt_name_taken), listOf("replace" to stringResource(R.string.opt_name_taken_replace), "number" to stringResource(R.string.opt_name_taken_number)),
+                    o.nameTaken, o::useNameTaken, stringResource(R.string.opt_name_taken_note))
             }
 
             Divider()

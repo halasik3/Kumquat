@@ -2288,7 +2288,7 @@
     <string name="link_paired">Paired devices</string>
     <string name="link_none_paired">None yet. Pair with a device below.</string>
     <string name="link_online">on this network</string>
-    <string name="link_not_seen">not seen: open Devices on it</string>
+    <string name="link_not_seen">not seen: open Devices or Saves on it</string>
     <string name="link_send_files">Send files</string>
     <string name="link_send_folder">Send a folder</string>
     <string name="link_sync_indexes">Sync indexes</string>
@@ -2424,7 +2424,17 @@
     <string name="opt_exists_replace">Replace</string>
     <string name="opt_exists_skip">Skip</string>
     <string name="opt_index_sync">Index sync</string>
-    <string name="opt_index_auto">When a paired device shows up</string>
+    <string name="opt_index_auto">When a paired device shows up on the Devices screen</string>
     <string name="opt_index_manual">Only when I tap</string>
     <string name="saves_kept">They differ, but neither changed since the last sync. Keep one to make them match.</string>
+    <string name="saves_x_split_there">Eden and the native save differ on that device: choose there first</string>
+    <string name="saves_x_split_here">Eden and the native save differ on this device: send the one you mean.</string>
+    <string name="saves_x_split_there_note">Eden and the native save differ on %1$s: choose there first to take it.</string>
+    <string name="saves_x_send_eden">Send Eden\'s</string>
+    <string name="saves_x_send_native">Send native\'s</string>
+    <string name="saves_x_only_backup">This game\'s save here is only in the native player\'s backups (Banana): import it there, or pick Eden or Native player under \"Saves from other devices go to\".</string>
+    <string name="opt_name_taken">When a title-only name is taken</string>
+    <string name="opt_name_taken_replace">Replace the older file</string>
+    <string name="opt_name_taken_number">Add a number</string>
+    <string name="opt_name_taken_note">Replace: the older file goes only after the new one is complete.</string>
 </resources>

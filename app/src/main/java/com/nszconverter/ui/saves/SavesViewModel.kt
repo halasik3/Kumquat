@@ -56,6 +56,10 @@ data class CrossRow(
     val theirInfo: JSONObject,
     val note: String? = null,
     val fresh: Boolean = false,
+    /** This device's Eden and native saves differ (nobody chose): send one by hand. */
+    val splitHere: Boolean = false,
+    /** The same on the other device: taking theirs waits until it's chosen there. */
+    val splitThere: Boolean = false,
 )
 
 data class SavesUiState(
@@ -337,27 +341,35 @@ class SavesViewModel @Inject constructor(
 
     /**
      * This device's save of a game: Eden's and the native one when they're the same; the one that changed since their last sync;
-     * otherwise (they differ and nobody chose yet) none for an automatic sync, the newer one when chosen by hand.
+     * otherwise (they differ and nobody chose) none: [from] ("eden" / "native") picks one by hand. Never guessed from the dates.
      */
-    private fun mineOf(r: SaveRow, manual: Boolean): SaveSide? {
+    @Suppress("UNUSED_PARAMETER")
+    private fun mineOf(r: SaveRow, manual: Boolean, from: String? = null): SaveSide? {
         val e = r.eden; val n = r.native
         return when {
+            from == "eden" -> e
+            from == "native" -> n
             e == null -> n
             n == null -> e
             e.fp == n.fp -> e
             r.decision == "a" -> e
             r.decision == "b" -> n
-            manual -> if (e.mtime >= n.mtime) e else n
             else -> null
         }
     }
 
+    /** Eden and the native save differ here and nobody chose: sending needs "Send Eden's" or "Send native's". */
+    private fun split(r: SaveRow) = r.eden != null && r.native != null && mineOf(r, false) == null
+
     override fun saveList(): JSONArray {
         val arr = JSONArray()
         for (r in _state.value.rows) {
-            val m = mineOf(r, manual = true) ?: continue
-            val o = JSONObject().put("key", r.key).put("name", r.name).put("fp", m.fp).put("bytes", m.bytes).put("files", m.files).put("mtime", m.mtime)
-                .put("edenId", r.edenId).put("nativeId", r.nativeId ?: "").put("settled", mineOf(r, manual = false) != null && r.busy == null)
+            val sp = split(r)
+            // split: the newer one only as a hint for the other screen; its fingerprint marks it as not one save
+            val m = mineOf(r, false) ?: (if (sp) listOfNotNull(r.eden, r.native).maxByOrNull { it.mtime } else null) ?: continue
+            val o = JSONObject().put("key", r.key).put("name", r.name).put("fp", if (sp) "split:" + r.eden!!.fp + r.native!!.fp else m.fp)
+                .put("bytes", m.bytes).put("files", m.files).put("mtime", m.mtime)
+                .put("edenId", r.edenId).put("nativeId", r.nativeId ?: "").put("settled", !sp && r.busy == null).put("split", sp)
             iconFile(r.key).takeIf { it.isFile && it.length() in 1..(256 shl 10) }?.let { o.put("icon", android.util.Base64.encodeToString(it.readBytes(), android.util.Base64.NO_WRAP)) }
             arr.put(o)
         }
@@ -365,9 +377,12 @@ class SavesViewModel @Inject constructor(
     }
 
     /** Copies this device's save of [key] (from Eden, the native folder or its backup) into dir/main and dir/device. */
-    override fun saveExport(key: String, dir: File) {
+    override fun saveExport(key: String, dir: File) = saveExport(key, dir, null)
+
+    fun saveExport(key: String, dir: File, from: String?) {
         val r = _state.value.rows.firstOrNull { it.key == key } ?: error(Tr.s(R.string.saves_x_no_save))
-        val m = mineOf(r, manual = true) ?: error(Tr.s(R.string.saves_x_no_save))
+        if (from == null && split(r)) error(Tr.s(R.string.saves_x_split_there))
+        val m = mineOf(r, false, from) ?: error(Tr.s(R.string.saves_x_no_save))
         if (r.busy != null) error(Tr.s(R.string.saves_x_busy))
         dir.mkdirs()
         val (main, dev) = if (m === r.eden) {
@@ -407,9 +422,9 @@ class SavesViewModel @Inject constructor(
             else -> if (r == null || (r.eden == null && r.native == null)) canNative to canEden
                 else (canNative && r.native != null && r.nativeBackup == null) to (canEden && r.eden != null)
         }
-        if (!toNative && !toEden) error(Tr.s(R.string.saves_x_nowhere))
+        if (!toNative && !toEden) error(
+            if (r?.nativeBackup != null && r.eden == null && _state.value.incoming == "same") Tr.s(R.string.saves_x_only_backup) else Tr.s(R.string.saves_x_nowhere))
         val label = "before-" + com.nszconverter.nup.NupNaming.sanitize(peerName).replace(' ', '-').take(24)
-        val srcFp = JSONObject(py.callAttr("info", main.absolutePath, device.absolutePath).toString()).optString("fp")
         var nativeFp = ""; var edenFp = ""
         if (toNative) {
             val id = r?.nativeId ?: info.optString("nativeId").ifEmpty { null } ?: r?.edenId ?: info.optString("edenId").ifEmpty { key.uppercase() }
@@ -426,14 +441,18 @@ class SavesViewModel @Inject constructor(
             }
             es.writeIn(user, tid, main, if (device.isDirectory) device else File("/nonexistent"))
             if (!es.copyOut(user, tid, stage)) error(Tr.s(R.string.saves_eden_empty))
+            // each part the incoming save had must read back the same (a part it lacked keeps what Eden had)
+            fun fp(d: File) = JSONObject(py.callAttr("info", d.absolutePath, "").toString()).optString("fp")
+            if (fp(File(stage, "main")) != fp(main) || (fp(device).isNotEmpty() && fp(File(stage, "device")) != fp(device))) error(Tr.s(R.string.saves_eden_differs))
             edenFp = JSONObject(py.callAttr("info", File(stage, "main").absolutePath, File(stage, "device").absolutePath).toString()).optString("fp")
-            if (edenFp != srcFp) error(Tr.s(R.string.saves_eden_differs))
         }
         if (toNative && toEden) record(key, edenFp, nativeFp)
         log(Tr.s(R.string.saves_x_received, r?.name ?: info.optString("name"), peerName) + if (auto) Tr.s(R.string.saves_auto) else "")
         // read this game again before answering, so the next comparison sees it as it is now (called off the main thread)
         kotlinx.coroutines.runBlocking { refresh(setOf(key)) }
-        return srcFp
+        // the record is what this device holds now (a part the incoming save lacked may have stayed), not what came in
+        return _state.value.rows.firstOrNull { it.key == key }?.let { now -> mineOf(now, false)?.fp ?: if (split(now)) "split:" + now.eden!!.fp + now.native!!.fp else null }
+            ?: nativeFp.ifEmpty { edenFp }
     }
 
     private fun xKey(peerId: String, key: String) = "x|$peerId|$key|${_state.value.user}"
@@ -485,24 +504,26 @@ class SavesViewModel @Inject constructor(
         val mine = _state.value.rows.associateBy { it.key }
         val out = (theirs.keys + mine.keys).toSortedSet().mapNotNull { k ->
             val mr = mine[k]; val t = theirs[k]
-            val ms = mr?.let { mineOf(it, manual = true) }
+            val sp = mr != null && split(mr)
+            val ms = mr?.let { r -> mineOf(r, false) ?: if (sp) listOfNotNull(r.eden, r.native).maxByOrNull { it.mtime }!!.copy(fp = "split:" + r.eden!!.fp + r.native!!.fp) else null }
             val ts = t?.let { SaveSide(it.getString("fp"), it.optInt("files"), it.optLong("bytes"), it.optLong("mtime"), "") }
             val (la, lb) = xLast(peerId, k)
             val d = py.callAttr("decide", la, lb, ms?.fp ?: "", ts?.fp ?: "").toString()
             if (d == "none") return@mapNotNull null
             val note = if (mr != null && t != null && (mr.nativeId ?: mr.edenId).take(2) != (t.optString("nativeId").ifEmpty { t.optString("edenId") }).take(2)) Tr.s(R.string.saves_note_edition) else null
-            CrossRow(k, mr?.name ?: t?.optString("name") ?: k, ms, ts, d, t ?: JSONObject().put("key", k), note, fresh = la.isEmpty() && lb.isEmpty())
+            CrossRow(k, mr?.name ?: t?.optString("name") ?: k, ms, ts, d, t ?: JSONObject().put("key", k), note, fresh = la.isEmpty() && lb.isEmpty(),
+                splitHere = sp, splitThere = t?.optBoolean("split") == true)
         }.sortedBy { it.name.lowercase() }
         out to m.optBoolean("auto", true)
     }
 
-    /** Chosen by hand: [toThem] sends this device's save there, else takes theirs. */
-    fun crossChoose(peerId: String, peerName: String, c: CrossRow, toThem: Boolean) {
+    /** Chosen by hand: [toThem] sends this device's save there ([from]: Eden's or the native one, when they differ here), else takes theirs. */
+    fun crossChoose(peerId: String, peerName: String, c: CrossRow, toThem: Boolean, from: String? = null) {
         if (_state.value.crossBusy != null) return
         viewModelScope.launch {
             _state.update { it.copy(crossBusy = peerId) }
             try {
-                withContext(Dispatchers.IO) { crossApply(peerId, peerName, c, toThem, auto = false) }
+                withContext(Dispatchers.IO) { crossApply(peerId, peerName, c, toThem, auto = false, from = from) }
                 val rows = withContext(Dispatchers.IO) { crossRead(peerId) }
                 _state.update { it.copy(cross = it.cross + (peerId to rows.first)) }
             } catch (e: Exception) {
@@ -511,12 +532,12 @@ class SavesViewModel @Inject constructor(
         }
     }
 
-    private fun crossApply(peerId: String, peerName: String, c: CrossRow, toThem: Boolean, auto: Boolean) {
+    private fun crossApply(peerId: String, peerName: String, c: CrossRow, toThem: Boolean, auto: Boolean, from: String? = null) {
         val how = if (auto) Tr.s(R.string.saves_auto) else ""
         if (toThem) {
             val dir = File(context.cacheDir, "link-saves/send-" + System.nanoTime())
             try {
-                saveExport(c.key, dir)
+                saveExport(c.key, dir, from)
                 val r = _state.value.rows.firstOrNull { it.key == c.key }
                 val myFp = JSONObject(py.callAttr("info", File(dir, "main").absolutePath, File(dir, "device").absolutePath).toString()).optString("fp")
                 com.nszconverter.link.Link.withPeer(peerId) { ch ->
@@ -525,7 +546,8 @@ class SavesViewModel @Inject constructor(
                     com.nszconverter.link.Link.sendTree(ch, dir)
                     val res = ch.recvJson()
                     if (!res.optBoolean("ok")) error(if (res.optString("why") == "auto-off") Tr.s(R.string.saves_x_auto_off, peerName) else res.optString("why"))
-                    saveRecord(peerId, c.key, myFp, res.getString("fp"))
+                    val mine = if (from != null) r?.let { if (split(it)) "split:" + it.eden!!.fp + it.native!!.fp else null } ?: myFp else myFp
+                    saveRecord(peerId, c.key, mine, res.getString("fp"))
                 }
                 log(Tr.s(R.string.saves_x_sent, c.name, peerName) + how)
             } finally { dir.deleteRecursively() }
@@ -558,7 +580,7 @@ class SavesViewModel @Inject constructor(
     }
 
     fun missingWith(peerId: String, st: SavesUiState = _state.value): List<CrossRow> = st.cross[peerId].orEmpty().filter { c ->
-        c.fresh && (c.mine == null) != (c.theirs == null) &&
+        c.fresh && !c.splitHere && !c.splitThere && (c.mine == null) != (c.theirs == null) &&
             (if (c.mine != null) st.rows.firstOrNull { it.key == c.key }?.let { it.busy == null && mineOf(it, false) != null } == true
              else c.theirInfo.optBoolean("settled"))
     }

@@ -273,14 +273,14 @@ class NupViewModel @Inject constructor(
             val names = (0 until b.getJSONArray("outputs").length()).map { b.getJSONArray("outputs").getString(it) }.toMutableList()
             val hasDlc = withContext(Dispatchers.IO) { nszNeed(nup, true) > (64L shl 20) }
             if (hasDlc) {
-                val d = pyPoll { JSONObject(Python.getInstance().getModule("nup_to_nsz").callAttr("convert", nup.absolutePath, outDir, nszLvl, threads, fileManager.keysFile().absolutePath, true, true, com.chaquo.python.Kwarg("name_style", com.nszconverter.util.Opts.nameStyle)).toString()) }
+                val d = pyPoll { JSONObject(Python.getInstance().getModule("nup_to_nsz").callAttr("convert", nup.absolutePath, outDir, nszLvl, threads, fileManager.keysFile().absolutePath, true, true, com.chaquo.python.Kwarg("name_style", com.nszconverter.util.Opts.nameStyle), com.chaquo.python.Kwarg("name_taken", com.nszconverter.util.Opts.nameTaken)).toString()) }
                 if (d.optBoolean("ok")) d.optJSONArray("outputs")?.let { o -> for (i in 0 until o.length()) names += o.getString(i) }
                 else if (!d.optString("error").contains("no DLC")) error(d.optString("error"))
             }
             for (n in names) log("✓ $n · ${human(File(outDir, n).length())}")
             return names.sumOf { File(outDir, it).length() }
         }
-        val r = pyPoll { JSONObject(Python.getInstance().getModule("nup_to_nsz").callAttr("convert", nup.absolutePath, outDir, nszLvl, threads, fileManager.keysFile().absolutePath, split, dlcOnly, com.chaquo.python.Kwarg("name_style", com.nszconverter.util.Opts.nameStyle)).toString()) }
+        val r = pyPoll { JSONObject(Python.getInstance().getModule("nup_to_nsz").callAttr("convert", nup.absolutePath, outDir, nszLvl, threads, fileManager.keysFile().absolutePath, split, dlcOnly, com.chaquo.python.Kwarg("name_style", com.nszconverter.util.Opts.nameStyle), com.chaquo.python.Kwarg("name_taken", com.nszconverter.util.Opts.nameTaken)).toString()) }
         if (!r.optBoolean("ok")) error(r.optString("error"))
         val outs = r.optJSONArray("outputs")
         log("Folder: $outDir")
@@ -355,11 +355,18 @@ class NupViewModel @Inject constructor(
             if (output != st.gameOutput) log("${titles.firstOrNull { it.name.isNotEmpty() }?.name ?: app}: ${if (com.nszconverter.nup.GameLists.experimental(context, app)) "experimental as a .nup" else if (mismOf[app] != null) "other version than its game profile" else "not supported (no game profile for native play)"} — building a .nsz for Eden.", Tr.s(R.string.work_1_s_2_s_building_a, titles.firstOrNull { it.name.isNotEmpty() }?.name ?: app, if (com.nszconverter.nup.GameLists.experimental(context, app)) "experimental as a .nup" else if (mismOf[app] != null) "other version than its game profile" else "not supported (no game profile for native play)"))
             val nszOnly = output == "nsz"
             // .nsz only: the .nup is a hidden step next to it, removed once the .nsz is made
-            val out = File(outDir, if (nszOnly) ".$nupName.tmp" else nupName)
-            if (!nszOnly && out.exists()) { log("${out.name} exists already in that folder — skipped.", Tr.s(R.string.work_1_s_exists_already_in_that, out.name)); continue }
+            var nupFinal = File(outDir, nupName)
+            // a taken name: the same contents in the detailed styles (skipped); with title-only names, another version of the
+            // game: Settings › When the name is taken — replace it once the new one is written, or add a number
+            val replaceOld = !nszOnly && nupFinal.exists() && com.nszconverter.util.Opts.nameStyle == "plain" && com.nszconverter.util.Opts.nameTaken == "replace"
+            if (!nszOnly && nupFinal.exists() && com.nszconverter.util.Opts.nameStyle == "plain" && com.nszconverter.util.Opts.nameTaken == "number") {
+                var i = 2; while (nupFinal.exists()) { nupFinal = File(outDir, nupName.removeSuffix(".nup") + " ($i).nup"); i++ }
+            }
+            val out = File(outDir, when { nszOnly -> ".$nupName.tmp"; replaceOld -> ".${nupFinal.name}.new"; else -> nupFinal.name })
+            if (!nszOnly && !replaceOld && out.exists()) { log("${out.name} exists already in that folder — skipped.", Tr.s(R.string.work_1_s_exists_already_in_that, out.name)); continue }
             val title = (if (nszOnly) nupName.removeSuffix(".nup") + " → .nsz" else nupName) + if (output == "both") " + .nsz" else ""
             launchTool(NupTool.GAME, title) {
-                com.nszconverter.tasks.TaskQueue.tag(app, if (nszOnly) null else out.absolutePath)
+                com.nszconverter.tasks.TaskQueue.tag(app, if (nszOnly) null else nupFinal.absolutePath)
                 out.takeIf { nszOnly }?.delete()
                 val need = titles.sumOf { it.size } / 2
                 val free = freeAt(outDir)
@@ -368,7 +375,15 @@ class NupViewModel @Inject constructor(
                 val threads = com.nszconverter.util.Opts.threadsOr(2, 6)
                 val err = NupNative.writeNup(out.absolutePath, inputs.toTypedArray(), app, st.keepBase, com.nszconverter.util.Opts.nupLevel, st.capMb.toLong() shl 20, threads, tmp.absolutePath)
                 tmp.deleteRecursively()
-                if (err.isNotEmpty()) error(err)
+                if (err.isNotEmpty()) { if (replaceOld) out.delete(); error(err) }
+                if (replaceOld) {
+                    // the new one is complete: now the older one goes and the new one takes its name
+                    val aside = File(outDir, ".${nupFinal.name}.old")
+                    if (!nupFinal.renameTo(aside) || !out.renameTo(nupFinal)) { aside.takeIf { it.exists() && !nupFinal.exists() }?.renameTo(nupFinal); error("couldn't replace ${nupFinal.name}") }
+                    aside.delete()
+                    log("Replaced the older ${nupFinal.name}")
+                }
+                val out = if (replaceOld) nupFinal else out
                 val inSize = inputs.sumOf { File(it).length() }
                 if (!nszOnly) { log("✓ ${out.name}: ${human(out.length())} (inputs ${human(inSize)})", Tr.s(R.string.work_1_s_2_s_inputs_3, out.name, human(out.length()), human(inSize))); com.nszconverter.tasks.TaskQueue.sizes(inSize, out.length()) }
                 // the update's index (seconds): later updates can then go into this .nup without the base file
@@ -956,7 +971,7 @@ class NupViewModel @Inject constructor(
                 add.delete()
                 log("Step 3/3 · writing the new .nsz…", Tr.s(R.string.work_step_3_3_writing_the_new))
                 val nszLvl = prefs.preferences.first().compressionLevel
-                val c = pyPoll { JSONObject(Python.getInstance().getModule("nup_to_nsz").callAttr("convert", nup.absolutePath, work.absolutePath, nszLvl, com.nszconverter.util.Opts.threadsOr(2, 8), fileManager.keysFile().absolutePath, com.chaquo.python.Kwarg("name_style", com.nszconverter.util.Opts.nameStyle)).toString()) }
+                val c = pyPoll { JSONObject(Python.getInstance().getModule("nup_to_nsz").callAttr("convert", nup.absolutePath, work.absolutePath, nszLvl, com.nszconverter.util.Opts.threadsOr(2, 8), fileManager.keysFile().absolutePath, com.chaquo.python.Kwarg("name_style", com.nszconverter.util.Opts.nameStyle), com.chaquo.python.Kwarg("name_taken", com.nszconverter.util.Opts.nameTaken)).toString()) }
                 if (!c.optBoolean("ok")) error(c.optString("error"))
                 val outName = c.getJSONArray("outputs").getString(0)
                 val dst = File(f.parentFile, outName)

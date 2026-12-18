@@ -1135,7 +1135,7 @@
     <string name="link_paired">已配对设备</string>
     <string name="link_none_paired">还没有。请在下方与设备配对。</string>
     <string name="link_online">在此网络上</string>
-    <string name="link_not_seen">未发现：请在该设备上打开“设备”</string>
+    <string name="link_not_seen">未发现：请在该设备上打开“设备”或“存档”</string>
     <string name="link_send_files">发送文件</string>
     <string name="link_send_folder">发送文件夹</string>
     <string name="link_sync_indexes">同步索引</string>
@@ -1271,7 +1271,17 @@
     <string name="opt_exists_replace">替换</string>
     <string name="opt_exists_skip">跳过</string>
     <string name="opt_index_sync">索引同步</string>
-    <string name="opt_index_auto">已配对设备出现时</string>
+    <string name="opt_index_auto">已配对设备出现在“设备”界面时</string>
     <string name="opt_index_manual">仅在我点按时</string>
     <string name="saves_kept">两者不同，但自上次同步后都没有变化。保留其中一个使它们一致。</string>
+    <string name="saves_x_split_there">那台设备上 Eden 与原生存档不同：请先在那里选择</string>
+    <string name="saves_x_split_here">本设备上 Eden 与原生存档不同：请发送你想要的那个。</string>
+    <string name="saves_x_split_there_note">%1$s 上 Eden 与原生存档不同：请先在那里选择后再获取。</string>
+    <string name="saves_x_send_eden">发送 Eden 的</string>
+    <string name="saves_x_send_native">发送原生的</string>
+    <string name="saves_x_only_backup">此游戏在这里的存档只存在于原生播放器的备份中（Banana）：请在那里导入，或在“来自其他设备的存档放入”中选择 Eden 或原生播放器。</string>
+    <string name="opt_name_taken">仅标题的名称已被占用时</string>
+    <string name="opt_name_taken_replace">替换旧文件</string>
+    <string name="opt_name_taken_number">添加编号</string>
+    <string name="opt_name_taken_note">替换：新文件完成后才会移除旧文件。</string>
 </resources>

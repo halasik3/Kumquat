@@ -457,8 +457,10 @@ object Link {
                 val sum = md.digest().joinToString("") { "%02x".format(it) }
                 if (sum != end.optString("sha")) { part.delete(); error("${f.path} arrived damaged") }
                 if (skip) { part.delete(); continue }   // received and checked, then dropped: the one there stays
-                if (dst.exists() && !dst.delete()) { part.delete(); error("couldn't replace ${dst.name}") }
-                if (!part.renameTo(dst)) { part.delete(); error("couldn't save ${dst.name}") }
+                // Replace: the old file is moved aside first and removed only once the new one is in place
+                val aside = if (dst.exists()) File(dst.parentFile, dst.name + ".kumquat-old").also { it.delete(); if (!dst.renameTo(it)) { part.delete(); error("couldn't replace ${dst.name}") } } else null
+                if (!part.renameTo(dst)) { aside?.renameTo(dst); part.delete(); error("couldn't save ${dst.name}") }
+                aside?.delete()
                 written += dst
             }
             require(ch.recvJson().optString("t") == "sent") { "transfer out of step" }

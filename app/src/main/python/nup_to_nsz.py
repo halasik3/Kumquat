@@ -590,7 +590,7 @@ def _title(nacp, meta):
 
 
 @T._result
-def convert(path, out_dir, level=18, threads=4, keys_path="", split=False, dlc_only=False, name_style="detailed"):
+def convert(path, out_dir, level=18, threads=4, keys_path="", split=False, dlc_only=False, name_style="detailed", name_taken="replace"):
     """A .nup into .nsz for Eden: by default one file (the game with its update built in, and every DLC);
     [split]: the game in one file and each DLC in a file of its own. (No separate update file: a .nup holds the
     updated game whole, and an update file is a patch of the original base.)
@@ -651,6 +651,11 @@ def convert(path, out_dir, level=18, threads=4, keys_path="", split=False, dlc_o
         name = f"{title} [{app_id:016X}][v{gver}]" + (f"{tag[:-1]} + {dl})" if tag and dl else tag or (f" ({dl})" if dl else "")) + ".nsz"
         if name_style == "plain":          # Settings › File names: the title alone
             name = f"{title}.nsz"
+            # taken: replaced once the new one is written (the writer swaps it in at the end), or a number added
+            if name_taken == "number":
+                i = 2
+                while os.path.exists(os.path.join(out_dir, name)):
+                    name = f"{title} ({i}).nsz"; i += 1
         dst = os.path.join(out_dir, name)
         got = {}
 

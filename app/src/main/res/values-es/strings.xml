@@ -1149,7 +1149,7 @@
     <string name="link_paired">Dispositivos emparejados</string>
     <string name="link_none_paired">Ninguno aún. Empareja con un dispositivo abajo.</string>
     <string name="link_online">en esta red</string>
-    <string name="link_not_seen">no visto: abre Dispositivos en él</string>
+    <string name="link_not_seen">no visto: abre Dispositivos o Partidas guardadas en él</string>
     <string name="link_send_files">Enviar archivos</string>
     <string name="link_send_folder">Enviar una carpeta</string>
     <string name="link_sync_indexes">Sincronizar índices</string>
@@ -1285,7 +1285,17 @@
     <string name="opt_exists_replace">Reemplazar</string>
     <string name="opt_exists_skip">Omitir</string>
     <string name="opt_index_sync">Sincronización de índices</string>
-    <string name="opt_index_auto">Cuando aparece un dispositivo emparejado</string>
+    <string name="opt_index_auto">Cuando aparece un dispositivo emparejado en la pantalla Dispositivos</string>
     <string name="opt_index_manual">Solo cuando toque</string>
     <string name="saves_kept">Son distintas, pero ningún lado cambió desde la última sincronización. Conserva una para igualarlas.</string>
+    <string name="saves_x_split_there">Eden y la partida nativa difieren en ese dispositivo: elige allí primero</string>
+    <string name="saves_x_split_here">Eden y la partida nativa difieren en este dispositivo: envía la que quieras.</string>
+    <string name="saves_x_split_there_note">Eden y la partida nativa difieren en %1$s: elige allí primero para tomarla.</string>
+    <string name="saves_x_send_eden">Enviar la de Eden</string>
+    <string name="saves_x_send_native">Enviar la nativa</string>
+    <string name="saves_x_only_backup">La partida de este juego aquí solo está en las copias del reproductor nativo (Banana): impórtala allí o elige Eden o el reproductor nativo en \"Las partidas de otros dispositivos van a\".</string>
+    <string name="opt_name_taken">Cuando un nombre solo con título está ocupado</string>
+    <string name="opt_name_taken_replace">Reemplazar el archivo anterior</string>
+    <string name="opt_name_taken_number">Añadir un número</string>
+    <string name="opt_name_taken_note">Reemplazar: el archivo anterior se va solo cuando el nuevo está completo.</string>
 </resources>

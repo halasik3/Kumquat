@@ -1178,7 +1178,7 @@
     <string name="link_paired">Сопряжённые устройства</string>
     <string name="link_none_paired">Пока нет. Выполните сопряжение с устройством ниже.</string>
     <string name="link_online">в этой сети</string>
-    <string name="link_not_seen">не найдено: откройте на нём «Устройства»</string>
+    <string name="link_not_seen">не найдено: откройте на нём «Устройства» или «Сохранения»</string>
     <string name="link_send_files">Отправить файлы</string>
     <string name="link_send_folder">Отправить папку</string>
     <string name="link_sync_indexes">Синхронизировать индексы</string>
@@ -1314,7 +1314,17 @@
     <string name="opt_exists_replace">Заменить</string>
     <string name="opt_exists_skip">Пропустить</string>
     <string name="opt_index_sync">Синхронизация индексов</string>
-    <string name="opt_index_auto">Когда появляется сопряжённое устройство</string>
+    <string name="opt_index_auto">Когда сопряжённое устройство появляется на экране «Устройства»</string>
     <string name="opt_index_manual">Только по нажатию</string>
     <string name="saves_kept">Различаются, но ни одна сторона не менялась с последней синхронизации. Оставьте одно, чтобы они совпали.</string>
+    <string name="saves_x_split_there">Eden и нативное сохранение различаются на том устройстве: сначала выберите там</string>
+    <string name="saves_x_split_here">Eden и нативное сохранение различаются на этом устройстве: отправьте нужное.</string>
+    <string name="saves_x_split_there_note">Eden и нативное сохранение различаются на %1$s: сначала выберите там, чтобы взять его.</string>
+    <string name="saves_x_send_eden">Отправить из Eden</string>
+    <string name="saves_x_send_native">Отправить нативное</string>
+    <string name="saves_x_only_backup">Сохранение этой игры здесь есть только в резервных копиях нативного плеера (Banana): импортируйте его там или выберите Eden или нативный плеер в «Сохранения с других устройств идут в».</string>
+    <string name="opt_name_taken">Когда имя только с названием занято</string>
+    <string name="opt_name_taken_replace">Заменить старый файл</string>
+    <string name="opt_name_taken_number">Добавить номер</string>
+    <string name="opt_name_taken_note">Замена: старый файл удаляется только после того, как новый готов.</string>
 </resources>

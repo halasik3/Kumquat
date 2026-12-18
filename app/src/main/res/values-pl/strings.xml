@@ -1171,7 +1171,7 @@
     <string name="link_paired">Sparowane urządzenia</string>
     <string name="link_none_paired">Jeszcze żadnych. Sparuj z urządzeniem poniżej.</string>
     <string name="link_online">w tej sieci</string>
-    <string name="link_not_seen">niewidoczne: otwórz na nim Urządzenia</string>
+    <string name="link_not_seen">niewidoczne: otwórz na nim Urządzenia lub Zapisy</string>
     <string name="link_send_files">Wyślij pliki</string>
     <string name="link_send_folder">Wyślij folder</string>
     <string name="link_sync_indexes">Synchronizuj indeksy</string>
@@ -1307,7 +1307,17 @@
     <string name="opt_exists_replace">Zastąp</string>
     <string name="opt_exists_skip">Pomiń</string>
     <string name="opt_index_sync">Synchronizacja indeksów</string>
-    <string name="opt_index_auto">Gdy pojawi się sparowane urządzenie</string>
+    <string name="opt_index_auto">Gdy sparowane urządzenie pojawi się na ekranie Urządzeń</string>
     <string name="opt_index_manual">Tylko gdy dotknę</string>
     <string name="saves_kept">Różnią się, ale żadna strona nie zmieniła się od ostatniej synchronizacji. Zachowaj jedną, aby były takie same.</string>
+    <string name="saves_x_split_there">Eden i zapis natywny różnią się na tamtym urządzeniu: najpierw wybierz tam</string>
+    <string name="saves_x_split_here">Eden i zapis natywny różnią się na tym urządzeniu: wyślij ten, o który chodzi.</string>
+    <string name="saves_x_split_there_note">Eden i zapis natywny różnią się na %1$s: najpierw wybierz tam, żeby go wziąć.</string>
+    <string name="saves_x_send_eden">Wyślij z Edena</string>
+    <string name="saves_x_send_native">Wyślij natywny</string>
+    <string name="saves_x_only_backup">Zapis tej gry jest tu tylko w kopiach zapasowych odtwarzacza natywnego (Banana): zaimportuj go tam albo wybierz Eden lub odtwarzacz natywny w „Zapisy z innych urządzeń trafiają do”.</string>
+    <string name="opt_name_taken">Gdy nazwa z samym tytułem jest zajęta</string>
+    <string name="opt_name_taken_replace">Zastąp starszy plik</string>
+    <string name="opt_name_taken_number">Dodaj numer</string>
+    <string name="opt_name_taken_note">Zastąpienie: starszy plik znika dopiero, gdy nowy jest gotowy.</string>
 </resources>

@@ -186,7 +186,7 @@ fun SavesScreen(padding: PaddingValues, onBack: () -> Unit, vm: SavesViewModel =
                     }
                 }
                 items(st.cross[p.id].orEmpty(), key = { "x" + p.id + it.key }) { c ->
-                    CrossCard(c, p.name, st.crossBusy != null || st.busy, amber) { toThem -> vm.crossChoose(p.id, p.name, c, toThem) }
+                    CrossCard(c, p.name, st.crossBusy != null || st.busy, amber) { toThem, from -> vm.crossChoose(p.id, p.name, c, toThem, from) }
                 }
             }
             if (st.log.isNotEmpty()) item {
@@ -256,12 +256,15 @@ private fun SaveCard(r: SaveRow, busy: Boolean, amber: androidx.compose.ui.graph
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun CrossCard(c: CrossRow, peer: String, busy: Boolean, amber: androidx.compose.ui.graphics.Color, onChoose: (Boolean) -> Unit) {
+private fun CrossCard(c: CrossRow, peer: String, busy: Boolean, amber: androidx.compose.ui.graphics.Color, onChoose: (Boolean, String?) -> Unit) {
     SaveTile(c.key, c.name) {
         SideLine(stringResource(R.string.saves_x_this), c.mine)
         SideLine(peer, c.theirs)
         c.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = amber) }
+        if (c.splitHere) Text(stringResource(R.string.saves_x_split_here), style = MaterialTheme.typography.bodySmall, color = amber)
+        if (c.splitThere) Text(stringResource(R.string.saves_x_split_there_note, peer), style = MaterialTheme.typography.bodySmall, color = amber)
         if (c.decision == "same") StatusLine(stringResource(R.string.saves_in_sync), true, amber)
         else {
             StatusLine(when (c.decision) {
@@ -270,9 +273,13 @@ private fun CrossCard(c: CrossRow, peer: String, busy: Boolean, amber: androidx.
                 "kept" -> stringResource(R.string.saves_kept)
                 else -> if (c.mine != null && c.theirs != null) stringResource(R.string.saves_choose) else stringResource(R.string.saves_one_side)
             }, false, amber)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (c.mine != null) OutlinedButton(onClick = { onChoose(true) }, enabled = !busy, modifier = Modifier.heightIn(min = 44.dp)) { Text(stringResource(R.string.saves_x_keep_mine)) }
-                if (c.theirs != null) OutlinedButton(onClick = { onChoose(false) }, enabled = !busy, modifier = Modifier.heightIn(min = 44.dp)) { Text(stringResource(R.string.saves_x_keep_theirs, peer)) }
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // this device's Eden and native saves differ: send the one meant, never a guess
+                if (c.splitHere) {
+                    OutlinedButton(onClick = { onChoose(true, "eden") }, enabled = !busy, modifier = Modifier.heightIn(min = 44.dp)) { Text(stringResource(R.string.saves_x_send_eden)) }
+                    OutlinedButton(onClick = { onChoose(true, "native") }, enabled = !busy, modifier = Modifier.heightIn(min = 44.dp)) { Text(stringResource(R.string.saves_x_send_native)) }
+                } else if (c.mine != null) OutlinedButton(onClick = { onChoose(true, null) }, enabled = !busy, modifier = Modifier.heightIn(min = 44.dp)) { Text(stringResource(R.string.saves_x_keep_mine)) }
+                if (c.theirs != null) OutlinedButton(onClick = { onChoose(false, null) }, enabled = !busy && !c.splitThere, modifier = Modifier.heightIn(min = 44.dp)) { Text(stringResource(R.string.saves_x_keep_theirs, peer)) }
             }
         }
     }

@@ -505,7 +505,7 @@ class CleanupViewModel @Inject constructor(
 /** Kumquat trash: "Kumquat trash" at the top of the file's own storage, so putting a file there is a rename. */
 object Trash {
     private fun root(f: File): File {
-        val parts = f.absolutePath.split('/').filter { it.isNotEmpty() }
+        val parts = runCatching { f.canonicalPath }.getOrDefault(f.absolutePath).split('/').filter { it.isNotEmpty() }
         val vol = if (parts.getOrNull(1) == "emulated") parts.take(3) else parts.take(2)
         return File("/" + vol.joinToString("/"), "Kumquat trash")
     }
