@@ -1379,4 +1379,15 @@
     <string name="library_devices_line">Выполните сопряжение и отправляйте игры между устройствами</string>
     <string name="library_devices_online">Сопряжено: %1$d · в этой сети: %2$d</string>
     <string name="library_devices_paired">Сопряжено: %1$d</string>
+    <string name="library_tab_games">Игры</string>
+    <string name="library_tab_sync">Синхронизация</string>
+    <string name="strip_pair_another">Сопрячь ещё устройство</string>
+    <string name="strip_more">Устройства…</string>
+    <string name="strip_none_online">Сейчас ни одного в этой сети Wi-Fi: откройте на них Kumquat.</string>
+    <string name="opt_other_devices">Другие устройства</string>
+    <string name="opt_other_devices_use">Использовать Kumquat с другими устройствами</string>
+    <string name="opt_other_devices_on">Вкл.</string>
+    <string name="opt_other_devices_off">Только это устройство</string>
+    <string name="opt_other_devices_on_note">Сопрягайте устройства, чтобы отправлять игры и держать одинаковые сохранения.</string>
+    <string name="opt_other_devices_off_note">Без сопряжения, отправки и сети; «Сохранения» только для этого устройства. Сопряжённые устройства запоминаются на будущее.</string>
 </resources>

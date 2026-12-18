@@ -1336,4 +1336,15 @@
     <string name="library_devices_line">配对设备，然后在设备之间发送游戏</string>
     <string name="library_devices_online">已配对 %1$d · 在此网络上 %2$d</string>
     <string name="library_devices_paired">已配对 %1$d</string>
+    <string name="library_tab_games">游戏</string>
+    <string name="library_tab_sync">同步</string>
+    <string name="strip_pair_another">配对另一台设备</string>
+    <string name="strip_more">设备…</string>
+    <string name="strip_none_online">此 Wi-Fi 上目前没有：请在那些设备上打开 Kumquat。</string>
+    <string name="opt_other_devices">其他设备</string>
+    <string name="opt_other_devices_use">将 Kumquat 与其他设备一起使用</string>
+    <string name="opt_other_devices_on">开启</string>
+    <string name="opt_other_devices_off">仅本设备</string>
+    <string name="opt_other_devices_on_note">配对设备以发送游戏，并在设备间保持相同的存档。</string>
+    <string name="opt_other_devices_off_note">不配对、不发送、不使用网络；“存档”仅用于本设备。已配对设备会被记住，重新开启时可用。</string>
 </resources>

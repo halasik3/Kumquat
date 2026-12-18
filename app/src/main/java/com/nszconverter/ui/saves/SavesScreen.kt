@@ -89,7 +89,20 @@ private fun letterColor(i: Int): Color = when (i % 5) {
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun SavesScreen(padding: PaddingValues, onBack: () -> Unit, vm: SavesViewModel = hiltViewModel()) {
+fun SavesScreen(padding: PaddingValues, onBack: () -> Unit, vm: SavesViewModel = hiltViewModel()) =
+    SavesBody(vm, Modifier.padding(padding), onBack, embedded = false)
+
+/**
+ * The Library's Sync tab: the paired devices as a compact strip on top (DevicesStrip), then the saves. With Settings › Other devices
+ * on "This device only", only this device's saves.
+ */
+@Composable
+fun SyncPane(onDevices: () -> Unit, vm: SavesViewModel = hiltViewModel()) =
+    SavesBody(vm, Modifier, null, embedded = true) { com.nszconverter.ui.devices.DevicesStrip(onDevices) }
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun SavesBody(vm: SavesViewModel, outer: Modifier, onBack: (() -> Unit)?, embedded: Boolean, top: @Composable () -> Unit = {}) {
     val st by vm.state.collectAsStateWithLifecycle()
     val pickEden = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let(vm::setEden) }
     val pickNative = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let(vm::setNativeRoot) }
@@ -101,13 +114,15 @@ fun SavesScreen(padding: PaddingValues, onBack: () -> Unit, vm: SavesViewModel =
         Link.init(ctx); Link.start(); Link.saveHost = vm
         onDispose { if (Link.saveHost === vm) Link.saveHost = null; Link.stop() }
     }
-    val peers by Link.peers.collectAsStateWithLifecycle()
+    val linked = com.nszconverter.util.Opts.linkEnabled
+    val peersAll by Link.peers.collectAsStateWithLifecycle()
+    val peers = if (linked) peersAll else emptyList()
     val nearby by Link.nearby.collectAsStateWithLifecycle()
     val online = nearby.map { it.id }.toSet()
     val compared = remember { mutableStateOf(setOf<String>()) }
     // a paired device with Saves open shows up: compare once per visit; one side (the lower id) passes saves on by itself
     LaunchedEffect(nearby, peers, st.busy) {
-        if (st.busy) return@LaunchedEffect
+        if (st.busy || !linked) return@LaunchedEffect
         nearby.filter { n -> peers.any { it.id == n.id } && n.id !in compared.value }.forEach { n ->
             compared.value = compared.value + n.id
             vm.compareWith(n.id, n.name, auto = Link.myId() < n.id)
@@ -122,17 +137,19 @@ fun SavesScreen(padding: PaddingValues, onBack: () -> Unit, vm: SavesViewModel =
     val onlineNames = peers.filter { it.id in online }.associate { it.id to it.name }
     val working = st.busy || st.crossBusy != null
 
-    Scaffold(
-        modifier = Modifier.padding(padding),
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text(stringResource(R.string.saves_title), style = MaterialTheme.typography.titleLarge) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.ui_back)) } },
-                actions = { if (!working) IconButton(onClick = { vm.load(); compared.value = emptySet() }) { Icon(Icons.Outlined.Refresh, stringResource(R.string.ui_refresh)) } },
-            )
-        },
-    ) { inner ->
+    val list: @Composable (PaddingValues) -> Unit = { inner ->
         LazyColumn(Modifier.fillMaxSize().padding(inner), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // in the Library's Sync tab: the devices strip, and the saves' own heading with refresh
+            if (embedded) {
+                item { top() }
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.saves_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        if (!working) IconButton(onClick = { vm.load(); compared.value = emptySet() }) { Icon(Icons.Outlined.Refresh, stringResource(R.string.ui_refresh)) }
+                        else CircularProgressIndicator(Modifier.padding(12.dp).size(20.dp), strokeWidth = 2.dp)
+                    }
+                }
+            }
             // ---- where the saves are: a summary once set, the pickers when opened (or not set yet)
             item {
                 Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
@@ -180,12 +197,12 @@ fun SavesScreen(padding: PaddingValues, onBack: () -> Unit, vm: SavesViewModel =
                 Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(R.string.saves_x_title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                            Text(stringResource(if (embedded || !linked) R.string.saves_options else R.string.saves_x_title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                             Text(if (st.autoSync) stringResource(R.string.saves_auto_on) else stringResource(R.string.saves_auto_off), style = MaterialTheme.typography.labelMedium,
                                 color = if (st.autoSync) okColor() else MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        if (peers.isEmpty()) Text(stringResource(R.string.saves_x_none), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (!embedded && linked && peers.isEmpty()) Text(stringResource(R.string.saves_x_none), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (!embedded && linked) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             peers.forEach { p ->
                                 val on = p.id in online
                                 Row(Modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.shapes.large).padding(start = 12.dp, end = 4.dp),
@@ -226,7 +243,7 @@ fun SavesScreen(padding: PaddingValues, onBack: () -> Unit, vm: SavesViewModel =
                                     }
                                     Switch(checked = st.autoSync, onCheckedChange = vm::setAutoSync)
                                 }
-                                com.nszconverter.ui.settings.Choice(stringResource(R.string.saves_x_incoming),
+                                if (linked) com.nszconverter.ui.settings.Choice(stringResource(R.string.saves_x_incoming),
                                     listOf("same" to stringResource(R.string.saves_x_in_same), "eden" to stringResource(R.string.saves_x_in_eden), "native" to stringResource(R.string.saves_x_in_native), "both" to stringResource(R.string.saves_x_in_both)),
                                     st.incoming, vm::setIncoming, if (st.incoming == "same") stringResource(R.string.saves_x_in_same_note) else null)
                                 val o = com.nszconverter.util.Opts
@@ -256,6 +273,17 @@ fun SavesScreen(padding: PaddingValues, onBack: () -> Unit, vm: SavesViewModel =
             }
         }
     }
+    if (embedded) Box(outer.fillMaxSize()) { list(PaddingValues(0.dp)) }
+    else Scaffold(
+        modifier = outer,
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = { Text(stringResource(R.string.saves_title), style = MaterialTheme.typography.titleLarge) },
+                navigationIcon = { IconButton(onClick = { onBack?.invoke() }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.ui_back)) } },
+                actions = { if (!working) IconButton(onClick = { vm.load(); compared.value = emptySet() }) { Icon(Icons.Outlined.Refresh, stringResource(R.string.ui_refresh)) } },
+            )
+        },
+    ) { inner -> list(inner) }
 }
 
 /** One game: its artwork, whether every copy is the same, and each copy with a letter (same letter = identical save). */

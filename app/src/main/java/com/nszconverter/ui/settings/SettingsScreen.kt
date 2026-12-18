@@ -257,6 +257,15 @@ fun SettingsScreen(
 
             Divider()
 
+            // -------- Other devices: on, or this device only (no pairing, sending or network use)
+            Section(stringResource(R.string.opt_other_devices)) {
+                val o = com.nszconverter.util.Opts
+                Choice(stringResource(R.string.opt_other_devices_use), listOf(true to stringResource(R.string.opt_other_devices_on), false to stringResource(R.string.opt_other_devices_off)),
+                    o.linkEnabled, o::useLinkEnabled, stringResource(if (o.linkEnabled) R.string.opt_other_devices_on_note else R.string.opt_other_devices_off_note))
+            }
+
+            Divider()
+
             // -------- Clean up
             Section(stringResource(R.string.opt_cleanup)) {
                 val o = com.nszconverter.util.Opts

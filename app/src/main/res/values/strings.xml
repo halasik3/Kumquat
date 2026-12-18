@@ -2489,4 +2489,15 @@
     <string name="library_devices_line">Pair a device, then send games between them</string>
     <string name="library_devices_online">%1$d paired · %2$d on this network</string>
     <string name="library_devices_paired">%1$d paired</string>
+    <string name="library_tab_games">Games</string>
+    <string name="library_tab_sync">Sync</string>
+    <string name="strip_pair_another">Pair another device</string>
+    <string name="strip_more">Devices…</string>
+    <string name="strip_none_online">None on this Wi-Fi right now: open Kumquat on them.</string>
+    <string name="opt_other_devices">Other devices</string>
+    <string name="opt_other_devices_use">Use Kumquat with other devices</string>
+    <string name="opt_other_devices_on">On</string>
+    <string name="opt_other_devices_off">This device only</string>
+    <string name="opt_other_devices_on_note">Pair devices to send games and keep saves the same between them.</string>
+    <string name="opt_other_devices_off_note">No pairing, sending or network use; Saves is for this device alone. Paired devices are remembered for when it\'s back on.</string>
 </resources>

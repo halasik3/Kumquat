@@ -1372,4 +1372,15 @@
     <string name="library_devices_line">Sparuj urządzenie, potem wysyłaj gry między nimi</string>
     <string name="library_devices_online">Sparowane: %1$d · w tej sieci: %2$d</string>
     <string name="library_devices_paired">Sparowane: %1$d</string>
+    <string name="library_tab_games">Gry</string>
+    <string name="library_tab_sync">Synchronizacja</string>
+    <string name="strip_pair_another">Sparuj kolejne urządzenie</string>
+    <string name="strip_more">Urządzenia…</string>
+    <string name="strip_none_online">Żadne nie jest teraz w tej sieci Wi-Fi: otwórz na nich Kumquata.</string>
+    <string name="opt_other_devices">Inne urządzenia</string>
+    <string name="opt_other_devices_use">Używaj Kumquata z innymi urządzeniami</string>
+    <string name="opt_other_devices_on">Włączone</string>
+    <string name="opt_other_devices_off">Tylko to urządzenie</string>
+    <string name="opt_other_devices_on_note">Sparuj urządzenia, aby wysyłać gry i mieć te same zapisy na wszystkich.</string>
+    <string name="opt_other_devices_off_note">Bez parowania, wysyłania ani korzystania z sieci; Zapisy tylko dla tego urządzenia. Sparowane urządzenia zostają zapamiętane na później.</string>
 </resources>

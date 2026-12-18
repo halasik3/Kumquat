@@ -1336,4 +1336,15 @@
     <string name="library_devices_line">配對裝置，然後在裝置之間傳送遊戲</string>
     <string name="library_devices_online">已配對 %1$d · 在此網路上 %2$d</string>
     <string name="library_devices_paired">已配對 %1$d</string>
+    <string name="library_tab_games">遊戲</string>
+    <string name="library_tab_sync">同步</string>
+    <string name="strip_pair_another">配對另一台裝置</string>
+    <string name="strip_more">裝置…</string>
+    <string name="strip_none_online">此 Wi-Fi 上目前沒有：請在那些裝置上開啟 Kumquat。</string>
+    <string name="opt_other_devices">其他裝置</string>
+    <string name="opt_other_devices_use">將 Kumquat 與其他裝置一起使用</string>
+    <string name="opt_other_devices_on">開啟</string>
+    <string name="opt_other_devices_off">僅本裝置</string>
+    <string name="opt_other_devices_on_note">配對裝置以傳送遊戲，並在裝置間保持相同的存檔。</string>
+    <string name="opt_other_devices_off_note">不配對、不傳送、不使用網路；「存檔」僅用於本裝置。已配對裝置會被記住，重新開啟時可用。</string>
 </resources>

@@ -274,7 +274,17 @@ fun LibraryScreen(padding: PaddingValues, onEdit: () -> Unit, onCompress: () -> 
             else -> true
         }
     }.let { l -> when (sort) { "size" -> l.sortedByDescending { it.size }; "recent" -> l.sortedByDescending { it.modified }; else -> l.sortedBy { it.name.lowercase() } } }
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.padding(padding).fillMaxSize()) {
+    // Games | Sync (or Saves, with Settings › Other devices on "This device only")
+    var tab by rememberSaveable { mutableStateOf(0) }
+    Column(Modifier.padding(padding).fillMaxSize()) {
+    androidx.compose.material3.TabRow(selectedTabIndex = tab) {
+        androidx.compose.material3.Tab(tab == 0, { tab = 0 }, text = { Text(stringResource(R.string.library_tab_games)) })
+        androidx.compose.material3.Tab(tab == 1, { tab = 1 }, text = {
+            Text(stringResource(if (com.nszconverter.util.Opts.linkEnabled) R.string.library_tab_sync else R.string.saves_title))
+        })
+    }
+    if (tab == 1) { com.nszconverter.ui.saves.SyncPane(onDevices = onDevices); return@Column }
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 720.dp
         Row(Modifier.fillMaxSize()) {
             // one column in portrait, two or more side by side in landscape
@@ -300,7 +310,6 @@ fun LibraryScreen(padding: PaddingValues, onEdit: () -> Unit, onCompress: () -> 
                         placeholder = { Text(stringResource(R.string.library_search_your_games)) }, singleLine = true, shape = MaterialTheme.shapes.extraLarge,
                         leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Search, null) },
                     )
-                    SyncCards(onSaves, onDevices)
                     // narrow screens: the offers as one slim bar that opens
                     if (!wide && offers.isNotEmpty()) OffersBar(offers, add, dismiss)
                     Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -327,6 +336,7 @@ fun LibraryScreen(padding: PaddingValues, onEdit: () -> Unit, onCompress: () -> 
             if (wide && offers.isNotEmpty()) OffersPanel(offers, add, dismiss)
         }
         androidx.compose.material3.SnackbarHost(snack, Modifier.align(Alignment.BottomCenter))
+    }
     }
 }
 
@@ -542,7 +552,7 @@ private fun GamePage(g: LibGame, padding: PaddingValues, offer: UpdateFinder.Fou
                                 else TextButton(onClick = { onEdit(f.path) }) { Text(stringResource(R.string.library_edit)) }
                                 if (f.format == "nup" && (f.compression == "none" || f.compression == "some")) TextButton(onClick = { onCompress(f.path) }) { Text(stringResource(R.string.library_compress)) }
                                 if (f.format == "nup") TextButton(onClick = { onExtract(f.path) }) { Text(stringResource(R.string.library_extract)) }
-                                TextButton(onClick = { sending = f }) { Text(stringResource(R.string.link_send)) }
+                                if (com.nszconverter.util.Opts.linkEnabled) TextButton(onClick = { sending = f }) { Text(stringResource(R.string.link_send)) }
                             }
                         }
                     }
@@ -601,59 +611,5 @@ private fun insideOf(ctx: Context, g: LibGame): List<Triple<Int, String, String>
 private fun Badge(text: String, color: androidx.compose.ui.graphics.Color) {
     androidx.compose.material3.Surface(color = color, shape = androidx.compose.foundation.shape.RoundedCornerShape(50)) {
         Text(text, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp))
-    }
-}
-
-/**
- * Saves and Devices at the top of the Library, labelled so they're found: two cards with a line each about what they do, or
- * (folded, remembered) a slim row with just their names. The devices card says who's paired and on the network.
- */
-@Composable
-private fun SyncCards(onSaves: () -> Unit, onDevices: () -> Unit) {
-    val ctx = androidx.compose.ui.platform.LocalContext.current
-    val sp = remember { ctx.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE) }
-    var open by remember { mutableStateOf(!sp.getBoolean("library_sync_folded", false)) }
-    fun toggle() { open = !open; sp.edit().putBoolean("library_sync_folded", !open).apply() }
-    com.nszconverter.link.Link.init(ctx)
-    val peers by com.nszconverter.link.Link.peers.collectAsStateWithLifecycle()
-    val nearby by com.nszconverter.link.Link.nearby.collectAsStateWithLifecycle()
-    val online = peers.count { p -> nearby.any { it.id == p.id } }
-    val devicesLine = when {
-        peers.isEmpty() -> stringResource(R.string.library_devices_line)
-        online > 0 -> stringResource(R.string.library_devices_online, peers.size, online)
-        else -> stringResource(R.string.library_devices_paired, peers.size)
-    }
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-        Row(Modifier.fillMaxWidth().handheldClickable(MaterialTheme.shapes.small) { toggle() }.padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.library_sync_title), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-            androidx.compose.material3.Icon(if (open) androidx.compose.material.icons.Icons.Outlined.ExpandLess else androidx.compose.material.icons.Icons.Outlined.ExpandMore,
-                null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        if (open) Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SyncCard(androidx.compose.material.icons.Icons.Outlined.Save, stringResource(R.string.saves_title), stringResource(R.string.library_saves_line), Modifier.weight(1f), onSaves)
-            SyncCard(androidx.compose.material.icons.Icons.Outlined.Devices, stringResource(R.string.link_title), devicesLine, Modifier.weight(1f), onDevices)
-        } else Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            androidx.compose.material3.AssistChip(onClick = onSaves, label = { Text(stringResource(R.string.saves_title)) },
-                leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Save, null, Modifier.size(18.dp)) })
-            androidx.compose.material3.AssistChip(onClick = onDevices, label = { Text(stringResource(R.string.link_title) + if (online > 0) " · $online" else "") },
-                leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Devices, null, Modifier.size(18.dp)) })
-        }
-    }
-}
-
-@Composable
-private fun SyncCard(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, line: String, modifier: Modifier, onClick: () -> Unit) {
-    Card(modifier.handheldClickable(MaterialTheme.shapes.large, onClick = onClick), shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).background(MaterialTheme.colorScheme.primaryContainer, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
-                androidx.compose.material3.Icon(icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
-            }
-            Spacer(Modifier.size(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleSmall)
-                Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-        }
     }
 }

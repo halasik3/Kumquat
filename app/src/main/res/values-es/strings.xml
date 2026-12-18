@@ -1350,4 +1350,15 @@
     <string name="library_devices_line">Empareja un dispositivo y envía juegos entre ellos</string>
     <string name="library_devices_online">%1$d emparejados · %2$d en esta red</string>
     <string name="library_devices_paired">%1$d emparejados</string>
+    <string name="library_tab_games">Juegos</string>
+    <string name="library_tab_sync">Sincronización</string>
+    <string name="strip_pair_another">Emparejar otro dispositivo</string>
+    <string name="strip_more">Dispositivos…</string>
+    <string name="strip_none_online">Ninguno en esta Wi-Fi ahora: abre Kumquat en ellos.</string>
+    <string name="opt_other_devices">Otros dispositivos</string>
+    <string name="opt_other_devices_use">Usar Kumquat con otros dispositivos</string>
+    <string name="opt_other_devices_on">Activado</string>
+    <string name="opt_other_devices_off">Solo este dispositivo</string>
+    <string name="opt_other_devices_on_note">Empareja dispositivos para enviar juegos y tener las mismas partidas en todos.</string>
+    <string name="opt_other_devices_off_note">Sin emparejar, enviar ni usar la red; las partidas solo para este dispositivo. Los emparejados se recuerdan para cuando se active de nuevo.</string>
 </resources>

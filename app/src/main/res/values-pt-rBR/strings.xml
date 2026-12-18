@@ -1350,4 +1350,15 @@
     <string name="library_devices_line">Pareie um aparelho e envie jogos entre eles</string>
     <string name="library_devices_online">%1$d pareados · %2$d nesta rede</string>
     <string name="library_devices_paired">%1$d pareados</string>
+    <string name="library_tab_games">Jogos</string>
+    <string name="library_tab_sync">Sincronizar</string>
+    <string name="strip_pair_another">Parear outro aparelho</string>
+    <string name="strip_more">Dispositivos…</string>
+    <string name="strip_none_online">Nenhum nesta Wi-Fi agora: abra o Kumquat neles.</string>
+    <string name="opt_other_devices">Outros aparelhos</string>
+    <string name="opt_other_devices_use">Usar o Kumquat com outros aparelhos</string>
+    <string name="opt_other_devices_on">Ligado</string>
+    <string name="opt_other_devices_off">Só este aparelho</string>
+    <string name="opt_other_devices_on_note">Pareie aparelhos para enviar jogos e manter os mesmos saves entre eles.</string>
+    <string name="opt_other_devices_off_note">Sem parear, enviar ou usar a rede; Saves só para este aparelho. Os pareados ficam lembrados para quando voltar a ligar.</string>
 </resources>

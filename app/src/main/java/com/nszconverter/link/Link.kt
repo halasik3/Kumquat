@@ -125,7 +125,7 @@ object Link {
     /** "Always": listening in the background with the service's notification; otherwise that stops (transfers keep their own). */
     @Synchronized
     fun applyVisibility() {
-        val always = com.nszconverter.util.Opts.linkVisible == "always"
+        val always = com.nszconverter.util.Opts.linkVisible == "always" && com.nszconverter.util.Opts.linkEnabled
         keepVisible = always
         if (always && !alwaysHeld) {
             alwaysHeld = true; start()
@@ -145,7 +145,7 @@ object Link {
      * automatic: once, then again at most every 30 minutes. One side starts it (the lower id), so they don't both run it.
      */
     private fun autoIndexSync(id: String, name: String) {
-        if (!com.nszconverter.util.Opts.indexAuto || myId() >= id) return
+        if (!com.nszconverter.util.Opts.indexAuto || !com.nszconverter.util.Opts.linkEnabled || myId() >= id) return
         val now = System.currentTimeMillis()
         val last = indexSynced[id]
         if (last != null && now - last < 30 * 60_000) return
@@ -211,11 +211,18 @@ object Link {
     @Synchronized
     fun start() {
         users++
-        if (users > 1) return
-        serverJob = scope.launch {
+        if (com.nszconverter.util.Opts.linkEnabled) launchServer()
+    }
+
+    /** Listening and looking for devices (nothing with "This device only"). */
+    @Synchronized
+    private fun launchServer() {
+        if (serverJob != null) return
+        lateinit var me: Job
+        me = scope.launch {
             val ss = runCatching { ServerSocket().apply { reuseAddress = true; bind(InetSocketAddress(PORT)) } }
                 .getOrElse { ServerSocket(0) }
-            server = ss
+            synchronized(this@Link) { if (serverJob !== me) { runCatching { ss.close() }; return@launch }; server = ss }
             _listening.value = (localIp() ?: "?") + ":" + ss.localPort
             startNsd()
             while (!ss.isClosed) {
@@ -223,18 +230,40 @@ object Link {
                 scope.launch { serve(s) }
             }
         }
+        serverJob = me
+    }
+
+    @Synchronized
+    private fun shutdownServer() {
+        val job = serverJob ?: return
+        val ss = server
+        serverJob = null; server = null
+        scope.launch {
+            // a running transfer keeps the connection it has; only new ones stop
+            stopNsd()
+            runCatching { ss?.close() }
+            job.cancel()
+            _listening.value = null; _nearby.value = emptyList()
+        }
     }
 
     @Synchronized
     fun stop() {
         users = (users - 1).coerceAtLeast(0)
-        if (users > 0) return
-        scope.launch {
-            // a running transfer keeps the connection it has; only new ones stop
-            stopNsd()
-            runCatching { server?.close() }; server = null
-            serverJob?.cancel(); serverJob = null
-            _listening.value = null; _nearby.value = emptyList()
+        if (users == 0) shutdownServer()
+    }
+
+    /** Settings › Other devices changed: "This device only" stops all network use; back on, it starts again where it's wanted. */
+    @Synchronized
+    fun applyEnabled() {
+        if (!com.nszconverter.util.Opts.linkEnabled) {
+            shutdownServer()
+            if (alwaysHeld) { alwaysHeld = false; users = (users - 1).coerceAtLeast(0) }
+            keepVisible = false
+            if (running.get() == 0) runCatching { app.stopService(android.content.Intent(app, LinkService::class.java)) }
+        } else {
+            if (users > 0) launchServer()
+            applyVisibility()
         }
     }
 
