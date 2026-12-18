@@ -2,6 +2,7 @@ package com.nszconverter.ui.cleanup
 
 import com.nszconverter.R
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import com.nszconverter.ui.components.readableWidth
 import android.content.Intent
 import android.net.Uri
@@ -110,7 +111,13 @@ fun CleanupScreen(padding: PaddingValues, vm: CleanupViewModel = hiltViewModel()
                     Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(R.string.cleanup_1_s_selected, count), style = MaterialTheme.typography.titleSmall)
-                            Text(stringResource(R.string.cleanup_frees_about_1_s, vm.human(frees)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            // what the ticked ones do: space freed and/or names fixed (a rename frees nothing, so no "0 B")
+                            val renames = st.candidates.count { it.id in st.selected && it.action == Action.RENAME }
+                            val parts = listOfNotNull(
+                                stringResource(R.string.cleanup_frees_about_1_s, vm.human(frees)).takeIf { frees > 0 },
+                                pluralStringResource(R.plurals.cleanup_renames, renames, renames).takeIf { renames > 0 },
+                            )
+                            if (parts.isNotEmpty()) Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Button(onClick = { confirm = true }, enabled = !st.busy && count > 0, modifier = Modifier.heightIn(min = 52.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = red)) { Text(stringResource(R.string.cleanup_clean_up_2)) }

@@ -1431,4 +1431,11 @@
     <string name="sgdb_ok">Ключ работает</string>
     <string name="sgdb_bad">Не работает: %1$s</string>
     <string name="sgdb_remove">Удалить</string>
+    <string name="cleanwork_kept_base_warning2">Обновление в этом .nup — это вся игра, так что она работает так же. Без базы базовую версию (%1$s) из него уже не запустить. Файл .nup перезаписывается на месте.</string>
+    <plurals name="cleanup_renames">
+        <item quantity="one">переименует %1$d файл</item>
+        <item quantity="few">переименует %1$d файла</item>
+        <item quantity="many">переименует %1$d файлов</item>
+        <item quantity="other">переименует %1$d файла</item>
+    </plurals>
 </resources>

@@ -1424,4 +1424,11 @@
     <string name="sgdb_ok">Klucz działa</string>
     <string name="sgdb_bad">Nie działa: %1$s</string>
     <string name="sgdb_remove">Usuń</string>
+    <string name="cleanwork_kept_base_warning2">Aktualizacja w tym .nup to cała gra, więc działa tak samo. Bez podstawy nie da się już z niego uruchomić wersji podstawowej (%1$s). Plik .nup zostanie przepisany na miejscu.</string>
+    <plurals name="cleanup_renames">
+        <item quantity="one">zmieni nazwę %1$d pliku</item>
+        <item quantity="few">zmieni nazwy %1$d plików</item>
+        <item quantity="many">zmieni nazwy %1$d plików</item>
+        <item quantity="other">zmieni nazwy %1$d pliku</item>
+    </plurals>
 </resources>

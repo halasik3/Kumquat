@@ -394,7 +394,7 @@ class CleanupViewModel @Inject constructor(
             if (n.key in done || kb.second <= 0) continue
             val base = n.titles.first { it.kind == 0 }
             out += Candidate("b:" + n.key, n, Action.REMOVE_BASE, Tr.s(R.string.cleanwork_kept_base_1_s, ver(base)),
-                Tr.s(R.string.cleanwork_kept_base_warning), false, gameOf(n), kb.second)
+                Tr.s(R.string.cleanwork_kept_base_warning2, base.display.ifEmpty { "v${base.version}" }), false, gameOf(n), kb.second)
         }
         // update files to keep (Settings → Keep update files): the newest of each game, and/or the one its native profile is made for.
         // They stay listed, unticked, so they can still be removed by hand

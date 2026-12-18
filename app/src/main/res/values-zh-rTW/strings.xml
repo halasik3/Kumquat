@@ -1388,4 +1388,8 @@
     <string name="sgdb_ok">金鑰可用</string>
     <string name="sgdb_bad">無法使用：%1$s</string>
     <string name="sgdb_remove">移除</string>
+    <string name="cleanwork_kept_base_warning2">此 .nup 中的更新就是完整遊戲，所以執行效果相同。沒有基礎包後，將無法再從中執行基礎版本（%1$s）。.nup 會就地重寫。</string>
+    <plurals name="cleanup_renames">
+        <item quantity="other">重新命名 %1$d 個檔案</item>
+    </plurals>
 </resources>

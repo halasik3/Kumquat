@@ -2541,4 +2541,9 @@
     <string name="sgdb_ok">Key works</string>
     <string name="sgdb_bad">Doesn\'t work: %1$s</string>
     <string name="sgdb_remove">Remove</string>
+    <string name="cleanwork_kept_base_warning2">The update in this .nup is the whole game, so it still plays the same. Without the base, the base version (%1$s) can\'t be played from it any more. The .nup is rewritten in place.</string>
+    <plurals name="cleanup_renames">
+        <item quantity="one">renames %1$d file</item>
+        <item quantity="other">renames %1$d files</item>
+    </plurals>
 </resources>

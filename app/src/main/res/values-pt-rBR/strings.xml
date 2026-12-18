@@ -1402,4 +1402,9 @@
     <string name="sgdb_ok">A chave funciona</string>
     <string name="sgdb_bad">Não funciona: %1$s</string>
     <string name="sgdb_remove">Remover</string>
+    <string name="cleanwork_kept_base_warning2">A atualização neste .nup é o jogo inteiro, então ele funciona igual. Sem a base, a versão base (%1$s) não pode mais ser jogada a partir dele. O .nup é reescrito no lugar.</string>
+    <plurals name="cleanup_renames">
+        <item quantity="one">renomeia %1$d arquivo</item>
+        <item quantity="other">renomeia %1$d arquivos</item>
+    </plurals>
 </resources>
