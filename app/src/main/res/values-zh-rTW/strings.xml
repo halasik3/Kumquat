@@ -1295,4 +1295,11 @@
     <string name="saves_offline">不在網路上</string>
     <string name="saves_use_this">使用這個</string>
     <string name="saves_using_copy">正在把存檔放到各處…</string>
+    <string name="link_not_paired">尚未配對</string>
+    <string name="link_recent">已完成</string>
+    <string name="link_options">接收選項</string>
+    <string name="link_offer_size">%1$d 個檔案 · %2$s</string>
+    <string name="link_visible_1_s">在此 Wi-Fi 上可見 · %1$s</string>
+    <string name="link_encrypted">已加密；只有已配對裝置可以連線</string>
+    <string name="link_left_1_s">剩餘 %1$s</string>
 </resources>

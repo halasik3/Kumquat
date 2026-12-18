@@ -53,19 +53,21 @@ data class OfferAsk(val peerName: String, val label: String, val count: Int, val
 
 /** A transfer in progress or finished. */
 data class Transfer(val key: String, val peer: String, val label: String, val sending: Boolean, val total: Long,
-                    val done: Long = 0, val state: String = "running", val note: String = "", val speed: Long = 0)
+                    val done: Long = 0, val state: String = "running", val note: String = "", val speed: Long = 0,
+                    /** A game file of it on this device (its artwork on the card): the sent one, or the received one once saved. */
+                    val art: String = "", val files: Int = 1)
 
 /**
  * One file of an offer: its path inside the offer (folders kept), size, and how to read it on the sending side. [kind] says which game
  * folder it belongs in on the other device ("switch1", "switch2", "eden"), "" for other files.
  */
-data class OutFile(val path: String, val size: Long, val kind: String = "", val open: () -> java.io.InputStream)
+data class OutFile(val path: String, val size: Long, val kind: String = "", val local: String = "", val open: () -> java.io.InputStream)
 
 /** A file from the Library: its own game folder kind (a Switch 2 .nup, a Switch 1 .nup, or a file for Eden). */
 fun outFileOf(path: String, format: String, appId: String): OutFile {
     val f = File(path)
     val kind = when (format) { "nup" -> if (appId.startsWith("04", true)) "switch2" else "switch1"; else -> "eden" }
-    return OutFile(f.name, f.length(), kind) { f.inputStream() }
+    return OutFile(f.name, f.length(), kind, f.absolutePath) { f.inputStream() }
 }
 
 /**
@@ -366,7 +368,8 @@ object Link {
         val total = files.sumOf { it.size }
         val key = "out-" + System.nanoTime()
         val peerName = _peers.value.firstOrNull { it.id == peerId }?.name ?: peerId
-        _transfers.update { it + Transfer(key, peerName, label, true, total, state = "waiting") }
+        _transfers.update { it + Transfer(key, peerName, label, true, total, state = "waiting",
+            art = files.firstOrNull { it.kind.isNotEmpty() && it.local.isNotEmpty() }?.local.orEmpty(), files = files.size) }
         busy(true)
         runCatching {
             withPeer(peerId) { ch ->
@@ -427,7 +430,7 @@ object Link {
             if (free < idx.sumOf { files[it].size } + (64L shl 20)) { ch.send(JSONObject().put("t", "decline").put("why", "nospace:${dir.absolutePath}")); log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_no_space, label, dir.absolutePath)); return }
         }
         val key = "in-" + System.nanoTime()
-        _transfers.update { it + Transfer(key, ch.peer.name, label, false, total) }
+        _transfers.update { it + Transfer(key, ch.peer.name, label, false, total, files = files.size) }
         busy(true)
         val written = mutableListOf<File>()
         try {
@@ -466,7 +469,7 @@ object Link {
             require(ch.recvJson().optString("t") == "sent") { "transfer out of step" }
             val where = dirs.distinct().joinToString(", ") { it.absolutePath }
             ch.send(JSONObject().put("t", "saved").put("ok", true).put("where", where))
-            edit(key) { it.copy(state = "done", done = total, note = where) }
+            edit(key) { it.copy(state = "done", done = total, note = where, art = written.firstOrNull { it.extension.lowercase() in setOf("nup", "nsz", "nsp", "xci", "xcz") }?.absolutePath.orEmpty()) }
             log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_received, label, ch.peer.name, where))
         } catch (e: Exception) {
             dirs.distinct().forEach { t -> t.walkTopDown().maxDepth(4).filter { it.name.endsWith(".kumquat-part") }.forEach { it.delete() } }

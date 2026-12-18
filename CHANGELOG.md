@@ -5,6 +5,8 @@ Every push to the development branch also updates the rolling `latest` pre-relea
 The in-app updater only offers published version releases.
 
 ## [Unreleased]
+- **Saves, one list:** one card per game with every copy of its save (Eden and native here and on each paired device); a coloured letter per copy (same letter = identical save); Use this one puts that copy everywhere (backups first). Setup, sync options and the log fold away.
+- **Devices redesigned:** this device with its name, visibility and address; paired devices as cards with Send games / Other files / Folder (index sync and Forget in a menu); nearby devices to pair; transfers with the game's artwork, percent, speed and time left; receiving options folded away.
 - **Fixed (saves between devices):** a save without a device save going into Eden no longer fails after writing (only the parts it has are checked); the sync record is what the device holds afterwards, so a kept device save no longer makes the next compare send it back; when Eden and native differ on a device nothing is guessed from dates — Send Eden's / Send native's there, and the other device waits for a choice; a clear reason when a game's save here is only in Banana's backups.
 - **Fixed:** Devices › Replace keeps the old file until the new one is in place; Title-only file names: a taken name is replaced once the new file is complete, or gets a number (your choice) instead of being skipped or silently overwritten; Kumquat trash sits at the top of the real storage; labels for index sync and "not seen" say what actually happens.
 - **Artwork:** Send games shows the library as artwork tiles to tick; every save card in Saves shows the game's artwork, and a paired device sends its artwork along for games this one hasn't seen.

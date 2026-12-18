@@ -1331,4 +1331,11 @@
     <string name="saves_offline">poza siecią</string>
     <string name="saves_use_this">Użyj tego</string>
     <string name="saves_using_copy">Wstawiam zapis wszędzie…</string>
+    <string name="link_not_paired">Jeszcze niesparowane</string>
+    <string name="link_recent">Zakończone</string>
+    <string name="link_options">Opcje odbierania</string>
+    <string name="link_offer_size">Plików: %1$d · %2$s</string>
+    <string name="link_visible_1_s">Widoczne w tej sieci Wi-Fi · %1$s</string>
+    <string name="link_encrypted">Szyfrowane; połączyć mogą się tylko sparowane urządzenia</string>
+    <string name="link_left_1_s">zostało %1$s</string>
 </resources>

@@ -1309,4 +1309,11 @@
     <string name="saves_offline">fuera de la red</string>
     <string name="saves_use_this">Usar esta</string>
     <string name="saves_using_copy">Poniendo la partida en todas partes…</string>
+    <string name="link_not_paired">Aún sin emparejar</string>
+    <string name="link_recent">Terminadas</string>
+    <string name="link_options">Opciones de recepción</string>
+    <string name="link_offer_size">%1$d archivo(s) · %2$s</string>
+    <string name="link_visible_1_s">Visible en esta Wi-Fi · %1$s</string>
+    <string name="link_encrypted">Cifrado; solo pueden conectarse dispositivos emparejados</string>
+    <string name="link_left_1_s">faltan %1$s</string>
 </resources>

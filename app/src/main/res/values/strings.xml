@@ -2448,4 +2448,11 @@
     <string name="saves_offline">not on the network</string>
     <string name="saves_use_this">Use this one</string>
     <string name="saves_using_copy">Putting the save everywhere…</string>
+    <string name="link_not_paired">Not paired yet</string>
+    <string name="link_recent">Finished</string>
+    <string name="link_options">Receiving options</string>
+    <string name="link_offer_size">%1$d file(s) · %2$s</string>
+    <string name="link_visible_1_s">Visible on this Wi-Fi · %1$s</string>
+    <string name="link_encrypted">Encrypted; only paired devices can connect</string>
+    <string name="link_left_1_s">%1$s left</string>
 </resources>

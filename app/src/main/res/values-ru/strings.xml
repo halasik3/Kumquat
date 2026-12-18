@@ -1338,4 +1338,11 @@
     <string name="saves_offline">не в сети</string>
     <string name="saves_use_this">Использовать это</string>
     <string name="saves_using_copy">Записываю сохранение везде…</string>
+    <string name="link_not_paired">Ещё не сопряжено</string>
+    <string name="link_recent">Завершённые</string>
+    <string name="link_options">Параметры приёма</string>
+    <string name="link_offer_size">Файлов: %1$d · %2$s</string>
+    <string name="link_visible_1_s">Видно в этой сети Wi-Fi · %1$s</string>
+    <string name="link_encrypted">Зашифровано; подключаться могут только сопряжённые устройства</string>
+    <string name="link_left_1_s">осталось %1$s</string>
 </resources>
