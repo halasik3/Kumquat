@@ -30,6 +30,9 @@ object GlobalFolders {
     /** Where Extract puts a .nup's files (optional; unset: next to the .nup or the folder picked in Convert files). */
     fun extract(ctx: Context): String? = sp(ctx).getString("extract", null)?.takeIf { File(it).isDirectory }
     fun setExtract(ctx: Context, path: String?) = sp(ctx).edit().putString("extract", path).apply()
+    /** The native players' saves folder (Peanuts / cherry-native: Settings › Library › Saves), as picked in Saves. */
+    fun nativeSaves(ctx: Context): String? = sp(ctx).getString("native_saves", null)?.takeIf { File(it).isDirectory }
+    fun setNativeSaves(ctx: Context, path: String?) = sp(ctx).edit().putString("native_saves", path).apply()
     /** The output folder last picked by hand in Convert files (for anything but a .nup to a folder / separate files). */
     fun convOut(ctx: Context): String? = sp(ctx).getString("conv_out", null)?.takeIf { File(it).isDirectory }
     fun setConvOut(ctx: Context, path: String?) = sp(ctx).edit().putString("conv_out", path).apply()

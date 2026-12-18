@@ -7,6 +7,13 @@ The in-app updater only offers published version releases.
 ## [Unreleased]
 
 ### Added
+- **Saves** (Library, top bar): a game's save kept the same in Eden and the native players. Peanuts' and cherry-native's
+  saves folder (Settings › Library › Saves, picked once in Kumquat too) is read and written directly; Banana Native's saves
+  through its Back up saves, and Eden's go to it as a .zip for Import save…. The first sync of each game is always chosen
+  by hand (times and sizes shown as hints); after that a save that changed on one side only goes by itself, only while
+  the Saves screen is open. Both changed: you choose. A save that disappeared is never passed on. The replaced save is
+  always backed up first (Documents/Kumquat/save-backups, the newest 10 of each game), and nothing is written while the
+  native player has the game open or hasn't finished a restore. Not yet tried on a device.
 - Clean up lists base packages kept in `.nup` files (**Keep the base package**) with the space each takes, and a line with
   their total. They're never ticked by themselves; ticked, the base is removed from the `.nup` (the update in it is the whole
   game, so it plays the same; only version 1.0 can't be played from it any more).

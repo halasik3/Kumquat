@@ -98,10 +98,10 @@ class EdenSource @Inject constructor(
     fun providerLabelFor(treeUri: Uri): String? =
         detectProviders().firstOrNull { it.authority == treeUri.authority }?.label
 
-    private data class Doc(val id: String, val name: String, val isDir: Boolean, val size: Long)
+    internal data class Doc(val id: String, val name: String, val isDir: Boolean, val size: Long)
 
     /** Where Eden's files are read: a granted folder (SAF) or plain paths (All files access, e.g. a NAND on an SD card). */
-    private interface Fs {
+    internal interface Fs {
         fun children(id: String): List<Doc>
         fun open(id: String): ParcelFileDescriptor?
         fun readText(id: String): String
@@ -235,6 +235,140 @@ class EdenSource @Inject constructor(
         context.contentResolver.openInputStream(DocumentsContract.buildDocumentUriUsingTree(tree, docId))
             ?.use { it.readBytes().toString(Charsets.UTF_8) }.orEmpty()
     }.getOrDefault("")
+
+    // ---------------------------------------------------------------- game saves
+
+    /** One of Eden's user profiles: its ID (the save folder's name) and, when Eden's profile list was readable, its name. */
+    data class EdenUser(val id: String, val name: String)
+
+    /**
+     * Eden's game saves: user/save/0000000000000000/<profile ID>/<title ID>/, the device saves under the all-zero profile.
+     * Under Eden's save folder setting when it has one, else its NAND. Read and written through the same access as the installs
+     * (Eden's DocumentsProvider, or plain paths), so the files are copied in and out of plain staging folders.
+     */
+    inner class EdenSaves internal constructor(private val fs: Fs, private val rootId: String, private val sysSaveId: String?, private val tree: Uri?, val where: String) {
+        private val zeroUser = "0".repeat(32)
+
+        /** The profiles that have a save folder (not the device saves' zero profile), with names from Eden's profile list. */
+        fun users(): List<EdenUser> {
+            val names = profileNames()
+            return fs.children(rootId).filter { it.isDir && it.name.length == 32 && it.name != zeroUser && it.name.all { c -> c.isLetterOrDigit() } }
+                .map { EdenUser(it.name.uppercase(), names[it.name.uppercase()].orEmpty()) }.sortedBy { it.id }
+        }
+
+        /** The games a profile has a save of (title IDs, upper case); the device saves' games too. */
+        fun titles(userId: String): Set<String> {
+            fun ids(u: String) = fs.child(rootId, u)?.let { d -> fs.children(d.id).filter { it.isDir && it.name.length == 16 }.map { it.name.uppercase() } }.orEmpty()
+            return (ids(userId) + ids(zeroUser)).toSet()
+        }
+
+        /** A game's save copied out into dest/main and dest/device (each only when Eden has it); false when Eden has neither. */
+        fun copyOut(userId: String, tid: String, dest: java.io.File): Boolean {
+            dest.deleteRecursively()
+            var any = false
+            for ((u, part) in listOf(userId to "main", zeroUser to "device")) {
+                val d = fs.child(rootId, u)?.let { fs.child(it.id, tid) } ?: continue
+                copyTree(d.id, java.io.File(dest, part).apply { mkdirs() }); any = true
+            }
+            return any
+        }
+
+        private fun copyTree(dirId: String, to: java.io.File) {
+            for (c in fs.children(dirId)) {
+                val t = java.io.File(to, c.name)
+                if (c.isDir) { t.mkdirs(); copyTree(c.id, t) }
+                else (fs.open(c.id) ?: error("can't read ${c.name} in Eden's save")).use { pfd ->
+                    java.io.FileInputStream(pfd.fileDescriptor).use { i -> t.outputStream().use { o -> i.copyTo(o) } }
+                }
+            }
+        }
+
+        /**
+         * A save written into Eden: each part the source has (main → the profile's folder, device → the zero profile's) gets exactly
+         * the source's files: missing folders made, files written over, files the source lacks removed. Eden must be closed.
+         */
+        fun writeIn(userId: String, tid: String, srcMain: java.io.File, srcDevice: java.io.File) {
+            for ((u, src) in listOf(userId to srcMain, zeroUser to srcDevice)) {
+                if (!src.isDirectory || src.walkTopDown().none { it.isFile }) continue
+                val userDir = fs.child(rootId, u)?.id ?: mkdir(rootId, u)
+                val gameDir = fs.child(userDir, tid)?.id ?: mkdir(userDir, tid)
+                syncTree(src, gameDir)
+            }
+        }
+
+        private fun syncTree(src: java.io.File, dirId: String) {
+            val have = fs.children(dirId).associateBy { it.name }
+            val want = src.listFiles().orEmpty().associateBy { it.name }
+            for ((n, d) in have) if (n !in want || want.getValue(n).isDirectory != d.isDir) if (!fs.delete(d.id)) error("can't remove $n from Eden's save")
+            for ((n, f) in want) {
+                val cur = fs.children(dirId).firstOrNull { it.name == n }
+                if (f.isDirectory) syncTree(f, cur?.id ?: mkdir(dirId, n))
+                else writeFile(dirId, cur?.id, n, f)
+            }
+        }
+
+        private fun mkdir(parentId: String, name: String): String = when (fs) {
+            is FileFs -> java.io.File(parentId, name).apply { mkdirs() }.absolutePath
+            else -> DocumentsContract.createDocument(context.contentResolver, DocumentsContract.buildDocumentUriUsingTree(tree!!, parentId),
+                DocumentsContract.Document.MIME_TYPE_DIR, name)?.let { DocumentsContract.getDocumentId(it) } ?: error("can't make the folder $name in Eden's saves")
+        }
+
+        private fun writeFile(parentId: String, existingId: String?, name: String, from: java.io.File) {
+            when (fs) {
+                is FileFs -> from.copyTo(java.io.File(parentId, name), overwrite = true)
+                else -> {
+                    val uri = existingId?.let { DocumentsContract.buildDocumentUriUsingTree(tree!!, it) }
+                        ?: DocumentsContract.createDocument(context.contentResolver, DocumentsContract.buildDocumentUriUsingTree(tree!!, parentId), "application/octet-stream", name)
+                        ?: error("can't write $name into Eden's save")
+                    (context.contentResolver.openOutputStream(uri, "wt") ?: error("can't write $name into Eden's save")).use { o -> from.inputStream().use { it.copyTo(o) } }
+                }
+            }
+        }
+
+        /** Profile names from Eden's profile list (system save 8000000000000010, su/avators/profiles.dat): ID → name. */
+        private fun profileNames(): Map<String, String> = runCatching {
+            val su = sysSaveId?.let { fs.walk(it, "8000000000000010", "su", "avators", "profiles.dat") } ?: return emptyMap()
+            val b = (fs.open(su.id) ?: return emptyMap()).use { pfd -> java.io.FileInputStream(pfd.fileDescriptor).use { it.readBytes() } }
+            val out = mutableMapOf<String, String>()
+            var off = 0x10
+            while (off + 0xC8 <= b.size) {
+                val raw = b.copyOfRange(off, off + 16)
+                val name = String(b, off + 0x28, 0x20, Charsets.UTF_8).substringBefore('\u0000').trim()
+                if (raw.any { it.toInt() != 0 } && name.isNotEmpty()) {
+                    // the folder's name is the ID as two 64-bit halves, high one first: both byte orders, the folder decides which is right
+                    fun hex(a: ByteArray) = a.joinToString("") { "%02X".format(it) }
+                    val lo = raw.copyOfRange(0, 8).reversedArray(); val hi = raw.copyOfRange(8, 16).reversedArray()
+                    out[hex(hi) + hex(lo)] = name; out[hex(raw)] = name
+                }
+                off += 0xC8
+            }
+            out
+        }.getOrDefault(emptyMap())
+    }
+
+    /** Eden's game saves through a granted folder (its app folder, or one holding a NAND), or null when they can't be found there. */
+    fun saves(tree: Uri): EdenSaves? = runCatching {
+        val treeFs = TreeFs(tree)
+        val rootId = DocumentsContract.getTreeDocumentId(tree)
+        val cfg = configIn(treeFs, rootId)?.let { parseConfig(it) }
+        val label = providerLabelFor(tree) ?: "Eden"
+        fun under(fs: Fs, base: String, where: String, tr: Uri?): EdenSaves? {
+            val s = fs.walk(base, "user", "save", "0000000000000000") ?: return null
+            return EdenSaves(fs, s.id, fs.walk(base, "system", "save")?.id, tr, where)
+        }
+        // Eden's save folder setting first, then its NAND, then the picked folder itself (a NAND, or a folder above one)
+        cfg?.save?.let { sd ->
+            val rel = relInApp(sd)
+            if (rel != null) treeFs.walk(rootId, *rel.split('/').filter { it.isNotEmpty() }.toTypedArray())?.let { d -> under(treeFs, d.id, label, tree)?.let { return@runCatching it } }
+            else if (java.io.File(sd).isDirectory) under(FileFs(), java.io.File(sd).absolutePath, sd, null)?.let { return@runCatching it }
+        }
+        cfg?.nand?.let { n ->
+            val rel = relInApp(n)
+            if (rel != null) treeFs.walk(rootId, *rel.split('/').filter { it.isNotEmpty() }.toTypedArray())?.let { d -> under(treeFs, d.id, label, tree)?.let { return@runCatching it } }
+            else if (java.io.File(n).isDirectory) under(FileFs(), java.io.File(n).absolutePath, n, null)?.let { return@runCatching it }
+        }
+        under(treeFs, rootId, label, tree) ?: treeFs.walk(rootId, "nand")?.let { under(treeFs, it.id, label, tree) }
+    }.getOrNull()
 
     /**
      * Walk Eden's folders and open every NCA. Call [closeAll] when done.

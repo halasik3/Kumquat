@@ -228,7 +228,7 @@ class LibraryViewModel(app: android.app.Application) : androidx.lifecycle.Androi
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LibraryScreen(padding: PaddingValues, onEdit: () -> Unit, onCompress: () -> Unit, onBuild: () -> Unit = {}, onConvert: () -> Unit = {}, vm: LibraryViewModel = viewModel()) {
+fun LibraryScreen(padding: PaddingValues, onEdit: () -> Unit, onCompress: () -> Unit, onBuild: () -> Unit = {}, onConvert: () -> Unit = {}, onSaves: () -> Unit = {}, vm: LibraryViewModel = viewModel()) {
     val st by vm.state.collectAsStateWithLifecycle()
     val offers by UpdateFinder.found.collectAsStateWithLifecycle()
     val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -285,6 +285,8 @@ fun LibraryScreen(padding: PaddingValues, onEdit: () -> Unit, onCompress: () -> 
                         if (st.loading) CircularProgressIndicator(Modifier.size(20.dp).padding(end = 4.dp), strokeWidth = 2.dp)
                         androidx.compose.material3.IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
                             androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Search, stringResource(R.string.ui_search)) }
+                        androidx.compose.material3.IconButton(onClick = onSaves) {
+                            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.SaveAs, stringResource(R.string.saves_title)) }
                         SortMenu(sort) { sort = it }
                         if (!st.loading) androidx.compose.material3.IconButton(onClick = vm::load) {
                             androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Refresh, stringResource(R.string.ui_refresh)) }
