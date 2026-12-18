@@ -1153,7 +1153,7 @@
     <string name="saves_close_first">Przed synchronizacją zamknij Edena i grę w natywnym odtwarzaczu.</string>
     <string name="saves_log">Co się stało</string>
     <string name="saves_no_save">brak zapisu</string>
-    <string name="saves_in_sync">Zsynchronizowane</string>
+    <string name="saves_in_sync">Zsynchronizowane: te same pliki po obu stronach (różnić się mogą tylko daty)</string>
     <string name="saves_eden_changed">Zapis Edena zmienił się od ostatniej synchronizacji.</string>
     <string name="saves_native_changed">Zapis natywny zmienił się od ostatniej synchronizacji.</string>
     <string name="saves_choose">Różnią się: wybierz, który zostaje.</string>
@@ -1309,4 +1309,5 @@
     <string name="opt_index_sync">Synchronizacja indeksów</string>
     <string name="opt_index_auto">Gdy pojawi się sparowane urządzenie</string>
     <string name="opt_index_manual">Tylko gdy dotknę</string>
+    <string name="saves_kept">Różnią się, ale żadna strona nie zmieniła się od ostatniej synchronizacji. Zachowaj jedną, aby były takie same.</string>
 </resources>

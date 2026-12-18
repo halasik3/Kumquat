@@ -1117,7 +1117,7 @@
     <string name="saves_close_first">同步前請關閉 Eden 以及原生播放器中的遊戲。</string>
     <string name="saves_log">發生了什麼</string>
     <string name="saves_no_save">無存檔</string>
-    <string name="saves_in_sync">已同步</string>
+    <string name="saves_in_sync">已同步：兩側檔案相同（只有日期可能不同）</string>
     <string name="saves_eden_changed">Eden 存檔自上次同步後已變更。</string>
     <string name="saves_native_changed">原生存檔自上次同步後已變更。</string>
     <string name="saves_choose">兩者不同：請選擇保留哪個。</string>
@@ -1273,4 +1273,5 @@
     <string name="opt_index_sync">索引同步</string>
     <string name="opt_index_auto">已配對裝置出現時</string>
     <string name="opt_index_manual">僅在我點按時</string>
+    <string name="saves_kept">兩者不同，但自上次同步後都沒有變更。保留其中一個使它們一致。</string>
 </resources>

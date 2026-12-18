@@ -2270,7 +2270,7 @@
     <string name="saves_close_first">Close Eden and the game in the native player before syncing.</string>
     <string name="saves_log">What happened</string>
     <string name="saves_no_save">no save</string>
-    <string name="saves_in_sync">In sync</string>
+    <string name="saves_in_sync">In sync: the same files on both sides (only the dates can differ)</string>
     <string name="saves_eden_changed">Eden\'s save changed since the last sync.</string>
     <string name="saves_native_changed">The native save changed since the last sync.</string>
     <string name="saves_choose">They differ: choose which one to keep.</string>
@@ -2426,4 +2426,5 @@
     <string name="opt_index_sync">Index sync</string>
     <string name="opt_index_auto">When a paired device shows up</string>
     <string name="opt_index_manual">Only when I tap</string>
+    <string name="saves_kept">They differ, but neither changed since the last sync. Keep one to make them match.</string>
 </resources>

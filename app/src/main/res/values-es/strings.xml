@@ -1131,7 +1131,7 @@
     <string name="saves_close_first">Cierra Eden y el juego en el reproductor nativo antes de sincronizar.</string>
     <string name="saves_log">Qué pasó</string>
     <string name="saves_no_save">sin partida</string>
-    <string name="saves_in_sync">Sincronizadas</string>
+    <string name="saves_in_sync">Sincronizadas: los mismos archivos en ambos lados (solo pueden diferir las fechas)</string>
     <string name="saves_eden_changed">La partida de Eden cambió desde la última sincronización.</string>
     <string name="saves_native_changed">La partida nativa cambió desde la última sincronización.</string>
     <string name="saves_choose">Son distintas: elige cuál conservar.</string>
@@ -1287,4 +1287,5 @@
     <string name="opt_index_sync">Sincronización de índices</string>
     <string name="opt_index_auto">Cuando aparece un dispositivo emparejado</string>
     <string name="opt_index_manual">Solo cuando toque</string>
+    <string name="saves_kept">Son distintas, pero ningún lado cambió desde la última sincronización. Conserva una para igualarlas.</string>
 </resources>

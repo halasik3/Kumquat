@@ -218,6 +218,7 @@ private fun SaveCard(r: SaveRow, busy: Boolean, amber: androidx.compose.ui.graph
                         when (r.decision) {
                             "a" -> stringResource(R.string.saves_eden_changed)
                             "b" -> stringResource(R.string.saves_native_changed)
+                            "kept" -> stringResource(R.string.saves_kept)
                             else -> if (r.eden != null && r.native != null) stringResource(R.string.saves_choose) else stringResource(R.string.saves_one_side)
                         }, style = MaterialTheme.typography.bodySmall,
                     )
@@ -251,6 +252,7 @@ private fun CrossCard(c: CrossRow, peer: String, busy: Boolean, amber: androidx.
                 Text(when (c.decision) {
                     "a" -> stringResource(R.string.saves_x_changed_here)
                     "b" -> stringResource(R.string.saves_x_changed_there, peer)
+                    "kept" -> stringResource(R.string.saves_kept)
                     else -> if (c.mine != null && c.theirs != null) stringResource(R.string.saves_choose) else stringResource(R.string.saves_one_side)
                 }, style = MaterialTheme.typography.bodySmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

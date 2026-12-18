@@ -5,6 +5,7 @@ Every push to the development branch also updates the rolling `latest` pre-relea
 The in-app updater only offers published version releases.
 
 ## [Unreleased]
+- **Saves:** "In sync" now only means the same files on both sides (dates can still differ, e.g. copies made before file dates were kept). Saves that differ but where neither side changed since the last sync were wrongly shown as in sync; they now say so and offer both Keep buttons.
 - **Fixed:** Settings › Compression level now applies to every .nsz (Convert to .nsz, separate files, Original base game used 18 regardless).
 - **New choices** (each default is the old behaviour): .nup compression level; threads (Auto or a number); file name style (detailed / with title ID / title only; other styles stay recognised); Clean up: delete for good or move to Kumquat trash (emptied on the Clean up screen), and whether suggestions come ticked; vibration when a job finishes; updates: install by itself (straight to Android's installer, no Kumquat popups) / ask first / only when I check; save backups kept per game (3 / 10 / 30 / all); from paired devices: ask where to save or games straight into game folders; a received file whose name exists: keep both / replace / skip; index sync automatic or by hand.
 - **Saves:** after a sync only the games it touched are read again, not the whole list.

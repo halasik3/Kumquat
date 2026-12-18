@@ -40,7 +40,7 @@ def main():
     assert D("", "", "", "") == "none" and D("x", "x", "a", "a") == "same"
     assert D("", "", "a", "b") == "choose" and D("", "", "a", "") == "choose"
     assert D("A", "B", "A", "b") == "b" and D("A", "B", "a", "B") == "a" and D("A", "B", "a", "b") == "choose"
-    assert D("A", "B", "A", "B") == "same"         # differ, but neither changed since (a device save only one side keeps)
+    assert D("A", "B", "A", "B") == "kept"         # differ, but neither changed since: not "in sync", nothing moves by itself
     assert D("A", "B", "", "B") == "choose"        # a save gone on one side: asked, never passed on by itself
     assert D("A", "B", "A", "") == "choose"        # the same the other way
     print("decide: first time and both-changed ask; one side changed goes that way; unchanged since the last sync stays")

@@ -1160,7 +1160,7 @@
     <string name="saves_close_first">Перед синхронизацией закройте Eden и игру в нативном плеере.</string>
     <string name="saves_log">Что произошло</string>
     <string name="saves_no_save">нет сохранения</string>
-    <string name="saves_in_sync">Синхронизировано</string>
+    <string name="saves_in_sync">Синхронизировано: одинаковые файлы на обеих сторонах (могут отличаться только даты)</string>
     <string name="saves_eden_changed">Сохранение Eden изменилось с последней синхронизации.</string>
     <string name="saves_native_changed">Нативное сохранение изменилось с последней синхронизации.</string>
     <string name="saves_choose">Они различаются: выберите, какое оставить.</string>
@@ -1316,4 +1316,5 @@
     <string name="opt_index_sync">Синхронизация индексов</string>
     <string name="opt_index_auto">Когда появляется сопряжённое устройство</string>
     <string name="opt_index_manual">Только по нажатию</string>
+    <string name="saves_kept">Различаются, но ни одна сторона не менялась с последней синхронизации. Оставьте одно, чтобы они совпали.</string>
 </resources>

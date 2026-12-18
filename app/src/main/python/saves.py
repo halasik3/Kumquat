@@ -92,7 +92,8 @@ def info(main, device="") -> str:
 def decide(last_a, last_b, a, b) -> str:
     """Which way a pair of saves goes. a, b: each side's fingerprint now ("" = no save); last_a, last_b: each side's right
     after the last sync ("" = never synced; the two can differ, e.g. a device save only one side keeps).
-    "same" (nothing to do) | "a" (a's goes to b) | "b" | "choose" (first time, or both changed) | "none" (neither has a save)."""
+    "same" (identical files) | "a" (a's goes to b) | "b" | "choose" (first time, or both changed) | "none" (neither has a save)
+    | "kept" (they differ, but neither changed since the last sync: never called in sync, never moved by itself)."""
     if not a and not b:
         return "none"
     if a == b:
@@ -101,7 +102,7 @@ def decide(last_a, last_b, a, b) -> str:
         return "choose"
     ca, cb = a != last_a, b != last_b
     if not ca and not cb:
-        return "same"
+        return "kept"
     # one side changed since the last sync: that one goes — unless its save is gone (a deletion is never passed on by itself)
     if ca and not cb:
         return "a" if a else "choose"

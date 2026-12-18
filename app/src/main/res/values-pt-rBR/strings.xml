@@ -1131,7 +1131,7 @@
     <string name="saves_close_first">Feche o Eden e o jogo no player nativo antes de sincronizar.</string>
     <string name="saves_log">O que aconteceu</string>
     <string name="saves_no_save">sem save</string>
-    <string name="saves_in_sync">Sincronizados</string>
+    <string name="saves_in_sync">Sincronizados: os mesmos arquivos nos dois lados (só as datas podem diferir)</string>
     <string name="saves_eden_changed">O save do Eden mudou desde a última sincronização.</string>
     <string name="saves_native_changed">O save nativo mudou desde a última sincronização.</string>
     <string name="saves_choose">Eles diferem: escolha qual manter.</string>
@@ -1287,4 +1287,5 @@
     <string name="opt_index_sync">Sincronização de índices</string>
     <string name="opt_index_auto">Quando um aparelho pareado aparece</string>
     <string name="opt_index_manual">Só quando eu tocar</string>
+    <string name="saves_kept">São diferentes, mas nenhum lado mudou desde a última sincronização. Mantenha um para igualá-los.</string>
 </resources>
