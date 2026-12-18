@@ -187,11 +187,11 @@ def discover(src: str, base_title_id: int | None) -> list[PackInput]:
         _resolve_title_id(base, base_title_id)
         packages.append(base)
     else:
-        raise SystemExit(
+        raise RuntimeError(
             f"pack: {src!r} is neither a dump bundle (base/updates/dlc), an update-only "
             f"dump (updates/), nor a content directory (exefs/ or romfs/)")
     if not packages:
-        raise SystemExit(f"pack: no packages found in {src!r}")
+        raise RuntimeError(f"pack: no packages found in {src!r}")
     return packages
 
 
@@ -228,7 +228,7 @@ class Tree:
             entries = sorted(os.scandir(src),
                              key=lambda e: e.name.encode("utf-8", "surrogateescape"))
         except OSError as exc:
-            raise SystemExit(f"pack: cannot read {src}: {exc}")
+            raise RuntimeError(f"pack: cannot read {src}: {exc}")
         for entry in entries:
             ename = entry.name.encode("utf-8", "surrogateescape")
             if entry.is_dir(follow_symlinks=False):

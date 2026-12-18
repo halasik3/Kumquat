@@ -916,6 +916,39 @@ def nup_icon(path, out) -> str:
         return json.dumps({"ok": False, "error": str(ex)})
 
 
+def _is_dump(d):
+    """A folder discover() takes: a dump bundle (base/ or updates/) or a content folder (exefs/ or romfs/)."""
+    return any(os.path.isdir(os.path.join(d, x)) for x in ("base", "updates", "exefs", "romfs"))
+
+
+def find_dumps(src, depth=3) -> str:
+    """Game dumps inside a folder that isn't one itself (e.g. the folder holding several games): {"ok", "dumps": [paths]}.
+    Looks up to [depth] levels down and doesn't look inside a dump it found."""
+    try:
+        out = []
+
+        def walk(d, left):
+            try:
+                names = sorted(os.listdir(d))
+            except OSError:
+                return
+            for n in names:
+                p = os.path.join(d, n)
+                if n.startswith(".") or not os.path.isdir(p):
+                    continue
+                if _is_dump(p):
+                    out.append(p)
+                elif left > 1:
+                    walk(p, left - 1)
+        if _is_dump(src):
+            out.append(src)
+        else:
+            walk(os.path.abspath(src), depth)
+        return json.dumps({"ok": True, "dumps": out})
+    except Exception as ex:  # noqa
+        return json.dumps({"ok": False, "error": str(ex)})
+
+
 def folder_info(src) -> str:
     """The packages of a dump folder, for the game-list check: kind, title_id, version, display version
     (from a control.nacp near the package root, when the dump has one)."""

@@ -1401,4 +1401,5 @@
     <string name="fork_found_status">Eksperymentalne: %1$d, niedziałające: %2$d — te nie liczą się jako grywalne.</string>
     <string name="fork_check">Sprawdź</string>
     <string name="fork_add_it">Dodaj</string>
+    <string name="work_dumps_inside">%1$s nie jest samym zrzutem gry: znaleziono w nim %2$d (%3$s). Każdy staje się osobnym .nup.</string>
 </resources>

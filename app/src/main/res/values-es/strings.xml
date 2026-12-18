@@ -1379,4 +1379,5 @@
     <string name="fork_found_status">%1$d experimentales y %2$d rotos: esos no cuentan como jugables.</string>
     <string name="fork_check">Comprobar</string>
     <string name="fork_add_it">Añadir</string>
+    <string name="work_dumps_inside">%1$s no es un volcado de juego: se encontraron %2$d dentro (%3$s). Cada uno será su propio .nup.</string>
 </resources>

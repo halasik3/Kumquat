@@ -1379,4 +1379,5 @@
     <string name="fork_found_status">%1$d experimentais e %2$d quebrados: esses não contam como jogáveis.</string>
     <string name="fork_check">Verificar</string>
     <string name="fork_add_it">Adicionar</string>
+    <string name="work_dumps_inside">%1$s não é um dump de jogo: foram encontrados %2$d dentro (%3$s). Cada um vira seu próprio .nup.</string>
 </resources>

@@ -1365,4 +1365,5 @@
     <string name="fork_found_status">%1$d 個實驗性、%2$d 個無法使用：這些不算可玩。</string>
     <string name="fork_check">檢查</string>
     <string name="fork_add_it">新增</string>
+    <string name="work_dumps_inside">%1$s 本身不是遊戲轉儲：在其中找到 %2$d 個（%3$s）。每個都會成為單獨的 .nup。</string>
 </resources>

@@ -451,6 +451,19 @@ class NupViewModel @Inject constructor(
         _state.update { it.copy(folder = p, folders = (it.folders + p).distinct(), folderOutDir = it.folderOutDir ?: com.nszconverter.util.GlobalFolders.switch2(context) ?: File(p).parent, folderWarning = null) }
         checkFolderResume()
         viewModelScope.launch {
+            // a folder that holds game dumps rather than being one (e.g. the one above FEFW): each dump inside, packed on its own
+            val inside = withContext(Dispatchers.IO) {
+                runCatching { JSONObject(tools.callAttr("find_dumps", p).toString()).optJSONArray("dumps") }.getOrNull()
+                    ?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty()
+            }
+            if (inside.isNotEmpty() && inside != listOf(p)) {
+                _state.update { it.copy(folder = inside.first(), folders = (it.folders - p + inside).distinct(),
+                    folderOutDir = if (it.folderOutDir == File(p).parent) p else it.folderOutDir) }
+                log("${File(p).name} isn't a game dump itself: found ${inside.size} inside — ${inside.joinToString(", ") { File(it).name }}. Each becomes its own .nup.",
+                    Tr.s(R.string.work_dumps_inside, File(p).name, inside.size, inside.joinToString(", ") { File(it).name }))
+            }
+        }
+        viewModelScope.launch {
             val w = withContext(Dispatchers.IO) {
                 runCatching {
                     val r = JSONObject(tools.callAttr("folder_info", p).toString())
@@ -463,7 +476,8 @@ class NupViewModel @Inject constructor(
                         (upd ?: pk.firstOrNull { it.getInt("kind") == 0 })?.optString("display_version"))
                 }.getOrNull()
             }
-            _state.update { it.copy(folderWarning = w) }
+            // only while that folder is still the one picked (a folder of several dumps is replaced by the dumps inside)
+            _state.update { if (p in it.folders) it.copy(folderWarning = w) else it }
         }
     }
 

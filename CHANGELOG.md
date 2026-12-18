@@ -11,6 +11,10 @@ The in-app updater only offers published version releases.
   link (Check shows what it found first). Games a fork lists count as playable, and the badge names the fork. Lists written in
   other ways (other columns, HTML, CSV, JSON, plain lines) are read too.
 
+### Fixed
+- Picking a folder that isn't a game dump (for example the folder above one) for **Dump folder → .nup** could close Kumquat. It now
+  shows what's wrong, and when the folder holds game dumps, each one inside becomes its own `.nup`.
+
 ## [1.5.1] — 2026-12-18
 
 ### Changed

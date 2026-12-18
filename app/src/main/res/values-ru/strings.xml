@@ -1408,4 +1408,5 @@
     <string name="fork_found_status">Экспериментальных: %1$d, неработающих: %2$d — они не считаются играбельными.</string>
     <string name="fork_check">Проверить</string>
     <string name="fork_add_it">Добавить</string>
+    <string name="work_dumps_inside">%1$s — не дамп игры: внутри найдено %2$d (%3$s). Каждый станет отдельным .nup.</string>
 </resources>

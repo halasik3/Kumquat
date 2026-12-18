@@ -102,7 +102,7 @@ def _write_extents(
             while left:
                 chunk = fh.read(min(_STREAM_CHUNK, left))
                 if not chunk:
-                    raise SystemExit(
+                    raise RuntimeError(
                         f"pack: {fnode.src_path!r} changed while packing")
                 h.update(chunk)
                 left -= len(chunk)
@@ -147,7 +147,7 @@ def _write_extents(
                         while left and not bail:
                             chunk = fh.read(min(_STREAM_CHUNK, left))
                             if not chunk:
-                                raise SystemExit(
+                                raise RuntimeError(
                                     f"pack: {fnode.src_path!r} changed while packing")
                             left -= len(chunk)
                             consumed = fnode.size - left
@@ -174,7 +174,7 @@ def _write_extents(
                         while left:
                             chunk = fh.read(min(_STREAM_CHUNK, left))
                             if not chunk:
-                                raise SystemExit(
+                                raise RuntimeError(
                                     f"pack: {fnode.src_path!r} changed while packing")
                             left -= len(chunk)
                             out.write(chunk)
@@ -309,7 +309,7 @@ def pack(
 
     for group_path, _ in groups:
         if os.path.exists(group_path):
-            raise SystemExit(f"pack: refusing to overwrite {group_path}")
+            raise RuntimeError(f"pack: refusing to overwrite {group_path}")
 
     # App-level metadata (names, icons, versions) describes the base game:
     # only the base container carries it. Update/DLC containers hold their
@@ -344,7 +344,7 @@ def _pack_container(
     progress: Callable[[int, int, FileObj], None] | None = None,
 ) -> list[PackInput]:
     if os.path.exists(out_path):
-        raise SystemExit(f"pack: refusing to overwrite {out_path}")
+        raise RuntimeError(f"pack: refusing to overwrite {out_path}")
 
     # SPEC §3.1.2: an update package in a container without its base must be
     # flagged standalone_update - split update containers are exactly that.
