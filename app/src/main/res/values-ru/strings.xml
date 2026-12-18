@@ -1261,4 +1261,9 @@
     <string name="saves_x_failed">С %1$s: %2$s</string>
     <string name="saves_x_closed">«Сохранения» не открыты на другом устройстве</string>
     <string name="saves_x_auto_off">Самостоятельная синхронизация выключена на %1$s: выберите вручную там или здесь</string>
+    <string name="saves_missing_here">Синхронизировать все недостающие на этом устройстве (%1$d)</string>
+    <string name="saves_missing_with">Синхронизировать все недостающие с %1$s (%2$d)</string>
+    <string name="saves_missing_note">Игры с сохранением только на одной стороне, ни разу не синхронизированные: копируются на сторону без сохранения. Ничего не перезаписывается; удалённые сохранения не включаются.</string>
+    <string name="saves_missing_done">Синхронизировано недостающих сохранений: %1$d</string>
+    <string name="saves_missing_done_with">Синхронизировано недостающих сохранений с %2$s: %1$d</string>
 </resources>

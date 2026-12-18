@@ -135,6 +135,15 @@ fun SavesScreen(padding: PaddingValues, onBack: () -> Unit, vm: SavesViewModel =
             if (st.busy) item {
                 Column { LinearProgressIndicator(Modifier.fillMaxWidth()); Text(st.status, style = MaterialTheme.typography.bodySmall) }
             } else if (st.status.isNotEmpty()) item { Text(st.status, style = MaterialTheme.typography.bodyMedium) }
+            val missing = vm.missingHere(st)
+            if (missing.isNotEmpty()) item {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    FilledTonalButton(onClick = vm::syncMissingHere, enabled = !st.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.saves_missing_here, missing.size))
+                    }
+                    Text(stringResource(R.string.saves_missing_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             items(st.rows, key = { it.key }) { r -> SaveCard(r, st.busy, amber, onChoose = { fromEden -> vm.choose(r, fromEden) }) }
             item { Text(stringResource(R.string.saves_x_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp)) }
             if (peers.isEmpty()) item { Text(stringResource(R.string.saves_x_none), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -151,6 +160,13 @@ fun SavesScreen(padding: PaddingValues, onBack: () -> Unit, vm: SavesViewModel =
                         else OutlinedButton(onClick = { vm.compareWith(p.id, p.name, auto = false) }, enabled = online && !st.busy && st.crossBusy == null) {
                             Text(stringResource(R.string.saves_x_compare))
                         }
+                    }
+                }
+                val missingX = vm.missingWith(p.id, st)
+                if (missingX.isNotEmpty()) item(key = "missing" + p.id) {
+                    FilledTonalButton(onClick = { vm.syncMissingWith(p.id, p.name) }, enabled = online && !st.busy && st.crossBusy == null,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.saves_missing_with, p.name, missingX.size))
                     }
                 }
                 items(st.cross[p.id].orEmpty(), key = { "x" + p.id + it.key }) { c ->

@@ -2371,4 +2371,9 @@
     <string name="saves_x_failed">With %1$s: %2$s</string>
     <string name="saves_x_closed">Saves isn\'t open on the other device</string>
     <string name="saves_x_auto_off">Sync by itself is off on %1$s: choose there or here by hand</string>
+    <string name="saves_missing_here">Sync all missing on this device (%1$d)</string>
+    <string name="saves_missing_with">Sync all missing with %1$s (%2$d)</string>
+    <string name="saves_missing_note">Games with a save on one side only, never synced before: copied to the side without one. Nothing is overwritten; deleted saves aren\'t included.</string>
+    <string name="saves_missing_done">%1$d missing save(s) synced</string>
+    <string name="saves_missing_done_with">%1$d missing save(s) synced with %2$s</string>
 </resources>

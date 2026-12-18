@@ -5,6 +5,7 @@ Every push to the development branch also updates the rolling `latest` pre-relea
 The in-app updater only offers published version releases.
 
 ## [Unreleased]
+- **Sync all missing:** two buttons in Saves — on this device (Eden ↔ native) and with each paired device — copy every save that exists on one side only and was never synced. Deleted saves, open games and Banana's import .zips are left out.
 - **Saves between devices:** with Saves open on two paired devices, each game shows this device's save next to the other's. The first sync of a game is your choice (Keep this device's / Keep Thor's); after that, a save changed on one side only goes over by itself. Each device counts its own save after its Eden ↔ native sync; the replaced save is always backed up first on the device that gets the new one. A deleted save is never passed on.
 - **Sync by itself** switch in Saves (on by default): off, every sync — on this device and with paired devices — waits for a tap; a device with it off also refuses automatic saves from others.
 - **Send games from the Library:** a Send button on each game's files, and Send games on the Devices screen; the other device can save each file into its own game folder (Switch 1 / Switch 2 / Eden).

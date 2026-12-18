@@ -1254,4 +1254,9 @@
     <string name="saves_x_failed">Z %1$s: %2$s</string>
     <string name="saves_x_closed">Zapisy nie są otwarte na drugim urządzeniu</string>
     <string name="saves_x_auto_off">Synchronizacja samoczynna jest wyłączona na %1$s: wybierz ręcznie tam albo tutaj</string>
+    <string name="saves_missing_here">Synchronizuj wszystkie brakujące na tym urządzeniu (%1$d)</string>
+    <string name="saves_missing_with">Synchronizuj wszystkie brakujące z %1$s (%2$d)</string>
+    <string name="saves_missing_note">Gry z zapisem tylko po jednej stronie, nigdy wcześniej niesynchronizowane: kopiowane na stronę bez zapisu. Nic nie zostaje nadpisane; usunięte zapisy nie są uwzględniane.</string>
+    <string name="saves_missing_done">Zsynchronizowano brakujące zapisy: %1$d</string>
+    <string name="saves_missing_done_with">Zsynchronizowano brakujące zapisy z %2$s: %1$d</string>
 </resources>

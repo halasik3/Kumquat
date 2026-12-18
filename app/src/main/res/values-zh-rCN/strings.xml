@@ -1218,4 +1218,9 @@
     <string name="saves_x_failed">与 %1$s：%2$s</string>
     <string name="saves_x_closed">另一台设备未打开“存档”</string>
     <string name="saves_x_auto_off">%1$s 上已关闭自动同步：请在那里或这里手动选择</string>
+    <string name="saves_missing_here">同步本设备上所有缺失的（%1$d）</string>
+    <string name="saves_missing_with">与 %1$s 同步所有缺失的（%2$d）</string>
+    <string name="saves_missing_note">只有一侧有存档且从未同步过的游戏：复制到没有存档的一侧。不会覆盖任何内容；已删除的存档不包括在内。</string>
+    <string name="saves_missing_done">已同步 %1$d 个缺失的存档</string>
+    <string name="saves_missing_done_with">已与 %2$s 同步 %1$d 个缺失的存档</string>
 </resources>

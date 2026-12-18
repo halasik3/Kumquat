@@ -42,6 +42,8 @@ data class SaveRow(
     val decision: String,
     val busy: String? = null,
     val note: String? = null,
+    /** Never synced (no record): a missing side never had a save, it wasn't deleted. */
+    val fresh: Boolean = false,
 )
 
 /** A game's save on this device and on a paired one. */
@@ -53,6 +55,7 @@ data class CrossRow(
     val decision: String,
     val theirInfo: JSONObject,
     val note: String? = null,
+    val fresh: Boolean = false,
 )
 
 data class SavesUiState(
@@ -242,7 +245,7 @@ class SavesViewModel @Inject constructor(
             val decision = py.callAttr("decide", la, lb, edenSide?.fp ?: "", nativeSide?.fp ?: "").toString()
             if (decision == "none") continue
             val note = if (nativeId != null && nativeId.startsWith("04") && edenId.startsWith("01")) Tr.s(R.string.saves_note_edition) else null
-            out += SaveRow(k, nameOf(nativeId ?: edenId), edenId, nativeId, edenSide, nativeSide, backup, decision, busy, note)
+            out += SaveRow(k, nameOf(nativeId ?: edenId), edenId, nativeId, edenSide, nativeSide, backup, decision, busy, note, fresh = la.isEmpty() && lb.isEmpty())
         }
         return out.sortedBy { it.name.lowercase() }
     }
@@ -458,7 +461,7 @@ class SavesViewModel @Inject constructor(
             val d = py.callAttr("decide", la, lb, ms?.fp ?: "", ts?.fp ?: "").toString()
             if (d == "none") return@mapNotNull null
             val note = if (mr != null && t != null && (mr.nativeId ?: mr.edenId).take(2) != (t.optString("nativeId").ifEmpty { t.optString("edenId") }).take(2)) Tr.s(R.string.saves_note_edition) else null
-            CrossRow(k, mr?.name ?: t?.optString("name") ?: k, ms, ts, d, t ?: JSONObject().put("key", k), note)
+            CrossRow(k, mr?.name ?: t?.optString("name") ?: k, ms, ts, d, t ?: JSONObject().put("key", k), note, fresh = la.isEmpty() && lb.isEmpty())
         }.sortedBy { it.name.lowercase() }
         out to m.optBoolean("auto", true)
     }
@@ -509,6 +512,58 @@ class SavesViewModel @Inject constructor(
                     saveRecord(peerId, c.key, myFp, theirFp)
                 }
             } finally { dir.deleteRecursively() }
+        }
+    }
+
+    // ---------------------------------------------------------------- "missing" saves: on one side only, never synced
+
+    /**
+     * Games with a save on one side only that were never synced (so the other side never had one: nothing gets overwritten).
+     * Left out: a save that was synced before and is now gone (a deletion), an open or busy game, and Eden → a player only
+     * reachable through Import save… (that makes a .zip to import by hand, not a sync).
+     */
+    fun missingHere(st: SavesUiState = _state.value): List<SaveRow> = st.rows.filter { r ->
+        r.fresh && r.busy == null && (r.eden == null) != (r.native == null) &&
+            !(r.eden != null && (st.nativeRoot == null || r.nativeBackup != null))
+    }
+
+    fun missingWith(peerId: String, st: SavesUiState = _state.value): List<CrossRow> = st.cross[peerId].orEmpty().filter { c ->
+        c.fresh && (c.mine == null) != (c.theirs == null) &&
+            (if (c.mine != null) st.rows.firstOrNull { it.key == c.key }?.let { it.busy == null && mineOf(it, false) != null } == true
+             else c.theirInfo.optBoolean("settled"))
+    }
+
+    fun syncMissingHere() {
+        if (_state.value.busy) return
+        val list = missingHere()
+        if (list.isEmpty()) return
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true) }
+            try { for (r in list) { _state.update { it.copy(status = r.name) }; apply(r, fromEden = r.eden != null, auto = false) } }
+            finally { _state.update { it.copy(busy = false, status = "") } }
+            log(Tr.s(R.string.saves_missing_done, list.size))
+            load(auto = false)
+        }
+    }
+
+    fun syncMissingWith(peerId: String, peerName: String) {
+        if (_state.value.crossBusy != null) return
+        val list = missingWith(peerId)
+        if (list.isEmpty()) return
+        viewModelScope.launch {
+            _state.update { it.copy(crossBusy = peerId) }
+            var n = 0
+            try {
+                withContext(Dispatchers.IO) {
+                    for (c in list) runCatching { crossApply(peerId, peerName, c, toThem = c.mine != null, auto = false); n++ }
+                        .onFailure { log("✗ ${c.name}: ${it.message}") }
+                }
+                log(Tr.s(R.string.saves_missing_done_with, n, peerName))
+                val rows = withContext(Dispatchers.IO) { crossRead(peerId) }
+                _state.update { it.copy(cross = it.cross + (peerId to rows.first)) }
+            } catch (e: Exception) {
+                log(Tr.s(R.string.saves_x_failed, peerName, e.message ?: e.javaClass.simpleName))
+            } finally { _state.update { it.copy(crossBusy = null) } }
         }
     }
 }

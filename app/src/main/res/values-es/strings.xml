@@ -1232,4 +1232,9 @@
     <string name="saves_x_failed">Con %1$s: %2$s</string>
     <string name="saves_x_closed">Partidas guardadas no está abierto en el otro dispositivo</string>
     <string name="saves_x_auto_off">Sincronizar solo está apagado en %1$s: elige a mano allí o aquí</string>
+    <string name="saves_missing_here">Sincronizar todas las que faltan en este dispositivo (%1$d)</string>
+    <string name="saves_missing_with">Sincronizar todas las que faltan con %1$s (%2$d)</string>
+    <string name="saves_missing_note">Juegos con partida en un solo lado, nunca sincronizados: se copian al lado sin partida. No se sobrescribe nada; las partidas borradas no se incluyen.</string>
+    <string name="saves_missing_done">%1$d partida(s) que faltaban sincronizadas</string>
+    <string name="saves_missing_done_with">%1$d partida(s) que faltaban sincronizadas con %2$s</string>
 </resources>
