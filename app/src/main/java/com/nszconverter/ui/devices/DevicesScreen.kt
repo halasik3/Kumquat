@@ -112,11 +112,11 @@ fun DevicesScreen(padding: PaddingValues, onBack: () -> Unit) {
                         if (!GlobalFolders.allFilesAccess()) Text(stringResource(R.string.link_need_all_files), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                         val o = com.nszconverter.util.Opts
                         com.nszconverter.ui.settings.Choice(stringResource(R.string.opt_receive), listOf("ask" to stringResource(R.string.opt_receive_ask), "bygame" to stringResource(R.string.opt_receive_bygame)),
-                            o.receive, o::setReceive, if (o.receive == "bygame") stringResource(R.string.opt_receive_bygame_note) else null)
+                            o.receive, o::useReceive, if (o.receive == "bygame") stringResource(R.string.opt_receive_bygame_note) else null)
                         com.nszconverter.ui.settings.Choice(stringResource(R.string.opt_exists), listOf("both" to stringResource(R.string.opt_exists_both), "replace" to stringResource(R.string.opt_exists_replace), "skip" to stringResource(R.string.opt_exists_skip)),
-                            o.onExists, o::setOnExists)
+                            o.onExists, o::useOnExists)
                         com.nszconverter.ui.settings.Choice(stringResource(R.string.opt_index_sync), listOf(true to stringResource(R.string.opt_index_auto), false to stringResource(R.string.opt_index_manual)),
-                            o.indexAuto, o::setIndexAuto)
+                            o.indexAuto, o::useIndexAuto)
                     }
                 }
             }

@@ -94,7 +94,7 @@ fun UpdateCard() {
             )
             com.nszconverter.ui.settings.Choice(stringResource(R.string.opt_updates), listOf("auto" to stringResource(R.string.opt_updates_auto),
                 "ask" to stringResource(R.string.opt_updates_ask), "manual" to stringResource(R.string.opt_updates_manual)),
-                com.nszconverter.util.Opts.updates, com.nszconverter.util.Opts::setUpdates,
+                com.nszconverter.util.Opts.updates, com.nszconverter.util.Opts::useUpdates,
                 stringResource(when (com.nszconverter.util.Opts.updates) { "auto" -> R.string.opt_updates_auto_note; "ask" -> R.string.opt_updates_ask_note; else -> R.string.opt_updates_manual_note }))
             Spacer(Modifier.height(8.dp))
             when (val s = st) {

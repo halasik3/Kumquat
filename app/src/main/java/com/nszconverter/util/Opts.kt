@@ -52,17 +52,17 @@ object Opts {
         nameStyle = p.getString("name_style", "detailed") ?: "detailed"
     }
 
-    fun setVibrate(v: Boolean) { vibrate = v; sp().edit().putBoolean("vibrate", v).apply() }
-    fun setUpdates(v: String) { updates = v; sp().edit().putString("updates", v).apply() }
-    fun setThreads(v: Int) { threads = v; sp().edit().putInt("threads", v).apply() }
-    fun setNupLevel(v: Int) { nupLevel = v.coerceIn(1, 19); sp().edit().putInt("nup_level", nupLevel).apply() }
-    fun setCleanup(v: String) { cleanup = v; sp().edit().putString("cleanup", v).apply() }
-    fun setCleanupTick(v: Boolean) { cleanupTick = v; sp().edit().putBoolean("cleanup_tick", v).apply() }
-    fun setSaveBackups(v: Int) { saveBackups = v; sp().edit().putInt("save_backups", v).apply() }
-    fun setOnExists(v: String) { onExists = v; sp().edit().putString("on_exists", v).apply() }
-    fun setReceive(v: String) { receive = v; sp().edit().putString("receive", v).apply() }
-    fun setIndexAuto(v: Boolean) { indexAuto = v; sp().edit().putBoolean("index_auto", v).apply() }
-    fun setNameStyle(v: String) { nameStyle = v; sp().edit().putString("name_style", v).apply() }
+    fun useVibrate(v: Boolean) { vibrate = v; sp().edit().putBoolean("vibrate", v).apply() }
+    fun useUpdates(v: String) { updates = v; sp().edit().putString("updates", v).apply() }
+    fun useThreads(v: Int) { threads = v; sp().edit().putInt("threads", v).apply() }
+    fun useNupLevel(v: Int) { nupLevel = v.coerceIn(1, 19); sp().edit().putInt("nup_level", nupLevel).apply() }
+    fun useCleanup(v: String) { cleanup = v; sp().edit().putString("cleanup", v).apply() }
+    fun useCleanupTick(v: Boolean) { cleanupTick = v; sp().edit().putBoolean("cleanup_tick", v).apply() }
+    fun useSaveBackups(v: Int) { saveBackups = v; sp().edit().putInt("save_backups", v).apply() }
+    fun useOnExists(v: String) { onExists = v; sp().edit().putString("on_exists", v).apply() }
+    fun useReceive(v: String) { receive = v; sp().edit().putString("receive", v).apply() }
+    fun useIndexAuto(v: Boolean) { indexAuto = v; sp().edit().putBoolean("index_auto", v).apply() }
+    fun useNameStyle(v: String) { nameStyle = v; sp().edit().putString("name_style", v).apply() }
 
     /** Threads for a job: the set number, or (auto) the cores within that job's own range. */
     fun threadsOr(min: Int, max: Int): Int = if (threads > 0) threads else Runtime.getRuntime().availableProcessors().coerceIn(min, max)
