@@ -1237,4 +1237,12 @@
     <string name="saves_missing_note">Jogos com save em um lado só, nunca sincronizados: copiados para o lado sem save. Nada é sobrescrito; saves apagados não entram.</string>
     <string name="saves_missing_done">%1$d save(s) que faltavam sincronizados</string>
     <string name="saves_missing_done_with">%1$d save(s) que faltavam sincronizados com %2$s</string>
+    <string name="saves_x_incoming">Saves de outros aparelhos vão para</string>
+    <string name="saves_x_in_same">Onde o jogo já está</string>
+    <string name="saves_x_in_eden">Só o Eden</string>
+    <string name="saves_x_in_native">Só o player nativo</string>
+    <string name="saves_x_in_both">Ambos</string>
+    <string name="saves_x_in_same_note">Para o(s) app(s) que já têm o save deste jogo aqui. Um jogo novo aqui vai para todos os apps configurados aqui.</string>
+    <string name="saves_x_no_eden_here">O Eden não está configurado em Saves aqui</string>
+    <string name="saves_x_no_native_here">a pasta de saves nativa não está definida aqui</string>
 </resources>

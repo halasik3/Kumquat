@@ -45,7 +45,7 @@ import com.nszconverter.util.humanBytes
  * Saves: Eden ↔ the native players. Both sides are read when the screen opens; a save that changed on one side only since its
  * last sync goes by itself, here and nowhere else; anything else (a game's first sync, both changed) waits for a tap.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun SavesScreen(padding: PaddingValues, onBack: () -> Unit, vm: SavesViewModel = hiltViewModel()) {
     val st by vm.state.collectAsStateWithLifecycle()
@@ -146,6 +146,17 @@ fun SavesScreen(padding: PaddingValues, onBack: () -> Unit, vm: SavesViewModel =
             }
             items(st.rows, key = { it.key }) { r -> SaveCard(r, st.busy, amber, onChoose = { fromEden -> vm.choose(r, fromEden) }) }
             item { Text(stringResource(R.string.saves_x_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp)) }
+            if (peers.isNotEmpty()) item {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.saves_x_incoming), style = MaterialTheme.typography.labelLarge)
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("same" to R.string.saves_x_in_same, "eden" to R.string.saves_x_in_eden, "native" to R.string.saves_x_in_native, "both" to R.string.saves_x_in_both).forEach { (v, l) ->
+                            FilterChip(selected = st.incoming == v, onClick = { vm.setIncoming(v) }, label = { Text(stringResource(l)) })
+                        }
+                    }
+                    if (st.incoming == "same") Text(stringResource(R.string.saves_x_in_same_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             if (peers.isEmpty()) item { Text(stringResource(R.string.saves_x_none), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             peers.forEach { p ->
                 val online = nearby.any { it.id == p.id }

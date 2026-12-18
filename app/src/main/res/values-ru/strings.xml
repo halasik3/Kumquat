@@ -1266,4 +1266,12 @@
     <string name="saves_missing_note">Игры с сохранением только на одной стороне, ни разу не синхронизированные: копируются на сторону без сохранения. Ничего не перезаписывается; удалённые сохранения не включаются.</string>
     <string name="saves_missing_done">Синхронизировано недостающих сохранений: %1$d</string>
     <string name="saves_missing_done_with">Синхронизировано недостающих сохранений с %2$s: %1$d</string>
+    <string name="saves_x_incoming">Сохранения с других устройств идут в</string>
+    <string name="saves_x_in_same">Туда, где игра уже есть</string>
+    <string name="saves_x_in_eden">Только Eden</string>
+    <string name="saves_x_in_native">Только нативный плеер</string>
+    <string name="saves_x_in_both">Оба</string>
+    <string name="saves_x_in_same_note">В приложение(я), где уже есть сохранение этой игры. Новая здесь игра идёт во все настроенные здесь приложения.</string>
+    <string name="saves_x_no_eden_here">Eden здесь не настроен в «Сохранениях»</string>
+    <string name="saves_x_no_native_here">папка нативных сохранений здесь не задана</string>
 </resources>

@@ -1237,4 +1237,12 @@
     <string name="saves_missing_note">Juegos con partida en un solo lado, nunca sincronizados: se copian al lado sin partida. No se sobrescribe nada; las partidas borradas no se incluyen.</string>
     <string name="saves_missing_done">%1$d partida(s) que faltaban sincronizadas</string>
     <string name="saves_missing_done_with">%1$d partida(s) que faltaban sincronizadas con %2$s</string>
+    <string name="saves_x_incoming">Las partidas de otros dispositivos van a</string>
+    <string name="saves_x_in_same">Donde ya está el juego</string>
+    <string name="saves_x_in_eden">Solo Eden</string>
+    <string name="saves_x_in_native">Solo el reproductor nativo</string>
+    <string name="saves_x_in_both">Ambos</string>
+    <string name="saves_x_in_same_note">A la(s) app(s) que ya tienen aquí la partida de este juego. Un juego nuevo aquí va a todas las apps configuradas aquí.</string>
+    <string name="saves_x_no_eden_here">Eden no está configurado aquí en Partidas guardadas</string>
+    <string name="saves_x_no_native_here">la carpeta de partidas nativa no está configurada aquí</string>
 </resources>

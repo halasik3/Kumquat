@@ -2376,4 +2376,12 @@
     <string name="saves_missing_note">Games with a save on one side only, never synced before: copied to the side without one. Nothing is overwritten; deleted saves aren\'t included.</string>
     <string name="saves_missing_done">%1$d missing save(s) synced</string>
     <string name="saves_missing_done_with">%1$d missing save(s) synced with %2$s</string>
+    <string name="saves_x_incoming">Saves from other devices go to</string>
+    <string name="saves_x_in_same">Where the game already is</string>
+    <string name="saves_x_in_eden">Eden only</string>
+    <string name="saves_x_in_native">Native player only</string>
+    <string name="saves_x_in_both">Both</string>
+    <string name="saves_x_in_same_note">Into the app(s) that already have this game\'s save here. A game new here goes into every app set up here.</string>
+    <string name="saves_x_no_eden_here">Eden isn\'t set up in Saves here</string>
+    <string name="saves_x_no_native_here">the native saves folder isn\'t set here</string>
 </resources>

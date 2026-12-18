@@ -1223,4 +1223,12 @@
     <string name="saves_missing_note">只有一侧有存档且从未同步过的游戏：复制到没有存档的一侧。不会覆盖任何内容；已删除的存档不包括在内。</string>
     <string name="saves_missing_done">已同步 %1$d 个缺失的存档</string>
     <string name="saves_missing_done_with">已与 %2$s 同步 %1$d 个缺失的存档</string>
+    <string name="saves_x_incoming">来自其他设备的存档放入</string>
+    <string name="saves_x_in_same">游戏已在的位置</string>
+    <string name="saves_x_in_eden">仅 Eden</string>
+    <string name="saves_x_in_native">仅原生播放器</string>
+    <string name="saves_x_in_both">两者</string>
+    <string name="saves_x_in_same_note">放入此处已有该游戏存档的应用。此处的新游戏会放入此处设置的所有应用。</string>
+    <string name="saves_x_no_eden_here">此处的“存档”中未设置 Eden</string>
+    <string name="saves_x_no_native_here">此处未设置原生存档文件夹</string>
 </resources>

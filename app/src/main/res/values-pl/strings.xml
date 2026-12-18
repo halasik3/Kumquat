@@ -1259,4 +1259,12 @@
     <string name="saves_missing_note">Gry z zapisem tylko po jednej stronie, nigdy wcześniej niesynchronizowane: kopiowane na stronę bez zapisu. Nic nie zostaje nadpisane; usunięte zapisy nie są uwzględniane.</string>
     <string name="saves_missing_done">Zsynchronizowano brakujące zapisy: %1$d</string>
     <string name="saves_missing_done_with">Zsynchronizowano brakujące zapisy z %2$s: %1$d</string>
+    <string name="saves_x_incoming">Zapisy z innych urządzeń trafiają do</string>
+    <string name="saves_x_in_same">Tam, gdzie gra już jest</string>
+    <string name="saves_x_in_eden">Tylko Eden</string>
+    <string name="saves_x_in_native">Tylko odtwarzacz natywny</string>
+    <string name="saves_x_in_both">Oba</string>
+    <string name="saves_x_in_same_note">Do aplikacji, które mają już tu zapis tej gry. Gra nowa tutaj trafia do każdej ustawionej tu aplikacji.</string>
+    <string name="saves_x_no_eden_here">Eden nie jest tu ustawiony w Zapisach</string>
+    <string name="saves_x_no_native_here">folder zapisów natywnych nie jest tu ustawiony</string>
 </resources>

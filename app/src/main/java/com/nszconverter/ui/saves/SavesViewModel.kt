@@ -75,6 +75,8 @@ data class SavesUiState(
     /** Paired device id → its games compared with this device's. */
     val cross: Map<String, List<CrossRow>> = emptyMap(),
     val crossBusy: String? = null,
+    /** Where saves from other devices go here: same (where the game's save already is), eden, native, both. */
+    val incoming: String = "same",
 )
 
 /**
@@ -98,13 +100,14 @@ class SavesViewModel @Inject constructor(
 
     init {
         _state.update { it.copy(edenUri = sp.getString("eden", null), user = sp.getString("user", null), nativeRoot = com.nszconverter.util.GlobalFolders.nativeSaves(context),
-            autoSync = sp.getBoolean("auto", true)) }
+            autoSync = sp.getBoolean("auto", true), incoming = sp.getString("incoming", "same") ?: "same") }
         viewModelScope.launch { _state.update { it.copy(providers = withContext(Dispatchers.IO) { eden.detectProviders() }) } }
     }
 
     private fun log(s: String) = _state.update { it.copy(log = (it.log + s).takeLast(60)) }
 
     override val autoSync: Boolean get() = _state.value.autoSync
+    fun setIncoming(v: String) { sp.edit().putString("incoming", v).apply(); _state.update { it.copy(incoming = v) } }
     fun setAutoSync(on: Boolean) { sp.edit().putBoolean("auto", on).apply(); _state.update { it.copy(autoSync = on) } }
 
     // ---------------------------------------------------------------- where
@@ -383,8 +386,15 @@ class SavesViewModel @Inject constructor(
         val root = com.nszconverter.util.GlobalFolders.nativeSaves(context)
         val es = _state.value.edenUri?.let { eden.saves(Uri.parse(it)) }
         val user = _state.value.user
-        val toNative = root != null && (r == null && true || r?.native != null && r.nativeBackup == null || r?.eden == null)
-        val toEden = es != null && user != null && (r?.eden != null || !toNative)
+        val canNative = root != null; val canEden = es != null && user != null
+        val (toNative, toEden) = when (_state.value.incoming) {
+            "eden" -> { if (!canEden) error(Tr.s(R.string.saves_x_no_eden_here)); false to true }
+            "native" -> { if (!canNative) error(Tr.s(R.string.saves_x_no_native_here)); true to false }
+            "both" -> canNative to canEden
+            // where the game's save already is; a game new here: every app set up here
+            else -> if (r == null || (r.eden == null && r.native == null)) canNative to canEden
+                else (canNative && r.native != null && r.nativeBackup == null) to (canEden && r.eden != null)
+        }
         if (!toNative && !toEden) error(Tr.s(R.string.saves_x_nowhere))
         val label = "before-" + com.nszconverter.nup.NupNaming.sanitize(peerName).replace(' ', '-').take(24)
         val srcFp = JSONObject(py.callAttr("info", main.absolutePath, device.absolutePath).toString()).optString("fp")
