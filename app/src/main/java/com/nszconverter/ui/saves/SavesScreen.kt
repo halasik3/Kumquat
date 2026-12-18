@@ -148,6 +148,11 @@ fun SavesScreen(padding: PaddingValues, onBack: () -> Unit, vm: SavesViewModel =
                             }
                             Icon(if (setupOpen || !configured) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null)
                         }
+                        // the native folder isn't set: the tip stays in view even with the card folded (Eden alone folds it)
+                        if (st.nativeRoot == null && configured && !setupOpen) {
+                            Text(stringResource(R.string.saves_native_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            FilledTonalButton(onClick = { pickNative.launch(null) }, enabled = !working, modifier = Modifier.heightIn(min = 44.dp)) { Text(stringResource(R.string.saves_pick_folder)) }
+                        }
                         AnimatedVisibility(setupOpen || !configured) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
                                 Text(stringResource(R.string.saves_what_intro), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
