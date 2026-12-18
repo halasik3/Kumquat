@@ -2500,4 +2500,22 @@
     <string name="opt_other_devices_off">This device only</string>
     <string name="opt_other_devices_on_note">Pair devices to send games and keep saves the same between them.</string>
     <string name="opt_other_devices_off_note">No pairing, sending or network use; Saves is for this device alone. Paired devices are remembered for when it\'s back on.</string>
+    <string name="fork_title">Native forks</string>
+    <string name="fork_note">Forks of the native players with their own game lists. A game a fork lists counts as playable, and its badge names the fork. Turn off a fork you don\'t use.</string>
+    <string name="fork_built_in">built in</string>
+    <string name="fork_checking">Reading…</string>
+    <string name="fork_failed">Couldn\'t read it: %1$s</string>
+    <string name="fork_not_fetched">Not read yet</string>
+    <string name="fork_games">%1$d games</string>
+    <string name="fork_remove">Remove</string>
+    <string name="fork_add">Add a fork</string>
+    <string name="fork_update">Update lists</string>
+    <string name="fork_name">Name</string>
+    <string name="fork_link">Link to its game list</string>
+    <string name="fork_link_hint">Its GitHub page, its README, or any page or file listing games with their title IDs: tables, CSV, JSON or plain lines all work.</string>
+    <string name="fork_none">No game list found there.</string>
+    <string name="fork_found">Found %1$d games: %2$d Switch 1, %3$d Switch 2</string>
+    <string name="fork_found_status">%1$d experimental and %2$d broken: those don\'t count as playable.</string>
+    <string name="fork_check">Check</string>
+    <string name="fork_add_it">Add</string>
 </resources>

@@ -49,7 +49,8 @@ object GameLists {
      */
     fun listed(ctx: Context, appId: String): Boolean {
         val id = appId.trim().lowercase()
-        return if (id.startsWith("04")) bananaVerified(ctx, id) else id in peanuts.load(ctx)
+        val main = if (id.startsWith("04")) bananaVerified(ctx, id) else id in peanuts.load(ctx)
+        return main || ForkLists.enabled(ctx).any { it.plays(ctx, id) != null }
     }
 
     /** Which native ports have a game profile for it, with the versions they list: "Peanuts Native (13.0.5) and Banana Native (13.0.5)". */
@@ -66,23 +67,34 @@ object GameLists {
                 "Banana Native (" + listOfNotNull(g.versions.takeIf { it.isNotBlank() }, how).joinToString(", ") + ")"
             },
         )
-        return parts.takeIf { it.isNotEmpty() }?.joinToString(" and ")
+        val forks = ForkLists.enabled(ctx).mapNotNull { f -> f.load(ctx)[id]?.let { g ->
+            f.label + " (" + listOfNotNull(g.versions.takeIf { it.isNotBlank() }, g.status.takeIf { it.isNotBlank() }?.lowercase()).joinToString(", ").ifEmpty { "listed" } + ")" } }
+        return (parts + forks).takeIf { it.isNotEmpty() }?.joinToString(" and ")
     }
 
     /** The game is supported or experimental, but its profile is for other versions than [display] / [ncmVersion]. */
-    fun mismatch(ctx: Context, appId: String, ncmVersion: Long?, display: String?): String? =
-        forTitle(appId).mismatch(ctx, appId.trim().lowercase(), ncmVersion, display)
+    fun mismatch(ctx: Context, appId: String, ncmVersion: Long?, display: String?): String? {
+        val id = appId.trim().lowercase()
+        val main = forTitle(id)
+        // every list that has it (the main one, and forks listing it as playable): fine when any of them has this version
+        val cands = listOfNotNull(main.load(ctx)[id]?.let { main.label to it }) +
+            ForkLists.enabled(ctx).mapNotNull { f -> f.plays(ctx, id)?.let { f.label to it } }
+        if (cands.isEmpty()) return null
+        val r = cands.map { (l, g) -> mismatchOf(l, g, ncmVersion, display) }
+        return if (r.any { it == null }) null else r.first()
+    }
 
     /** Experimental: a Switch 2 game Banana Native has a game profile for but hasn't verified. */
     fun experimental(ctx: Context, appId: String): Boolean {
         val id = appId.trim().lowercase()
-        return !listed(ctx, id) && id in banana.load(ctx)
+        return !listed(ctx, id) && (id in banana.load(ctx) || ForkLists.enabled(ctx).any { it.load(ctx)[id]?.status == "Experimental" })
     }
 
-    fun refreshAll(ctx: Context, force: Boolean = false) = all.forEach { it.refresh(ctx, force) }
+    fun refreshAll(ctx: Context, force: Boolean = false) { all.forEach { it.refresh(ctx, force) }; ForkLists.refreshAll(ctx, force) }
 
     /** A warning for a .nup of this game at this version (null: fine or can't tell). */
     fun warning(ctx: Context, appId: String, ncmVersion: Long?, display: String?): String? {
+        if (forkCovering(ctx, appId, ncmVersion, display) != null) return null   // a fork plays it at this version
         if (appId.trim().startsWith("04")) return banana.warning(ctx, appId, ncmVersion, display)
             ?: if (experimental(ctx, appId)) com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_gl_experimental) else null
         // Switch 1: Peanuts Native's list only
@@ -93,6 +105,44 @@ object GameLists {
      * Two version texts name the same version when their numbers agree, trailing zeros aside:
      * "1.17" = "1.17.0", "4.0.0a" = "4.0a"; "1.17.1" is another. Other text is compared as text.
      */
+    /** [g] (on the list called [label]) at another version than this one: what to say; null when it matches or can't be compared. */
+    fun mismatchOf(label: String, g: GameList.Game, ncmVersion: Long?, display: String?): String? {
+        val ncm = g.ncm
+        val disp = g.display
+        val d = display?.trim().orEmpty()
+        val hasN = ncmVersion != null && ncmVersion > 0
+        val matches = when {
+            hasN && ncmVersion in ncm -> true
+            d.isNotEmpty() && disp.any { same(it, d) } -> true
+            ncm.isEmpty() && disp.isEmpty() -> true      // the list names no version
+            hasN && ncm.isNotEmpty() -> false
+            d.isNotEmpty() && disp.isNotEmpty() -> false
+            else -> true                                 // nothing comparable known: no warning
+        }
+        if (!matches) {
+            val have = listOfNotNull(d.ifEmpty { null }, ncmVersion?.takeIf { it > 0 }?.let { "v$it" }).joinToString(" / ").ifEmpty { com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_gl_base_version) }
+            return com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_gl_other_version, label, g.name, g.versions, have)
+        }
+        return null
+    }
+
+    // ---------------------------------------------------------------- forks (ForkLists): they add to what plays
+
+    /** An enabled fork that lists this game as playable at this version (its name), when the main list doesn't already. */
+    fun forkCovering(ctx: Context, appId: String, ncmVersion: Long?, display: String?): String? {
+        val id = appId.trim().lowercase()
+        val main = forTitle(id)
+        val mainOk = main.load(ctx)[id]?.let { mismatchOf(main.label, it, ncmVersion, display) == null && (!id.startsWith("04") || bananaVerified(ctx, id)) } == true
+        if (mainOk) return null
+        return ForkLists.enabled(ctx).firstOrNull { f -> f.plays(ctx, id)?.let { mismatchOf(f.label, it, ncmVersion, display) == null } == true }?.label
+    }
+
+    /** The versions a fork lists for this game, when only a fork has it. */
+    fun forkVersions(ctx: Context, appId: String): String? {
+        val id = appId.trim().lowercase()
+        return ForkLists.enabled(ctx).firstNotNullOfOrNull { f -> f.load(ctx)[id]?.versions?.takeIf { it.isNotBlank() } }
+    }
+
     fun same(a: String, b: String): Boolean {
         if (a.trim().equals(b.trim(), true)) return true
         val ka = key(a) ?: return false
@@ -261,22 +311,7 @@ class GameList(
     /** Listed, but at other versions than this one: what to say; null when it matches or can't be compared. */
     fun mismatch(ctx: Context, appId: String, ncmVersion: Long?, display: String?): String? {
         val g = load(ctx)[appId.lowercase()] ?: return null
-        val ncm = g.ncm
-        val disp = g.display
-        val d = display?.trim().orEmpty()
-        val hasN = ncmVersion != null && ncmVersion > 0
-        val matches = when {
-            hasN && ncmVersion in ncm -> true
-            d.isNotEmpty() && disp.any { GameLists.same(it, d) } -> true
-            ncm.isEmpty() && disp.isEmpty() -> true      // the list names no version
-            hasN && ncm.isNotEmpty() -> false
-            d.isNotEmpty() && disp.isNotEmpty() -> false
-            else -> true                                 // nothing comparable known: no warning
-        }
-        if (!matches) {
-            val have = listOfNotNull(d.ifEmpty { null }, ncmVersion?.takeIf { it > 0 }?.let { "v$it" }).joinToString(" / ").ifEmpty { com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_gl_base_version) }
-            return com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_gl_other_version, label, g.name, g.versions, have)
-        }
-        return null
+        return GameLists.mismatchOf(label, g, ncmVersion, display)
     }
+
 }

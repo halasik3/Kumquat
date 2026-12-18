@@ -1361,4 +1361,22 @@
     <string name="opt_other_devices_off">Solo este dispositivo</string>
     <string name="opt_other_devices_on_note">Empareja dispositivos para enviar juegos y tener las mismas partidas en todos.</string>
     <string name="opt_other_devices_off_note">Sin emparejar, enviar ni usar la red; las partidas solo para este dispositivo. Los emparejados se recuerdan para cuando se active de nuevo.</string>
+    <string name="fork_title">Forks nativos</string>
+    <string name="fork_note">Forks de los reproductores nativos con su propia lista de juegos. Un juego de la lista de un fork cuenta como jugable y su insignia nombra el fork. Desactiva los forks que no uses.</string>
+    <string name="fork_built_in">integrado</string>
+    <string name="fork_checking">Leyendo…</string>
+    <string name="fork_failed">No se pudo leer: %1$s</string>
+    <string name="fork_not_fetched">Aún no leído</string>
+    <string name="fork_games">%1$d juegos</string>
+    <string name="fork_remove">Quitar</string>
+    <string name="fork_add">Añadir un fork</string>
+    <string name="fork_update">Actualizar listas</string>
+    <string name="fork_name">Nombre</string>
+    <string name="fork_link">Enlace a su lista de juegos</string>
+    <string name="fork_link_hint">Su página de GitHub, su README o cualquier página o archivo con juegos y sus ID: tablas, CSV, JSON o líneas simples funcionan.</string>
+    <string name="fork_none">No se encontró una lista de juegos ahí.</string>
+    <string name="fork_found">Encontrados %1$d juegos: %2$d de Switch 1, %3$d de Switch 2</string>
+    <string name="fork_found_status">%1$d experimentales y %2$d rotos: esos no cuentan como jugables.</string>
+    <string name="fork_check">Comprobar</string>
+    <string name="fork_add_it">Añadir</string>
 </resources>

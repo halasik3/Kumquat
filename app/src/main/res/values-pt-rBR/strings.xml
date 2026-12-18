@@ -1361,4 +1361,22 @@
     <string name="opt_other_devices_off">Só este aparelho</string>
     <string name="opt_other_devices_on_note">Pareie aparelhos para enviar jogos e manter os mesmos saves entre eles.</string>
     <string name="opt_other_devices_off_note">Sem parear, enviar ou usar a rede; Saves só para este aparelho. Os pareados ficam lembrados para quando voltar a ligar.</string>
+    <string name="fork_title">Forks nativos</string>
+    <string name="fork_note">Forks dos players nativos com a própria lista de jogos. Um jogo da lista de um fork conta como jogável, e o selo mostra o fork. Desligue os forks que não usa.</string>
+    <string name="fork_built_in">embutido</string>
+    <string name="fork_checking">Lendo…</string>
+    <string name="fork_failed">Não foi possível ler: %1$s</string>
+    <string name="fork_not_fetched">Ainda não lido</string>
+    <string name="fork_games">%1$d jogos</string>
+    <string name="fork_remove">Remover</string>
+    <string name="fork_add">Adicionar um fork</string>
+    <string name="fork_update">Atualizar listas</string>
+    <string name="fork_name">Nome</string>
+    <string name="fork_link">Link para a lista de jogos</string>
+    <string name="fork_link_hint">A página no GitHub, o README ou qualquer página ou arquivo com jogos e seus IDs: tabelas, CSV, JSON ou linhas simples funcionam.</string>
+    <string name="fork_none">Nenhuma lista de jogos encontrada ali.</string>
+    <string name="fork_found">Encontrados %1$d jogos: %2$d de Switch 1, %3$d de Switch 2</string>
+    <string name="fork_found_status">%1$d experimentais e %2$d quebrados: esses não contam como jogáveis.</string>
+    <string name="fork_check">Verificar</string>
+    <string name="fork_add_it">Adicionar</string>
 </resources>

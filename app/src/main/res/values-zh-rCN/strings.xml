@@ -1347,4 +1347,22 @@
     <string name="opt_other_devices_off">仅本设备</string>
     <string name="opt_other_devices_on_note">配对设备以发送游戏，并在设备间保持相同的存档。</string>
     <string name="opt_other_devices_off_note">不配对、不发送、不使用网络；“存档”仅用于本设备。已配对设备会被记住，重新开启时可用。</string>
+    <string name="fork_title">原生分支</string>
+    <string name="fork_note">带有自己游戏列表的原生播放器分支。分支列表中的游戏视为可玩，其徽章会显示分支名。关闭你不用的分支。</string>
+    <string name="fork_built_in">内置</string>
+    <string name="fork_checking">正在读取…</string>
+    <string name="fork_failed">无法读取：%1$s</string>
+    <string name="fork_not_fetched">尚未读取</string>
+    <string name="fork_games">%1$d 个游戏</string>
+    <string name="fork_remove">移除</string>
+    <string name="fork_add">添加分支</string>
+    <string name="fork_update">更新列表</string>
+    <string name="fork_name">名称</string>
+    <string name="fork_link">游戏列表链接</string>
+    <string name="fork_link_hint">它的 GitHub 页面、README，或任何列出游戏及其 ID 的页面或文件：表格、CSV、JSON 或普通文本行都可以。</string>
+    <string name="fork_none">那里没有找到游戏列表。</string>
+    <string name="fork_found">找到 %1$d 个游戏：Switch 1 %2$d 个，Switch 2 %3$d 个</string>
+    <string name="fork_found_status">%1$d 个实验性、%2$d 个不可用：这些不算可玩。</string>
+    <string name="fork_check">检查</string>
+    <string name="fork_add_it">添加</string>
 </resources>

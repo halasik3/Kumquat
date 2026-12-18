@@ -4,6 +4,13 @@ A release is published from GitHub → Actions → Build APK → Run workflow (o
 Every push to the development branch also updates the rolling `latest` pre-release: test builds, installed by hand.
 The in-app updater only offers published version releases.
 
+## [Unreleased]
+
+### New
+- **Native forks' game lists:** cherry-native's list is built in, and any other fork can be added in Settings › Game lists with a
+  link (Check shows what it found first). Games a fork lists count as playable, and the badge names the fork. Lists written in
+  other ways (other columns, HTML, CSV, JSON, plain lines) are read too.
+
 ## [1.5.1] — 2026-12-18
 
 ### Changed

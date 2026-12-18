@@ -26,8 +26,11 @@ fun PortBadge(appId: String, ncmVersion: Long?, display: String?, modifier: Modi
     val info = remember(appId, ncmVersion, display) {
         val listed = GameLists.listed(ctx, appId)
         val mism = if (listed) GameLists.mismatch(ctx, appId, ncmVersion?.takeIf { it > 0 }, display?.ifEmpty { null }) else null
-        val vers = GameLists.forTitle(appId).load(ctx)[appId.lowercase()]?.versions?.takeIf { it.isNotBlank() }
+        val vers = GameLists.forTitle(appId).load(ctx)[appId.lowercase()]?.versions?.takeIf { it.isNotBlank() } ?: GameLists.forkVersions(ctx, appId)
+        // playable through a fork only: the badge says which fork, not 🥜 / 🍌
+        val fork = if (listed && mism == null) GameLists.forkCovering(ctx, appId, ncmVersion?.takeIf { it > 0 }, display?.ifEmpty { null }) else null
         when {
+            fork != null -> "fork:$fork" to null
             listed && mism == null -> "✓" to null
             listed -> "✗" to (vers?.let { "made for $it" } ?: "other version")
             GameLists.experimental(ctx, appId) -> "~" to "experimental"
@@ -37,13 +40,13 @@ fun PortBadge(appId: String, ncmVersion: Long?, display: String?, modifier: Modi
     val (mark, note) = info ?: return
     val c = MaterialTheme.colorScheme
     val (bg, fg) = when {
-        mark == "✓" -> c.secondaryContainer to c.onSecondaryContainer
+        mark == "✓" || mark.startsWith("fork:") -> c.secondaryContainer to c.onSecondaryContainer
         mark == "~" -> c.tertiaryContainer to c.onTertiaryContainer
         else -> c.errorContainer to c.onErrorContainer
     }
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Surface(color = bg, shape = RoundedCornerShape(50)) {
-            Text((if (sw2) "🍌" else "🥜") + " " + mark, color = fg, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp))
+            Text(if (mark.startsWith("fork:")) mark.removePrefix("fork:") + " ✓" else (if (sw2) "🍌" else "🥜") + " " + mark, color = fg, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp))
         }
         note?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant, modifier = Modifier.padding(start = 6.dp)) }
     }

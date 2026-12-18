@@ -33,6 +33,8 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.TextButton
 import com.nszconverter.ui.components.readableWidth
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -185,6 +187,8 @@ fun SettingsScreen(
                 com.nszconverter.ui.repack.GameListStatus(listOf("Peanuts Native" to p, "Banana Native" to b)) {
                     scope3.launch(kotlinx.coroutines.Dispatchers.IO) { com.nszconverter.nup.GameLists.refreshAll(ctx3, force = true) }
                 }
+                Spacer(Modifier.height(10.dp))
+                ForkListsEditor()
                 Spacer(Modifier.height(10.dp))
                 var dlcOnline by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.nszconverter.nup.DlcNames.enabled(ctx3)) }
                 // the switch beside its title only; the explanation runs full width below it
@@ -417,4 +421,88 @@ internal fun <T> Choice(title: String, options: List<Pair<T, String>>, selected:
         options.forEach { (v, l) -> FilterChip(selected = v == selected, onClick = { onSelect(v) }, label = { Text(l, maxLines = 1) }) }
     }
     if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/** Native forks' game lists: each on or off, custom ones removable, and Add a fork with a Check of what its link holds. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun ForkListsEditor() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val changed by com.nszconverter.nup.ForkLists.changed.collectAsStateWithLifecycle()
+    val forks = androidx.compose.runtime.remember(changed) { com.nszconverter.nup.ForkLists.all(ctx) }
+    var tick by remember { mutableStateOf(0) }
+    var adding by remember { mutableStateOf(false) }
+    Text(stringResource(R.string.fork_title), style = MaterialTheme.typography.bodyLarge)
+    Text(stringResource(R.string.fork_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    androidx.compose.runtime.LaunchedEffect(changed) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.nszconverter.nup.ForkLists.refreshAll(ctx) }; tick++ }
+    forks.forEach { f ->
+        val st by f.status.collectAsStateWithLifecycle()
+        var on by remember(f.key, tick) { mutableStateOf(f.enabled(ctx)) }
+        androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(f.label + if (f.builtIn) " · " + stringResource(R.string.fork_built_in) else "", style = MaterialTheme.typography.bodyMedium)
+                Text(when {
+                    st.updating -> stringResource(R.string.fork_checking)
+                    st.failed != null && st.games == 0 -> stringResource(R.string.fork_failed, st.failed!!)
+                    st.games == 0 -> stringResource(R.string.fork_not_fetched)
+                    else -> stringResource(R.string.fork_games, st.games)
+                }, style = MaterialTheme.typography.bodySmall, color = if (st.failed != null && st.games == 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (!f.builtIn) TextButton(onClick = { com.nszconverter.nup.ForkLists.remove(ctx, f.key) }) { Text(stringResource(R.string.fork_remove)) }
+            Switch(checked = on, onCheckedChange = { on = it; f.setEnabled(ctx, it) })
+        }
+    }
+    androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+        OutlinedButton(onClick = { adding = true }) { Text(stringResource(R.string.fork_add)) }
+        TextButton(onClick = { scope.launch(kotlinx.coroutines.Dispatchers.IO) { com.nszconverter.nup.ForkLists.refreshAll(ctx, force = true) } }) { Text(stringResource(R.string.fork_update)) }
+    }
+    if (adding) AddForkDialog { adding = false }
+}
+
+@Composable
+private fun AddForkDialog(onDone: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var name by remember { mutableStateOf("") }
+    var link by remember { mutableStateOf("") }
+    var checking by remember { mutableStateOf(false) }
+    var found by remember { mutableStateOf<List<com.nszconverter.nup.ListParser.Row>?>(null) }
+    var err by remember { mutableStateOf<String?>(null) }
+    androidx.compose.material3.AlertDialog(onDismissRequest = onDone,
+        title = { Text(stringResource(R.string.fork_add)) },
+        text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            androidx.compose.material3.OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.fork_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            androidx.compose.material3.OutlinedTextField(link, { link = it; found = null; err = null }, label = { Text(stringResource(R.string.fork_link)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Text(stringResource(R.string.fork_link_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (checking) androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
+            err?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+            found?.let { rows ->
+                if (rows.isEmpty()) Text(stringResource(R.string.fork_none), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                else {
+                    Text(stringResource(R.string.fork_found, rows.size, rows.count { it.id.startsWith("01") }, rows.count { it.id.startsWith("04") }), style = MaterialTheme.typography.bodyMedium)
+                    val ex = rows.count { it.status == "Experimental" }; val br = rows.count { it.status == "Broken" }
+                    if (ex + br > 0) Text(stringResource(R.string.fork_found_status, ex, br), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    rows.take(4).forEach { r -> Text("· ${r.name}" + (if (r.versions.isNotBlank()) " — ${r.versions}" else "") + (if (r.status.isNotBlank()) " (${r.status.lowercase()})" else ""),
+                        style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
+                }
+            }
+        } },
+        confirmButton = {
+            val ok = found?.isNotEmpty() == true && name.isNotBlank()
+            if (ok) Button(onClick = {
+                val f = com.nszconverter.nup.ForkLists.add(ctx, name, link)
+                scope.launch(kotlinx.coroutines.Dispatchers.IO) { f.refresh(ctx, force = true) }
+                onDone()
+            }) { Text(stringResource(R.string.fork_add_it)) }
+            else TextButton(enabled = link.isNotBlank() && !checking, onClick = {
+                checking = true; err = null
+                scope.launch {
+                    val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { com.nszconverter.nup.ForkLists.check(link) } }
+                    checking = false
+                    r.onSuccess { found = it }.onFailure { err = it.message ?: it.javaClass.simpleName }
+                }
+            }) { Text(stringResource(R.string.fork_check)) }
+        },
+        dismissButton = { TextButton(onClick = onDone) { Text(stringResource(R.string.link_cancel)) } })
 }

@@ -1383,4 +1383,22 @@
     <string name="opt_other_devices_off">Tylko to urządzenie</string>
     <string name="opt_other_devices_on_note">Sparuj urządzenia, aby wysyłać gry i mieć te same zapisy na wszystkich.</string>
     <string name="opt_other_devices_off_note">Bez parowania, wysyłania ani korzystania z sieci; Zapisy tylko dla tego urządzenia. Sparowane urządzenia zostają zapamiętane na później.</string>
+    <string name="fork_title">Forki natywne</string>
+    <string name="fork_note">Forki odtwarzaczy natywnych z własnymi listami gier. Gra z listy forka liczy się jako grywalna, a jej odznaka podaje nazwę forka. Wyłącz fork, którego nie używasz.</string>
+    <string name="fork_built_in">wbudowany</string>
+    <string name="fork_checking">Wczytywanie…</string>
+    <string name="fork_failed">Nie udało się odczytać: %1$s</string>
+    <string name="fork_not_fetched">Jeszcze nie wczytano</string>
+    <string name="fork_games">Gry: %1$d</string>
+    <string name="fork_remove">Usuń</string>
+    <string name="fork_add">Dodaj fork</string>
+    <string name="fork_update">Aktualizuj listy</string>
+    <string name="fork_name">Nazwa</string>
+    <string name="fork_link">Link do listy gier</string>
+    <string name="fork_link_hint">Strona na GitHubie, README albo dowolna strona lub plik z grami i ich ID: tabele, CSV, JSON czy zwykłe wiersze działają.</string>
+    <string name="fork_none">Nie znaleziono tam listy gier.</string>
+    <string name="fork_found">Znaleziono gry: %1$d (Switch 1: %2$d, Switch 2: %3$d)</string>
+    <string name="fork_found_status">Eksperymentalne: %1$d, niedziałające: %2$d — te nie liczą się jako grywalne.</string>
+    <string name="fork_check">Sprawdź</string>
+    <string name="fork_add_it">Dodaj</string>
 </resources>

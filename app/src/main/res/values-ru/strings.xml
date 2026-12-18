@@ -1390,4 +1390,22 @@
     <string name="opt_other_devices_off">Только это устройство</string>
     <string name="opt_other_devices_on_note">Сопрягайте устройства, чтобы отправлять игры и держать одинаковые сохранения.</string>
     <string name="opt_other_devices_off_note">Без сопряжения, отправки и сети; «Сохранения» только для этого устройства. Сопряжённые устройства запоминаются на будущее.</string>
+    <string name="fork_title">Нативные форки</string>
+    <string name="fork_note">Форки нативных плееров со своими списками игр. Игра из списка форка считается играбельной, а её значок называет форк. Выключите форки, которыми не пользуетесь.</string>
+    <string name="fork_built_in">встроенный</string>
+    <string name="fork_checking">Чтение…</string>
+    <string name="fork_failed">Не удалось прочитать: %1$s</string>
+    <string name="fork_not_fetched">Ещё не прочитано</string>
+    <string name="fork_games">Игр: %1$d</string>
+    <string name="fork_remove">Удалить</string>
+    <string name="fork_add">Добавить форк</string>
+    <string name="fork_update">Обновить списки</string>
+    <string name="fork_name">Название</string>
+    <string name="fork_link">Ссылка на список игр</string>
+    <string name="fork_link_hint">Страница на GitHub, README или любая страница или файл с играми и их ID: таблицы, CSV, JSON или простые строки подойдут.</string>
+    <string name="fork_none">Список игр там не найден.</string>
+    <string name="fork_found">Найдено игр: %1$d (Switch 1: %2$d, Switch 2: %3$d)</string>
+    <string name="fork_found_status">Экспериментальных: %1$d, неработающих: %2$d — они не считаются играбельными.</string>
+    <string name="fork_check">Проверить</string>
+    <string name="fork_add_it">Добавить</string>
 </resources>
