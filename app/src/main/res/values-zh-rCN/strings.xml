@@ -1330,4 +1330,5 @@
     <string name="link_l_partial_expired">已删除未完成的传输：%1$s（%2$s）</string>
     <string name="cleanwork_unfinished_transfer">未完成的传输，最后数据 %1$s：再次发送会继续</string>
     <string name="cleanwork_unfinished_transfers">未完成的传输</string>
+    <string name="ui_native_saves_folder_optional">原生存档文件夹（可选）</string>
 </resources>

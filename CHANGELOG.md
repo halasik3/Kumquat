@@ -4,6 +4,12 @@ A release is published from GitHub → Actions → Build APK → Run workflow (o
 Every push to the development branch also updates the rolling `latest` pre-release: test builds, installed by hand.
 The in-app updater only offers published version releases.
 
+## [Unreleased]
+
+### Changed
+- The native players' saves folder can be set in first-start setup and in Settings, next to the other folders.
+- Saves keeps the tip for that folder in view until it's set.
+
 ## [1.5.0] — 2026-12-18
 
 ### New

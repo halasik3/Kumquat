@@ -1344,4 +1344,5 @@
     <string name="link_l_partial_expired">Borrada una transferencia sin terminar: %1$s (%2$s)</string>
     <string name="cleanwork_unfinished_transfer">Transferencia sin terminar, últimos datos %1$s: reenviarla la continuaría</string>
     <string name="cleanwork_unfinished_transfers">Transferencias sin terminar</string>
+    <string name="ui_native_saves_folder_optional">Carpeta de partidas nativas (opcional)</string>
 </resources>

@@ -1366,4 +1366,5 @@
     <string name="link_l_partial_expired">Usunięto nieukończone przesyłanie: %1$s (%2$s)</string>
     <string name="cleanwork_unfinished_transfer">Nieukończone przesyłanie, ostatnie dane %1$s: ponowne wysłanie by je kontynuowało</string>
     <string name="cleanwork_unfinished_transfers">Nieukończone przesyłania</string>
+    <string name="ui_native_saves_folder_optional">Folder zapisów natywnych (opcjonalnie)</string>
 </resources>

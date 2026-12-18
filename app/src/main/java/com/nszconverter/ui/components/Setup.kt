@@ -52,6 +52,7 @@ fun SetupCard(modifier: Modifier = Modifier, title: String = stringResource(R.st
     val s2 = GlobalFolders.switch2(ctx)
     val se = GlobalFolders.eden(ctx)
     val sx = GlobalFolders.extract(ctx)
+    val sn = GlobalFolders.nativeSaves(ctx)
     var err by remember { mutableIntStateOf(0) }
     val pick1 = rememberLauncherForActivityResult(OpenFolderIn(StartIn.SWITCH1)) { u ->
         u?.let { GlobalFolders.treeToPath(it) }?.let { GlobalFolders.setSwitch1(ctx, it); tick++ } ?: run { if (u != null) err = 1 }
@@ -64,6 +65,9 @@ fun SetupCard(modifier: Modifier = Modifier, title: String = stringResource(R.st
     }
     val pickX = rememberLauncherForActivityResult(OpenFolderIn(StartIn.SWITCH1)) { u ->
         u?.let { GlobalFolders.treeToPath(it) }?.let { GlobalFolders.setExtract(ctx, it); tick++ } ?: run { if (u != null) err = 4 }
+    }
+    val pickN = rememberLauncherForActivityResult(OpenFolderIn(StartIn.SWITCH1)) { u ->
+        u?.let { GlobalFolders.treeToPath(it) }?.let { GlobalFolders.setNativeSaves(ctx, it); tick++ } ?: run { if (u != null) err = 5 }
     }
     Card(modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
@@ -107,6 +111,16 @@ fun SetupCard(modifier: Modifier = Modifier, title: String = stringResource(R.st
                 Row {
                     OutlinedButton(onClick = { pickX.launch(null) }, enabled = all) { Text(if (sx == null) stringResource(R.string.setup_choose) else stringResource(R.string.setup_change)) }
                     if (sx != null) TextButton(onClick = { GlobalFolders.setExtract(ctx, null); tick++ }) { Text(stringResource(R.string.setup_clear)) }
+                }
+            }
+            Step(
+                done = sn != null, n = 6, name = stringResource(R.string.ui_native_saves_folder_optional),
+                what = stringResource(R.string.saves_native_hint),
+                value = sn ?: stringResource(R.string.ui_not_set),
+            ) {
+                Row {
+                    OutlinedButton(onClick = { pickN.launch(null) }, enabled = all) { Text(if (sn == null) stringResource(R.string.setup_choose) else stringResource(R.string.setup_change)) }
+                    if (sn != null) TextButton(onClick = { GlobalFolders.setNativeSaves(ctx, null); tick++ }) { Text(stringResource(R.string.setup_clear)) }
                 }
             }
             if (!all) Text(stringResource(R.string.setup_allow_all_files_access_first_the), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

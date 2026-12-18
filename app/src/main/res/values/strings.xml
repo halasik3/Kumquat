@@ -2483,4 +2483,5 @@
     <string name="link_l_partial_expired">Deleted an unfinished transfer: %1$s (%2$s)</string>
     <string name="cleanwork_unfinished_transfer">Unfinished transfer, last data %1$s: sending it again would continue it</string>
     <string name="cleanwork_unfinished_transfers">Unfinished transfers</string>
+    <string name="ui_native_saves_folder_optional">Native saves folder (optional)</string>
 </resources>

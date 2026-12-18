@@ -1373,4 +1373,5 @@
     <string name="link_l_partial_expired">Удалена незавершённая передача: %1$s (%2$s)</string>
     <string name="cleanwork_unfinished_transfer">Незавершённая передача, последние данные %1$s: повторная отправка продолжит её</string>
     <string name="cleanwork_unfinished_transfers">Незавершённые передачи</string>
+    <string name="ui_native_saves_folder_optional">Папка нативных сохранений (необязательно)</string>
 </resources>
