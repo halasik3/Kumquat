@@ -47,6 +47,9 @@ object GameIcons {
         .joinToString("") { "%02x".format(it) }
 
     /** The icon of [path] (titleId: which title in a multi-game file; "" = the first), or null. Reads files: call from a coroutine. */
+    /** The kept picture of a game (by its ID), shared with the device link. */
+    fun gameFile(ctx: Context, game: String) = File(File(ctx.cacheDir, "icons").apply { mkdirs() }, "game-${game.lowercase()}.img")
+
     suspend fun load(ctx: Context, path: String, titleId: String = "", game: String? = null): ImageBitmap? = withContext(Dispatchers.IO) {
         val f = File(path)
         // a file that's gone (renamed, deleted): the game's icon kept from an earlier read, for History
@@ -58,7 +61,9 @@ object GameIcons {
         mem[k]?.let { return@withContext it }
         val dir = File(ctx.cacheDir, "icons").apply { mkdirs() }
         val img = File(dir, "$k.img"); val none = File(dir, "$k.none")
-        if (none.exists()) return@withContext null
+        if (none.exists()) return@withContext byGame?.takeIf { it.isFile }?.let { g ->
+            mem["g" + g.name] ?: runCatching { BitmapFactory.decodeFile(g.absolutePath)?.asImageBitmap() }.getOrNull()?.also { mem["g" + g.name] = it }
+        }
         if (!img.exists()) lock.withLock {
             if (img.exists() || none.exists()) return@withLock
             val tmp = File(dir, "$k.tmp")
@@ -76,7 +81,9 @@ object GameIcons {
             }.getOrDefault(false)
             if (ok && tmp.length() > 0) tmp.renameTo(img) else { tmp.delete(); none.createNewFile() }
         }
-        if (!img.exists()) return@withContext null
+        if (!img.exists()) return@withContext byGame?.takeIf { it.isFile }?.let { g ->
+            mem["g" + g.name] ?: runCatching { BitmapFactory.decodeFile(g.absolutePath)?.asImageBitmap() }.getOrNull()?.also { mem["g" + g.name] = it }
+        }
         if (byGame != null && !byGame.isFile) runCatching { img.copyTo(byGame) }
         runCatching { BitmapFactory.decodeFile(img.absolutePath)?.asImageBitmap() }.getOrNull()?.also { mem[k] = it }
     }

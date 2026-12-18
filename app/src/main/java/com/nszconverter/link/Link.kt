@@ -55,19 +55,21 @@ data class OfferAsk(val peerName: String, val label: String, val count: Int, val
 data class Transfer(val key: String, val peer: String, val label: String, val sending: Boolean, val total: Long,
                     val done: Long = 0, val state: String = "running", val note: String = "", val speed: Long = 0,
                     /** A game file of it on this device (its artwork on the card): the sent one, or the received one once saved. */
-                    val art: String = "", val files: Int = 1)
+                    val art: String = "", val files: Int = 1,
+                    /** The game's ID: its kept artwork (sent along with the offer), shown from the start on both sides. */
+                    val game: String = "")
 
 /**
  * One file of an offer: its path inside the offer (folders kept), size, and how to read it on the sending side. [kind] says which game
  * folder it belongs in on the other device ("switch1", "switch2", "eden"), "" for other files.
  */
-data class OutFile(val path: String, val size: Long, val kind: String = "", val local: String = "", val open: () -> java.io.InputStream)
+data class OutFile(val path: String, val size: Long, val kind: String = "", val local: String = "", val game: String = "", val open: () -> java.io.InputStream)
 
 /** A file from the Library: its own game folder kind (a Switch 2 .nup, a Switch 1 .nup, or a file for Eden). */
 fun outFileOf(path: String, format: String, appId: String): OutFile {
     val f = File(path)
     val kind = when (format) { "nup" -> if (appId.startsWith("04", true)) "switch2" else "switch1"; else -> "eden" }
-    return OutFile(f.name, f.length(), kind, f.absolutePath) { f.inputStream() }
+    return OutFile(f.name, f.length(), kind, f.absolutePath, appId.lowercase()) { f.inputStream() }
 }
 
 /**
@@ -369,12 +371,20 @@ object Link {
         val key = "out-" + System.nanoTime()
         val peerName = _peers.value.firstOrNull { it.id == peerId }?.name ?: peerId
         _transfers.update { it + Transfer(key, peerName, label, true, total, state = "waiting",
-            art = files.firstOrNull { it.kind.isNotEmpty() && it.local.isNotEmpty() }?.local.orEmpty(), files = files.size) }
+            art = files.firstOrNull { it.kind.isNotEmpty() && it.local.isNotEmpty() }?.local.orEmpty(), files = files.size,
+            game = files.firstOrNull { it.game.isNotEmpty() }?.game.orEmpty()) }
         busy(true)
         runCatching {
             withPeer(peerId) { ch ->
                 val arr = JSONArray(); files.forEach { arr.put(JSONObject().put("path", it.path).put("size", it.size).put("kind", it.kind)) }
-                ch.send(JSONObject().put("t", "offer").put("label", label).put("files", arr).put("total", total))
+                val offer = JSONObject().put("t", "offer").put("label", label).put("files", arr).put("total", total)
+                // the game's artwork travels with the offer, so the other side shows it while it receives
+                files.firstOrNull { it.game.isNotEmpty() }?.game?.let { g ->
+                    offer.put("game", g)
+                    com.nszconverter.nup.GameIcons.gameFile(app, g).takeIf { it.isFile && it.length() in 1..(256 shl 10) }
+                        ?.let { offer.put("icon", android.util.Base64.encodeToString(it.readBytes(), android.util.Base64.NO_WRAP)) }
+                }
+                ch.send(offer)
                 val a = ch.recvJson()
                 if (a.optString("t") != "accept") { edit(key) { it.copy(state = "declined", note = why(a.optString("why"))) }; return@withPeer }
                 edit(key) { it.copy(state = "running") }
@@ -409,6 +419,12 @@ object Link {
         val files = (0 until arr.length()).map { arr.getJSONObject(it) }.map { In(safePath(it.getString("path")) ?: error("bad file name"), it.getLong("size"), it.optString("kind")) }
         val total = files.sumOf { it.size }
         val label = m.optString("label").take(120)
+        val game = m.optString("game").lowercase().takeIf { Regex("^[0-9a-f]{16}$").matches(it) }.orEmpty()
+        if (game.isNotEmpty()) runCatching {
+            val f = com.nszconverter.nup.GameIcons.gameFile(app, game)
+            val b = android.util.Base64.decode(m.optString("icon"), android.util.Base64.NO_WRAP)
+            if (!f.isFile && b.isNotEmpty() && android.graphics.BitmapFactory.decodeByteArray(b, 0, b.size) != null) f.writeBytes(b)
+        }
         val pick: String? = if (com.nszconverter.util.Opts.receive == "bygame" && files.all { it.kind.isNotEmpty() }) BY_GAME else {
             val d = CompletableDeferred<String?>()
             _offerAsk.value = OfferAsk(ch.peer.name, label, files.size, total, files.map { it.kind }.filter { it.isNotEmpty() }.toSet(), d)
@@ -430,7 +446,7 @@ object Link {
             if (free < idx.sumOf { files[it].size } + (64L shl 20)) { ch.send(JSONObject().put("t", "decline").put("why", "nospace:${dir.absolutePath}")); log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_no_space, label, dir.absolutePath)); return }
         }
         val key = "in-" + System.nanoTime()
-        _transfers.update { it + Transfer(key, ch.peer.name, label, false, total, files = files.size) }
+        _transfers.update { it + Transfer(key, ch.peer.name, label, false, total, files = files.size, game = game) }
         busy(true)
         val written = mutableListOf<File>()
         try {

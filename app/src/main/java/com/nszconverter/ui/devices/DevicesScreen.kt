@@ -431,7 +431,7 @@ private fun Searching() {
 private fun TransferCard(t: Transfer) {
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (t.art.isNotEmpty()) com.nszconverter.nup.GameIcon(t.art, size = 56.dp)
+            if (t.art.isNotEmpty() || t.game.isNotEmpty()) com.nszconverter.nup.GameIcon(t.art.ifEmpty { null }, size = 56.dp, game = t.game.ifEmpty { null })
             else Box(Modifier.size(56.dp).background(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.shapes.medium), contentAlignment = Alignment.Center) {
                 Icon(if (t.sending) Icons.Outlined.ArrowUpward else Icons.Outlined.ArrowDownward, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
             }
