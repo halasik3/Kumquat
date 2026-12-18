@@ -5,6 +5,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -64,7 +70,7 @@ fun SendToDeviceDialog(label: String, files: List<OutFile>, onDismiss: () -> Uni
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.link_cancel)) } })
 }
 
-/** The Library's games to tick and send (every file of each game: .nup, .nsz, game files). */
+/** The Library's games as artwork tiles to tick and send (every file of each game: .nup, .nsz, game files). */
 @Composable
 fun GamePickerDialog(onSend: (String, List<OutFile>) -> Unit, onDismiss: () -> Unit) {
     val vm: com.nszconverter.ui.library.LibraryViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
@@ -72,35 +78,45 @@ fun GamePickerDialog(onSend: (String, List<OutFile>) -> Unit, onDismiss: () -> U
     LaunchedEffect(Unit) { if (st.games.isEmpty()) vm.load() }
     val files = remember(st.games) { st.games.flatMap { g -> g.all.map { g.name to it } } }
     var picked by remember { mutableStateOf(setOf<String>()) }
-    AlertDialog(onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.link_pick_games)) },
-        text = {
-            if (st.loading && files.isEmpty()) Text(stringResource(R.string.link_loading_library))
-            else if (files.isEmpty()) Text(stringResource(R.string.link_library_empty))
-            else LazyColumn(Modifier.heightIn(max = 420.dp)) {
-                items(files, key = { it.second.path }) { (name, f) ->
-                    Row(Modifier.fillMaxWidth().handheldClickable(MaterialTheme.shapes.small) { picked = if (f.path in picked) picked - f.path else picked + f.path }.padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = f.path in picked, onCheckedChange = null, modifier = Modifier.padding(end = 8.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(listOfNotNull(".${f.format}", f.update.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.library_update_1_s, it) },
-                                if (f.dlc > 0) "${f.dlc} DLC" else null, f.size.humanBytes()).joinToString(" · "),
-                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        androidx.compose.material3.Surface(Modifier.fillMaxWidth(0.94f).fillMaxHeight(0.9f), shape = MaterialTheme.shapes.extraLarge) {
+            Column(Modifier.padding(16.dp)) {
+                Text(stringResource(R.string.link_pick_games), style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(8.dp))
+                Box(Modifier.weight(1f)) {
+                    when {
+                        st.loading && files.isEmpty() -> Text(stringResource(R.string.link_loading_library))
+                        files.isEmpty() -> Text(stringResource(R.string.link_library_empty))
+                        else -> androidx.compose.foundation.lazy.grid.LazyVerticalGrid(androidx.compose.foundation.lazy.grid.GridCells.Adaptive(132.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            items(files.size, key = { files[it].second.path }) { i ->
+                                val (name, f) = files[i]
+                                val on = f.path in picked
+                                Column(Modifier.handheldClickable(MaterialTheme.shapes.medium) { picked = if (on) picked - f.path else picked + f.path }.padding(4.dp)) {
+                                    Box {
+                                        com.nszconverter.nup.GameIcon(f.path, size = 124.dp, game = f.appId)
+                                        if (on) Box(Modifier.size(124.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f), MaterialTheme.shapes.medium))
+                                        Checkbox(checked = on, onCheckedChange = null, modifier = Modifier.align(Alignment.TopEnd))
+                                    }
+                                    Text(name, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    Text(listOfNotNull(".${f.format}", f.update.takeIf { it.isNotEmpty() }, if (f.dlc > 0) "${f.dlc} DLC" else null, f.size.humanBytes()).joinToString(" · "),
+                                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
                         }
                     }
                 }
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.link_cancel)) }
+                    val chosen = files.filter { it.second.path in picked }
+                    androidx.compose.material3.Button(enabled = chosen.isNotEmpty(), onClick = {
+                        val out = chosen.map { (_, f) -> com.nszconverter.link.outFileOf(f.path, f.format, f.appId) }
+                        onSend(if (chosen.size == 1) chosen[0].first else LocalLabel.games(chosen.size), out)
+                    }) { Text(stringResource(R.string.link_send_n, chosen.size, chosen.sumOf { it.second.size }.humanBytes())) }
+                }
             }
-        },
-        confirmButton = {
-            val chosen = files.filter { it.second.path in picked }
-            TextButton(enabled = chosen.isNotEmpty(), onClick = {
-                val out = chosen.map { (_, f) -> com.nszconverter.link.outFileOf(f.path, f.format, f.appId) }
-                val label = if (chosen.size == 1) chosen[0].first else LocalLabel.games(chosen.size)
-                onSend(label, out)
-            }) { Text(stringResource(R.string.link_send_n, chosen.size, chosen.sumOf { it.second.size }.humanBytes())) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.link_cancel)) } })
+        }
+    }
 }
 
 private object LocalLabel {

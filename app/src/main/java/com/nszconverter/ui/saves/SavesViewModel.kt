@@ -107,6 +107,9 @@ class SavesViewModel @Inject constructor(
     private fun log(s: String) = _state.update { it.copy(log = (it.log + s).takeLast(60)) }
 
     override val autoSync: Boolean get() = _state.value.autoSync
+
+    /** The Library's kept picture of a game (GameIcons: game-<id>.img). */
+    private fun iconFile(key: String) = File(File(context.cacheDir, "icons").apply { mkdirs() }, "game-${key.lowercase()}.img")
     fun setIncoming(v: String) { sp.edit().putString("incoming", v).apply(); _state.update { it.copy(incoming = v) } }
     fun setAutoSync(on: Boolean) { sp.edit().putBoolean("auto", on).apply(); _state.update { it.copy(autoSync = on) } }
 
@@ -353,8 +356,10 @@ class SavesViewModel @Inject constructor(
         val arr = JSONArray()
         for (r in _state.value.rows) {
             val m = mineOf(r, manual = true) ?: continue
-            arr.put(JSONObject().put("key", r.key).put("name", r.name).put("fp", m.fp).put("bytes", m.bytes).put("files", m.files).put("mtime", m.mtime)
-                .put("edenId", r.edenId).put("nativeId", r.nativeId ?: "").put("settled", mineOf(r, manual = false) != null && r.busy == null))
+            val o = JSONObject().put("key", r.key).put("name", r.name).put("fp", m.fp).put("bytes", m.bytes).put("files", m.files).put("mtime", m.mtime)
+                .put("edenId", r.edenId).put("nativeId", r.nativeId ?: "").put("settled", mineOf(r, manual = false) != null && r.busy == null)
+            iconFile(r.key).takeIf { it.isFile && it.length() in 1..(256 shl 10) }?.let { o.put("icon", android.util.Base64.encodeToString(it.readBytes(), android.util.Base64.NO_WRAP)) }
+            arr.put(o)
         }
         return arr
     }
@@ -470,6 +475,13 @@ class SavesViewModel @Inject constructor(
         val m = ch.recvJson()
         if (m.optString("t") == "saves-closed") error(Tr.s(R.string.saves_x_closed))
         val theirs = m.getJSONArray("games").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.associateBy { it.getString("key") }
+        // their artwork for games this device has no picture of (kept like the Library's own)
+        for ((k, t) in theirs) {
+            val b64 = t.optString("icon"); if (b64.isEmpty()) continue
+            val f = iconFile(k); if (f.isFile) continue
+            runCatching { val b = android.util.Base64.decode(b64, android.util.Base64.NO_WRAP); if (android.graphics.BitmapFactory.decodeByteArray(b, 0, b.size) != null) f.writeBytes(b) }
+            t.remove("icon")
+        }
         val mine = _state.value.rows.associateBy { it.key }
         val out = (theirs.keys + mine.keys).toSortedSet().mapNotNull { k ->
             val mr = mine[k]; val t = theirs[k]

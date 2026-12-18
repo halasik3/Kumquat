@@ -199,37 +199,57 @@ fun SavesScreen(padding: PaddingValues, onBack: () -> Unit, vm: SavesViewModel =
     }
 }
 
+/** A game's artwork (from the Library's cache, or sent along by the paired device), with its name and save lines. */
+@Composable
+private fun SaveTile(key: String, name: String, lines: @Composable () -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            com.nszconverter.nup.GameIcon(null, size = 72.dp, game = key)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                lines()
+            }
+        }
+    }
+}
+
+/** One side of a save: label, then size and date, or "no save". */
+@Composable
+private fun SideLine(label: String, s: SaveSide?, extra: String? = null) {
+    Row {
+        Text(label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(end = 6.dp))
+        Text(s?.let { listOfNotNull(extra, it.bytes.humanBytes(), com.nszconverter.util.DateStyle.dateTime(it.mtime)).joinToString(" · ") } ?: stringResource(R.string.saves_no_save),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+    }
+}
+
+/** The state as a coloured line: in sync (green), one side changed, or a choice to make (amber). */
+@Composable
+private fun StatusLine(text: String, ok: Boolean, amber: androidx.compose.ui.graphics.Color) =
+    Text(text, style = MaterialTheme.typography.bodySmall, color = if (ok) MaterialTheme.colorScheme.primary else amber)
+
 @Composable
 private fun SaveCard(r: SaveRow, busy: Boolean, amber: androidx.compose.ui.graphics.Color, onChoose: (Boolean) -> Unit) {
-    @Composable fun sideText(label: String, s: SaveSide?) = Text(
-        "$label: " + (s?.let { "${it.where} · ${it.bytes.humanBytes()} · ${com.nszconverter.util.DateStyle.dateTime(it.mtime)}" } ?: stringResource(R.string.saves_no_save)),
-        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(r.name, style = MaterialTheme.typography.titleSmall)
-            sideText(stringResource(R.string.saves_eden), r.eden)
-            sideText(stringResource(R.string.saves_native_short), r.native)
-            r.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = amber) }
-            r.busy?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = amber) }
-            when (r.decision) {
-                "same" -> Text(stringResource(R.string.saves_in_sync), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                else -> {
-                    Text(
-                        when (r.decision) {
-                            "a" -> stringResource(R.string.saves_eden_changed)
-                            "b" -> stringResource(R.string.saves_native_changed)
-                            "kept" -> stringResource(R.string.saves_kept)
-                            else -> if (r.eden != null && r.native != null) stringResource(R.string.saves_choose) else stringResource(R.string.saves_one_side)
-                        }, style = MaterialTheme.typography.bodySmall,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (r.eden != null) OutlinedButton(onClick = { onChoose(true) }, enabled = !busy && r.busy == null, modifier = Modifier.heightIn(min = 48.dp)) {
-                            Text(if (r.nativeBackup != null) stringResource(R.string.saves_eden_to_zip) else stringResource(R.string.saves_use_eden))
-                        }
-                        if (r.native != null) OutlinedButton(onClick = { onChoose(false) }, enabled = !busy && r.busy == null, modifier = Modifier.heightIn(min = 48.dp)) {
-                            Text(stringResource(R.string.saves_use_native))
-                        }
-                    }
+    SaveTile(r.key, r.name) {
+        SideLine(stringResource(R.string.saves_eden), r.eden)
+        SideLine(stringResource(R.string.saves_native_short), r.native, r.native?.where)
+        r.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = amber) }
+        r.busy?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = amber) }
+        if (r.decision == "same") StatusLine(stringResource(R.string.saves_in_sync), true, amber)
+        else {
+            StatusLine(when (r.decision) {
+                "a" -> stringResource(R.string.saves_eden_changed)
+                "b" -> stringResource(R.string.saves_native_changed)
+                "kept" -> stringResource(R.string.saves_kept)
+                else -> if (r.eden != null && r.native != null) stringResource(R.string.saves_choose) else stringResource(R.string.saves_one_side)
+            }, false, amber)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (r.eden != null) OutlinedButton(onClick = { onChoose(true) }, enabled = !busy && r.busy == null, modifier = Modifier.heightIn(min = 44.dp)) {
+                    Text(if (r.nativeBackup != null) stringResource(R.string.saves_eden_to_zip) else stringResource(R.string.saves_use_eden))
+                }
+                if (r.native != null) OutlinedButton(onClick = { onChoose(false) }, enabled = !busy && r.busy == null, modifier = Modifier.heightIn(min = 44.dp)) {
+                    Text(stringResource(R.string.saves_use_native))
                 }
             }
         }
@@ -238,27 +258,21 @@ private fun SaveCard(r: SaveRow, busy: Boolean, amber: androidx.compose.ui.graph
 
 @Composable
 private fun CrossCard(c: CrossRow, peer: String, busy: Boolean, amber: androidx.compose.ui.graphics.Color, onChoose: (Boolean) -> Unit) {
-    @Composable fun sideText(label: String, s: SaveSide?) = Text(
-        "$label: " + (s?.let { "${it.bytes.humanBytes()} · ${com.nszconverter.util.DateStyle.dateTime(it.mtime)}" } ?: stringResource(R.string.saves_no_save)),
-        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(c.name, style = MaterialTheme.typography.titleSmall)
-            sideText(stringResource(R.string.saves_x_this), c.mine)
-            sideText(peer, c.theirs)
-            c.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = amber) }
-            if (c.decision == "same") Text(stringResource(R.string.saves_in_sync), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-            else {
-                Text(when (c.decision) {
-                    "a" -> stringResource(R.string.saves_x_changed_here)
-                    "b" -> stringResource(R.string.saves_x_changed_there, peer)
-                    "kept" -> stringResource(R.string.saves_kept)
-                    else -> if (c.mine != null && c.theirs != null) stringResource(R.string.saves_choose) else stringResource(R.string.saves_one_side)
-                }, style = MaterialTheme.typography.bodySmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (c.mine != null) OutlinedButton(onClick = { onChoose(true) }, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.saves_x_keep_mine)) }
-                    if (c.theirs != null) OutlinedButton(onClick = { onChoose(false) }, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.saves_x_keep_theirs, peer)) }
-                }
+    SaveTile(c.key, c.name) {
+        SideLine(stringResource(R.string.saves_x_this), c.mine)
+        SideLine(peer, c.theirs)
+        c.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = amber) }
+        if (c.decision == "same") StatusLine(stringResource(R.string.saves_in_sync), true, amber)
+        else {
+            StatusLine(when (c.decision) {
+                "a" -> stringResource(R.string.saves_x_changed_here)
+                "b" -> stringResource(R.string.saves_x_changed_there, peer)
+                "kept" -> stringResource(R.string.saves_kept)
+                else -> if (c.mine != null && c.theirs != null) stringResource(R.string.saves_choose) else stringResource(R.string.saves_one_side)
+            }, false, amber)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (c.mine != null) OutlinedButton(onClick = { onChoose(true) }, enabled = !busy, modifier = Modifier.heightIn(min = 44.dp)) { Text(stringResource(R.string.saves_x_keep_mine)) }
+                if (c.theirs != null) OutlinedButton(onClick = { onChoose(false) }, enabled = !busy, modifier = Modifier.heightIn(min = 44.dp)) { Text(stringResource(R.string.saves_x_keep_theirs, peer)) }
             }
         }
     }
