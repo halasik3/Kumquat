@@ -98,7 +98,7 @@ class EdenSource @Inject constructor(
     fun providerLabelFor(treeUri: Uri): String? =
         detectProviders().firstOrNull { it.authority == treeUri.authority }?.label
 
-    internal data class Doc(val id: String, val name: String, val isDir: Boolean, val size: Long)
+    internal data class Doc(val id: String, val name: String, val isDir: Boolean, val size: Long, val mtime: Long = 0L)
 
     /** Where Eden's files are read: a granted folder (SAF) or plain paths (All files access, e.g. a NAND on an SD card). */
     internal interface Fs {
@@ -118,7 +118,7 @@ class EdenSource @Inject constructor(
     }
 
     private inner class FileFs : Fs {
-        override fun children(id: String) = java.io.File(id).listFiles().orEmpty().map { Doc(it.absolutePath, it.name, it.isDirectory, if (it.isFile) it.length() else 0L) }
+        override fun children(id: String) = java.io.File(id).listFiles().orEmpty().map { Doc(it.absolutePath, it.name, it.isDirectory, if (it.isFile) it.length() else 0L, it.lastModified()) }
         override fun open(id: String): ParcelFileDescriptor? = runCatching { ParcelFileDescriptor.open(java.io.File(id), ParcelFileDescriptor.MODE_READ_ONLY) }
             .getOrNull()?.also { synchronized(open) { open += it } }
         override fun readText(id: String) = runCatching { java.io.File(id).readText() }.getOrDefault("")
@@ -172,6 +172,7 @@ class EdenSource @Inject constructor(
             DocumentsContract.Document.COLUMN_DISPLAY_NAME,
             DocumentsContract.Document.COLUMN_MIME_TYPE,
             DocumentsContract.Document.COLUMN_SIZE,
+            DocumentsContract.Document.COLUMN_LAST_MODIFIED,
         )
         val out = mutableListOf<Doc>()
         context.contentResolver.query(uri, cols, null, null, null)?.use { c ->
@@ -182,6 +183,7 @@ class EdenSource @Inject constructor(
                     name = c.getString(1).orEmpty(),
                     isDir = mime == DocumentsContract.Document.MIME_TYPE_DIR,
                     size = if (c.isNull(3)) 0L else c.getLong(3),
+                    mtime = if (c.isNull(4)) 0L else c.getLong(4),
                 )
             }
         }
@@ -277,8 +279,11 @@ class EdenSource @Inject constructor(
             for (c in fs.children(dirId)) {
                 val t = java.io.File(to, c.name)
                 if (c.isDir) { t.mkdirs(); copyTree(c.id, t) }
-                else (fs.open(c.id) ?: error("can't read ${c.name} in Eden's save")).use { pfd ->
-                    java.io.FileInputStream(pfd.fileDescriptor).use { i -> t.outputStream().use { o -> i.copyTo(o) } }
+                else {
+                    (fs.open(c.id) ?: error("can't read ${c.name} in Eden's save")).use { pfd ->
+                        java.io.FileInputStream(pfd.fileDescriptor).use { i -> t.outputStream().use { o -> i.copyTo(o) } }
+                    }
+                    if (c.mtime > 0) t.setLastModified(c.mtime)
                 }
             }
         }

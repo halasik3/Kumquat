@@ -166,6 +166,11 @@ def _copy_tree(src, dst):
         shutil.copyfile(p, q)
         with open(q, "rb+") as f:
             os.fsync(f.fileno())
+        try:                                   # the file's own time, not the copy's (shown as a hint)
+            st = os.stat(p)
+            os.utime(q, ns=(st.st_atime_ns, st.st_mtime_ns))
+        except OSError:
+            pass
 
 
 def _same_tree(a, b):

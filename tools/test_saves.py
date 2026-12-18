@@ -56,6 +56,7 @@ def main():
         assert j(S.info(str(eden / "main"), str(eden / "device")))["fp"] == a["fp"]
         assert j(S.info(str(t / "none")))["fp"] == ""
         put(eden / "main", "save.dat", b"eden progress" * 101)
+        os.utime(eden / "main" / "save.dat", (1700000000, 1700000000))
         b = j(S.info(str(eden / "main"), str(eden / "device")))
         assert b["fp"] != a["fp"]
         print("fingerprint: stable, changes with the contents, empty when there's no save")
@@ -99,7 +100,8 @@ def main():
         assert tree(nat / TID) == tree(eden / "main") and tree(nat / (TID + "_device")) == {"dev.bin": b"native device"}
         assert r["backup"] and tree(Path(r["backup"]) / "main") == {"save.dat": b"native progress"}
         assert not any(n.endswith((".kumquat-new", ".kumquat-old")) for n in os.listdir(nat))
-        print("Eden → native: backed up first, main save replaced, device save untouched")
+        assert abs(os.stat(nat / TID / "save.dat").st_mtime - os.stat(eden / "main" / "save.dat").st_mtime) < 1
+        print("Eden → native: backed up first, main save replaced, device save untouched, file times kept")
 
         # the newest KEEP backups stay
         for _ in range(S.KEEP + 2):

@@ -14,6 +14,7 @@ The in-app updater only offers published version releases.
   the Saves screen is open. Both changed: you choose. A save that disappeared is never passed on. The replaced save is
   always backed up first (Documents/Kumquat/save-backups, the newest 10 of each game), and nothing is written while the
   native player has the game open or hasn't finished a restore. Not yet tried on a device.
+  Save times are the files' own (Eden's read through its folder access, and kept on every copy), not when Kumquat read them.
 - Clean up lists base packages kept in `.nup` files (**Keep the base package**) with the space each takes, and a line with
   their total. They're never ticked by themselves; ticked, the base is removed from the `.nup` (the update in it is the whole
   game, so it plays the same; only version 1.0 can't be played from it any more).
