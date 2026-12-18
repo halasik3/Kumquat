@@ -204,6 +204,8 @@ fun SettingsScreen(
                 }
                 Text(stringResource(R.string.art_online_note),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(10.dp))
+                SteamGridKey()
                 androidx.compose.runtime.LaunchedEffect(Unit) { com.nszconverter.nup.DlcNames.request(ctx3, emptyList()) }
                 val known by com.nszconverter.nup.DlcNames.names.collectAsStateWithLifecycle()
                 val err by com.nszconverter.nup.DlcNames.lastError.collectAsStateWithLifecycle()
@@ -511,4 +513,34 @@ private fun AddForkDialog(onDone: () -> Unit) {
             }) { Text(stringResource(R.string.fork_check)) }
         },
         dismissButton = { TextButton(onClick = onDone) { Text(stringResource(R.string.link_cancel)) } })
+}
+
+/** The optional SteamGridDB key: typed in hidden, saved, tested. Saving looks up games with no artwork again. */
+@Composable
+private fun SteamGridKey() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var saved by remember { mutableStateOf(com.nszconverter.nup.SteamGrid.key(ctx)) }
+    var text by remember { mutableStateOf(saved) }
+    var result by remember { mutableStateOf<String?>(null) }
+    var testing by remember { mutableStateOf(false) }
+    val okText = stringResource(R.string.sgdb_ok)
+    Text(stringResource(R.string.sgdb_title), style = MaterialTheme.typography.bodyLarge)
+    Text(stringResource(R.string.sgdb_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    androidx.compose.material3.OutlinedTextField(text, { text = it; result = null }, singleLine = true,
+        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+        modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+    androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        OutlinedButton(enabled = text.trim() != saved, onClick = {
+            com.nszconverter.nup.SteamGrid.setKey(ctx, text); saved = text.trim(); result = null
+            com.nszconverter.nup.GameIcons.retryOnline(ctx)
+        }) { Text(stringResource(R.string.sgdb_save)) }
+        TextButton(enabled = saved.isNotEmpty() && !testing, onClick = {
+            testing = true
+            scope.launch { val e = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.nszconverter.nup.SteamGrid.test(ctx) }
+                result = e?.let { com.nszconverter.util.Tr.s(R.string.sgdb_bad, it) } ?: okText; testing = false }
+        }) { Text(stringResource(R.string.sgdb_test)) }
+        if (saved.isNotEmpty()) TextButton(onClick = { com.nszconverter.nup.SteamGrid.setKey(ctx, ""); saved = ""; text = ""; result = null }) { Text(stringResource(R.string.sgdb_remove)) }
+    }
+    result?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = if (it == okText) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error) }
 }

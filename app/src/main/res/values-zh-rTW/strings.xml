@@ -1374,4 +1374,18 @@
     <string name="art_failed">無法讀取該圖片</string>
     <string name="art_online">線上查找封面</string>
     <string name="art_online_note">從轉儲資料夾打包的遊戲沒有自帶封面。Kumquat 會依遊戲 ID 查找（api.nlib.cc）。並非所有遊戲都有，尤其是 Switch 2 遊戲：你可以在遊戲頁面選擇圖片。</string>
+    <string name="art_find">查找封面</string>
+    <string name="art_find_title">來自 SteamGridDB 的封面</string>
+    <string name="art_search">搜尋</string>
+    <string name="art_none_found">找不到遊戲。請換個名稱試試。</string>
+    <string name="art_no_pictures">此遊戲沒有方形圖片。</string>
+    <string name="art_close">關閉</string>
+    <string name="art_back">返回</string>
+    <string name="sgdb_title">SteamGridDB 金鑰</string>
+    <string name="sgdb_note">選用。使用你自己的金鑰（steamgriddb.com › Preferences › API），在其他地方找不到封面的遊戲（如 Switch 2 遊戲）會依名稱查找，遊戲頁面也會出現「查找封面」供你自行選擇。</string>
+    <string name="sgdb_save">儲存</string>
+    <string name="sgdb_test">測試</string>
+    <string name="sgdb_ok">金鑰可用</string>
+    <string name="sgdb_bad">無法使用：%1$s</string>
+    <string name="sgdb_remove">移除</string>
 </resources>

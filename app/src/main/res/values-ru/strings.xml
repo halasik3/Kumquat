@@ -1417,4 +1417,18 @@
     <string name="art_failed">Не удалось прочитать изображение</string>
     <string name="art_online">Искать обложки в сети</string>
     <string name="art_online_note">У игры, упакованной из папки дампа, нет своей обложки. Kumquat ищет её по ID игры (api.nlib.cc). Там есть не все игры, особенно для Switch 2: можно выбрать изображение на странице игры.</string>
+    <string name="art_find">Найти обложку</string>
+    <string name="art_find_title">Обложки из SteamGridDB</string>
+    <string name="art_search">Найти</string>
+    <string name="art_none_found">Игры не найдены. Попробуйте другое название.</string>
+    <string name="art_no_pictures">Нет квадратных изображений для этой игры.</string>
+    <string name="art_close">Закрыть</string>
+    <string name="art_back">Назад</string>
+    <string name="sgdb_title">Ключ SteamGridDB</string>
+    <string name="sgdb_note">Необязательно. С вашим ключом (steamgriddb.com › Preferences › API) игры без обложек из других источников, например игры для Switch 2, ищутся по названию, а на странице игры появляется «Найти обложку», чтобы выбрать её самому.</string>
+    <string name="sgdb_save">Сохранить</string>
+    <string name="sgdb_test">Проверить</string>
+    <string name="sgdb_ok">Ключ работает</string>
+    <string name="sgdb_bad">Не работает: %1$s</string>
+    <string name="sgdb_remove">Удалить</string>
 </resources>

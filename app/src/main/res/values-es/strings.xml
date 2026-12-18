@@ -1388,4 +1388,18 @@
     <string name="art_failed">No se pudo leer esa imagen</string>
     <string name="art_online">Buscar imágenes en línea</string>
     <string name="art_online_note">Un juego empaquetado desde una carpeta de volcado no tiene imagen propia. Kumquat la busca por el ID del juego (api.nlib.cc). No todos los juegos están, sobre todo los de Switch 2: puedes elegir una imagen en la página del juego.</string>
+    <string name="art_find">Buscar imagen</string>
+    <string name="art_find_title">Imágenes de SteamGridDB</string>
+    <string name="art_search">Buscar</string>
+    <string name="art_none_found">No se encontraron juegos. Prueba otro nombre.</string>
+    <string name="art_no_pictures">No hay imágenes cuadradas para este juego.</string>
+    <string name="art_close">Cerrar</string>
+    <string name="art_back">Atrás</string>
+    <string name="sgdb_title">Clave de SteamGridDB</string>
+    <string name="sgdb_note">Opcional. Con tu propia clave (steamgriddb.com › Preferences › API), los juegos sin imagen en otras fuentes, como los de Switch 2, se buscan por nombre, y la página del juego tiene Buscar imagen para elegirla tú.</string>
+    <string name="sgdb_save">Guardar</string>
+    <string name="sgdb_test">Probar</string>
+    <string name="sgdb_ok">La clave funciona</string>
+    <string name="sgdb_bad">No funciona: %1$s</string>
+    <string name="sgdb_remove">Quitar</string>
 </resources>

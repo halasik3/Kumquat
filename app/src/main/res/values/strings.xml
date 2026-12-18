@@ -2527,4 +2527,18 @@
     <string name="art_failed">Couldn\'t read that image</string>
     <string name="art_online">Look up artwork online</string>
     <string name="art_online_note">A game packed from a dump folder has no artwork of its own. Kumquat looks it up by the game\'s ID (api.nlib.cc). Not every game is there, Switch 2 games especially: you can pick an image on the game\'s page.</string>
+    <string name="art_find">Find artwork</string>
+    <string name="art_find_title">Artwork from SteamGridDB</string>
+    <string name="art_search">Search</string>
+    <string name="art_none_found">No games found. Try another name.</string>
+    <string name="art_no_pictures">No square pictures for this game.</string>
+    <string name="art_close">Close</string>
+    <string name="art_back">Back</string>
+    <string name="sgdb_title">SteamGridDB key</string>
+    <string name="sgdb_note">Optional. With your own key (steamgriddb.com › Preferences › API), games that have no artwork anywhere else, like Switch 2 games, are looked up by name, and a game\'s page gets Find artwork to choose one yourself.</string>
+    <string name="sgdb_save">Save</string>
+    <string name="sgdb_test">Test</string>
+    <string name="sgdb_ok">Key works</string>
+    <string name="sgdb_bad">Doesn\'t work: %1$s</string>
+    <string name="sgdb_remove">Remove</string>
 </resources>

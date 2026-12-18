@@ -72,19 +72,32 @@ object GameIcons {
     fun onlineEnabled(ctx: Context) = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean(ONLINE_KEY, true)
     fun setOnlineEnabled(ctx: Context, on: Boolean) {
         ctx.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().putBoolean(ONLINE_KEY, on).apply()
-        if (on) { File(ctx.cacheDir, "icons").listFiles { f -> f.name.endsWith(".miss") }?.forEach { it.delete() }; _changed.value++ }
+        if (on) retryOnline(ctx)
     }
 
-    /** Keeps [uri]'s image as [game]'s artwork (at most 512 px, JPEG). Blocking. */
-    fun setCustom(ctx: Context, game: String, uri: android.net.Uri): Boolean = runCatching {
-        val src = ctx.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } ?: return false
+    /** [src] as a JPEG of at most 512 px into [out] (small enough to travel with a send). */
+    private fun saveScaled(src: android.graphics.Bitmap, out: File): Boolean {
         val s = 512f / maxOf(src.width, src.height)
         val b = if (s < 1f) android.graphics.Bitmap.createScaledBitmap(src, (src.width * s).toInt().coerceAtLeast(1), (src.height * s).toInt().coerceAtLeast(1), true) else src
-        val out = customFile(ctx, game)
         val tmp = File(out.path + ".tmp")
         tmp.outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) }
-        tmp.renameTo(out).also { _changed.value++ }
+        return tmp.renameTo(out)
+    }
+
+    /** Keeps [uri]'s image as [game]'s artwork. Blocking. */
+    fun setCustom(ctx: Context, game: String, uri: android.net.Uri): Boolean = runCatching {
+        val src = ctx.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } ?: return false
+        saveScaled(src, customFile(ctx, game)).also { _changed.value++ }
     }.getOrDefault(false)
+
+    /** Keeps an image (e.g. one picked from SteamGridDB) as [game]'s artwork. Blocking. */
+    fun setCustom(ctx: Context, game: String, bytes: ByteArray): Boolean = runCatching {
+        val src = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return false
+        saveScaled(src, customFile(ctx, game)).also { _changed.value++ }
+    }.getOrDefault(false)
+
+    /** Forget the "not found online" marks, so games are looked up again (e.g. after a SteamGridDB key is added). */
+    fun retryOnline(ctx: Context) { File(ctx.cacheDir, "icons").listFiles { f -> f.name.endsWith(".miss") }?.forEach { it.delete() }; _changed.value++ }
 
     fun removeCustom(ctx: Context, game: String) { customFile(ctx, game).delete(); _changed.value++ }
 
@@ -107,6 +120,12 @@ object GameIcons {
             }.getOrNull() ?: continue
             if (bytes.size in 1..(1 shl 20) && BitmapFactory.decodeByteArray(bytes, 0, bytes.size) != null) {
                 gameFile(ctx, game).writeBytes(bytes); miss.delete(); return true
+            }
+        }
+        // SteamGridDB, with the user's key: by the game's name (only a close match is used)
+        if (SteamGrid.enabled(ctx)) SteamGrid.nameOf(ctx, game)?.let { n ->
+            SteamGrid.autoPick(ctx, n)?.let { b -> BitmapFactory.decodeByteArray(b, 0, b.size) }?.let { bmp ->
+                if (saveScaled(bmp, gameFile(ctx, game))) { miss.delete(); return true }
             }
         }
         runCatching { miss.writeText(""); miss.setLastModified(System.currentTimeMillis()) }

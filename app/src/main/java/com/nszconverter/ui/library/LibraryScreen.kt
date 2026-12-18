@@ -51,6 +51,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -234,6 +239,8 @@ class LibraryViewModel(app: android.app.Application) : androidx.lifecycle.Androi
                     ts.filter { it.kind == 2 }.map { it.titleId }.distinct().size, fl.length(), "na", nat, note, storageOf(file), fl.parentFile?.name.orEmpty(),
                     modified = fl.lastModified(), fork = forkOf(base.appId.lowercase(), upd?.version ?: 0L, disp, nat))
             }
+        // names for artwork lookups by name (SteamGridDB)
+        out.forEach { g -> if (g.appId.isNotEmpty()) com.nszconverter.nup.SteamGrid.rememberName(ctx, g.appId, g.name) }
         // one tile per game: its .nup (else .nsz, else the game file with the newest update) leads, the rest go with it
         val rank = mapOf("nup" to 0, "nsz" to 1, "xcz" to 1, "nsp" to 2, "xci" to 2)
         return out.groupBy { it.appId.ifEmpty { it.path } }.values.map { l ->
@@ -524,7 +531,7 @@ private fun GamePage(g: LibGame, padding: PaddingValues, offer: UpdateFinder.Fou
                                 color = when (g.native) { "supported" -> c.primary; "mismatch" -> c.error; else -> c.onSurface })
                             Text(listOfNotNull(g.size.humanBytes(), when { g.raw -> stringResource(R.string.library_game_file_not_compressed); g.compression == "none" -> stringResource(R.string.library_not_compressed); g.compression == "some" -> stringResource(R.string.library_partly_compressed); else -> stringResource(R.string.library_compressed) },
                                 stringResource(R.string.library_indexed_2).takeIf { g.indexed }).joinToString(" · "), style = MaterialTheme.typography.bodySmall)
-                            if (g.appId.isNotEmpty()) ArtworkButtons(g.appId)
+                            if (g.appId.isNotEmpty()) ArtworkButtons(g.appId, g.name)
                         }
                     }
                 }
@@ -598,9 +605,11 @@ private fun InsideRow(label: String, info: String, indent: Boolean = false) {
 
 /** Pick an image as the game's artwork, or go back to its own (or the one found online). */
 @Composable
-private fun ArtworkButtons(appId: String) {
+private fun ArtworkButtons(appId: String, name: String) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
+    var finding by remember { mutableStateOf(false) }
+    if (finding) ArtworkSearchDialog(appId, name) { finding = false }
     val ch by com.nszconverter.nup.GameIcons.changed.collectAsStateWithLifecycle()
     val custom = remember(appId, ch) { com.nszconverter.nup.GameIcons.customFile(ctx, appId).isFile }
     val pick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
@@ -614,10 +623,78 @@ private fun ArtworkButtons(appId: String) {
         TextButton(onClick = { pick.launch("image/*") }, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp)) {
             Text(stringResource(if (custom) R.string.art_change else R.string.art_pick), style = MaterialTheme.typography.labelMedium)
         }
+        if (com.nszconverter.nup.SteamGrid.enabled(ctx)) TextButton(onClick = { finding = true }, contentPadding = PaddingValues(start = 12.dp)) {
+            Text(stringResource(R.string.art_find), style = MaterialTheme.typography.labelMedium)
+        }
         if (custom) TextButton(onClick = { com.nszconverter.nup.GameIcons.removeCustom(ctx, appId) }, contentPadding = PaddingValues(start = 12.dp)) {
             Text(stringResource(R.string.art_remove), style = MaterialTheme.typography.labelMedium)
         }
     }
+}
+
+/** Search SteamGridDB by name (filled in from the game's), pick a game, then pick one of its pictures. */
+@Composable
+private fun ArtworkSearchDialog(appId: String, name: String, onDone: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    var term by remember { mutableStateOf(com.nszconverter.nup.SteamGrid.searchTerm(name)) }
+    var busy by remember { mutableStateOf(false) }
+    var games by remember { mutableStateOf<List<com.nszconverter.nup.SteamGrid.Game>?>(null) }
+    var picked by remember { mutableStateOf<com.nszconverter.nup.SteamGrid.Game?>(null) }
+    var images by remember { mutableStateOf<List<com.nszconverter.nup.SteamGrid.Image>?>(null) }
+    fun search() { busy = true; picked = null; images = null
+        scope.launch { games = withContext(Dispatchers.IO) { com.nszconverter.nup.SteamGrid.search(ctx, term.trim()) }; busy = false } }
+    LaunchedEffect(Unit) { if (term.length >= 2) search() }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDone,
+        title = { Text(stringResource(R.string.art_find_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (picked == null) {
+                    androidx.compose.material3.OutlinedTextField(term, { term = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                        trailingIcon = { TextButton(onClick = { search() }, enabled = !busy && term.isNotBlank()) { Text(stringResource(R.string.art_search)) } })
+                    when {
+                        busy -> androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
+                        games?.isEmpty() == true -> Text(stringResource(R.string.art_none_found), style = MaterialTheme.typography.bodySmall)
+                    }
+                    androidx.compose.foundation.lazy.LazyColumn(Modifier.heightIn(max = 320.dp)) {
+                        items(games.orEmpty().size) { i -> val gm = games!![i]
+                            Text(gm.name, Modifier.fillMaxWidth().clickable {
+                                picked = gm; busy = true
+                                scope.launch { images = withContext(Dispatchers.IO) { com.nszconverter.nup.SteamGrid.images(ctx, gm.id) }; busy = false }
+                            }.padding(vertical = 10.dp), style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                } else {
+                    Text(picked!!.name, style = MaterialTheme.typography.titleSmall)
+                    when {
+                        busy -> androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
+                        images?.isEmpty() == true -> Text(stringResource(R.string.art_no_pictures), style = MaterialTheme.typography.bodySmall)
+                    }
+                    androidx.compose.foundation.lazy.grid.LazyVerticalGrid(androidx.compose.foundation.lazy.grid.GridCells.Fixed(3),
+                        Modifier.heightIn(max = 360.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(images.orEmpty().size) { i -> val im = images!![i]
+                            val bmp by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, im.thumb) {
+                                value = withContext(Dispatchers.IO) { com.nszconverter.nup.SteamGrid.download(im.thumb)?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
+                            }
+                            Box(Modifier.aspectRatio(1f).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceContainerHighest).clickable(enabled = !busy) {
+                                busy = true
+                                scope.launch {
+                                    val ok = withContext(Dispatchers.IO) { com.nszconverter.nup.SteamGrid.download(im.url)?.let { com.nszconverter.nup.GameIcons.setCustom(ctx, appId, it) } == true }
+                                    busy = false
+                                    if (ok) onDone() else android.widget.Toast.makeText(ctx, com.nszconverter.util.Tr.s(R.string.art_failed), android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            }, contentAlignment = Alignment.Center) {
+                                bmp?.let { androidx.compose.foundation.Image(it, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop) }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDone) { Text(stringResource(R.string.art_close)) } },
+        dismissButton = { if (picked != null) TextButton(onClick = { picked = null; images = null }) { Text(stringResource(R.string.art_back)) } },
+    )
 }
 
 /** What a game plays in, in words. */

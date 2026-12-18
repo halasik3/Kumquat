@@ -1410,4 +1410,18 @@
     <string name="art_failed">Nie udało się odczytać obrazu</string>
     <string name="art_online">Szukaj grafik w sieci</string>
     <string name="art_online_note">Gra spakowana z folderu zrzutu nie ma własnej grafiki. Kumquat szuka jej po ID gry (api.nlib.cc). Nie każda gra tam jest, zwłaszcza gry na Switch 2: możesz wybrać obraz na stronie gry.</string>
+    <string name="art_find">Znajdź grafikę</string>
+    <string name="art_find_title">Grafiki z SteamGridDB</string>
+    <string name="art_search">Szukaj</string>
+    <string name="art_none_found">Nie znaleziono gier. Spróbuj innej nazwy.</string>
+    <string name="art_no_pictures">Brak kwadratowych obrazów dla tej gry.</string>
+    <string name="art_close">Zamknij</string>
+    <string name="art_back">Wstecz</string>
+    <string name="sgdb_title">Klucz SteamGridDB</string>
+    <string name="sgdb_note">Opcjonalny. Z własnym kluczem (steamgriddb.com › Preferences › API) gry bez grafiki z innych źródeł, np. gry na Switch 2, są wyszukiwane po nazwie, a strona gry dostaje Znajdź grafikę, by wybrać ją samemu.</string>
+    <string name="sgdb_save">Zapisz</string>
+    <string name="sgdb_test">Sprawdź</string>
+    <string name="sgdb_ok">Klucz działa</string>
+    <string name="sgdb_bad">Nie działa: %1$s</string>
+    <string name="sgdb_remove">Usuń</string>
 </resources>
