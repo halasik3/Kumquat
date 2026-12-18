@@ -511,6 +511,8 @@
     <string name="cleanup_clean_up_1_s_item_s">Posprzątać elementy (%1$s)?</string>
     <string name="cleanup_close_eden_first_items_are_removed">Najpierw zamknij Edena — elementy są usuwane z jego pamięci.</string>
     <string name="cleanup_delete_1_s">Usuń · %1$s</string>
+    <string name="cleanup_remove_base_1_s">Usuń podstawę z %1$s</string>
+    <string name="cleanup_kept_bases_1_s_2_s">Podstawy trzymane w plikach .nup: %1$d · %2$s (potrzebne tylko do grania w wersję 1.0)</string>
     <string name="cleanup_frees_about_1_s_deleted_files">Zwolni ok. %1$s. Usuniętych plików nie da się przywrócić.</string>
     <string name="cleanup_cancel">Anuluj</string>
     <string name="cleanup_1_s_of_2_s_ticked">Zaznaczono %1$s z %2$s</string>
@@ -871,7 +873,7 @@
     <string name="ui_game_files">Pliki gier</string>
     <string name="ui_switch_1_nup_for_peanuts_nsz">Switch 1 · .nup dla Peanuts, .nsz dla Edena</string>
     <string name="ui_keep_the_base_package">Zachowaj pakiet podstawy</string>
-    <string name="ui_only_to_also_play_version_1">Tylko by grać też w wersję 1.0 z .nup</string>
+    <string name="ui_only_to_also_play_version_1">Trzyma też grę podstawową (wersję 1.0) w .nup, żeby grać też w 1.0. Zajmuje mniej więcej drugi rozmiar gry; Porządki pokazują takie pliki i mogą ją usunąć.</string>
     <string name="ui_delete_inputs_when_done">Usuń pliki wejściowe po zakończeniu</string>
     <string name="ui_removes_the_nsp_nsz_xci_files">Usuwa pliki NSP/NSZ/XCI, gdy skończy</string>
     <string name="ui_add_1_s_games_to_the">Dodaj gry do kolejki (%1$s)</string>
@@ -977,6 +979,10 @@
     <string name="m_switch1_games">Gry Switcha 1</string>
     <string name="m_switch2_games">Gry Switcha 2</string>
     <string name="m_delete_caps">USUŃ</string>
+    <string name="m_remove_base_caps">USUŃ PODSTAWĘ</string>
+    <string name="cleanwork_kept_base_1_s">Trzyma grę podstawową (%1$s) obok aktualizacji</string>
+    <string name="cleanwork_kept_base_warning">Aktualizacja w tym .nup to cała gra, więc działa tak samo. Bez podstawy nie da się już z niego uruchomić wersji 1.0. Plik .nup zostanie przepisany na miejscu.</string>
+    <string name="msg_removing_base">Usuwanie podstawy z %1$s</string>
     <string name="m_nothing_to_clean">Nic do sprzątania — sprawdzono elementy: %1$s</string>
     <string name="m_suggestions_from">Propozycje: %1$s (z %2$s elementów)</string>
     <string name="m_update_lc">aktualizacja</string>

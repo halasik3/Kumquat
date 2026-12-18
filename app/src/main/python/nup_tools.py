@@ -937,6 +937,36 @@ def folder_info(src) -> str:
         return json.dumps({"ok": False, "error": str(ex)})
 
 
+def kept_base(path) -> str:
+    """A base package a .nup keeps beside its update: {"ok", "removable", "index", "frees" (bytes only it uses)}.
+    Removable when the .nup holds one program with a base and an update of it: the update is the whole game, so the base
+    is only for version 1.0. Not for a Switch 2 Edition's two programs, or a .nup whose base is the game itself."""
+    try:
+        import nup_edit as E
+        _s, pkgs = E._load(path)
+        pids = {p["title_id"] & ~0x800 for p in pkgs if p["kind"] in (F.KIND_BASE, F.KIND_UPDATE)}
+        bases = [i for i, p in enumerate(pkgs) if p["kind"] == F.KIND_BASE]
+        if len(pids) != 1 or len(bases) != 1 or not any(p["kind"] == F.KIND_UPDATE for p in pkgs):
+            return json.dumps({"ok": True, "removable": False})
+
+        def offs(d, out):
+            for k in d.kids:
+                if isinstance(k, E.D):
+                    offs(k, out)
+                else:
+                    out[k.off] = k.stored
+            return out
+        mine = offs(pkgs[bases[0]]["root"], {})
+        others = {}
+        for i, p in enumerate(pkgs):
+            if i != bases[0]:
+                offs(p["root"], others)
+        frees = sum(n for o, n in mine.items() if o not in others)
+        return json.dumps({"ok": True, "removable": True, "index": bases[0], "frees": frees})
+    except Exception as ex:  # noqa
+        return json.dumps({"ok": False, "error": str(ex)})
+
+
 def nup_contents(path) -> str:
     """The packages of a .nup: {"ok", "packages": [{"kind": 0 base/1 update/2 dlc, "title_id", "version"}], "unfinished"}"""
     try:

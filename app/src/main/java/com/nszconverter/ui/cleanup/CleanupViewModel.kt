@@ -57,12 +57,14 @@ data class Holder(
     val edenNcas: List<String>,  // eden
     val size: Long,
     val titles: List<Held>,
+    /** A .nup keeping its base package beside the update: (package index, bytes only it uses). */
+    val keptBase: Pair<Int, Long>? = null,
 ) {
     val compressed get() = format == "nsz" || format == "xcz"
     val isFile get() = format != "eden"
 }
 
-enum class Action { DELETE }
+enum class Action { DELETE, REMOVE_BASE }
 
 data class Candidate(
     val id: String,
@@ -257,7 +259,11 @@ class CleanupViewModel @Inject constructor(
                 if (ts.isEmpty()) { log(Tr.s(R.string.cleanwork_1_s_couldn_t_be_read, f.name)); continue }
                 ts.map { t -> Held(t.kind, t.titleId, t.appId, t.version, t.name, t.displayVersion) }
             }
-            if (titles.isNotEmpty()) out += Holder("f:" + f.absolutePath, f.name, ext, f.absolutePath, emptyList(), f.length(), titles)
+            // a .nup keeping the base game beside its update: what removing it would free
+            val kb = if (ext == "nup" && titles.any { it.kind == 0 } && titles.any { it.kind == 1 })
+                runCatching { JSONObject(tools.callAttr("kept_base", f.absolutePath).toString()) }.getOrNull()
+                    ?.takeIf { it.optBoolean("removable") }?.let { it.getInt("index") to it.getLong("frees") } else null
+            if (titles.isNotEmpty()) out += Holder("f:" + f.absolutePath, f.name, ext, f.absolutePath, emptyList(), f.length(), titles, kb)
         }
         // what Eden has installed
         edenTitles = emptyList()
@@ -365,6 +371,14 @@ class CleanupViewModel @Inject constructor(
                     false, gameOf(e), e.size)
             }
         }
+        // 3. base packages kept in a .nup beside the update (Keep the base package): listed with their space, never ticked
+        for (n in nups) {
+            val kb = n.keptBase ?: continue
+            if (n.key in done || kb.second <= 0) continue
+            val base = n.titles.first { it.kind == 0 }
+            out += Candidate("b:" + n.key, n, Action.REMOVE_BASE, Tr.s(R.string.cleanwork_kept_base_1_s, ver(base)),
+                Tr.s(R.string.cleanwork_kept_base_warning), false, gameOf(n), kb.second)
+        }
         // update files to keep (Settings → Keep update files): the newest of each game, and/or the one its native profile is made for.
         // They stay listed, unticked, so they can still be removed by hand
         val keepNew = com.nszconverter.util.UpdateKeep.keepsNewest(context); val keepNat = com.nszconverter.util.UpdateKeep.keepsNative(context)
@@ -413,11 +427,27 @@ class CleanupViewModel @Inject constructor(
         val remaining = edenTitles
         _state.update { it.copy(busy = true, candidates = emptyList(), selected = emptySet(), scanned = false) }
         log(Tr.s(R.string.cleanwork_deleting_1_s_item_s_see, chosen.size))
-        com.nszconverter.tasks.TaskQueue.add("Clean up: delete ${chosen.size} item(s)", "CLEANUP") {
+        com.nszconverter.tasks.TaskQueue.add("Clean up: ${chosen.size} item(s)", "CLEANUP") {
             val q = com.nszconverter.tasks.TaskQueue
             var freed = 0L
             try {
                 withContext(Dispatchers.IO) {
+                    // base packages out of .nups first (an Edit of each; the update in it is the whole game)
+                    val bases = chosen.filter { it.action == Action.REMOVE_BASE }
+                    val edit = Python.getInstance().getModule("nup_edit")
+                    val json = Python.getInstance().getModule("json")
+                    for ((n, c) in bases.withIndex()) {
+                        val f = File(c.holder.path ?: continue)
+                        val idx = c.holder.keptBase?.first ?: continue
+                        q.progress(n.toFloat() / bases.size.coerceAtLeast(1), com.nszconverter.util.Tr.s(R.string.msg_removing_base, f.name))
+                        val before = f.length()
+                        val r = JSONObject(edit.callAttr("edit", f.absolutePath, "", json.callAttr("loads", "[$idx]")).toString())
+                        if (r.optBoolean("ok")) {
+                            val got = (before - f.length()).coerceAtLeast(0)
+                            freed += got
+                            q.log("Removed the base package from ${f.absolutePath} · ${human(got)}")
+                        } else q.log("✗ ${f.name}: ${r.optString("error")}")
+                    }
                     val files = chosen.filter { it.action == Action.DELETE && it.holder.isFile }
                     for ((n, c) in files.withIndex()) {
                         q.progress(n.toFloat() / files.size.coerceAtLeast(1), com.nszconverter.util.Tr.s(R.string.msg_deleting_files))

@@ -496,6 +496,8 @@
     <string name="cleanup_clean_up_1_s_item_s">清理 %1$s 项？</string>
     <string name="cleanup_close_eden_first_items_are_removed">请先关闭 Eden——将从其存储中移除项目。</string>
     <string name="cleanup_delete_1_s">删除 · %1$s</string>
+    <string name="cleanup_remove_base_1_s">从 %1$s 中移除本体包</string>
+    <string name="cleanup_kept_bases_1_s_2_s">.nup 中保留的本体包：%1$d 个 · %2$s（只在玩 1.0 版时需要）</string>
     <string name="cleanup_frees_about_1_s_deleted_files">约释放 %1$s。删除的文件无法恢复。</string>
     <string name="cleanup_cancel">取消</string>
     <string name="cleanup_1_s_of_2_s_ticked">已勾选 %1$s / %2$s</string>
@@ -841,7 +843,7 @@
     <string name="ui_game_files">游戏文件</string>
     <string name="ui_switch_1_nup_for_peanuts_nsz">Switch 1 · 给 Peanuts 的 .nup，给 Eden 的 .nsz</string>
     <string name="ui_keep_the_base_package">保留本体包</string>
-    <string name="ui_only_to_also_play_version_1">仅在还想从 .nup 运行 1.0 版时需要</string>
+    <string name="ui_only_to_also_play_version_1">同时在 .nup 中保留本体游戏（1.0 版），以便也能玩 1.0。大约再占用一份游戏大小；“清理”会列出这类文件并可移除。</string>
     <string name="ui_delete_inputs_when_done">完成后删除输入文件</string>
     <string name="ui_removes_the_nsp_nsz_xci_files">完成后删除 NSP/NSZ/XCI 文件</string>
     <string name="ui_add_1_s_games_to_the">将 %1$s 个游戏加入队列</string>
@@ -947,6 +949,10 @@
     <string name="m_switch1_games">Switch 1 游戏</string>
     <string name="m_switch2_games">Switch 2 游戏</string>
     <string name="m_delete_caps">删除</string>
+    <string name="m_remove_base_caps">移除本体</string>
+    <string name="cleanwork_kept_base_1_s">在更新旁保留了本体游戏（%1$s）</string>
+    <string name="cleanwork_kept_base_warning">这个 .nup 里的更新就是完整游戏，所以游玩不受影响。没有本体后，就不能再从它运行 1.0 版。.nup 会被原地改写。</string>
+    <string name="msg_removing_base">正在从 %1$s 中移除本体包</string>
     <string name="m_nothing_to_clean">没有需要清理的——已检查 %1$s 项</string>
     <string name="m_suggestions_from">来自 %2$s 项的 %1$s 条建议</string>
     <string name="m_update_lc">更新</string>

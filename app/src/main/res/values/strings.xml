@@ -1048,6 +1048,10 @@
     <string name="cleanup_close_eden_first_items_are_removed">Close Eden first — items are removed from its storage.</string>
     <!-- where: Clean up tab · %1$s = a name (game, file or folder) -->
     <string name="cleanup_delete_1_s">Delete · %1$s</string>
+    <!-- where: Clean up · confirmation, one line per item -->
+    <string name="cleanup_remove_base_1_s">Remove the base package from %1$s</string>
+    <!-- where: Clean up · under the results' heading -->
+    <string name="cleanup_kept_bases_1_s_2_s">Base packages kept in .nups: %1$d · %2$s (only needed to play version 1.0)</string>
     <!-- where: Clean up tab · %1$s = a size, e.g. 3.1 GB -->
     <string name="cleanup_frees_about_1_s_deleted_files">Frees about %1$s. Deleted files can\'t be brought back.</string>
     <!-- where: Clean up tab · button, keep it short -->
@@ -1757,7 +1761,7 @@
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
     <string name="ui_keep_the_base_package">Keep the base package</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
-    <string name="ui_only_to_also_play_version_1">Only to also play version 1.0 from the .nup</string>
+    <string name="ui_only_to_also_play_version_1">Also keeps the base game (version 1.0) in the .nup, to play 1.0 too. Takes about the game\'s size again; Clean up lists kept ones and can remove them.</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
     <string name="ui_delete_inputs_when_done">Delete inputs when done</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
@@ -1975,6 +1979,14 @@
     <string name="m_switch2_games">Switch 2 games</string>
     <!-- where: Clean up tab -->
     <string name="m_delete_caps">DELETE</string>
+    <!-- where: Clean up · label on an item, keep it short -->
+    <string name="m_remove_base_caps">REMOVE BASE</string>
+    <!-- where: Clean up · an item's reason -->
+    <string name="cleanwork_kept_base_1_s">Keeps the base game (%1$s) beside its update</string>
+    <!-- where: Clean up · an item's "Read this first" -->
+    <string name="cleanwork_kept_base_warning">The update in this .nup is the whole game, so it still plays the same. Without the base, version 1.0 can\'t be played from it any more. The .nup is rewritten in place.</string>
+    <!-- where: Queue · progress -->
+    <string name="msg_removing_base">Removing the base package from %1$s</string>
     <!-- where: Clean up tab · %1$s = a number -->
     <string name="m_nothing_to_clean">Nothing to clean up — %1$s item(s) checked</string>
     <!-- where: Clean up tab · %1$s = a number · %2$s = a number -->

@@ -501,6 +501,8 @@
     <string name="cleanup_clean_up_1_s_item_s">Limpar %1$s item(ns)?</string>
     <string name="cleanup_close_eden_first_items_are_removed">Feche o Eden primeiro: itens são removidos do armazenamento dele.</string>
     <string name="cleanup_delete_1_s">Apagar · %1$s</string>
+    <string name="cleanup_remove_base_1_s">Remover o pacote base de %1$s</string>
+    <string name="cleanup_kept_bases_1_s_2_s">Pacotes base guardados em .nup: %1$d · %2$s (só necessários para jogar a versão 1.0)</string>
     <string name="cleanup_frees_about_1_s_deleted_files">Libera cerca de %1$s. Arquivos apagados não podem ser recuperados.</string>
     <string name="cleanup_cancel">Cancelar</string>
     <string name="cleanup_1_s_of_2_s_ticked">%1$s de %2$s marcados</string>
@@ -853,7 +855,7 @@
     <string name="ui_game_files">Arquivos de jogo</string>
     <string name="ui_switch_1_nup_for_peanuts_nsz">Switch 1 · .nup para o Peanuts, .nsz para o Eden</string>
     <string name="ui_keep_the_base_package">Manter o pacote base</string>
-    <string name="ui_only_to_also_play_version_1">Só para jogar também a versão 1.0 pelo .nup</string>
+    <string name="ui_only_to_also_play_version_1">Também guarda o jogo base (versão 1.0) no .nup, para jogar a 1.0 também. Ocupa quase o tamanho do jogo de novo; a Limpeza lista esses arquivos e pode removê-la.</string>
     <string name="ui_delete_inputs_when_done">Apagar entradas ao terminar</string>
     <string name="ui_removes_the_nsp_nsz_xci_files">Remove os arquivos NSP/NSZ/XCI quando terminar</string>
     <string name="ui_add_1_s_games_to_the">Adicionar %1$s jogos à fila</string>
@@ -959,6 +961,10 @@
     <string name="m_switch1_games">Jogos de Switch 1</string>
     <string name="m_switch2_games">Jogos de Switch 2</string>
     <string name="m_delete_caps">APAGAR</string>
+    <string name="m_remove_base_caps">REMOVER BASE</string>
+    <string name="cleanwork_kept_base_1_s">Guarda o jogo base (%1$s) ao lado da atualização</string>
+    <string name="cleanwork_kept_base_warning">A atualização neste .nup é o jogo inteiro, então ele funciona igual. Sem a base, a versão 1.0 não pode mais ser jogada a partir dele. O .nup é reescrito no lugar.</string>
+    <string name="msg_removing_base">Removendo o pacote base de %1$s</string>
     <string name="m_nothing_to_clean">Nada a limpar: %1$s item(ns) verificado(s)</string>
     <string name="m_suggestions_from">%1$s sugestão(ões) de %2$s item(ns)</string>
     <string name="m_update_lc">atualização</string>

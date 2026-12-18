@@ -212,6 +212,11 @@ fun CleanupScreen(padding: PaddingValues, vm: CleanupViewModel = hiltViewModel()
                     TextButton(onClick = { vm.selectAll(true) }, enabled = !st.busy) { Text(stringResource(R.string.cleanup_tick_all)) }
                     TextButton(onClick = { vm.selectAll(false) }, enabled = !st.busy) { Text(stringResource(R.string.cleanup_untick_all)) }
                 }
+                // the space base packages kept in .nups take, as a reminder (they are never ticked by themselves)
+                st.candidates.filter { it.action == Action.REMOVE_BASE }.takeIf { it.isNotEmpty() }?.let { kb ->
+                    Text(stringResource(R.string.cleanup_kept_bases_1_s_2_s, kb.size, vm.human(kb.sumOf { it.frees })),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+                }
             }
             for ((game, list) in st.candidates.groupBy { it.game }) {
                 val open = game in st.open
@@ -245,7 +250,7 @@ fun CleanupScreen(padding: PaddingValues, vm: CleanupViewModel = hiltViewModel()
                         Spacer(Modifier.height(6.dp))
                     }
                     items(chosen) { c ->
-                        Text(stringResource(R.string.cleanup_delete_1_s, c.holder.label),
+                        Text(if (c.action == Action.REMOVE_BASE) stringResource(R.string.cleanup_remove_base_1_s, c.holder.label) else stringResource(R.string.cleanup_delete_1_s, c.holder.label),
                             style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                     item {
@@ -306,7 +311,8 @@ private fun CandidateRow(c: Candidate, checked: Boolean, enabled: Boolean, modif
             Checkbox(checked = checked, onCheckedChange = null, enabled = enabled, modifier = Modifier.padding(top = 10.dp, start = 4.dp, end = 4.dp))
             Column(Modifier.weight(1f).padding(top = 6.dp, end = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    val (label, color) = com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_delete_caps) to MaterialTheme.colorScheme.error
+                    val (label, color) = if (c.action == Action.REMOVE_BASE) stringResource(R.string.m_remove_base_caps) to MaterialTheme.colorScheme.tertiary
+                        else com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_delete_caps) to MaterialTheme.colorScheme.error
                     Text(label, style = MaterialTheme.typography.labelSmall, color = color)
                     Spacer(Modifier.width(8.dp))
                     Text(if (c.holder.format == "eden") stringResource(R.string.cleanup_eden) else c.holder.format.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

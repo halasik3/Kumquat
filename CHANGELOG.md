@@ -6,6 +6,14 @@ The in-app updater only offers published version releases.
 
 ## [Unreleased]
 
+### Added
+- Clean up lists base packages kept in `.nup` files (**Keep the base package**) with the space each takes, and a line with
+  their total. They're never ticked by themselves; ticked, the base is removed from the `.nup` (the update in it is the whole
+  game, so it plays the same; only version 1.0 can't be played from it any more).
+
+### Changed
+- **Keep the base package** says what it costs (about the game's size again) and where to remove it later.
+
 ## [1.4.2] — 2026-12-16
 
 ### Fixed

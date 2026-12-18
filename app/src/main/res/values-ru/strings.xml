@@ -512,6 +512,8 @@
     <string name="cleanup_clean_up_1_s_item_s">Очистить элементы (%1$s)?</string>
     <string name="cleanup_close_eden_first_items_are_removed">Сначала закройте Eden — элементы убираются из его памяти.</string>
     <string name="cleanup_delete_1_s">Удалить · %1$s</string>
+    <string name="cleanup_remove_base_1_s">Удалить базовый пакет из %1$s</string>
+    <string name="cleanup_kept_bases_1_s_2_s">Базовые пакеты в файлах .nup: %1$d · %2$s (нужны только для игры в версию 1.0)</string>
     <string name="cleanup_frees_about_1_s_deleted_files">Освободит около %1$s. Удалённые файлы не восстановить.</string>
     <string name="cleanup_cancel">Отмена</string>
     <string name="cleanup_1_s_of_2_s_ticked">Отмечено %1$s из %2$s</string>
@@ -878,7 +880,7 @@
     <string name="ui_game_files">Файлы игр</string>
     <string name="ui_switch_1_nup_for_peanuts_nsz">Switch 1 · .nup для Peanuts, .nsz для Eden</string>
     <string name="ui_keep_the_base_package">Оставить базовый пакет</string>
-    <string name="ui_only_to_also_play_version_1">Только чтобы запускать из .nup ещё и версию 1.0</string>
+    <string name="ui_only_to_also_play_version_1">Также хранит базовую игру (версию 1.0) в .nup, чтобы можно было играть и в 1.0. Занимает примерно ещё один размер игры; «Очистка» показывает такие файлы и может её удалить.</string>
     <string name="ui_delete_inputs_when_done">Удалить исходники по завершении</string>
     <string name="ui_removes_the_nsp_nsz_xci_files">Удаляет файлы NSP/NSZ/XCI, когда всё готово</string>
     <string name="ui_add_1_s_games_to_the">Добавить игры в очередь (%1$s)</string>
@@ -984,6 +986,10 @@
     <string name="m_switch1_games">Игры Switch 1</string>
     <string name="m_switch2_games">Игры Switch 2</string>
     <string name="m_delete_caps">УДАЛИТЬ</string>
+    <string name="m_remove_base_caps">УДАЛИТЬ БАЗУ</string>
+    <string name="cleanwork_kept_base_1_s">Хранит базовую игру (%1$s) рядом с обновлением</string>
+    <string name="cleanwork_kept_base_warning">Обновление в этом .nup — это вся игра, так что она работает так же. Без базы версию 1.0 из него больше не запустить. .nup переписывается на месте.</string>
+    <string name="msg_removing_base">Удаление базового пакета из %1$s</string>
     <string name="m_nothing_to_clean">Очищать нечего — проверено элементов: %1$s</string>
     <string name="m_suggestions_from">Предложений: %1$s (из %2$s элементов)</string>
     <string name="m_update_lc">обновление</string>
