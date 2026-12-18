@@ -132,6 +132,25 @@ object Link {
         if (com.nszconverter.util.Opts.linkVisible == "screens" && openHeld) { openHeld = false; stop() }
     }
 
+    private val indexSynced = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /**
+     * Indexes with a paired device as soon as it's reachable (any screen, or the background with "Always"), when Index sync is
+     * automatic: once, then again at most every 30 minutes. One side starts it (the lower id), so they don't both run it.
+     */
+    private fun autoIndexSync(id: String, name: String) {
+        if (!com.nszconverter.util.Opts.indexAuto || myId() >= id) return
+        val now = System.currentTimeMillis()
+        val last = indexSynced[id]
+        if (last != null && now - last < 30 * 60_000) return
+        indexSynced[id] = now
+        scope.launch {
+            runCatching { IndexSync.run(app, id) }
+                .onSuccess { (got, sent) -> if (got > 0 || sent > 0) log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_index_synced, name, got, sent)) }
+                .onFailure { indexSynced.remove(id); log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_index_failed, name, it.message ?: "")) }
+        }
+    }
+
     /** A question from another device while Kumquat isn't on screen: a notification that opens it. */
     private fun notifyAsk(text: String) {
         if (com.nszconverter.tasks.TaskQueue.visible) return
@@ -256,7 +275,7 @@ object Link {
                                 val name = i.attributes["name"]?.let { String(it) } ?: i.serviceName.removePrefix("Kumquat ")
                                 val host = i.host?.hostAddress ?: return
                                 _nearby.update { l -> l.filter { it.id != id } + Nearby(id, name, host, i.port) }
-                                if (trusted(id) != null) remember(id, name, trusted(id)!!, host, i.port)
+                                if (trusted(id) != null) { remember(id, name, trusted(id)!!, host, i.port); autoIndexSync(id, name) }
                             }
                         })
                     }.onFailure { resolving.release() }

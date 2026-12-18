@@ -1307,7 +1307,7 @@
     <string name="opt_exists_replace">Zastąp</string>
     <string name="opt_exists_skip">Pomiń</string>
     <string name="opt_index_sync">Synchronizacja indeksów</string>
-    <string name="opt_index_auto">Gdy sparowane urządzenie pojawi się na ekranie Urządzeń</string>
+    <string name="opt_index_auto">Gdy sparowane urządzenie jest osiągalne</string>
     <string name="opt_index_manual">Tylko gdy dotknę</string>
     <string name="saves_kept">Różnią się, ale żadna strona nie zmieniła się od ostatniej synchronizacji. Zachowaj jedną, aby były takie same.</string>
     <string name="saves_x_split_there">Eden i zapis natywny różnią się na tamtym urządzeniu: najpierw wybierz tam</string>

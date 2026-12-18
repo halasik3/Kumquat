@@ -1285,7 +1285,7 @@
     <string name="opt_exists_replace">Substituir</string>
     <string name="opt_exists_skip">Pular</string>
     <string name="opt_index_sync">Sincronização de índices</string>
-    <string name="opt_index_auto">Quando um aparelho pareado aparece na tela Dispositivos</string>
+    <string name="opt_index_auto">Quando um aparelho pareado está acessível</string>
     <string name="opt_index_manual">Só quando eu tocar</string>
     <string name="saves_kept">São diferentes, mas nenhum lado mudou desde a última sincronização. Mantenha um para igualá-los.</string>
     <string name="saves_x_split_there">O Eden e o save nativo diferem naquele aparelho: escolha lá primeiro</string>

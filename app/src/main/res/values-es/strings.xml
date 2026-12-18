@@ -1285,7 +1285,7 @@
     <string name="opt_exists_replace">Reemplazar</string>
     <string name="opt_exists_skip">Omitir</string>
     <string name="opt_index_sync">Sincronización de índices</string>
-    <string name="opt_index_auto">Cuando aparece un dispositivo emparejado en la pantalla Dispositivos</string>
+    <string name="opt_index_auto">Cuando un dispositivo emparejado está accesible</string>
     <string name="opt_index_manual">Solo cuando toque</string>
     <string name="saves_kept">Son distintas, pero ningún lado cambió desde la última sincronización. Conserva una para igualarlas.</string>
     <string name="saves_x_split_there">Eden y la partida nativa difieren en ese dispositivo: elige allí primero</string>

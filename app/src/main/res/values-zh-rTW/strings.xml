@@ -1271,7 +1271,7 @@
     <string name="opt_exists_replace">取代</string>
     <string name="opt_exists_skip">略過</string>
     <string name="opt_index_sync">索引同步</string>
-    <string name="opt_index_auto">已配對裝置出現在「裝置」畫面時</string>
+    <string name="opt_index_auto">已配對裝置可存取時</string>
     <string name="opt_index_manual">僅在我點按時</string>
     <string name="saves_kept">兩者不同，但自上次同步後都沒有變更。保留其中一個使它們一致。</string>
     <string name="saves_x_split_there">那台裝置上 Eden 與原生存檔不同：請先在那裡選擇</string>

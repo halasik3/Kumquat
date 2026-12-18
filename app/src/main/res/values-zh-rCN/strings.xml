@@ -1271,7 +1271,7 @@
     <string name="opt_exists_replace">替换</string>
     <string name="opt_exists_skip">跳过</string>
     <string name="opt_index_sync">索引同步</string>
-    <string name="opt_index_auto">已配对设备出现在“设备”界面时</string>
+    <string name="opt_index_auto">已配对设备可访问时</string>
     <string name="opt_index_manual">仅在我点按时</string>
     <string name="saves_kept">两者不同，但自上次同步后都没有变化。保留其中一个使它们一致。</string>
     <string name="saves_x_split_there">那台设备上 Eden 与原生存档不同：请先在那里选择</string>

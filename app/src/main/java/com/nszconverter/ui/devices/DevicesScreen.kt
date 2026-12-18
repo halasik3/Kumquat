@@ -115,14 +115,7 @@ fun DevicesScreen(padding: PaddingValues, onBack: () -> Unit) {
     var logOpen by rememberSaveable { mutableStateOf(false) }
     var byAddress by rememberSaveable { mutableStateOf(false) }
 
-    // indexes: once per visit, with each paired device that shows up (they only ever add); one side starts it
-    LaunchedEffect(nearby, peers) {
-        if (!com.nszconverter.util.Opts.indexAuto) return@LaunchedEffect
-        nearby.filter { n -> peers.any { it.id == n.id } && n.id !in synced.value && Link.myId() < n.id }.forEach { n ->
-            synced.value = synced.value + n.id
-            syncIndexes(ctx, n.id, n.name)
-        }
-    }
+    // automatic index sync runs in the link itself, whenever a paired device becomes reachable (Link.autoIndexSync)
 
     val pickFiles = rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         val id = sendTo ?: return@rememberLauncherForActivityResult

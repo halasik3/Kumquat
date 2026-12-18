@@ -2424,7 +2424,7 @@
     <string name="opt_exists_replace">Replace</string>
     <string name="opt_exists_skip">Skip</string>
     <string name="opt_index_sync">Index sync</string>
-    <string name="opt_index_auto">When a paired device shows up on the Devices screen</string>
+    <string name="opt_index_auto">When a paired device is reachable</string>
     <string name="opt_index_manual">Only when I tap</string>
     <string name="saves_kept">They differ, but neither changed since the last sync. Keep one to make them match.</string>
     <string name="saves_x_split_there">Eden and the native save differ on that device: choose there first</string>
