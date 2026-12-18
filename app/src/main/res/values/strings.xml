@@ -2484,4 +2484,9 @@
     <string name="cleanwork_unfinished_transfer">Unfinished transfer, last data %1$s: sending it again would continue it</string>
     <string name="cleanwork_unfinished_transfers">Unfinished transfers</string>
     <string name="ui_native_saves_folder_optional">Native saves folder (optional)</string>
+    <string name="library_sync_title">Saves and devices</string>
+    <string name="library_saves_line">Keep saves the same in Eden, native players and on your devices</string>
+    <string name="library_devices_line">Pair a device, then send games between them</string>
+    <string name="library_devices_online">%1$d paired · %2$d on this network</string>
+    <string name="library_devices_paired">%1$d paired</string>
 </resources>

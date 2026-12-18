@@ -1374,4 +1374,9 @@
     <string name="cleanwork_unfinished_transfer">Незавершённая передача, последние данные %1$s: повторная отправка продолжит её</string>
     <string name="cleanwork_unfinished_transfers">Незавершённые передачи</string>
     <string name="ui_native_saves_folder_optional">Папка нативных сохранений (необязательно)</string>
+    <string name="library_sync_title">Сохранения и устройства</string>
+    <string name="library_saves_line">Одинаковые сохранения в Eden, нативных плеерах и на ваших устройствах</string>
+    <string name="library_devices_line">Выполните сопряжение и отправляйте игры между устройствами</string>
+    <string name="library_devices_online">Сопряжено: %1$d · в этой сети: %2$d</string>
+    <string name="library_devices_paired">Сопряжено: %1$d</string>
 </resources>

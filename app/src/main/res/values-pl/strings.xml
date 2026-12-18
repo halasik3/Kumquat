@@ -1367,4 +1367,9 @@
     <string name="cleanwork_unfinished_transfer">Nieukończone przesyłanie, ostatnie dane %1$s: ponowne wysłanie by je kontynuowało</string>
     <string name="cleanwork_unfinished_transfers">Nieukończone przesyłania</string>
     <string name="ui_native_saves_folder_optional">Folder zapisów natywnych (opcjonalnie)</string>
+    <string name="library_sync_title">Zapisy i urządzenia</string>
+    <string name="library_saves_line">Te same zapisy w Edenie, odtwarzaczach natywnych i na twoich urządzeniach</string>
+    <string name="library_devices_line">Sparuj urządzenie, potem wysyłaj gry między nimi</string>
+    <string name="library_devices_online">Sparowane: %1$d · w tej sieci: %2$d</string>
+    <string name="library_devices_paired">Sparowane: %1$d</string>
 </resources>

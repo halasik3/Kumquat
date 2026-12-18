@@ -1345,4 +1345,9 @@
     <string name="cleanwork_unfinished_transfer">Transferência incompleta, últimos dados %1$s: reenviar a continuaria</string>
     <string name="cleanwork_unfinished_transfers">Transferências incompletas</string>
     <string name="ui_native_saves_folder_optional">Pasta de saves nativos (opcional)</string>
+    <string name="library_sync_title">Saves e aparelhos</string>
+    <string name="library_saves_line">Os mesmos saves no Eden, nos players nativos e nos seus aparelhos</string>
+    <string name="library_devices_line">Pareie um aparelho e envie jogos entre eles</string>
+    <string name="library_devices_online">%1$d pareados · %2$d nesta rede</string>
+    <string name="library_devices_paired">%1$d pareados</string>
 </resources>

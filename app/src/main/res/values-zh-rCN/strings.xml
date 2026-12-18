@@ -1331,4 +1331,9 @@
     <string name="cleanwork_unfinished_transfer">未完成的传输，最后数据 %1$s：再次发送会继续</string>
     <string name="cleanwork_unfinished_transfers">未完成的传输</string>
     <string name="ui_native_saves_folder_optional">原生存档文件夹（可选）</string>
+    <string name="library_sync_title">存档和设备</string>
+    <string name="library_saves_line">让 Eden、原生播放器和你的设备上的存档保持一致</string>
+    <string name="library_devices_line">配对设备，然后在设备之间发送游戏</string>
+    <string name="library_devices_online">已配对 %1$d · 在此网络上 %2$d</string>
+    <string name="library_devices_paired">已配对 %1$d</string>
 </resources>

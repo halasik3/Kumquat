@@ -9,6 +9,7 @@ The in-app updater only offers published version releases.
 ### Changed
 - The native players' saves folder can be set in first-start setup and in Settings, next to the other folders.
 - Saves keeps the tip for that folder in view until it's set.
+- Saves and Devices are easier to find: two cards at the top of the Library (fold them to a slim row if you like).
 
 ## [1.5.0] — 2026-12-18
 

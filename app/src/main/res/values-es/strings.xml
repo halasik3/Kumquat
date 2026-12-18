@@ -1345,4 +1345,9 @@
     <string name="cleanwork_unfinished_transfer">Transferencia sin terminar, últimos datos %1$s: reenviarla la continuaría</string>
     <string name="cleanwork_unfinished_transfers">Transferencias sin terminar</string>
     <string name="ui_native_saves_folder_optional">Carpeta de partidas nativas (opcional)</string>
+    <string name="library_sync_title">Partidas y dispositivos</string>
+    <string name="library_saves_line">Las mismas partidas en Eden, los reproductores nativos y tus dispositivos</string>
+    <string name="library_devices_line">Empareja un dispositivo y envía juegos entre ellos</string>
+    <string name="library_devices_online">%1$d emparejados · %2$d en esta red</string>
+    <string name="library_devices_paired">%1$d emparejados</string>
 </resources>
