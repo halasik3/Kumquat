@@ -7,40 +7,30 @@ The in-app updater only offers published version releases.
 ## [1.5.0] — 2026-12-18
 
 ### New
-- **Saves** (Library, top bar): one card per game with every copy of its save — Eden and the native player on this device, and on
-  your paired devices. Copies with the same letter are the same save; **Use this one** puts a copy everywhere. The first sync of a
-  game is always your choice; after that, a save changed in one place only syncs by itself while Saves is open (**Sync by itself**,
-  can be turned off). A deleted save is never passed on, nothing is written while the game is open, and every replaced copy is
-  backed up first (`Documents/Kumquat/save-backups`). Peanuts Native and cherry-native: their saves folder directly; Banana Native:
-  through its **Back up saves** and a `.zip` for its **Import save…**. **Sync all missing** copies saves that exist in one place only.
-- **Devices** (Library, top bar): pair two devices on the same Wi-Fi by comparing a 6-digit code; after that only they can connect,
-  and the link is encrypted. Send games from your library — the other device can put each straight into its own game folder — or any
-  files and folders. Transfers resume after a dropped connection; unfinished ones are deleted after 24 hours. Indexes sync between
-  paired devices by themselves. Reachable only on Devices and Saves, while Kumquat is open (default), or always in the background.
-- **Send** on each file of a game's page in the Library.
-- Convert files → Separate .nsz files → **Original base game**: for a `.nup` that kept its base package, the original base game
-  (version 1.0), rebuilt byte for byte, so a real update file can go on top in Eden. Only on the device that built the `.nup`.
-  Not yet tried in Eden.
-- Convert files → Separate .nsz files → **DLC only**: only the DLC, for a game that's already installed.
-- **Clean up** also lists base packages kept in `.nup` files (with their size), unfinished transfers, and files with old-style
-  names to rename. Removed files can go to **Kumquat trash** instead of being deleted.
-- **Settings:** date and time format; `.nup` compression level; threads; the style of new file names (detailed, with the title ID,
-  or the title only); Clean up's trash and ticking; vibration when a job finishes; updates — install by themselves (straight to
-  Android's install screen), ask first, or only when you check.
+- **Saves** — keep a game's save the same in Eden, the native players and on your other devices. See every copy at a glance,
+  pick the one to keep, and it's copied everywhere (the old one is backed up first). After the first time, changes sync by
+  themselves while Saves is open.
+- **Devices** — pair two devices on the same Wi-Fi, then send games and other files between them. Games can go straight into
+  the right folder, and transfers pick up where they left off if the connection drops.
+- **Send** a game to another device right from its page in the Library.
+- **Original base game** — get a game's version 1.0 back out of a `.nup` that kept it, so a real update can go on top in Eden.
+  (Not tried in Eden yet.)
+- **DLC only** — convert just a game's DLC, for a game you already have installed.
+- **Clean up** also finds kept base games, unfinished transfers and files with old-style names, and can move files to a trash
+  folder instead of deleting them.
+- **New settings** — date and time format, compression and speed, file name style, vibration, and how updates install.
 
 ### Changed
-- **File names:** the DLC count sits inside the brackets — `Title (game + update 1.5.0 + 3 DLCs).nup` — so frontends that look
-  games up by title (e.g. Cocoon) find them. A `.nsz` made from a `.nup` is named "(game + update x)", not "(Update x)", since it's
-  the whole game. Clean up and Edit offer to rename older files; after renaming a `.nup`, add the game in Peanuts again.
-- Convert files remembers the output folder you pick.
-- **Keep the base package** says what it costs and where to remove it later.
+- File names keep the update and DLC count inside the brackets, so frontends like Cocoon recognise the game. Clean up offers
+  to rename older files.
+- Convert files remembers the folder you picked.
 - Kumquat starts faster.
 
 ### Fixed
-- Settings › Compression level now applies to every `.nsz`; Convert to .nsz used 18 regardless.
-- A `.nsz` from a `.nup`: free space is checked in the folder the files really go to, and only for the DLC's size with DLC only.
-- Convert files skipped the **Extracted files folder** in some cases.
-- "just now" and "min ago" weren't translated.
+- The compression level setting is now used for every `.nsz`.
+- Free space is checked in the right place when converting to `.nsz`.
+- The Extracted files folder was sometimes ignored.
+- A few words weren't translated.
 
 ## [1.4.1] — 2026-12-16
 

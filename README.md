@@ -80,8 +80,8 @@ Kumquat checks this for you. Playing a game in both? Make both, or convert later
 | **Edit** | Add or remove updates and DLC in a `.nup` or `.nsz`, or swap the update for a newer or older one. No base file needed when the update installed is indexed. |
 | **Compress** | Shrinks an uncompressed `.nup` in place, e.g. one your native port imported. |
 | **Clean up** | Finds leftovers: files already in a `.nup`, older updates, duplicates, copies still in Eden, unfinished transfers, renames for old-style names. Delete for good or move to Kumquat trash. Nothing is removed until you confirm. |
-| **Saves** | One card per game with every copy of its save — Eden and the native player, here and on paired devices. Same letter = same save; **Use this one** puts a copy everywhere (backups first). The first sync of a game is yours to choose; after that, a save changed on one side only syncs by itself while Saves is open (can be turned off). |
-| **Devices** | Pair two devices on the same Wi-Fi by comparing a code; after that the link is encrypted and only they can connect. Send games from your library (artwork tiles) or any files; the other side saves games into its own game folders. Transfers resume after a dropped connection. Indexes sync by themselves. |
+| **Saves** | Your saves, kept the same in Eden, the native players and on your other devices. Each game shows whether every copy matches; pick the one to keep and it's copied everywhere, with a backup of the old one. After the first time, changes sync by themselves while Saves is open. |
+| **Devices** | Pair two devices on the same Wi-Fi once. Send games from your library and other files between devices — games can go straight into the right folder. Transfers resume after a dropped connection. Indexes sync by themselves. |
 
 Everywhere, DLC that needs a newer game version than the file will have is left out, so the game still starts.
 
