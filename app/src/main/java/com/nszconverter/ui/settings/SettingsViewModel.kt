@@ -45,7 +45,7 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             _keys.value = repo.currentKeysStatus()
             _nszVersion.value = runCatching {
-                val py = com.chaquo.python.com.nszconverter.util.Py.get()
+                val py = com.nszconverter.util.Py.get()
                 py.getModule("converter").callAttr("nsz_version").toString()
             }.getOrDefault("unknown")
         }

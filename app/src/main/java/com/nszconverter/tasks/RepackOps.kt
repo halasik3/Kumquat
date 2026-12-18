@@ -21,7 +21,7 @@ object RepackOps {
         TaskQueue.markResumable()
         val r = org.json.JSONObject(kotlinx.coroutines.runBlocking {
             Progress.polling(Progress::nupTools) {
-                com.chaquo.python.com.nszconverter.util.Py.get().getModule("nup_tools").callAttr("extract_nup", file.absolutePath, dest.absolutePath, listOf("base", "updates", "dlc").filter { it in parts }.joinToString(",")).toString()
+                com.nszconverter.util.Py.get().getModule("nup_tools").callAttr("extract_nup", file.absolutePath, dest.absolutePath, listOf("base", "updates", "dlc").filter { it in parts }.joinToString(",")).toString()
             }
         })
         TaskQueue.markResumable(false)
