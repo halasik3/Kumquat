@@ -8,8 +8,8 @@ The in-app updater only offers published version releases.
 
 ### New
 - **Saves** — keep a game's save the same in Eden, the native players and on your other devices. See every copy at a glance,
-  pick the one to keep, and it's copied everywhere (the old one is backed up first). After the first time, changes sync by
-  themselves while Saves is open.
+  pick the one to keep, and it's copied everywhere (the old one is backed up first). After the first time, a newer save goes
+  to the other copies by itself while Saves is open.
 - **Devices** — pair two devices on the same Wi-Fi, then send games and other files between them. Games can go straight into
   the right folder, and transfers pick up where they left off if the connection drops.
 - **Send** a game to another device right from its page in the Library.
@@ -21,8 +21,8 @@ The in-app updater only offers published version releases.
 - **New settings** — date and time format, compression and speed, file name style, vibration, and how updates install.
 
 ### Changed
-- File names keep the update and DLC count inside the brackets, so frontends like Cocoon recognise the game. Clean up offers
-  to rename older files.
+- File names keep the update and DLC count inside the brackets, so frontends like Cocoon recognise the game and scrape it
+  properly. Clean up offers to rename older files.
 - Convert files remembers the folder you picked.
 - Kumquat starts faster.
 
