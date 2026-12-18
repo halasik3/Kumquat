@@ -30,7 +30,7 @@ class ForkList(val key: String, val label: String, val url: String, val builtIn:
     fun load(ctx: Context): Map<String, GameList.Game> {
         games?.let { return it }
         val m = cache(ctx).takeIf { it.isFile }?.readLines().orEmpty().filter { it.isNotBlank() && !it.startsWith("#") }.map { it.split('\t') }
-            .filter { it.size >= 3 }.associate { c -> c[0].lowercase() to GameList.Game(c[1], c[2], c.getOrElse(3) { "" }) }
+            .filter { it.size >= 3 }.associate { c -> c[0].lowercase() to GameList.Game(c[1], c[2], c.getOrElse(3) { "" }) }.withProgramAliases()
         games = m
         _status.value = _status.value.copy(games = m.size, checked = prefs(ctx).getLong("checked", 0))
         return m

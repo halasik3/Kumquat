@@ -2520,4 +2520,5 @@
     <string name="fork_add_it">Add</string>
     <string name="work_dumps_inside">%1$s isn\'t a game dump itself: found %2$d inside (%3$s). Each becomes its own .nup.</string>
     <string name="fork_update_all">Update all lists</string>
+    <string name="fork_experimental">experimental</string>
 </resources>

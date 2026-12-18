@@ -1367,4 +1367,5 @@
     <string name="fork_add_it">新增</string>
     <string name="work_dumps_inside">%1$s 本身不是遊戲轉儲：在其中找到 %2$d 個（%3$s）。每個都會成為單獨的 .nup。</string>
     <string name="fork_update_all">更新所有清單</string>
+    <string name="fork_experimental">實驗性</string>
 </resources>

@@ -1381,4 +1381,5 @@
     <string name="fork_add_it">Añadir</string>
     <string name="work_dumps_inside">%1$s no es un volcado de juego: se encontraron %2$d dentro (%3$s). Cada uno será su propio .nup.</string>
     <string name="fork_update_all">Actualizar todas las listas</string>
+    <string name="fork_experimental">experimental</string>
 </resources>

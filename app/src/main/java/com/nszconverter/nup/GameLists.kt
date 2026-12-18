@@ -84,6 +84,13 @@ object GameLists {
         return if (r.any { it == null }) null else r.first()
     }
 
+    /** An enabled fork listing it as experimental (its label), when Banana Native doesn't have it. */
+    fun experimentalFork(ctx: Context, appId: String): String? {
+        val id = appId.trim().lowercase()
+        if (id in banana.load(ctx)) return null
+        return ForkLists.enabled(ctx).firstOrNull { it.load(ctx)[id]?.status == "Experimental" }?.label
+    }
+
     /** Experimental: a Switch 2 game Banana Native has a game profile for but hasn't verified. */
     fun experimental(ctx: Context, appId: String): Boolean {
         val id = appId.trim().lowercase()
@@ -229,7 +236,7 @@ class GameList(
         .filter { it.isNotBlank() && !it.startsWith("#") }
         .map { it.split('\t') }
         .filter { it.size >= 3 && it[0].lowercase().startsWith(titlePrefix) }
-        .associate { c -> c[0].lowercase() to Game(c[1], c[2], c.getOrElse(3) { "" }) }
+        .associate { c -> c[0].lowercase() to Game(c[1], c[2], c.getOrElse(3) { "" }) }.withProgramAliases()
 
     fun load(ctx: Context): Map<String, Game> {
         games?.let { return it }
@@ -315,3 +322,20 @@ class GameList(
     }
 
 }
+
+/**
+ * A list may name a game by one of its programs (a Switch 2 Edition's Switch 2 code: …8001) while Kumquat names
+ * games by their application ID (…8000). Each such entry also answers to the application ID, unless the list has that one too.
+ */
+fun Map<String, GameList.Game>.withProgramAliases(): Map<String, GameList.Game> {
+    val out = LinkedHashMap(this)
+    for ((k, g) in this) {
+        if (k.length != 16) continue
+        val low = k.takeLast(3)
+        if (low == "000" || !low.startsWith("00")) continue          // program index 1–F only (not DLC IDs)
+        val app = k.dropLast(3) + "000"
+        if (app !in out) out[app] = g
+    }
+    return out
+}
+

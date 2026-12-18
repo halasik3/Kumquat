@@ -97,6 +97,8 @@ data class LibGame(
     val modified: Long = 0,
     /** The same game's other files (another format or copy), shown on this one's tile and page. */
     val files: List<LibGame> = emptyList(),
+    /** The fork it plays (or is experimental) in, when that's a fork rather than Peanuts / Banana Native. */
+    val fork: String? = null,
 ) {
     /** This file and the game's others: the .nup first, then .nsz, then game files. */
     val all get() = listOf(this) + files
@@ -162,13 +164,24 @@ class LibraryViewModel(app: android.app.Application) : androidx.lifecycle.Androi
 
     private fun storageOf(p: String) = if (p.startsWith("/storage/emulated/")) "Phone storage" else "SD card"
 
-    private fun native(app: String, ver: Long, disp: String): Pair<String, String?> {
+    /** "v65536" stands in when a file names no version text: not a version text to compare with a list (same as the badge). */
+    private fun realDisp(d: String) = d.takeIf { it.isNotEmpty() && !it.removePrefix("v").all(Char::isDigit) }
+
+    private fun native(app: String, ver: Long, disp0: String): Pair<String, String?> {
+        val disp = realDisp(disp0).orEmpty()
         val listed = GameLists.listed(ctx, app)
         return when {
             listed -> GameLists.mismatch(ctx, app, ver.takeIf { it > 0 }, disp.ifEmpty { null })?.let { "mismatch" to it } ?: ("supported" to null)
             GameLists.experimental(ctx, app) -> "experimental" to null
             else -> "unsupported" to null
         }
+    }
+
+    /** The fork behind [native]'s answer, if it's a fork's (null: Peanuts / Banana Native's own list). */
+    private fun forkOf(app: String, ver: Long, disp: String, native: String): String? = when (native) {
+        "supported" -> GameLists.forkCovering(ctx, app, ver.takeIf { it > 0 }, realDisp(disp))
+        "experimental" -> GameLists.experimentalFork(ctx, app)
+        else -> null
     }
 
     private fun scan(): List<LibGame> {
@@ -204,7 +217,7 @@ class LibraryViewModel(app: android.app.Application) : androidx.lifecycle.Androi
             val (nat, note) = if (app.isEmpty()) "unsupported" to null else native(app, ver, disp)
             out += LibGame(f.absolutePath, "nup", r.optString("name").ifEmpty { f.nameWithoutExtension }, app, disp, ver,
                 pk.count { it.getInt("kind") == 2 }, f.length(), comp, nat, note, storageOf(f.absolutePath), f.parentFile?.name.orEmpty(),
-                indexed = com.nszconverter.nup.Kmaps.has(ctx, app, ver), modified = f.lastModified())
+                indexed = com.nszconverter.nup.Kmaps.has(ctx, app, ver), modified = f.lastModified(), fork = forkOf(app, ver, disp, nat))
         }
         LibCache.save(ctx, seen)
         // .nsz / .xcz, and game files not built yet (.nsp / .xci): what's in each file (probed once, cached)
@@ -218,7 +231,7 @@ class LibraryViewModel(app: android.app.Application) : androidx.lifecycle.Androi
                 val fl = File(file)
                 out += LibGame(file, fl.extension.lowercase(), base.name.ifEmpty { fl.nameWithoutExtension }, base.appId.lowercase(), disp, upd?.version ?: 0L,
                     ts.filter { it.kind == 2 }.map { it.titleId }.distinct().size, fl.length(), "na", nat, note, storageOf(file), fl.parentFile?.name.orEmpty(),
-                    modified = fl.lastModified())
+                    modified = fl.lastModified(), fork = forkOf(base.appId.lowercase(), upd?.version ?: 0L, disp, nat))
             }
         // one tile per game: its .nup (else .nsz, else the game file with the newest update) leads, the rest go with it
         val rank = mapOf("nup" to 0, "nsz" to 1, "xcz" to 1, "nsp" to 2, "xci" to 2)
@@ -584,7 +597,7 @@ private fun InsideRow(label: String, info: String, indent: Boolean = false) {
 
 /** What a game plays in, in words. */
 private fun portWords(g: LibGame): String {
-    val port = if (g.appId.startsWith("04")) "Banana Native" else "Peanuts Native"
+    val port = g.fork ?: if (g.appId.startsWith("04")) "Banana Native" else "Peanuts Native"
     return when (g.native) {
         "supported" -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_plays_in, port)
         "mismatch" -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_profile_for, port, g.nativeNote ?: com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_another_version))

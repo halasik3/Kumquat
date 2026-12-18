@@ -1410,4 +1410,5 @@
     <string name="fork_add_it">Добавить</string>
     <string name="work_dumps_inside">%1$s — не дамп игры: внутри найдено %2$d (%3$s). Каждый станет отдельным .nup.</string>
     <string name="fork_update_all">Обновить все списки</string>
+    <string name="fork_experimental">экспериментально</string>
 </resources>
