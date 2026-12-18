@@ -327,6 +327,10 @@
     <string name="tools_nsz_separate_note">遊戲（已包含更新）為一個 .nsz，每個 DLC 各為一個 .nsz。無法單獨產生更新檔案：.nup 裡存的是已更新的遊戲，而不是更新本身。</string>
     <string name="tools_nsz_dlc_only">僅 DLC</string>
     <string name="tools_nsz_dlc_only_note">不包含遊戲：只產生 DLC 檔案，用於已安裝的遊戲。</string>
+    <string name="tools_nsz_orig_base">原始本體遊戲</string>
+    <string name="tools_nsz_orig_base_note">不產生包含更新的遊戲，而是原始本體遊戲（1.0 版），精確重建，以便在 Eden 中在其上安裝更新檔案。僅適用於保留了本體包、且在這支手機上製作的 .nup。尚未在 Eden 中測試。</string>
+    <string name="work_orig_base_no_base">%1$s 沒有保留本體包：無法從中重建原始本體。</string>
+    <string name="work_orig_base_no_gaps">%1$s：這支手機上沒有儲存本體遊戲的位元組（Kumquat 用本體檔案製作時會儲存），因此無法精確重建。</string>
     <string name="tools_its_files_uncompressed_in_base_updates">它的檔案，未壓縮，放在 base/ updates/ dlc/ 中——例如用於 mod。需要足夠存放所選部分的空間；新增遊戲 → 轉儲資料夾 可重新打包。</string>
     <string name="extract_which_parts">要寫出的部分</string>
     <string name="extract_base">本體遊戲</string>

@@ -98,6 +98,10 @@ data class NupUiState(
     val extractParts: Set<String> = setOf("base", "updates", "dlc"),
     /** Convert files → separate .nsz files: the DLC only, without the game. */
     val nszDlcOnly: Boolean = false,
+    /** Convert files → separate .nsz files: the original base game (rebuilt) instead of the game with its update. */
+    val nszOrigBase: Boolean = false,
+    /** Why that can't be done for the picked files (checked when it's switched on), or null. */
+    val nszOrigBaseIssue: String? = null,
     // 2. folder -> .nup
     val folder: String? = null,
     val folders: List<String> = emptyList(),
@@ -252,12 +256,29 @@ class NupViewModel @Inject constructor(
     }
 
     /** [split]: the game in one .nsz and each DLC in its own (else all in one file). */
-    private suspend fun makeEdenNsz(nup: File, nupDir: String, split: Boolean = false, outDirOverride: String? = null, dlcOnly: Boolean = false): Long {
+    private suspend fun makeEdenNsz(nup: File, nupDir: String, split: Boolean = false, outDirOverride: String? = null, dlcOnly: Boolean = false, origBase: Boolean = false): Long {
         val outDir = outDirOverride ?: com.nszconverter.util.GlobalFolders.nszOut(context, nupDir)
         val need = nszNeed(nup, dlcOnly)
         if (freeAt(outDir) < need) { log("⚠ No .nsz for Eden: about ${human(need)} free space needed, ${human(freeAt(outDir))} free.", Tr.s(R.string.work_no_nsz_for_eden_about_1, human(need), human(freeAt(outDir)))); return 0 }
         log("Making the .nsz for Eden from ${nup.name}…", Tr.s(R.string.work_making_the_nsz_for_eden_from, nup.name))
         val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 8)
+        if (origBase) {
+            // the original base game, rebuilt from the kept base package and this phone's saved base bytes; then the DLC on their own
+            withContext(Dispatchers.IO) { origBaseIssue(nup) }?.let { fail(it.first, it.second) }
+            val gaps = com.nszconverter.nup.BaseGaps.fileFor(context, withContext(Dispatchers.IO) { keptBaseId(nup) }!!)
+            val b = pyPoll { JSONObject(Python.getInstance().getModule("nup_to_nsz").callAttr("rebuild_base", nup.absolutePath, outDir, gaps.absolutePath, 18, threads, fileManager.keysFile().absolutePath).toString()) }
+            if (!b.optBoolean("ok")) error(b.optString("error"))
+            log("Folder: $outDir")
+            val names = (0 until b.getJSONArray("outputs").length()).map { b.getJSONArray("outputs").getString(it) }.toMutableList()
+            val hasDlc = withContext(Dispatchers.IO) { nszNeed(nup, true) > (64L shl 20) }
+            if (hasDlc) {
+                val d = pyPoll { JSONObject(Python.getInstance().getModule("nup_to_nsz").callAttr("convert", nup.absolutePath, outDir, 18, threads, fileManager.keysFile().absolutePath, true, true).toString()) }
+                if (d.optBoolean("ok")) d.optJSONArray("outputs")?.let { o -> for (i in 0 until o.length()) names += o.getString(i) }
+                else if (!d.optString("error").contains("no DLC")) error(d.optString("error"))
+            }
+            for (n in names) log("✓ $n · ${human(File(outDir, n).length())}")
+            return names.sumOf { File(outDir, it).length() }
+        }
         val r = pyPoll { JSONObject(Python.getInstance().getModule("nup_to_nsz").callAttr("convert", nup.absolutePath, outDir, 18, threads, fileManager.keysFile().absolutePath, split, dlcOnly).toString()) }
         if (!r.optBoolean("ok")) error(r.optString("error"))
         val outs = r.optJSONArray("outputs")
@@ -619,7 +640,30 @@ class NupViewModel @Inject constructor(
         }
         it.copy(convNupTo = m, toEdenOut = out)
     }
-    fun setNszDlcOnly(v: Boolean) = _state.update { it.copy(nszDlcOnly = v) }
+    fun setNszDlcOnly(v: Boolean) = _state.update { it.copy(nszDlcOnly = v, nszOrigBase = if (v) false else it.nszOrigBase) }
+
+    fun setNszOrigBase(v: Boolean) {
+        _state.update { it.copy(nszOrigBase = v, nszDlcOnly = if (v) false else it.nszDlcOnly, nszOrigBaseIssue = null) }
+        if (!v) return
+        viewModelScope.launch {
+            val issues = withContext(Dispatchers.IO) { _state.value.convFiles.filter { it.isNup }.mapNotNull { f -> origBaseIssue(File(f.path))?.second } }
+            _state.update { it.copy(nszOrigBaseIssue = issues.firstOrNull()) }
+        }
+    }
+
+    /** The base package's title id of a .nup that keeps one, or null. */
+    private fun keptBaseId(nup: File): String? = runCatching {
+        val a = JSONObject(Python.getInstance().getModule("nup_tools").callAttr("nup_contents", nup.absolutePath).toString()).getJSONArray("packages")
+        (0 until a.length()).map { a.getJSONObject(it) }.filter { it.getInt("kind") == 0 }.singleOrNull()?.getString("title_id")
+    }.getOrNull()
+
+    /** Why the original base can't be rebuilt from this .nup on this phone (English, shown), or null. */
+    private fun origBaseIssue(nup: File): Pair<String, String>? {
+        val id = keptBaseId(nup) ?: return "${nup.name} doesn't keep its base package: the original base can't be rebuilt from it." to Tr.s(R.string.work_orig_base_no_base, nup.name)
+        if (com.nszconverter.nup.BaseGaps.fileFor(context, id).length() <= 24)
+            return "${nup.name}: this phone has no saved bytes of the base game, so it can't be rebuilt exactly." to Tr.s(R.string.work_orig_base_no_gaps, nup.name)
+        return null
+    }
     fun toggleExtractPart(part: String) = _state.update { s ->
         s.copy(extractParts = if (part in s.extractParts) s.extractParts - part else s.extractParts + part)
     }
@@ -697,6 +741,7 @@ class NupViewModel @Inject constructor(
                 }
                 f.isNup -> launchTool(NupTool.TO_EDEN, "${file.name} → .nsz" + when {
                     st.convNupTo == "split" && st.nszDlcOnly -> " (DLC only)"
+                    st.convNupTo == "split" && st.nszOrigBase -> " (original base game)"
                     st.convNupTo == "split" -> " (separate files)"
                     else -> ""
                 }) {
@@ -708,7 +753,7 @@ class NupViewModel @Inject constructor(
                     val dir = sepOut ?: com.nszconverter.util.GlobalFolders.nszOut(context, out)
                     val need = nszNeed(file, dlcOnly)
                     if (freeAt(dir) in 0 until need) fail("Not enough free space in ${File(dir).name}: about ${human(need)} needed, ${human(freeAt(dir))} free.", Tr.s(R.string.work_not_enough_free_space_in_1, File(dir).name, human(need), human(freeAt(dir))))
-                    makeEdenNsz(file, out, split = split, outDirOverride = sepOut, dlcOnly = dlcOnly)
+                    makeEdenNsz(file, out, split = split, outDirOverride = sepOut, dlcOnly = dlcOnly, origBase = split && st.nszOrigBase)
                 }
                 toNup && f.game && !(ask(f) && f.path !in asNup.orEmpty()) ->
                     launchTool(NupTool.TO_EDEN, "${file.name} → .nup") {

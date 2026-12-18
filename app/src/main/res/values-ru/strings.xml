@@ -339,6 +339,10 @@
     <string name="tools_nsz_separate_note">Игра (с встроенным обновлением) в одном .nsz, а каждое DLC — в своём .nsz. Отдельный файл обновления сделать нельзя: в .nup хранится обновлённая игра, а не само обновление.</string>
     <string name="tools_nsz_dlc_only">Только DLC</string>
     <string name="tools_nsz_dlc_only_note">Без игры: только файлы DLC — для игры, которая уже установлена.</string>
+    <string name="tools_nsz_orig_base">Оригинальная базовая игра</string>
+    <string name="tools_nsz_orig_base_note">Вместо игры с обновлением: оригинальная базовая игра (версия 1.0), восстановленная точно, чтобы в Eden поверх неё можно было поставить файл обновления. Только для .nup, где сохранён базовый пакет, сделанного на этом телефоне. В Eden ещё не проверено.</string>
+    <string name="work_orig_base_no_base">В %1$s нет базового пакета: оригинальную базу из него не восстановить.</string>
+    <string name="work_orig_base_no_gaps">%1$s: на этом телефоне нет сохранённых байтов базовой игры (они сохраняются, когда Kumquat собирает из базового файла), поэтому точно восстановить её нельзя.</string>
     <string name="tools_its_files_uncompressed_in_base_updates">Его файлы, без сжатия, в base/ updates/ dlc/ — например, для модов. Нужно свободное место для выбранных частей; Добавить игры → Папка дампа упакует обратно.</string>
     <string name="extract_which_parts">Что записать</string>
     <string name="extract_base">Базовая игра</string>

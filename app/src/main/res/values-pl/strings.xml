@@ -339,6 +339,10 @@
     <string name="tools_nsz_separate_note">Gra (z wbudowaną aktualizacją) w jednym .nsz, a każde DLC we własnym .nsz. Osobnego pliku aktualizacji nie da się zrobić: .nup zawiera zaktualizowaną grę, a nie samą aktualizację.</string>
     <string name="tools_nsz_dlc_only">Tylko DLC</string>
     <string name="tools_nsz_dlc_only_note">Bez gry: tylko pliki DLC, dla gry, która jest już zainstalowana.</string>
+    <string name="tools_nsz_orig_base">Oryginalna gra podstawowa</string>
+    <string name="tools_nsz_orig_base_note">Zamiast gry z aktualizacją: oryginalna gra podstawowa (wersja 1.0), odtworzona dokładnie, żeby w Edenie dało się na nią wgrać plik aktualizacji. Tylko dla .nup, który zachował pakiet podstawowy, zrobionego na tym telefonie. Jeszcze niesprawdzone w Edenie.</string>
+    <string name="work_orig_base_no_base">%1$s nie zawiera pakietu podstawowego: nie da się z niego odtworzyć oryginalnej podstawy.</string>
+    <string name="work_orig_base_no_gaps">%1$s: ten telefon nie ma zapisanych bajtów gry podstawowej (zapisują się, gdy Kumquat buduje z pliku podstawowego), więc nie da się jej odtworzyć dokładnie.</string>
     <string name="tools_its_files_uncompressed_in_base_updates">Jego pliki, nieskompresowane, w base/ updates/ dlc/ — np. do modów. Potrzeba wolnego miejsca na wybrane części; Dodaj gry → Folder zrzutu pakuje je z powrotem.</string>
     <string name="extract_which_parts">Części do zapisania</string>
     <string name="extract_base">Gra podstawowa</string>

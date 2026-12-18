@@ -392,6 +392,18 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                                     Text(stringResource(R.string.tools_nsz_dlc_only_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
+                            Row(
+                                Modifier.fillMaxWidth().handheldClickable(MaterialTheme.shapes.medium, !st.busy) { vm.setNszOrigBase(!st.nszOrigBase) }.padding(vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Switch(checked = st.nszOrigBase, onCheckedChange = null, enabled = !st.busy)
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(stringResource(R.string.tools_nsz_orig_base), style = MaterialTheme.typography.titleSmall)
+                                    Text(stringResource(R.string.tools_nsz_orig_base_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    st.nszOrigBaseIssue?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = amber) }
+                                }
+                            }
                         }
                         if (st.convNupTo == "folder") {
                             Text(stringResource(R.string.tools_its_files_uncompressed_in_base_updates),

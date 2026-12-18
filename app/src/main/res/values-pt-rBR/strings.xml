@@ -331,6 +331,10 @@
     <string name="tools_nsz_separate_note">O jogo (com a atualização embutida) em um .nsz e cada DLC no seu próprio .nsz. Não dá para criar um arquivo de atualização separado: um .nup guarda o jogo atualizado, não a atualização.</string>
     <string name="tools_nsz_dlc_only">Só DLC</string>
     <string name="tools_nsz_dlc_only_note">Sem o jogo: só os arquivos de DLC, para um jogo que já está instalado.</string>
+    <string name="tools_nsz_orig_base">Jogo base original</string>
+    <string name="tools_nsz_orig_base_note">Em vez do jogo com a atualização: o jogo base original (versão 1.0), reconstruído exatamente, para pôr um arquivo de atualização por cima no Eden. Só para um .nup que manteve o pacote base, feito neste telefone. Ainda não testado no Eden.</string>
+    <string name="work_orig_base_no_base">%1$s não mantém o pacote base: a base original não pode ser reconstruída a partir dele.</string>
+    <string name="work_orig_base_no_gaps">%1$s: este telefone não tem os bytes do jogo base salvos (eles são salvos quando o Kumquat cria a partir do arquivo base), então não dá para reconstruí-lo exatamente.</string>
     <string name="tools_its_files_uncompressed_in_base_updates">Os arquivos dele, sem compressão, em base/ updates/ dlc/ — ex.: para mods. Precisa de espaço livre para as partes escolhidas; Adicionar jogos → Pasta de dump empacota de volta.</string>
     <string name="extract_which_parts">Partes a gravar</string>
     <string name="extract_base">Jogo base</string>

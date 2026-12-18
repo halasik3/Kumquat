@@ -729,6 +729,266 @@ def convert(path, out_dir, level=18, threads=4, keys_path="", split=False, dlc_o
     return {"outputs": outputs, "title": title, "update": disp if game["kind"] == F.KIND_UPDATE else "", "dlc": len(dlcs)}
 
 
+# ----------------------------------------------------------------- the original base game, put back together
+
+def _read_gaps(path):
+    """A saved-base-bytes file (KGAP0001, cpp nx_basemap.c nximport_make_gaps) -> (title id, [(start, end, bytes | None for zeros)])."""
+    with open(path, "rb") as f:
+        h = f.read(24)
+        if len(h) != 24 or h[:8] != b"KGAP0001":
+            raise RuntimeError("the saved base bytes are damaged")
+        tid, n = struct.unpack_from("<QQ", h, 8)
+        out = []
+        for _ in range(n):
+            r = f.read(17)
+            if len(r) != 17:
+                raise RuntimeError("the saved base bytes are cut short")
+            a, ln = struct.unpack_from("<QQ", r)
+            d = None
+            if r[16] == 1:
+                d = f.read(ln)
+                if len(d) != ln:
+                    raise RuntimeError("the saved base bytes are cut short")
+            elif r[16] != 0:
+                raise RuntimeError("the saved base bytes are damaged")
+            out.append((a, a + ln, d))
+    out.sort(key=lambda g: g[0])
+    return tid, out
+
+
+def _gap_read(gaps, off, n):
+    """n bytes from off, all of them inside saved gaps (else an error)."""
+    out = bytearray()
+    for a, b, d in gaps:
+        if b <= off or a >= off + n:
+            continue
+        lo, hi = max(a, off), min(b, off + n)
+        if lo != off + len(out):
+            break
+        out += d[lo - a:hi - a] if d is not None else bytes(hi - lo)
+    if len(out) != n:
+        raise RuntimeError("the saved base bytes don't cover the game's file tables")
+    return bytes(out)
+
+
+def _levels_size(img_size):
+    """Where the data starts in a RomFS section of an image this size, as _section_romfs lays it out."""
+    n = (img_size + IVFC_BLOCK - 1) // IVFC_BLOCK * 32          # level 5: a hash per data block
+    off = 0
+    for _ in range(5):
+        off += (n + IVFC_BLOCK - 1) // IVFC_BLOCK * IVFC_BLOCK if n else 0
+        n = (max(n, 1) + IVFC_BLOCK - 1) // IVFC_BLOCK * 32
+    return off
+
+
+def _romfs_end(gaps, data_off):
+    """Where the RomFS image that starts at data_off ends (its tables and file data; not the section's padding)."""
+    v = struct.unpack_from("<10Q", _gap_read(gaps, data_off, 0x50))
+    if v[0] != 0x50:
+        raise RuntimeError("no RomFS header where the game's data starts")
+    files = _romfs_files(gaps, data_off)
+    return max([data_off + max(v[1] + v[2], v[3] + v[4], v[5] + v[6], v[7] + v[8], 0x50)] + [o + n for _p, o, n in files])
+
+
+def _romfs_files(gaps, data_off):
+    """The RomFS's own tables, read from the saved bytes: [(path, absolute offset, size)]."""
+    hdr = _gap_read(gaps, data_off, 0x50)
+    v = struct.unpack_from("<10Q", hdr)
+    if v[0] != 0x50:
+        raise RuntimeError("no RomFS header where the game's data starts")
+    _hs, _dho, _dhs, dmo, dms, _fho, _fhs, fmo, fms, fdo = v
+    dmeta = _gap_read(gaps, data_off + dmo, dms)
+    fmeta = _gap_read(gaps, data_off + fmo, fms)
+    EMPTY = 0xFFFFFFFF
+    out = []
+
+    def walk_dir(off, path):
+        _par, _sib, child, file, _hs2, nl = struct.unpack_from("<6I", dmeta, off)
+        f = file
+        while f != EMPTY:
+            _fp, fsib, foff, fsize, _fh, fnl = struct.unpack_from("<IIQQII", fmeta, f)
+            name = fmeta[f + 0x20:f + 0x20 + fnl]
+            out.append((path + name, data_off + fdo + foff, fsize))
+            f = fsib
+        c = child
+        while c != EMPTY:
+            _p, csib, _c, _f, _h, cnl = struct.unpack_from("<6I", dmeta, c)
+            walk_dir(c, path + dmeta[c + 0x18:c + 0x18 + cnl] + b"/")
+            c = csib
+
+    walk_dir(0, b"")
+    return out
+
+
+def _tree_files(d, path=b"", out=None):
+    out = {} if out is None else out
+    for k in d.kids:
+        if isinstance(k, E.D):
+            _tree_files(k, path + k.name + b"/", out)
+        else:
+            out[path + k.name] = k
+    return out
+
+
+def _rebuilt_romfs(base, gaps):
+    """The base game's RomFS section rebuilt from its files in the .nup and the saved bytes:
+    (image Src from the data start on, data start, section end). Refused unless every byte is accounted for."""
+    if not gaps:
+        raise RuntimeError("no saved base bytes")
+    sec_end = max(b for _a, b, _d in gaps)
+    first = gaps[0][0]
+    if first > 0:
+        data_off = first                                         # hash levels not saved (large): the data starts at the first saved byte
+    else:
+        # levels saved: where the data starts, as the layout puts it for the image's size (the section's end first,
+        # then the image's own end once its header is found there)
+        data_off, size, tried = None, sec_end, set()
+        while True:
+            at = 0
+            for _ in range(8):
+                nxt = _levels_size(size - at)
+                if nxt == at:
+                    break
+                at = nxt
+            if at in tried:
+                raise RuntimeError("the game's data start couldn't be found: it can't be rebuilt exactly")
+            tried.add(at)
+            try:
+                size = _romfs_end(gaps, at)
+            except RuntimeError:
+                raise RuntimeError("the game's data start couldn't be found: it can't be rebuilt exactly")
+            if _levels_size(size - at) == at:
+                data_off = at
+                break
+    files = _romfs_files(gaps, data_off)
+    rom_end = _romfs_end(gaps, data_off)
+    have = _tree_files(base["romfs"])
+    if len(have) != len(files):
+        raise RuntimeError(f"the base package holds {len(have)} files, the game's tables list {len(files)}")
+    placed = []
+    for path, off, size in files:
+        fl = have.get(path)
+        if fl is None:
+            raise RuntimeError(f"{path.decode('utf-8', 'replace')} isn't in the base package")
+        if fl.size != size:
+            raise RuntimeError(f"{path.decode('utf-8', 'replace')}: {fl.size} bytes in the .nup, {size} in the game's tables")
+        placed.append((off, size, fl))
+    placed.sort(key=lambda t: t[0])
+    end = max([rom_end] + [o + n for o, n, _f in placed])
+    img = Src()
+    pos = data_off
+    gi = 0
+
+    def fill(upto):
+        nonlocal pos, gi
+        while pos < upto:
+            while gi < len(gaps) and gaps[gi][1] <= pos:
+                gi += 1
+            if gi >= len(gaps) or gaps[gi][0] > pos:
+                raise RuntimeError(f"bytes at {pos:#x} of the base game are neither a file nor saved: it can't be rebuilt exactly")
+            a, b, d = gaps[gi]
+            hi = min(b, upto)
+            if d is None:
+                img.add_zero(hi - pos)
+            else:
+                img.add_bytes(d[pos - a:hi - a])
+            pos = hi
+
+    for off, size, fl in placed:
+        if off < pos:
+            raise RuntimeError("two files of the base game overlap")
+        fill(off)
+        img.add_file(fl)
+        pos = off + size
+    fill(end)
+    return img, data_off, end
+
+
+@T._result
+def rebuild_base(path, out_dir, gaps_path, level=18, threads=4, keys_path=""):
+    """The original base game of a .nup that kept its base package, put back together with the bytes saved when
+    Kumquat had the base file (gaps_path): the same game data byte for byte, so an update file applies to it, in a
+    new .nsz (Nintendo's signed headers and ticket aren't kept anywhere, so the wrapper is Kumquat's own)."""
+    hk = _header_key(keys_path)
+    _s, pkgs = E._load(path)
+    bases = [p for p in pkgs if p["kind"] == F.KIND_BASE]
+    if len(bases) != 1:
+        raise RuntimeError("this .nup doesn't keep one base package (Keep the base package)")
+    base = bases[0]
+    if base["romfs"] is None:
+        raise RuntimeError("the base package has no RomFS")
+    tid, gaps = _read_gaps(gaps_path)
+    if tid != base["title_id"]:
+        raise RuntimeError("the saved base bytes are of another game")
+    img, data_off, end = _rebuilt_romfs(base, gaps)
+    app_id, nacp, s0, exe_fsh, ctl_root = _game_job(base, hk)
+    title = _clean(_title(nacp, _meta(base)) or f"{app_id:016X}")
+    name = f"{title} [{app_id:016X}][v0] (base game).nsz"
+    os.makedirs(out_dir, exist_ok=True)
+    total = 2 * img.size + s0.size
+    done = [0]
+    label = [""]
+
+    def progress(n):
+        done[0] += n
+        T._set("convert", min(done[0], total), total, label[0])
+
+    try:
+        label[0] = "Hashing the base game"
+        s1, rom_fsh = _section_romfs(img, progress)
+        at = struct.unpack_from("<Q", rom_fsh, 0x8 + 0x10 + 5 * 0x18)[0]
+        if at != data_off:
+            raise RuntimeError("the hash layout came out different from the game's: it can't be rebuilt exactly")
+        if gaps[0][0] == 0:                                      # the original hash levels were saved: they must come out the same
+            want = _gap_read(gaps, 0, data_off)
+            got = bytearray()
+            for c in s1.chunks():
+                got += c
+                if len(got) >= data_off:
+                    break
+            if bytes(got[:data_off]) != want:
+                raise RuntimeError("the rebuilt data's hashes differ from the game's own: it can't be rebuilt exactly")
+        prog = NcaPlan(NCA_PROGRAM, app_id, [(s0, exe_fsh), (s1, rom_fsh)], hk)
+        ctl = NcaPlan(NCA_CONTROL, app_id, [_section_romfs(_romfs(ctl_root), lambda n: None)], hk)
+        got = {}
+
+        def w_prog(out):
+            label[0] = "Writing the base game"
+            sha, n = _write_ncz(prog, out, level, threads, progress)
+            got["prog"] = (sha, prog.size)
+            return sha[:16].hex() + ".ncz", n
+
+        def w_ctl(out):
+            at2 = out.tell()
+            sha = _write_nca(ctl, out, lambda n: None)
+            got["ctl"] = (sha, ctl.size)
+            return sha[:16].hex() + ".nca", out.tell() - at2
+
+        def w_meta(out):
+            ext = struct.pack("<QII", app_id | 0x800, 0, 0)
+            cn = _cnmt(app_id, 0, 0x80, ext, [
+                (got["prog"][0], got["prog"][0][:16], got["prog"][1], CNMT_PROGRAM),
+                (got["ctl"][0], got["ctl"][0][:16], got["ctl"][1], CNMT_CONTROL)])
+            body, fsh = _section_pfs0(_pfs0([(f"Application_{app_id:016x}.cnmt", cn)]))
+            s = Src()
+            s.add_bytes(body)
+            mp = NcaPlan(NCA_META, app_id, [(s, fsh)], hk)
+            at2 = out.tell()
+            sha = _write_nca(mp, out, lambda n: None)
+            return sha[:16].hex() + ".cnmt.nca", out.tell() - at2
+
+        _write_container(os.path.join(out_dir, name), [("0" * 32 + ".ncz", w_prog), ("0" * 32 + ".nca", w_ctl), ("0" * 32 + ".cnmt.nca", w_meta)])
+    except BaseException:
+        try:
+            os.remove(os.path.join(out_dir, name + ".part"))
+        except OSError:
+            pass
+        raise
+    finally:
+        _close_fds()
+    return {"outputs": [name], "title": title}
+
+
 def describe(path):
     """What converting would make: {ok, title, update, dlc, has_game}."""
     try:

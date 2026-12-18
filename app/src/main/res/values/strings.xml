@@ -697,6 +697,14 @@
     <string name="tools_nsz_dlc_only">DLC only</string>
     <!-- where: Repack → Convert files · under that switch -->
     <string name="tools_nsz_dlc_only_note">Leave the game out: only the DLC files, for a game that\'s already installed.</string>
+    <!-- where: Repack → Convert files · switch under Separate .nsz files -->
+    <string name="tools_nsz_orig_base">Original base game</string>
+    <!-- where: Repack → Convert files · under that switch -->
+    <string name="tools_nsz_orig_base_note">Instead of the game with its update: the original base game (version 1.0), rebuilt exactly, so an update file can go on top in Eden. Only for a .nup that kept its base package, made on this phone. Not yet tried in Eden.</string>
+    <!-- where: Repack → Convert files · under that switch, and the job's error -->
+    <string name="work_orig_base_no_base">%1$s doesn\'t keep its base package: the original base can\'t be rebuilt from it.</string>
+    <!-- where: Repack → Convert files · under that switch, and the job's error -->
+    <string name="work_orig_base_no_gaps">%1$s: this phone has no saved bytes of the base game (they\'re saved when Kumquat builds from the base file), so it can\'t be rebuilt exactly.</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
     <string name="tools_its_files_uncompressed_in_base_updates">Its files, uncompressed, in base/ updates/ dlc/ — e.g. for mods. Needs free space for the parts you pick; Add games → Dump folder packs it back.</string>
     <!-- where: Repack → Convert files, a .nup to a folder -->

@@ -11,6 +11,12 @@ The in-app updater only offers published version releases.
   their total. They're never ticked by themselves; ticked, the base is removed from the `.nup` (the update in it is the whole
   game, so it plays the same; only version 1.0 can't be played from it any more).
 
+- Convert files → Separate .nsz files → **Original base game**: for a `.nup` that kept its base package, the original
+  base game (version 1.0) instead of the game with its update, rebuilt byte for byte from the `.nup` and the base bytes
+  Kumquat saved when it built from the base file, so a real update file can go on top in Eden. Only on the phone that
+  built the `.nup`; anything that isn't exact is refused. Nintendo's signed headers and ticket aren't kept anywhere, so
+  the file's wrapper is Kumquat's own. Not yet tried in Eden.
+
 ### Changed
 - **Keep the base package** says what it costs (about the game's size again) and where to remove it later.
 
