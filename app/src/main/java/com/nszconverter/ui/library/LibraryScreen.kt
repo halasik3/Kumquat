@@ -286,7 +286,7 @@ fun LibraryScreen(padding: PaddingValues, onEdit: () -> Unit, onCompress: () -> 
                         androidx.compose.material3.IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
                             androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Search, stringResource(R.string.ui_search)) }
                         androidx.compose.material3.IconButton(onClick = onSaves) {
-                            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.SaveAs, stringResource(R.string.saves_title)) }
+                            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Save, stringResource(R.string.saves_title)) }
                         SortMenu(sort) { sort = it }
                         if (!st.loading) androidx.compose.material3.IconButton(onClick = vm::load) {
                             androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Refresh, stringResource(R.string.ui_refresh)) }

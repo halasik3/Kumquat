@@ -361,11 +361,13 @@ class EdenSource @Inject constructor(
             val rel = relInApp(sd)
             if (rel != null) treeFs.walk(rootId, *rel.split('/').filter { it.isNotEmpty() }.toTypedArray())?.let { d -> under(treeFs, d.id, label, tree)?.let { return@runCatching it } }
             else if (java.io.File(sd).isDirectory) under(FileFs(), java.io.File(sd).absolutePath, sd, null)?.let { return@runCatching it }
+            Unit
         }
         cfg?.nand?.let { n ->
             val rel = relInApp(n)
             if (rel != null) treeFs.walk(rootId, *rel.split('/').filter { it.isNotEmpty() }.toTypedArray())?.let { d -> under(treeFs, d.id, label, tree)?.let { return@runCatching it } }
             else if (java.io.File(n).isDirectory) under(FileFs(), java.io.File(n).absolutePath, n, null)?.let { return@runCatching it }
+            Unit
         }
         under(treeFs, rootId, label, tree) ?: treeFs.walk(rootId, "nand")?.let { under(treeFs, it.id, label, tree) }
     }.getOrNull()
