@@ -4,71 +4,43 @@ A release is published from GitHub → Actions → Build APK → Run workflow (o
 Every push to the development branch also updates the rolling `latest` pre-release: test builds, installed by hand.
 The in-app updater only offers published version releases.
 
-## [Unreleased]
-- **Unfinished transfers** are deleted after 24 hours without a resume (1 hour / 24 hours / 7 days under Devices › Receiving options), checked at start and on the Devices screen; Clean up lists them too.
-- **Transfers resume:** data goes in 64 MB pieces, each checked and saved as it arrives; if the connection drops, what arrived is kept, the sender reconnects by itself for up to 10 minutes and continues where it stopped (no re-reading or combining afterwards). Stop / Resume on the sending side, Delete partial file on the receiving side; a resumed send goes to the same place without asking again.
-- **Index sync** (automatic) now runs whenever a paired device is reachable — any screen, or the background with Always — not only on the Devices screen; again at most every 30 minutes.
-- **Reachable for paired devices** (Devices › Receiving options): only on Devices and Saves, while Kumquat is open (default: send and pairing requests pop up on any screen), or always (background, with a notification; requests arrive as notifications). Saves still sync only while Saves is open on both.
-- **Faster:** Saves copies and fingerprints only save files that changed since it last looked (Eden's folders are listed once per read); transfers reuse their buffers and read the next piece while sending the current one (writing and checking happen beside receiving); Python starts in the background, so the first screen doesn't wait for it; game icons in memory are capped; the Saves list is merged only when something changed; indexes are streamed, not loaded whole.
-- **Saves, one list:** one card per game with every copy of its save (Eden and native here and on each paired device); a coloured letter per copy (same letter = identical save); Use this one puts that copy everywhere (backups first). Setup, sync options and the log fold away.
-- **Devices redesigned:** this device with its name, visibility and address; paired devices as cards with Send games / Other files / Folder (index sync and Forget in a menu); nearby devices to pair; transfers with the game's artwork, percent, speed and time left; receiving options folded away.
-- **Fixed (saves between devices):** a save without a device save going into Eden no longer fails after writing (only the parts it has are checked); the sync record is what the device holds afterwards, so a kept device save no longer makes the next compare send it back; when Eden and native differ on a device nothing is guessed from dates — Send Eden's / Send native's there, and the other device waits for a choice; a clear reason when a game's save here is only in Banana's backups.
-- **Fixed:** Devices › Replace keeps the old file until the new one is in place; Title-only file names: a taken name is replaced once the new file is complete, or gets a number (your choice) instead of being skipped or silently overwritten; Kumquat trash sits at the top of the real storage; labels for index sync and "not seen" say what actually happens.
-- **Artwork:** Send games shows the library as artwork tiles to tick; every save card in Saves shows the game's artwork, and a paired device sends its artwork along for games this one hasn't seen.
-- **Saves:** "In sync" now only means the same files on both sides (dates can still differ, e.g. copies made before file dates were kept). Saves that differ but where neither side changed since the last sync were wrongly shown as in sync; they now say so and offer both Keep buttons.
-- **Fixed:** Settings › Compression level now applies to every .nsz (Convert to .nsz, separate files, Original base game used 18 regardless).
-- **New choices** (each default is the old behaviour): .nup compression level; threads (Auto or a number); file name style (detailed / with title ID / title only; other styles stay recognised); Clean up: delete for good or move to Kumquat trash (emptied on the Clean up screen), and whether suggestions come ticked; vibration when a job finishes; updates: install by itself (straight to Android's installer, no Kumquat popups) / ask first / only when I check; save backups kept per game (3 / 10 / 30 / all); from paired devices: ask where to save or games straight into game folders; a received file whose name exists: keep both / replace / skip; index sync automatic or by hand.
-- **Saves:** after a sync only the games it touched are read again, not the whole list.
-- **Saves from other devices go to:** where the game already is (default; a game new on that device goes into every app set up there), Eden only, native player only, or both.
-- **Sync all missing:** two buttons in Saves — on this device (Eden ↔ native) and with each paired device — copy every save that exists on one side only and was never synced. Deleted saves, open games and Banana's import .zips are left out.
-- **Saves between devices:** with Saves open on two paired devices, each game shows this device's save next to the other's. The first sync of a game is your choice (Keep this device's / Keep Thor's); after that, a save changed on one side only goes over by itself. Each device counts its own save after its Eden ↔ native sync; the replaced save is always backed up first on the device that gets the new one. A deleted save is never passed on.
-- **Sync by itself** switch in Saves (on by default): off, every sync — on this device and with paired devices — waits for a tap; a device with it off also refuses automatic saves from others.
-- **Send games from the Library:** a Send button on each game's files, and Send games on the Devices screen; the other device can save each file into its own game folder (Switch 1 / Switch 2 / Eden).
-- **Devices** (Library, top bar): Kumquats on the same Wi-Fi find each other. Pair once by checking the same 6-digit code on both; after that only paired devices can connect, and everything between them is encrypted. Send files or a whole folder (e.g. an extracted game); the other device asks where to save it (its game folders, Extracted files, Download/Kumquat, or a folder picked then) and checks every file as it arrives. Indexes sync by themselves while both screens are open (only ever added). Transfers keep going with the screen off. Pair by address when the network hides devices from each other.
-- **Clean up** offers to rename .nup/.nsz files that have the old "+ 3 DLCs" ending (ticked, nothing else changes).
-- **Date and time format** (Settings › Appearance): System (your phone's region and 24-hour switch), 31.12.2026, 31/12/2026, 31-12-2026, 12/31/2026, 2026-12-31, 2026/12/31, 2026.12.31; 24- or 12-hour time. Used in Saves, History, Library and task cards. "just now" and "min ago" are translated now.
-- **Names:** the DLC count now sits inside the brackets — `Title (game + update 1.5.0 + 3 DLCs).nup`, `Title (3 DLCs).nup`, and the same for .nsz — so frontends that scrape by title (Cocoon) find the game. Edit offers to rename .nup files that have the old "+ 3 DLCs" ending (in Peanuts, add the file as the game again after renaming).
+## [1.5.0] — 2026-12-18
 
-### Added
-- **Saves** (Library, top bar): a game's save kept the same in Eden and the native players. Peanuts' and cherry-native's
-  saves folder (Settings › Library › Saves, picked once in Kumquat too) is read and written directly; Banana Native's saves
-  through its Back up saves, and Eden's go to it as a .zip for Import save…. The first sync of each game is always chosen
-  by hand (times and sizes shown as hints); after that a save that changed on one side only goes by itself, only while
-  the Saves screen is open. Both changed: you choose. A save that disappeared is never passed on. The replaced save is
-  always backed up first (Documents/Kumquat/save-backups, the newest 10 of each game), and nothing is written while the
-  native player has the game open or hasn't finished a restore. Not yet tried on a device.
-  Save times are the files' own (Eden's read through its folder access, and kept on every copy), not when Kumquat read them.
-- Clean up lists base packages kept in `.nup` files (**Keep the base package**) with the space each takes, and a line with
-  their total. They're never ticked by themselves; ticked, the base is removed from the `.nup` (the update in it is the whole
-  game, so it plays the same; only version 1.0 can't be played from it any more).
-
-- Convert files → Separate .nsz files → **Original base game**: for a `.nup` that kept its base package, the original
-  base game (version 1.0) instead of the game with its update, rebuilt byte for byte from the `.nup` and the base bytes
-  Kumquat saved when it built from the base file, so a real update file can go on top in Eden. Only on the phone that
-  built the `.nup`; anything that isn't exact is refused. Nintendo's signed headers and ticket aren't kept anywhere, so
-  the file's wrapper is Kumquat's own. Not yet tried in Eden.
+### New
+- **Saves** (Library, top bar): one card per game with every copy of its save — Eden and the native player on this device, and on
+  your paired devices. Copies with the same letter are the same save; **Use this one** puts a copy everywhere. The first sync of a
+  game is always your choice; after that, a save changed in one place only syncs by itself while Saves is open (**Sync by itself**,
+  can be turned off). A deleted save is never passed on, nothing is written while the game is open, and every replaced copy is
+  backed up first (`Documents/Kumquat/save-backups`). Peanuts Native and cherry-native: their saves folder directly; Banana Native:
+  through its **Back up saves** and a `.zip` for its **Import save…**. **Sync all missing** copies saves that exist in one place only.
+- **Devices** (Library, top bar): pair two devices on the same Wi-Fi by comparing a 6-digit code; after that only they can connect,
+  and the link is encrypted. Send games from your library — the other device can put each straight into its own game folder — or any
+  files and folders. Transfers resume after a dropped connection; unfinished ones are deleted after 24 hours. Indexes sync between
+  paired devices by themselves. Reachable only on Devices and Saves, while Kumquat is open (default), or always in the background.
+- **Send** on each file of a game's page in the Library.
+- Convert files → Separate .nsz files → **Original base game**: for a `.nup` that kept its base package, the original base game
+  (version 1.0), rebuilt byte for byte, so a real update file can go on top in Eden. Only on the device that built the `.nup`.
+  Not yet tried in Eden.
+- Convert files → Separate .nsz files → **DLC only**: only the DLC, for a game that's already installed.
+- **Clean up** also lists base packages kept in `.nup` files (with their size), unfinished transfers, and files with old-style
+  names to rename. Removed files can go to **Kumquat trash** instead of being deleted.
+- **Settings:** date and time format; `.nup` compression level; threads; the style of new file names (detailed, with the title ID,
+  or the title only); Clean up's trash and ticking; vibration when a job finishes; updates — install by themselves (straight to
+  Android's install screen), ask first, or only when you check.
 
 ### Changed
-- **Keep the base package** says what it costs (about the game's size again) and where to remove it later.
-
-## [1.4.2] — 2026-12-16
+- **File names:** the DLC count sits inside the brackets — `Title (game + update 1.5.0 + 3 DLCs).nup` — so frontends that look
+  games up by title (e.g. Cocoon) find them. A `.nsz` made from a `.nup` is named "(game + update x)", not "(Update x)", since it's
+  the whole game. Clean up and Edit offer to rename older files; after renaming a `.nup`, add the game in Peanuts again.
+- Convert files remembers the output folder you pick.
+- **Keep the base package** says what it costs and where to remove it later.
+- Kumquat starts faster.
 
 ### Fixed
-- A `.nsz` from a `.nup`: free space is checked in the folder the files really go to, and for DLC only, against the DLC's
-  size, not the whole game's. The Queue says "(DLC only)" for those jobs.
-- Convert files: the **Extracted files folder** was skipped when the files were picked after choosing "A folder", or when
-  the output had been set before. It's now used for a `.nup` going to a folder, and for **separate .nsz files** too, unless you
-  picked an output folder by hand.
-- The job log of a `.nsz` for Eden names the folder the files went to.
-- A `.nsz` made from a `.nup` was named "(Update x.y.z)", though it is the whole game with that update built in, not the
-  update. It's now named "(game + update x.y.z)". New `.nup` files are named that way too; a `.nup` named the old way
-  ("(Update x.y.z)") isn't flagged as misnamed.
-
-### Added
-- Convert files → Separate .nsz files: a **DLC only** switch, for a game that's already installed: only the DLC files,
-  without writing the game again.
-- Convert files remembers the output folder you pick: for a `.nup` to a folder or separate files it becomes the
-  **Extracted files folder** (the same one as in setup); for anything else, the folder Convert files starts in next time.
+- Settings › Compression level now applies to every `.nsz`; Convert to .nsz used 18 regardless.
+- A `.nsz` from a `.nup`: free space is checked in the folder the files really go to, and only for the DLC's size with DLC only.
+- Convert files skipped the **Extracted files folder** in some cases.
+- "just now" and "min ago" weren't translated.
 
 ## [1.4.1] — 2026-12-16
 

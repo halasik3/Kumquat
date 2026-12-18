@@ -163,6 +163,34 @@ DLC still installed in Eden that you have as files, and Eden updates / DLC of ga
 come pre-ticked, risky ones explain why. A base game file is never pre-ticked. Update files you keep stay unticked. Nothing is
 deleted until you confirm.
 
+## Saves
+
+**Saves** shows each game once, with every copy of its save: Eden and the native player on this device, and the same on each paired
+device that has Saves open. Copies with the same letter are identical; dates are hints only (a copy can carry the date it was made).
+
+- **The first sync of a game** is always chosen by hand. After that, when only one copy changed since the last sync, it goes to the
+  others by itself — only while Saves is open, and only if **Sync by itself** is on.
+- **Use this one** makes a copy the save everywhere: this device's other app and every paired device with a different copy.
+- **Never passed on:** a deleted save, or any write while the game is open or the native player is busy with that save.
+- **Backups:** every replaced copy is backed up first, in `Documents/Kumquat/save-backups` (the newest 3 / 10 / 30 / all per game).
+- **Peanuts Native / cherry-native:** set the same saves folder as theirs (**Settings › Library › Saves**). **Banana Native** has no
+  shared folder: Kumquat reads its **Back up saves**, and a save for it becomes a `.zip` in `Documents/Kumquat/save-imports` for its
+  **Import save…**.
+- **Saves from other devices go to:** where the game already is (default), Eden only, the native player only, or both.
+
+## Devices
+
+Two devices with Kumquat on the same Wi-Fi find each other. **Pair** once: both show a 6-digit code; tap **Codes match** on both if
+they're the same. After that only paired devices can connect, and everything between them is encrypted (P-256 keys, AES-GCM).
+
+- **Reachable:** only on Devices and Saves, while Kumquat is open (default), or always (in the background, with a notification).
+- **Sending:** **Send games** (your library as artwork tiles), other files, or a folder. The other side asks where to save — or, with
+  **Games into game folders**, puts each into its own game folder (Switch 1 / Switch 2 `.nup`, `.nsz` for Eden) without asking.
+- **Resuming:** data goes in 64 MB pieces, each checked as it arrives. If the connection drops, the sender reconnects by itself for up
+  to 10 minutes and continues; **Resume** later, or send the same files again. Unfinished transfers are deleted after 24 hours
+  (1 hour / 7 days in the options) and listed in Clean up.
+- **Indexes** sync between paired devices by themselves (only ever added). The saved base-game layouts stay on the device that made them.
+
 ## Where Kumquat keeps things
 
 | What | Where |
@@ -172,6 +200,8 @@ deleted until you confirm.
 | Logs (Repacks, Clean up) | inside the app; **Queue → Repacks / Clean up** to view, share or save |
 | DLC names | inside the app, looked up once each (see Permissions) |
 | `prod.keys`, `title.keys` | inside the app only |
+| Save backups, save imports | `Documents/Kumquat/save-backups`, `Documents/Kumquat/save-imports` |
+| Paired devices, this device's key | inside the app only |
 | Base game layouts (see [Updates without the base file](#updates-without-the-base-file)) | inside the app |
 
 ## Permissions
@@ -181,7 +211,8 @@ deleted until you confirm.
 | All files access | to read and write game files where they are: `.nup` files are written and edited in place, Clean up deletes duplicates, and your folders are searched |
 | Notifications | the Queue's progress, and when a job finishes |
 | Install apps | only for updates: Android asks you to confirm each one |
-| Internet | to refresh the Peanuts Native / Banana Native game lists, check for updates, and download a small list of DLC names (weekly; no title ids are sent) — off in **Settings → Game lists**. Nothing else leaves the phone |
+| Internet | to refresh the Peanuts Native / Banana Native game lists, check for updates, and download a small list of DLC names (weekly; no title ids are sent) — off in **Settings → Game lists**. **Devices** talks only to your paired devices on your own network |
+| Wi-Fi state, network service discovery | **Devices**: to find other Kumquats on the same Wi-Fi and keep Wi-Fi awake during a transfer |
 
 ## Testing in detail
 

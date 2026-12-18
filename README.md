@@ -38,6 +38,8 @@ the format of the app you play it in: `.nup` for Peanuts Native and Banana Nativ
 - **A tidier library.** One file per game. Finished a game? Delete one file. **Clean up** finds what's left over.
 - **Eden to native in a few taps.** Updates and DLC installed in Eden are packed together with the game's base file into one `.nup` — one game or your whole library.
 - **Change versions later.** Put in a newer update, or go back to the one a native port supports — usually without the base game file.
+- **Saves everywhere.** One save, kept the same in Eden and the native players, and across your devices.
+- **Your devices together.** Pair two devices over Wi-Fi once, then send games between them — straight into the right game folder, resuming if the connection drops.
 
 Everything happens on your phone, no PC needed. (The name: a kumquat is the citrus you eat in one
 bite, peel and all.)
@@ -77,7 +79,9 @@ Kumquat checks this for you. Playing a game in both? Make both, or convert later
 | **Convert files** | Changes a file's format, several files at once: a `.nup` into an `.nsz` for Eden or back out into a folder (e.g. for mods; pick base, updates and DLC, any of them), a game file into a `.nup`, or compressed / uncompressed (`.nsp` ⇄ `.nsz`, `.xci` ⇄ `.xcz`). |
 | **Edit** | Add or remove updates and DLC in a `.nup` or `.nsz`, or swap the update for a newer or older one. No base file needed when the update installed is indexed. |
 | **Compress** | Shrinks an uncompressed `.nup` in place, e.g. one your native port imported. |
-| **Clean up** | Finds leftovers: files already in a `.nup`, older updates, duplicates, copies still in Eden. Nothing is deleted until you confirm. |
+| **Clean up** | Finds leftovers: files already in a `.nup`, older updates, duplicates, copies still in Eden, unfinished transfers, renames for old-style names. Delete for good or move to Kumquat trash. Nothing is removed until you confirm. |
+| **Saves** | One card per game with every copy of its save — Eden and the native player, here and on paired devices. Same letter = same save; **Use this one** puts a copy everywhere (backups first). The first sync of a game is yours to choose; after that, a save changed on one side only syncs by itself while Saves is open (can be turned off). |
+| **Devices** | Pair two devices on the same Wi-Fi by comparing a code; after that the link is encrypted and only they can connect. Send games from your library (artwork tiles) or any files; the other side saves games into its own game folders. Transfers resume after a dropped connection. Indexes sync by themselves. |
 
 Everywhere, DLC that needs a newer game version than the file will have is left out, so the game still starts.
 
@@ -95,9 +99,14 @@ Early software. Tested on an AYN Thor and Odin 3 with Peanuts Native 0.1.11, Ban
 - **Edit**: Mario Kart 8 Deluxe moved to update 4.0.1; Xenoblade Chronicles 3 moved back to 2.2.1 without the base file — reaches the main menu; Super Smash Bros. Ultimate swapped between 13.0.4 and 13.0.5 without the base file — played
 - **Convert files**: `.nup` → `.nsz`, Mario Kart 8 Deluxe with DLC — played in Eden
 - Queue, Library with its 🥜 / 🍌 badges, Clean up, setup, in-app updates
+- **Devices** (Odin 3 ⇄ Thor): pairing, index sync, sending games — Super Mario Odyssey (5 GB in about 5 minutes) and Breath of the Wild; a transfer cut twice by turning Wi-Fi off resumed and the game loads into the map
+- **Saves**: Eden ⇄ native on one device; a save taken from the Odin to the Thor, played, and back — loads
 
 **🟡 Should work, not tried on a device yet**
 - Eden installs as separate files, Game files → `.nsz`, Edit → add DLC / remove, Compress
+
+**🆕 New in 1.5.0, not tried on a device yet**
+- Original base game, Clean up's kept bases and Kumquat trash, file name styles, update choices, "Always" reachable in the background, Banana saves through an import `.zip`
 
 **🆕 New in 1.1.0, not tried on a device yet**
 - Keep update files, DLC version checks, automatic indexing, offers in the Library
