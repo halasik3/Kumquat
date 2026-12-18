@@ -4,13 +4,11 @@ A release is published from GitHub → Actions → Build APK → Run workflow (o
 Every push to the development branch also updates the rolling `latest` pre-release: test builds, installed by hand.
 The in-app updater only offers published version releases.
 
-## [1.6.0] — 2026-12-18
-
-### New
-- **Sync** tab in the Library, next to Games: your saves and your devices in one place.
-- **This device only** (Settings › Other devices) turns off everything to do with other devices, for anyone using Kumquat on one device.
+## [1.5.1] — 2026-12-18
 
 ### Changed
+- Saves and Devices are now one **Sync** tab in the Library, next to Games.
+- **This device only** (Settings › Other devices) hides everything to do with other devices, for anyone using Kumquat on one device.
 - The native players' saves folder can be set in first-start setup and in Settings, next to the other folders, and Saves keeps
   reminding you about it until it's set.
 
