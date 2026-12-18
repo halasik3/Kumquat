@@ -1199,4 +1199,23 @@
     <string name="link_kind_switch2">Switch 2 .nup</string>
     <string name="link_kind_eden">用於 Eden</string>
     <string name="link_send">傳送</string>
+    <string name="saves_auto_sync">自動同步</string>
+    <string name="saves_auto_sync_note">自上次同步後只有一側有變更時，不詢問直接傳遞，包括本機和已配對裝置（僅在「存檔」開啟時）。關閉：每次同步都等你點按。</string>
+    <string name="saves_x_title">其他裝置</string>
+    <string name="saves_x_none">沒有已配對裝置。請在 媒體庫 › 裝置 中配對，然後在兩台裝置上開啟「存檔」。</string>
+    <string name="saves_x_hint">請在 %1$s 上開啟「存檔」，並連上同一個 Wi-Fi</string>
+    <string name="saves_x_compare">比較</string>
+    <string name="saves_x_this">本裝置</string>
+    <string name="saves_x_changed_here">自上次同步後在本裝置上有變更。</string>
+    <string name="saves_x_changed_there">自上次同步後在 %1$s 上有變更。</string>
+    <string name="saves_x_keep_mine">保留本裝置的</string>
+    <string name="saves_x_keep_theirs">保留 %1$s 的</string>
+    <string name="saves_x_no_save">這裡沒有該遊戲的存檔</string>
+    <string name="saves_x_busy">遊戲已開啟或播放器正在使用此存檔：請先關閉</string>
+    <string name="saves_x_nowhere">這裡未設定 Eden 或原生存檔資料夾</string>
+    <string name="saves_x_received">%1$s：已放入來自 %2$s 的存檔（之前的已備份）</string>
+    <string name="saves_x_sent">%1$s：存檔已傳送到 %2$s</string>
+    <string name="saves_x_failed">與 %1$s：%2$s</string>
+    <string name="saves_x_closed">另一台裝置未開啟「存檔」</string>
+    <string name="saves_x_auto_off">%1$s 上已關閉自動同步：請在那裡或這裡手動選擇</string>
 </resources>

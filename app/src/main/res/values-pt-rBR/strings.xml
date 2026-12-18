@@ -1213,4 +1213,23 @@
     <string name="link_kind_switch2">Switch 2 .nup</string>
     <string name="link_kind_eden">Para o Eden</string>
     <string name="link_send">Enviar</string>
+    <string name="saves_auto_sync">Sincronizar sozinho</string>
+    <string name="saves_auto_sync_note">Quando só um lado mudou desde a última sincronização, passe adiante sem perguntar, aqui e com aparelhos pareados (só com Saves aberto). Desligado: cada sincronização espera seu toque.</string>
+    <string name="saves_x_title">Outros aparelhos</string>
+    <string name="saves_x_none">Nenhum aparelho pareado. Pareie em Biblioteca › Dispositivos e abra Saves nos dois.</string>
+    <string name="saves_x_hint">Abra Saves em %1$s, na mesma Wi-Fi</string>
+    <string name="saves_x_compare">Comparar</string>
+    <string name="saves_x_this">Este aparelho</string>
+    <string name="saves_x_changed_here">Mudou neste aparelho desde a última sincronização.</string>
+    <string name="saves_x_changed_there">Mudou em %1$s desde a última sincronização.</string>
+    <string name="saves_x_keep_mine">Manter o deste aparelho</string>
+    <string name="saves_x_keep_theirs">Manter o de %1$s</string>
+    <string name="saves_x_no_save">não há save desse jogo aqui</string>
+    <string name="saves_x_busy">o jogo está aberto ou o player está usando este save: feche-o antes</string>
+    <string name="saves_x_nowhere">nenhuma pasta de saves do Eden ou nativa definida aqui</string>
+    <string name="saves_x_received">%1$s: save de %2$s colocado (o anterior tem backup)</string>
+    <string name="saves_x_sent">%1$s: save enviado para %2$s</string>
+    <string name="saves_x_failed">Com %1$s: %2$s</string>
+    <string name="saves_x_closed">Saves não está aberto no outro aparelho</string>
+    <string name="saves_x_auto_off">Sincronizar sozinho está desligado em %1$s: escolha à mão lá ou aqui</string>
 </resources>

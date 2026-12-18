@@ -1213,4 +1213,23 @@
     <string name="link_kind_switch2">Switch 2 .nup</string>
     <string name="link_kind_eden">Para Eden</string>
     <string name="link_send">Enviar</string>
+    <string name="saves_auto_sync">Sincronizar solo</string>
+    <string name="saves_auto_sync_note">Cuando solo un lado cambió desde la última sincronización, pásalo sin preguntar, aquí y con dispositivos emparejados (solo con Partidas guardadas abierto). Apagado: cada sincronización espera tu toque.</string>
+    <string name="saves_x_title">Otros dispositivos</string>
+    <string name="saves_x_none">No hay dispositivos emparejados. Empareja uno en Biblioteca › Dispositivos y abre Partidas guardadas en ambos.</string>
+    <string name="saves_x_hint">Abre Partidas guardadas en %1$s, en la misma Wi-Fi</string>
+    <string name="saves_x_compare">Comparar</string>
+    <string name="saves_x_this">Este dispositivo</string>
+    <string name="saves_x_changed_here">Cambió en este dispositivo desde la última sincronización.</string>
+    <string name="saves_x_changed_there">Cambió en %1$s desde la última sincronización.</string>
+    <string name="saves_x_keep_mine">Conservar la de este dispositivo</string>
+    <string name="saves_x_keep_theirs">Conservar la de %1$s</string>
+    <string name="saves_x_no_save">aquí no hay partida de ese juego</string>
+    <string name="saves_x_busy">el juego está abierto o el reproductor está usando esta partida: ciérralo primero</string>
+    <string name="saves_x_nowhere">aquí no hay carpeta de partidas de Eden ni nativa</string>
+    <string name="saves_x_received">%1$s: partida de %2$s colocada (la anterior tiene copia)</string>
+    <string name="saves_x_sent">%1$s: partida enviada a %2$s</string>
+    <string name="saves_x_failed">Con %1$s: %2$s</string>
+    <string name="saves_x_closed">Partidas guardadas no está abierto en el otro dispositivo</string>
+    <string name="saves_x_auto_off">Sincronizar solo está apagado en %1$s: elige a mano allí o aquí</string>
 </resources>

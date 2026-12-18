@@ -2352,4 +2352,23 @@
     <string name="link_kind_switch2">Switch 2 .nup</string>
     <string name="link_kind_eden">For Eden</string>
     <string name="link_send">Send</string>
+    <string name="saves_auto_sync">Sync by itself</string>
+    <string name="saves_auto_sync_note">When only one side changed since the last sync, pass it on without asking, here and with paired devices (only while Saves is open). Off: every sync waits for your tap.</string>
+    <string name="saves_x_title">Other devices</string>
+    <string name="saves_x_none">No paired devices. Pair one in Library › Devices, then open Saves on both.</string>
+    <string name="saves_x_hint">Open Saves on %1$s, on the same Wi-Fi</string>
+    <string name="saves_x_compare">Compare</string>
+    <string name="saves_x_this">This device</string>
+    <string name="saves_x_changed_here">Changed on this device since the last sync.</string>
+    <string name="saves_x_changed_there">Changed on %1$s since the last sync.</string>
+    <string name="saves_x_keep_mine">Keep this device\'s</string>
+    <string name="saves_x_keep_theirs">Keep %1$s\'s</string>
+    <string name="saves_x_no_save">no save of that game here</string>
+    <string name="saves_x_busy">the game is open or the player is busy with this save: close it first</string>
+    <string name="saves_x_nowhere">no Eden or native saves folder set here</string>
+    <string name="saves_x_received">%1$s: save from %2$s put in (the one before is backed up)</string>
+    <string name="saves_x_sent">%1$s: save sent to %2$s</string>
+    <string name="saves_x_failed">With %1$s: %2$s</string>
+    <string name="saves_x_closed">Saves isn\'t open on the other device</string>
+    <string name="saves_x_auto_off">Sync by itself is off on %1$s: choose there or here by hand</string>
 </resources>

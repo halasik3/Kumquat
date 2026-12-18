@@ -1235,4 +1235,23 @@
     <string name="link_kind_switch2">Switch 2 .nup</string>
     <string name="link_kind_eden">Dla Edena</string>
     <string name="link_send">Wyślij</string>
+    <string name="saves_auto_sync">Synchronizuj samo</string>
+    <string name="saves_auto_sync_note">Gdy od ostatniej synchronizacji zmieniła się tylko jedna strona, przekaż ją bez pytania, tutaj i z sparowanymi urządzeniami (tylko gdy Zapisy są otwarte). Wyłączone: każda synchronizacja czeka na Twoje dotknięcie.</string>
+    <string name="saves_x_title">Inne urządzenia</string>
+    <string name="saves_x_none">Brak sparowanych urządzeń. Sparuj w Biblioteka › Urządzenia, potem otwórz Zapisy na obu.</string>
+    <string name="saves_x_hint">Otwórz Zapisy na %1$s, w tej samej sieci Wi-Fi</string>
+    <string name="saves_x_compare">Porównaj</string>
+    <string name="saves_x_this">To urządzenie</string>
+    <string name="saves_x_changed_here">Zmieniono na tym urządzeniu od ostatniej synchronizacji.</string>
+    <string name="saves_x_changed_there">Zmieniono na %1$s od ostatniej synchronizacji.</string>
+    <string name="saves_x_keep_mine">Zachowaj z tego urządzenia</string>
+    <string name="saves_x_keep_theirs">Zachowaj z %1$s</string>
+    <string name="saves_x_no_save">brak zapisu tej gry tutaj</string>
+    <string name="saves_x_busy">gra jest otwarta albo odtwarzacz pracuje na tym zapisie: najpierw ją zamknij</string>
+    <string name="saves_x_nowhere">nie ustawiono tu folderu zapisów Edena ani natywnego</string>
+    <string name="saves_x_received">%1$s: wstawiono zapis z %2$s (poprzedni ma kopię zapasową)</string>
+    <string name="saves_x_sent">%1$s: wysłano zapis do %2$s</string>
+    <string name="saves_x_failed">Z %1$s: %2$s</string>
+    <string name="saves_x_closed">Zapisy nie są otwarte na drugim urządzeniu</string>
+    <string name="saves_x_auto_off">Synchronizacja samoczynna jest wyłączona na %1$s: wybierz ręcznie tam albo tutaj</string>
 </resources>

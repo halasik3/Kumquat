@@ -22,6 +22,23 @@ import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 
+/**
+ * The Saves screen while it's open: what the other device asks for when syncing saves. Without it (screen closed), save requests are
+ * answered "not open", so saves only ever move while Saves is open on both devices.
+ */
+interface SaveHost {
+    /** This device's save of each game: key, name, fp, bytes, mtime, edenId, nativeId. */
+    fun saveList(): JSONArray
+    /** Copies this device's save of [key] into dir/main and dir/device. */
+    fun saveExport(key: String, dir: File)
+    /** Puts a save from [peerName] into this device (backups first); returns its fingerprint here. */
+    fun saveImport(peerId: String, peerName: String, info: JSONObject, main: File, device: File, auto: Boolean): String
+    /** Both fingerprints right after a sync with [peerId]. */
+    fun saveRecord(peerId: String, key: String, mine: String, theirs: String)
+    /** Sync by itself is on here. */
+    val autoSync: Boolean
+}
+
 /** A Kumquat seen on the network (not necessarily paired). */
 data class Nearby(val id: String, val name: String, val host: String, val port: Int)
 
@@ -78,6 +95,7 @@ object Link {
     private var regListener: NsdManager.RegistrationListener? = null
     private var discListener: NsdManager.DiscoveryListener? = null
     private var users = 0
+    @Volatile var saveHost: SaveHost? = null
     private val running = java.util.concurrent.atomic.AtomicInteger(0)
 
     fun init(ctx: Context) { if (!::app.isInitialized) { app = ctx.applicationContext; loadPeers() } }
@@ -261,11 +279,72 @@ object Link {
                 when (m.optString("t")) {
                     "offer" -> receive(ch, m)
                     "idx-list" -> IndexSync.answer(app, ch, m)
+                    "saves-list", "save-get", "save-put" -> answerSaves(ch, m)
                     "ping" -> ch.send(JSONObject().put("t", "pong"))
                     else -> ch.send(JSONObject().put("t", "unknown"))
                 }
             }
         }.onFailure { if (it.message != "not paired") log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_conn_failed, host ?: "?", it.message ?: it.javaClass.simpleName)) }
+    }
+
+    // ---------------------------------------------------------------- saves (the Saves screen drives; see SaveHost)
+
+    private fun answerSaves(ch: Channel, m: JSONObject) {
+        val host = saveHost ?: run { ch.send(JSONObject().put("t", "saves-closed")); return }
+        when (m.optString("t")) {
+            "saves-list" -> ch.send(JSONObject().put("t", "saves").put("games", host.saveList()).put("auto", host.autoSync))
+            "save-get" -> {
+                val dir = File(app.cacheDir, "link-saves/out-" + System.nanoTime())
+                try {
+                    val e = runCatching { host.saveExport(m.getString("key"), dir) }.exceptionOrNull()
+                    if (e != null) { ch.send(JSONObject().put("t", "save-error").put("why", e.message ?: "failed")); return }
+                    sendTree(ch, dir)
+                } finally { dir.deleteRecursively() }
+                val r = ch.recvJson()   // the other side's result, so both keep the same record
+                if (r.optString("t") == "save-record" && r.optBoolean("ok")) host.saveRecord(ch.peer.id, m.getString("key"), r.getString("theirs"), r.getString("mine"))
+            }
+            "save-put" -> {
+                val dir = File(app.cacheDir, "link-saves/in-" + System.nanoTime())
+                try {
+                    recvTree(ch, dir)
+                    if (m.optBoolean("auto") && !host.autoSync) { ch.send(JSONObject().put("t", "save-done").put("ok", false).put("why", "auto-off")); return }
+                    val fp = runCatching { host.saveImport(ch.peer.id, ch.peer.name, m, File(dir, "main"), File(dir, "device"), m.optBoolean("auto")) }
+                        .getOrElse { ch.send(JSONObject().put("t", "save-done").put("ok", false).put("why", it.message ?: "failed")); return }
+                    host.saveRecord(ch.peer.id, m.getString("key"), fp, m.optString("fp"))
+                    ch.send(JSONObject().put("t", "save-done").put("ok", true).put("fp", fp))
+                } finally { dir.deleteRecursively() }
+            }
+        }
+    }
+
+    /** A small folder (a save: main/ and device/) over [ch]: its file list, then each file, each checked on arrival. */
+    fun sendTree(ch: Channel, root: File) {
+        val files = if (root.isDirectory) root.walkTopDown().filter { it.isFile }.toList() else emptyList()
+        val arr = JSONArray(); files.forEach { arr.put(JSONObject().put("path", it.relativeTo(root).path).put("size", it.length())) }
+        ch.send(JSONObject().put("t", "tree").put("files", arr))
+        for (f in files) {
+            val md = java.security.MessageDigest.getInstance("SHA-256")
+            f.inputStream().use { ins -> val buf = ByteArray(1 shl 20); while (true) { val n = ins.read(buf); if (n < 0) break; md.update(buf, 0, n); ch.send(2, buf.copyOf(n)) } }
+            ch.send(JSONObject().put("t", "tree-file").put("sha", md.digest().joinToString("") { "%02x".format(it) }))
+        }
+    }
+
+    fun recvTree(ch: Channel, root: File) {
+        val m = ch.recvJson()
+        require(m.optString("t") == "tree") { when (m.optString("t")) { "saves-closed" -> "Saves isn't open on the other device"; "save-error" -> m.optString("why"); else -> "save transfer out of step" } }
+        val arr = m.getJSONArray("files")
+        root.deleteRecursively(); root.mkdirs()
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            val rel = safePath(o.getString("path")) ?: error("bad file name")
+            val size = o.getLong("size")
+            require(size in 0..(4L shl 30)) { "save file too big" }
+            val dst = File(root, rel); dst.parentFile?.mkdirs()
+            val md = java.security.MessageDigest.getInstance("SHA-256")
+            dst.outputStream().use { o2 -> var got = 0L; while (got < size) { val (k, b) = ch.recv(); require(k == 2 && got + b.size <= size) { "save transfer out of step" }; o2.write(b); md.update(b); got += b.size } }
+            val end = ch.recvJson()
+            require(end.optString("t") == "tree-file" && end.optString("sha") == md.digest().joinToString("") { "%02x".format(it) }) { "a save file arrived damaged" }
+        }
     }
 
     /** Opens a connection to a paired device and runs [block] on it. */

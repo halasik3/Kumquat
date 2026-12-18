@@ -53,6 +53,23 @@ fun SavesScreen(padding: PaddingValues, onBack: () -> Unit, vm: SavesViewModel =
     val pickNative = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let(vm::setNativeRoot) }
     LaunchedEffect(Unit) { vm.load() }
     val amber = MaterialTheme.colorScheme.tertiary
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    // paired devices can ask for saves only while this screen is open here
+    androidx.compose.runtime.DisposableEffect(vm) {
+        com.nszconverter.link.Link.init(ctx); com.nszconverter.link.Link.start(); com.nszconverter.link.Link.saveHost = vm
+        onDispose { if (com.nszconverter.link.Link.saveHost === vm) com.nszconverter.link.Link.saveHost = null; com.nszconverter.link.Link.stop() }
+    }
+    val peers by com.nszconverter.link.Link.peers.collectAsStateWithLifecycle()
+    val nearby by com.nszconverter.link.Link.nearby.collectAsStateWithLifecycle()
+    val compared = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(setOf<String>()) }
+    // a paired device with Saves open shows up: compare once per visit; one side (the lower id) passes saves on by itself
+    LaunchedEffect(nearby, peers, st.busy) {
+        if (st.busy) return@LaunchedEffect
+        nearby.filter { n -> peers.any { it.id == n.id } && n.id !in compared.value }.forEach { n ->
+            compared.value = compared.value + n.id
+            vm.compareWith(n.id, n.name, auto = com.nszconverter.link.Link.myId() < n.id)
+        }
+    }
     Scaffold(
         modifier = Modifier.padding(padding),
         topBar = {
@@ -103,11 +120,43 @@ fun SavesScreen(padding: PaddingValues, onBack: () -> Unit, vm: SavesViewModel =
                     }
                 }
             }
+            item {
+                Card(Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.saves_auto_sync), style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(R.string.saves_auto_sync_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        androidx.compose.material3.Switch(checked = st.autoSync, onCheckedChange = vm::setAutoSync)
+                    }
+                }
+            }
             item { Text(stringResource(R.string.saves_close_first), style = MaterialTheme.typography.bodySmall, color = amber) }
             if (st.busy) item {
                 Column { LinearProgressIndicator(Modifier.fillMaxWidth()); Text(st.status, style = MaterialTheme.typography.bodySmall) }
             } else if (st.status.isNotEmpty()) item { Text(st.status, style = MaterialTheme.typography.bodyMedium) }
             items(st.rows, key = { it.key }) { r -> SaveCard(r, st.busy, amber, onChoose = { fromEden -> vm.choose(r, fromEden) }) }
+            item { Text(stringResource(R.string.saves_x_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp)) }
+            if (peers.isEmpty()) item { Text(stringResource(R.string.saves_x_none), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            peers.forEach { p ->
+                val online = nearby.any { it.id == p.id }
+                item(key = "peer" + p.id) {
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(p.name, style = MaterialTheme.typography.titleSmall)
+                            Text(if (online) stringResource(R.string.link_online) else stringResource(R.string.saves_x_hint, p.name), style = MaterialTheme.typography.bodySmall,
+                                color = if (online) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        if (st.crossBusy == p.id) androidx.compose.material3.CircularProgressIndicator(Modifier.padding(8.dp).heightIn(max = 20.dp), strokeWidth = 2.dp)
+                        else OutlinedButton(onClick = { vm.compareWith(p.id, p.name, auto = false) }, enabled = online && !st.busy && st.crossBusy == null) {
+                            Text(stringResource(R.string.saves_x_compare))
+                        }
+                    }
+                }
+                items(st.cross[p.id].orEmpty(), key = { "x" + p.id + it.key }) { c ->
+                    CrossCard(c, p.name, st.crossBusy != null || st.busy, amber) { toThem -> vm.crossChoose(p.id, p.name, c, toThem) }
+                }
+            }
             if (st.log.isNotEmpty()) item {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(stringResource(R.string.saves_log), style = MaterialTheme.typography.titleSmall)
@@ -148,6 +197,33 @@ private fun SaveCard(r: SaveRow, busy: Boolean, amber: androidx.compose.ui.graph
                             Text(stringResource(R.string.saves_use_native))
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CrossCard(c: CrossRow, peer: String, busy: Boolean, amber: androidx.compose.ui.graphics.Color, onChoose: (Boolean) -> Unit) {
+    @Composable fun sideText(label: String, s: SaveSide?) = Text(
+        "$label: " + (s?.let { "${it.bytes.humanBytes()} · ${com.nszconverter.util.DateStyle.dateTime(it.mtime)}" } ?: stringResource(R.string.saves_no_save)),
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(c.name, style = MaterialTheme.typography.titleSmall)
+            sideText(stringResource(R.string.saves_x_this), c.mine)
+            sideText(peer, c.theirs)
+            c.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = amber) }
+            if (c.decision == "same") Text(stringResource(R.string.saves_in_sync), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+            else {
+                Text(when (c.decision) {
+                    "a" -> stringResource(R.string.saves_x_changed_here)
+                    "b" -> stringResource(R.string.saves_x_changed_there, peer)
+                    else -> if (c.mine != null && c.theirs != null) stringResource(R.string.saves_choose) else stringResource(R.string.saves_one_side)
+                }, style = MaterialTheme.typography.bodySmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (c.mine != null) OutlinedButton(onClick = { onChoose(true) }, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.saves_x_keep_mine)) }
+                    if (c.theirs != null) OutlinedButton(onClick = { onChoose(false) }, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.saves_x_keep_theirs, peer)) }
                 }
             }
         }

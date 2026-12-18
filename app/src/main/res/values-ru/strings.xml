@@ -1242,4 +1242,23 @@
     <string name="link_kind_switch2">Switch 2 .nup</string>
     <string name="link_kind_eden">Для Eden</string>
     <string name="link_send">Отправить</string>
+    <string name="saves_auto_sync">Синхронизировать самостоятельно</string>
+    <string name="saves_auto_sync_note">Если с последней синхронизации изменилась только одна сторона, передавать её без вопроса, здесь и с сопряжёнными устройствами (только пока открыты «Сохранения»). Выключено: каждая синхронизация ждёт вашего нажатия.</string>
+    <string name="saves_x_title">Другие устройства</string>
+    <string name="saves_x_none">Нет сопряжённых устройств. Выполните сопряжение в Библиотека › Устройства, затем откройте «Сохранения» на обоих.</string>
+    <string name="saves_x_hint">Откройте «Сохранения» на %1$s, в той же сети Wi-Fi</string>
+    <string name="saves_x_compare">Сравнить</string>
+    <string name="saves_x_this">Это устройство</string>
+    <string name="saves_x_changed_here">Изменено на этом устройстве с последней синхронизации.</string>
+    <string name="saves_x_changed_there">Изменено на %1$s с последней синхронизации.</string>
+    <string name="saves_x_keep_mine">Оставить с этого устройства</string>
+    <string name="saves_x_keep_theirs">Оставить с %1$s</string>
+    <string name="saves_x_no_save">здесь нет сохранения этой игры</string>
+    <string name="saves_x_busy">игра открыта или плеер работает с этим сохранением: сначала закройте её</string>
+    <string name="saves_x_nowhere">здесь не задана папка сохранений Eden или нативная</string>
+    <string name="saves_x_received">%1$s: сохранение с %2$s записано (прежнее сохранено в резервную копию)</string>
+    <string name="saves_x_sent">%1$s: сохранение отправлено на %2$s</string>
+    <string name="saves_x_failed">С %1$s: %2$s</string>
+    <string name="saves_x_closed">«Сохранения» не открыты на другом устройстве</string>
+    <string name="saves_x_auto_off">Самостоятельная синхронизация выключена на %1$s: выберите вручную там или здесь</string>
 </resources>
