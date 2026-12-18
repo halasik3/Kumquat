@@ -8,8 +8,22 @@ package com.nszconverter.nup
  * Names made before 1.4.2 said "(Update 1.5.0)": [matches] accepts those too, so they aren't flagged.
  */
 object NupNaming {
-    fun fileName(title: String, updateDisplay: String?, updateVersion: Long?, dlcCount: Int): String =
-        make(title, updateDisplay, updateVersion, dlcCount, " (game + update ")
+    /**
+     * The name in Settings' style ([Opts.nameStyle]): "detailed" (above), "id" (the game's title ID after the title:
+     * "Title [0100…] (game + update …)"), "plain" (the title alone).
+     */
+    fun fileName(title: String, updateDisplay: String?, updateVersion: Long?, dlcCount: Int, appId: String = "",
+                 style: String = com.nszconverter.util.Opts.nameStyle): String = when (style) {
+        "plain" -> sanitize(title.trim().ifEmpty { "Game" }) + ".nup"
+        "id" -> if (appId.isBlank()) make(title, updateDisplay, updateVersion, dlcCount, " (game + update ")
+            else make(title.trim() + " [" + appId.uppercase().padStart(16, '0') + "]", updateDisplay, updateVersion, dlcCount, " (game + update ")
+        else -> make(title, updateDisplay, updateVersion, dlcCount, " (game + update ")
+    }
+
+    /** A name right for these contents in any style (so changing the style doesn't flag files named before). */
+    fun matchesAny(name: String, title: String, updateDisplay: String?, updateVersion: Long?, dlcCount: Int, appId: String): Boolean =
+        listOf("detailed", "id", "plain").any { name == fileName(title, updateDisplay, updateVersion, dlcCount, appId, it) } ||
+            name == oldFileName(title, updateDisplay, updateVersion, dlcCount)
 
     /** The name before 1.4.2. */
     fun oldFileName(title: String, updateDisplay: String?, updateVersion: Long?, dlcCount: Int): String =
@@ -21,6 +35,7 @@ object NupNaming {
 
     /** The title part of a name in either style. */
     fun titleOf(name: String): String = name.substringBefore(" (game + update").substringBefore(" (Update").substringBefore(" + ")
+        .replace(Regex(""" \[[0-9A-Fa-f]{16}\]"""), "")
         .replace(Regex(""" \(\d+ DLCs?\)(\.nup)?$"""), "")
 
     private fun make(title: String, updateDisplay: String?, updateVersion: Long?, dlcCount: Int, upd: String): String {

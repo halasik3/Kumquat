@@ -577,8 +577,8 @@ class EdenExportViewModel @Inject constructor(
                     val k = NupNative.loadKeys(fileManager.keysFile().absolutePath)
                     if (k.isNotEmpty()) return@withContext k
                     val unpack = File(context.externalCacheDir ?: context.cacheDir, "nup-unpack").apply { mkdirs() }
-                    val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 6)
-                    NupNative.writeNup(out.absolutePath, (listOf(baseFile) + extraFiles + nsps.map { it.absolutePath }).toTypedArray(), appId, false, 3, 64L shl 20, threads, unpack.absolutePath)
+                    val threads = com.nszconverter.util.Opts.threadsOr(2, 6)
+                    NupNative.writeNup(out.absolutePath, (listOf(baseFile) + extraFiles + nsps.map { it.absolutePath }).toTypedArray(), appId, false, com.nszconverter.util.Opts.nupLevel, 64L shl 20, threads, unpack.absolutePath)
                         .also { unpack.deleteRecursively() }
                 }
                 poll.cancel()
@@ -944,7 +944,7 @@ class EdenExportViewModel @Inject constructor(
             val warnings = res.warningList()
 
             val p = prefs.preferences.first()
-            val threads = Runtime.getRuntime().availableProcessors().coerceIn(1, 8)
+            val threads = com.nszconverter.util.Opts.threadsOr(1, 8)
             val c = python.compress(nsp.absolutePath, tmp.absolutePath, p.compressionLevel, threads, p.verifyIntegrity)
             nsp.delete()
             if (!c.success) fail("NSZ compression failed: ${c.error}", Tr.s(R.string.edenwork_nsz_compression_failed_1_s, c.error))

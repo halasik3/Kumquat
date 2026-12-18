@@ -406,10 +406,13 @@ object Link {
         val files = (0 until arr.length()).map { arr.getJSONObject(it) }.map { In(safePath(it.getString("path")) ?: error("bad file name"), it.getLong("size"), it.optString("kind")) }
         val total = files.sumOf { it.size }
         val label = m.optString("label").take(120)
-        val d = CompletableDeferred<String?>()
-        _offerAsk.value = OfferAsk(ch.peer.name, label, files.size, total, files.map { it.kind }.filter { it.isNotEmpty() }.toSet(), d)
-        val pick = withTimeoutOrNull(300_000) { d.await() }
-        _offerAsk.value = null
+        val pick: String? = if (com.nszconverter.util.Opts.receive == "bygame" && files.all { it.kind.isNotEmpty() }) BY_GAME else {
+            val d = CompletableDeferred<String?>()
+            _offerAsk.value = OfferAsk(ch.peer.name, label, files.size, total, files.map { it.kind }.filter { it.isNotEmpty() }.toSet(), d)
+            val p = withTimeoutOrNull(300_000) { d.await() }
+            _offerAsk.value = null
+            p
+        }
         if (pick == null) { ch.send(JSONObject().put("t", "decline").put("why", "declined")); return }
         // where each file goes: the picked folder, or (by game) its own game folder on this device
         val dirs = files.map { f -> File(if (pick == BY_GAME) gameFolder(f.kind) else pick) }
@@ -431,7 +434,11 @@ object Link {
             ch.send(JSONObject().put("t", "accept"))
             var done = 0L; val t0 = System.nanoTime()
             for ((i, f) in files.withIndex()) {
-                val dst = unique(File(dirs[i], f.path)); dst.parentFile?.mkdirs()
+                val wanted = File(dirs[i], f.path)
+                // a file with that name already there: Devices › When a file exists
+                val skip = wanted.exists() && com.nszconverter.util.Opts.onExists == "skip"
+                val dst = when { skip -> File(wanted.parentFile, wanted.name + ".kumquat-skip"); com.nszconverter.util.Opts.onExists == "replace" -> wanted; else -> unique(wanted) }
+                dst.parentFile?.mkdirs()
                 val part = File(dst.parentFile, dst.name + ".kumquat-part")
                 val md = java.security.MessageDigest.getInstance("SHA-256")
                 var got = 0L
@@ -449,6 +456,8 @@ object Link {
                 require(end.optString("t") == "file-end" && end.optInt("i") == i) { "transfer out of step" }
                 val sum = md.digest().joinToString("") { "%02x".format(it) }
                 if (sum != end.optString("sha")) { part.delete(); error("${f.path} arrived damaged") }
+                if (skip) { part.delete(); continue }   // received and checked, then dropped: the one there stays
+                if (dst.exists() && !dst.delete()) { part.delete(); error("couldn't replace ${dst.name}") }
                 if (!part.renameTo(dst)) { part.delete(); error("couldn't save ${dst.name}") }
                 written += dst
             }

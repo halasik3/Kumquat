@@ -261,25 +261,26 @@ class NupViewModel @Inject constructor(
         val need = nszNeed(nup, dlcOnly)
         if (freeAt(outDir) < need) { log("⚠ No .nsz for Eden: about ${human(need)} free space needed, ${human(freeAt(outDir))} free.", Tr.s(R.string.work_no_nsz_for_eden_about_1, human(need), human(freeAt(outDir)))); return 0 }
         log("Making the .nsz for Eden from ${nup.name}…", Tr.s(R.string.work_making_the_nsz_for_eden_from, nup.name))
-        val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 8)
+        val threads = com.nszconverter.util.Opts.threadsOr(2, 8)
+        val nszLvl = prefs.preferences.first().compressionLevel   // Settings › Compression level
         if (origBase) {
             // the original base game, rebuilt from the kept base package and this phone's saved base bytes; then the DLC on their own
             withContext(Dispatchers.IO) { origBaseIssue(nup) }?.let { fail(it.first, it.second) }
             val gaps = com.nszconverter.nup.BaseGaps.fileFor(context, withContext(Dispatchers.IO) { keptBaseId(nup) }!!)
-            val b = pyPoll { JSONObject(Python.getInstance().getModule("nup_to_nsz").callAttr("rebuild_base", nup.absolutePath, outDir, gaps.absolutePath, 18, threads, fileManager.keysFile().absolutePath).toString()) }
+            val b = pyPoll { JSONObject(Python.getInstance().getModule("nup_to_nsz").callAttr("rebuild_base", nup.absolutePath, outDir, gaps.absolutePath, nszLvl, threads, fileManager.keysFile().absolutePath).toString()) }
             if (!b.optBoolean("ok")) error(b.optString("error"))
             log("Folder: $outDir")
             val names = (0 until b.getJSONArray("outputs").length()).map { b.getJSONArray("outputs").getString(it) }.toMutableList()
             val hasDlc = withContext(Dispatchers.IO) { nszNeed(nup, true) > (64L shl 20) }
             if (hasDlc) {
-                val d = pyPoll { JSONObject(Python.getInstance().getModule("nup_to_nsz").callAttr("convert", nup.absolutePath, outDir, 18, threads, fileManager.keysFile().absolutePath, true, true).toString()) }
+                val d = pyPoll { JSONObject(Python.getInstance().getModule("nup_to_nsz").callAttr("convert", nup.absolutePath, outDir, nszLvl, threads, fileManager.keysFile().absolutePath, true, true, com.chaquo.python.Kwarg("name_style", com.nszconverter.util.Opts.nameStyle)).toString()) }
                 if (d.optBoolean("ok")) d.optJSONArray("outputs")?.let { o -> for (i in 0 until o.length()) names += o.getString(i) }
                 else if (!d.optString("error").contains("no DLC")) error(d.optString("error"))
             }
             for (n in names) log("✓ $n · ${human(File(outDir, n).length())}")
             return names.sumOf { File(outDir, it).length() }
         }
-        val r = pyPoll { JSONObject(Python.getInstance().getModule("nup_to_nsz").callAttr("convert", nup.absolutePath, outDir, 18, threads, fileManager.keysFile().absolutePath, split, dlcOnly).toString()) }
+        val r = pyPoll { JSONObject(Python.getInstance().getModule("nup_to_nsz").callAttr("convert", nup.absolutePath, outDir, nszLvl, threads, fileManager.keysFile().absolutePath, split, dlcOnly, com.chaquo.python.Kwarg("name_style", com.nszconverter.util.Opts.nameStyle)).toString()) }
         if (!r.optBoolean("ok")) error(r.optString("error"))
         val outs = r.optJSONArray("outputs")
         log("Folder: $outDir")
@@ -364,8 +365,8 @@ class NupViewModel @Inject constructor(
                 val free = freeAt(outDir)
                 if (free in 0 until need) log("⚠ ${human(free)} free; the .nup could need up to ${human(need)}. It stops cleanly if space runs out.", Tr.s(R.string.work_1_s_free_the_nup_could, human(free), human(need)))
                 val tmp = File(context.externalCacheDir ?: context.cacheDir, "nup-unpack").apply { mkdirs() }
-                val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 6)
-                val err = NupNative.writeNup(out.absolutePath, inputs.toTypedArray(), app, st.keepBase, 3, st.capMb.toLong() shl 20, threads, tmp.absolutePath)
+                val threads = com.nszconverter.util.Opts.threadsOr(2, 6)
+                val err = NupNative.writeNup(out.absolutePath, inputs.toTypedArray(), app, st.keepBase, com.nszconverter.util.Opts.nupLevel, st.capMb.toLong() shl 20, threads, tmp.absolutePath)
                 tmp.deleteRecursively()
                 if (err.isNotEmpty()) error(err)
                 val inSize = inputs.sumOf { File(it).length() }
@@ -406,7 +407,7 @@ class NupViewModel @Inject constructor(
         // an update, else a base that carries one (an .nsz made from a .nup has the update built in)
         val upd = titles.filter { it.kind == 1 }.maxByOrNull { it.version } ?: titles.firstOrNull { it.kind == 0 && it.version > 0 }
         val dlcs = titles.filter { it.kind == 2 }.map { it.titleId.lowercase() }.distinct().size
-        return com.nszconverter.nup.NupNaming.fileName(name, upd?.displayVersion, upd?.version, dlcs)
+        return com.nszconverter.nup.NupNaming.fileName(name, upd?.displayVersion, upd?.version, dlcs, titles.first().appId)
     }
 
     private fun pollNative() {
@@ -477,7 +478,7 @@ class NupViewModel @Inject constructor(
             if (out.absolutePath.startsWith(File(src).absolutePath + "/")) { log("${File(src).name}: put the .nup outside the folder being packed — skipped.", Tr.s(R.string.work_1_s_put_the_nup_outside, File(src).name)); continue }
             launchTool(NupTool.FOLDER, "${File(src).name} → .nup") {
                 com.nszconverter.tasks.TaskQueue.markResumable()
-                val r = pyPoll { JSONObject(tools.callAttr("pack_folder", src, out.absolutePath, 3, st.capMb.toLong() shl 20, st.folderDelete, 4).toString()) }
+                val r = pyPoll { JSONObject(tools.callAttr("pack_folder", src, out.absolutePath, com.nszconverter.util.Opts.nupLevel, st.capMb.toLong() shl 20, st.folderDelete, 4).toString()) }
                 if (!r.optBoolean("ok")) error(r.optString("error"))
                 log("✓ ${out.name}: ${human(r.optLong("bytes"))} from ${human(r.optLong("original"))}${if (r.optBoolean("resumed")) " (resumed)" else ""}", Tr.s(R.string.work_1_s_2_s_from_3, out.name, human(r.optLong("bytes")), human(r.optLong("original")), if (r.optBoolean("resumed")) " (resumed)" else ""))
                 com.nszconverter.tasks.TaskQueue.sizes(r.optLong("original"), r.optLong("bytes"))
@@ -600,8 +601,8 @@ class NupViewModel @Inject constructor(
                     else com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_copy))
                 val r = pyPoll {
                     JSONObject(
-                        if (inPlace) tools.callAttr("compress_nup_inplace", p, 3, st.capMb.toLong() shl 20, 4).toString()
-                        else tools.callAttr("compress_nup", p, p, 3, st.capMb.toLong() shl 20, 4).toString(),
+                        if (inPlace) tools.callAttr("compress_nup_inplace", p, com.nszconverter.util.Opts.nupLevel, st.capMb.toLong() shl 20, com.nszconverter.util.Opts.threadsOr(4, 4)).toString()
+                        else tools.callAttr("compress_nup", p, p, com.nszconverter.util.Opts.nupLevel, st.capMb.toLong() shl 20, com.nszconverter.util.Opts.threadsOr(4, 4)).toString(),
                     )
                 }
                 if (!r.optBoolean("ok")) error(r.optString("error"))
@@ -926,14 +927,14 @@ class NupViewModel @Inject constructor(
                 val err = NupNative.loadKeys(fileManager.keysFile().absolutePath)
                 if (err.isNotEmpty()) fail("Keys: $err", Tr.s(R.string.work_keys_1_s, err))
                 val unpack = File(context.externalCacheDir ?: context.cacheDir, "nup-unpack").apply { mkdirs() }
-                val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 6)
+                val threads = com.nszconverter.util.Opts.threadsOr(2, 6)
                 val poll = viewModelScope.launch { while (isActive) { pollNative(); delay(400) } }
                 log("Step 1/3 · reading ${f.name}…", Tr.s(R.string.work_step_1_3_reading_1_s, f.name))
                 val nup = File(work, "edit.nup")
-                var e = NupNative.writeNup(nup.absolutePath, arrayOf(path), app, true, 3, st.capMb.toLong() shl 20, threads, unpack.absolutePath)
+                var e = NupNative.writeNup(nup.absolutePath, arrayOf(path), app, true, com.nszconverter.util.Opts.nupLevel, st.capMb.toLong() shl 20, threads, unpack.absolutePath)
                 val add = File(work, "add.nup")
                 if (e.isEmpty() && st.editAdd.isNotEmpty())
-                    e = NupNative.writeNup(add.absolutePath, (listOfNotNull(st.editBase) + st.editAddFiles).toTypedArray(), st.editAdd.firstOrNull()?.appId ?: app, false, 3, st.capMb.toLong() shl 20, threads, unpack.absolutePath)
+                    e = NupNative.writeNup(add.absolutePath, (listOfNotNull(st.editBase) + st.editAddFiles).toTypedArray(), st.editAdd.firstOrNull()?.appId ?: app, false, com.nszconverter.util.Opts.nupLevel, st.capMb.toLong() shl 20, threads, unpack.absolutePath)
                 poll.cancel()
                 unpack.deleteRecursively()
                 if (e.isNotEmpty()) error(e)
@@ -948,13 +949,14 @@ class NupViewModel @Inject constructor(
                 log("Step 2/3 · changing it…", Tr.s(R.string.work_step_2_3_changing_it))
                 val r = pyPoll {
                     JSONObject(editor.callAttr("edit", nup.absolutePath, if (add.exists()) add.absolutePath else "",
-                        Python.getInstance().getModule("json").callAttr("loads", org.json.JSONArray(removeIdx).toString()), 3, st.capMb.toLong() shl 20, 4).toString())
+                        Python.getInstance().getModule("json").callAttr("loads", org.json.JSONArray(removeIdx).toString()), com.nszconverter.util.Opts.nupLevel, st.capMb.toLong() shl 20, com.nszconverter.util.Opts.threadsOr(4, 4)).toString())
                 }
                 if (!r.optBoolean("ok")) error(r.optString("error"))
                 r.optJSONArray("added_list")?.let { a -> for (i in 0 until a.length()) log("  added ${a.getString(i)}") }
                 add.delete()
                 log("Step 3/3 · writing the new .nsz…", Tr.s(R.string.work_step_3_3_writing_the_new))
-                val c = pyPoll { JSONObject(Python.getInstance().getModule("nup_to_nsz").callAttr("convert", nup.absolutePath, work.absolutePath, 18, Runtime.getRuntime().availableProcessors().coerceIn(2, 8), fileManager.keysFile().absolutePath).toString()) }
+                val nszLvl = prefs.preferences.first().compressionLevel
+                val c = pyPoll { JSONObject(Python.getInstance().getModule("nup_to_nsz").callAttr("convert", nup.absolutePath, work.absolutePath, nszLvl, com.nszconverter.util.Opts.threadsOr(2, 8), fileManager.keysFile().absolutePath, com.chaquo.python.Kwarg("name_style", com.nszconverter.util.Opts.nameStyle)).toString()) }
                 if (!c.optBoolean("ok")) error(c.optString("error"))
                 val outName = c.getJSONArray("outputs").getString(0)
                 val dst = File(f.parentFile, outName)
@@ -1182,12 +1184,15 @@ class NupViewModel @Inject constructor(
     }
 
     /** "Title (game + update x + n DLCs).nup" for exactly these packages (a finished .nup's own list). */
-    private fun nameOf(pkgs: List<NupPkg>, fallback: String): String {
+    private fun nameOf(pkgs: List<NupPkg>, fallback: String, style: String = com.nszconverter.util.Opts.nameStyle): String {
         val name = pkgs.firstOrNull { it.name.isNotEmpty() }?.name ?: com.nszconverter.nup.NupNaming.titleOf(fallback)
         val upd = pkgs.filter { it.kind == 1 }.maxByOrNull { it.version }
         val dlcs = pkgs.filter { it.kind == 2 }.map { it.titleId.lowercase() }.distinct().size
-        return com.nszconverter.nup.NupNaming.fileName(name, upd?.display, upd?.version, dlcs)
+        return com.nszconverter.nup.NupNaming.fileName(name, upd?.display, upd?.version, dlcs, appOfPkgs(pkgs), style)
     }
+
+    private fun appOfPkgs(pkgs: List<NupPkg>): String =
+        (pkgs.firstOrNull { it.kind == 0 } ?: pkgs.firstOrNull { it.kind == 1 } ?: pkgs.firstOrNull())?.titleId?.let { com.nszconverter.nup.UpdateFinder.appOf(it) } ?: ""
 
     /** "Title (game + update x + n DLCs).nup" after the edit (preview). */
     fun editNewName(st: NupUiState): String? {
@@ -1198,7 +1203,7 @@ class NupViewModel @Inject constructor(
         data class U(val v: Long, val d: String)
         val upd = (kept.filter { it.kind == 1 }.map { U(it.version, it.display) } + st.editAdd.filter { it.kind == 1 }.map { U(it.version, it.displayVersion) }).maxByOrNull { it.v }
         val dlcs = (kept.filter { it.kind == 2 }.map { it.titleId.lowercase() } + st.editAdd.filter { it.kind == 2 }.map { it.titleId.lowercase() }).distinct().size
-        return com.nszconverter.nup.NupNaming.fileName(com.nszconverter.nup.NupNaming.titleOf(name), upd?.d, upd?.v, dlcs)
+        return com.nszconverter.nup.NupNaming.fileName(com.nszconverter.nup.NupNaming.titleOf(name), upd?.d, upd?.v, dlcs, editAppId(st) ?: "")
     }
 
     fun editWarning(st: NupUiState): String? {
@@ -1214,10 +1219,11 @@ class NupViewModel @Inject constructor(
         val f = File(st.editFile ?: return null)
         if (st.editPkgs.isEmpty() || st.editResume) return null
         val want = nameOf(st.editPkgs, f.nameWithoutExtension)
-        // a name in the style before 1.4.2 ("(Update x)") for the same contents is right too: not flagged.
+        // right in any name style (and the style before 1.4.2, "(Update x)"): not flagged.
         // Names with "+ n DLCs" after the brackets are flagged: frontends that scrape by title miss those.
-        val old = want.replace(" (game + update ", " (Update ")
-        return want.takeIf { it != f.name && old != f.name }
+        val styles = listOf("detailed", "id", "plain").map { nameOf(st.editPkgs, f.nameWithoutExtension, it) }
+        val old = styles[0].replace(" (game + update ", " (Update ")
+        return want.takeIf { f.name !in styles && old != f.name }
     }
 
     /** Only renames the file (nothing inside changes). */
@@ -1313,13 +1319,13 @@ class NupViewModel @Inject constructor(
                 if (st.editSrc != null && File(st.editSrc).isDirectory) {
                     // a dump folder: packed into the temporary .nup first (the folder is left as it is)
                     log("Packing ${File(st.editSrc).name} into a temporary .nup…", Tr.s(R.string.work_packing_1_s_into_a_temporary, File(st.editSrc).name))
-                    val r = pyPoll { JSONObject(tools.callAttr("pack_folder", st.editSrc, tmp.absolutePath, 3, st.capMb.toLong() shl 20, false, 4).toString()) }
+                    val r = pyPoll { JSONObject(tools.callAttr("pack_folder", st.editSrc, tmp.absolutePath, com.nszconverter.util.Opts.nupLevel, st.capMb.toLong() shl 20, false, 4).toString()) }
                     if (!r.optBoolean("ok")) { listOf("", ".plan", ".journal").forEach { File(tmp.path + it).delete() }; error(r.optString("error")) }
                 } else if (st.editAdd.isNotEmpty() && st.editSrc == null) {
                     val err = NupNative.loadKeys(fileManager.keysFile().absolutePath)
                     if (err.isNotEmpty()) fail("Keys: $err", Tr.s(R.string.work_keys_1_s, err))
                     val unpack = File(context.externalCacheDir ?: context.cacheDir, "nup-unpack").apply { mkdirs() }
-                    val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 6)
+                    val threads = com.nszconverter.util.Opts.threadsOr(2, 6)
                     val poll = viewModelScope.launch { while (isActive) { pollNative(); delay(400) } }
                     val inputs = listOfNotNull(st.editBase) + st.editAddFiles
                     // no base file but an index of the .nup's update: the base data the new update reads comes out of the .nup itself
@@ -1355,7 +1361,7 @@ class NupViewModel @Inject constructor(
                         com.nszconverter.tasks.TaskQueue.progress(0f, com.nszconverter.util.Tr.s(R.string.msg_index_detected_build_proceeding))
                     }
                     val e = try {
-                        NupNative.writeNup(tmp.absolutePath, inputs.toTypedArray(), st.editAdd.firstOrNull()?.appId ?: app, false, 3, st.capMb.toLong() shl 20, threads, unpack.absolutePath)
+                        NupNative.writeNup(tmp.absolutePath, inputs.toTypedArray(), st.editAdd.firstOrNull()?.appId ?: app, false, com.nszconverter.util.Opts.nupLevel, st.capMb.toLong() shl 20, threads, unpack.absolutePath)
                     } finally { if (noBase) { NupNative.setVbase("", ""); NupNative.vbaseGaps("") } }
                     poll.cancel()
                     unpack.deleteRecursively()
@@ -1366,7 +1372,7 @@ class NupViewModel @Inject constructor(
             val r = pyPoll {
                 val add = when { tmp.exists() -> tmp.absolutePath; st.editSrc != null && File(st.editSrc).isFile -> st.editSrc; else -> "" }
                 JSONObject(editor.callAttr("edit", path, add,
-                    Python.getInstance().getModule("json").callAttr("loads", removeList), 3, st.capMb.toLong() shl 20, 4, st.editMerge).toString())
+                    Python.getInstance().getModule("json").callAttr("loads", removeList), com.nszconverter.util.Opts.nupLevel, st.capMb.toLong() shl 20, com.nszconverter.util.Opts.threadsOr(4, 4), st.editMerge).toString())
             }
             if (!r.optBoolean("ok")) error(r.optString("error"))
             if (st.editMerge) log("Programs merged into one base package (the Switch 2 program's code, both programs' files).", Tr.s(R.string.work_programs_merged))

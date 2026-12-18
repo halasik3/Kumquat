@@ -143,7 +143,7 @@ class ConversionWorker @AssistedInject constructor(
             // ---- 7. Compress / decompress
             val p = prefs.preferences.first()
             val result = if (mode == ConversionMode.COMPRESS) {
-                val threads = Runtime.getRuntime().availableProcessors().coerceIn(1, 8)
+                val threads = com.nszconverter.util.Opts.threadsOr(1, 8)
                 python.compress(
                     pythonInputPath,
                     pythonOutputDir.absolutePath,

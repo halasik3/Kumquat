@@ -28,7 +28,12 @@ import time
 import zipfile
 
 MANIFEST_HEAD = "# nxnative save backup 1"
-KEEP = 10
+KEEP = 10          # backups kept per game; 0 = all (Saves › Backups kept)
+
+
+def set_keep(n):
+    global KEEP
+    KEEP = max(0, int(n))
 _BUSY_SUFFIXES = (".pend1", ".pend2", ".copying")
 
 
@@ -139,9 +144,19 @@ def _busy(main):
     return None
 
 
-def native_scan(root) -> str:
-    """The games in a native saves folder: {"ok", "games": [{"id", "fp", "files", "bytes", "mtime", "busy"}]}."""
+def game_key(tid):
+    """The ID a game's saves are matched by: a Switch 2 Edition's program (04…, …001) as its game's 01…000 (as the app's norm)."""
+    t = tid.lower()
+    if t.startswith("04"):
+        t = "01" + t[2:]
+    return t[:-3] + "000"
+
+
+def native_scan(root, only="") -> str:
+    """The games in a native saves folder: {"ok", "games": [{"id", "fp", "files", "bytes", "mtime", "busy"}]}.
+    [only]: comma-separated game keys (game_key) to read; empty: all."""
     try:
+        want = {k.strip().lower() for k in only.split(",") if k.strip()}
         games = []
         for n in sorted(os.listdir(root)):
             if len(n) != 16 or not os.path.isdir(os.path.join(root, n)):
@@ -149,6 +164,8 @@ def native_scan(root) -> str:
             try:
                 int(n, 16)
             except ValueError:
+                continue
+            if want and game_key(n) not in want:
                 continue
             main, dev = native_paths(root, n)
             games.append(dict(id=n.upper(), busy=_busy(main) or "", **_info(main, dev)))
@@ -213,7 +230,7 @@ def _backup(main, device, backups_root, tid, label):
             os.makedirs(os.path.join(d, part), exist_ok=True)
             _copy_tree(src, os.path.join(d, part))
     olds = sorted(x for x in os.listdir(base) if os.path.isdir(os.path.join(base, x)))
-    for x in olds[:-KEEP]:
+    for x in (olds[:-KEEP] if KEEP > 0 else []):
         shutil.rmtree(os.path.join(base, x), ignore_errors=True)
     return d
 

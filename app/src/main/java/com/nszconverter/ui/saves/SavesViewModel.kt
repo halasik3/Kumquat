@@ -95,7 +95,7 @@ class SavesViewModel @Inject constructor(
     private val sp = context.getSharedPreferences("saves", Context.MODE_PRIVATE)
     private val _state = MutableStateFlow(SavesUiState())
     val state = _state.asStateFlow()
-    private val py get() = Python.getInstance().getModule("saves")
+    private val py get() = Python.getInstance().getModule("saves").also { it.callAttr("set_keep", com.nszconverter.util.Opts.saveBackups) }
     private val staging get() = File(context.cacheDir, "saves-staging")
 
     init {
@@ -174,25 +174,33 @@ class SavesViewModel @Inject constructor(
         if (_state.value.busy) return
         viewModelScope.launch {
             _state.update { it.copy(busy = true, status = Tr.s(R.string.saves_reading)) }
-            var synced = 0
+            val synced = mutableSetOf<String>()
             try {
                 val rows = withContext(Dispatchers.IO) { read() }
                 _state.update { it.copy(rows = rows, status = if (rows.isEmpty()) Tr.s(R.string.saves_none_found) else "") }
                 if (auto && _state.value.autoSync) for (r in rows.filter { it.decision == "a" || it.decision == "b" }) {
                     if (r.busy != null || r.nativeBackup != null && r.decision == "a") continue   // into a backup: only Import save… can take it
                     apply(r, r.decision == "a", auto = true)
-                    synced++
+                    synced += r.key
                 }
+                refresh(synced)   // only the games just synced are read again
             } catch (e: Exception) {
                 log("✗ ${e.message}")
             } finally {
                 _state.update { it.copy(busy = false) }
             }
-            if (synced > 0) load(auto = false)   // show both sides as they are now
         }
     }
 
-    private fun read(): List<SaveRow> {
+    /** Reads only [keys] again (after a sync: the games it touched) and puts them into the list in place. */
+    private suspend fun refresh(keys: Set<String>) {
+        if (keys.isEmpty()) return
+        val fresh = withContext(Dispatchers.IO) { runCatching { read(keys) }.getOrNull() } ?: return
+        _state.update { st -> st.copy(rows = (st.rows.filter { it.key !in keys } + fresh).sortedBy { it.name.lowercase() }) }
+    }
+
+    /** [only]: these game keys alone (else everything). */
+    private fun read(only: Set<String>? = null): List<SaveRow> {
         val st = _state.value
         // Eden
         var edenRows = emptyMap<String, Pair<String, SaveSide?>>()
@@ -204,7 +212,7 @@ class SavesViewModel @Inject constructor(
             val user = st.user?.takeIf { u -> users.any { it.id == u } } ?: users.firstOrNull()?.id
             _state.update { it.copy(users = users, user = user) }
             if (user != null) {
-                edenRows = es.titles(user).associate { tid ->
+                edenRows = es.titles(user).filter { only == null || norm(it) in only }.associate { tid ->
                     _state.update { it.copy(status = Tr.s(R.string.saves_reading_eden, tid)) }
                     val d = File(staging, "eden/$tid")
                     val have = es.copyOut(user, tid, d)
@@ -217,13 +225,13 @@ class SavesViewModel @Inject constructor(
         val root = com.nszconverter.util.GlobalFolders.nativeSaves(context)
         val folder = mutableMapOf<String, Pair<String, Pair<SaveSide?, String?>>>()   // norm → (native id, (side, busy))
         if (root != null) {
-            val g = JSONObject(py.callAttr("native_scan", root).toString()).optJSONArray("games")
+            val g = JSONObject(py.callAttr("native_scan", root, only?.joinToString(",") ?: "").toString()).optJSONArray("games")
             if (g != null) for (i in 0 until g.length()) {
                 val o = g.getJSONObject(i)
                 folder[norm(o.getString("id"))] = o.getString("id") to (side(o, Tr.s(R.string.saves_where_folder)) to o.optString("busy").ifEmpty { null })
             }
         }
-        val keys = (edenRows.keys + folder.keys).toSortedSet()
+        val keys = (only ?: (edenRows.keys + folder.keys)).toSortedSet()
         val out = mutableListOf<SaveRow>()
         val dirs = nativeBackupDirs().joinToString("\n")
         for (k in keys) {
@@ -260,8 +268,7 @@ class SavesViewModel @Inject constructor(
         if (_state.value.busy) return
         viewModelScope.launch {
             _state.update { it.copy(busy = true) }
-            try { apply(r, fromEden, auto = false) } finally { _state.update { it.copy(busy = false) } }
-            load(auto = false)
+            try { apply(r, fromEden, auto = false); refresh(setOf(r.key)) } finally { _state.update { it.copy(busy = false) } }
         }
     }
 
@@ -419,7 +426,8 @@ class SavesViewModel @Inject constructor(
         }
         if (toNative && toEden) record(key, edenFp, nativeFp)
         log(Tr.s(R.string.saves_x_received, r?.name ?: info.optString("name"), peerName) + if (auto) Tr.s(R.string.saves_auto) else "")
-        viewModelScope.launch { load(auto = false) }
+        // read this game again before answering, so the next comparison sees it as it is now (called off the main thread)
+        kotlinx.coroutines.runBlocking { refresh(setOf(key)) }
         return srcFp
     }
 
@@ -549,10 +557,11 @@ class SavesViewModel @Inject constructor(
         if (list.isEmpty()) return
         viewModelScope.launch {
             _state.update { it.copy(busy = true) }
-            try { for (r in list) { _state.update { it.copy(status = r.name) }; apply(r, fromEden = r.eden != null, auto = false) } }
-            finally { _state.update { it.copy(busy = false, status = "") } }
+            try {
+                for (r in list) { _state.update { it.copy(status = r.name) }; apply(r, fromEden = r.eden != null, auto = false) }
+                refresh(list.map { it.key }.toSet())
+            } finally { _state.update { it.copy(busy = false, status = "") } }
             log(Tr.s(R.string.saves_missing_done, list.size))
-            load(auto = false)
         }
     }
 

@@ -129,6 +129,11 @@ fun SavesScreen(padding: PaddingValues, onBack: () -> Unit, vm: SavesViewModel =
                         }
                         androidx.compose.material3.Switch(checked = st.autoSync, onCheckedChange = vm::setAutoSync)
                     }
+                    Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
+                        val o = com.nszconverter.util.Opts
+                        com.nszconverter.ui.settings.Choice(stringResource(R.string.opt_save_backups), listOf(3 to "3", 10 to "10", 30 to "30", 0 to stringResource(R.string.opt_save_backups_all)),
+                            o.saveBackups, o::setSaveBackups, stringResource(R.string.opt_save_backups_note))
+                    }
                 }
             }
             item { Text(stringResource(R.string.saves_close_first), style = MaterialTheme.typography.bodySmall, color = amber) }

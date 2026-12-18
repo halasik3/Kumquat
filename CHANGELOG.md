@@ -5,6 +5,9 @@ Every push to the development branch also updates the rolling `latest` pre-relea
 The in-app updater only offers published version releases.
 
 ## [Unreleased]
+- **Fixed:** Settings › Compression level now applies to every .nsz (Convert to .nsz, separate files, Original base game used 18 regardless).
+- **New choices** (each default is the old behaviour): .nup compression level; threads (Auto or a number); file name style (detailed / with title ID / title only; other styles stay recognised); Clean up: delete for good or move to Kumquat trash (emptied on the Clean up screen), and whether suggestions come ticked; vibration when a job finishes; updates: install by itself (straight to Android's installer, no Kumquat popups) / ask first / only when I check; save backups kept per game (3 / 10 / 30 / all); from paired devices: ask where to save or games straight into game folders; a received file whose name exists: keep both / replace / skip; index sync automatic or by hand.
+- **Saves:** after a sync only the games it touched are read again, not the whole list.
 - **Saves from other devices go to:** where the game already is (default; a game new on that device goes into every app set up there), Eden only, native player only, or both.
 - **Sync all missing:** two buttons in Saves — on this device (Eden ↔ native) and with each paired device — copy every save that exists on one side only and was never synced. Deleted saves, open games and Banana's import .zips are left out.
 - **Saves between devices:** with Saves open on two paired devices, each game shows this device's save next to the other's. The first sync of a game is your choice (Keep this device's / Keep Thor's); after that, a save changed on one side only goes over by itself. Each device counts its own save after its Eden ↔ native sync; the replaced save is always backed up first on the device that gets the new one. A deleted save is never passed on.

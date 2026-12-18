@@ -241,6 +241,26 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Text(stringResource(R.string.opt_nsz_level_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val o = com.nszconverter.util.Opts
+                Choice(stringResource(R.string.opt_nup_level), listOf(1 to stringResource(R.string.opt_nup_level_1), 3 to stringResource(R.string.opt_nup_level_3),
+                    9 to stringResource(R.string.opt_nup_level_9), 19 to stringResource(R.string.opt_nup_level_19)), o.nupLevel, o::setNupLevel,
+                    stringResource(R.string.opt_nup_level_note))
+                val cores = o.cores()
+                Choice(stringResource(R.string.opt_threads), listOf(0 to stringResource(R.string.opt_threads_auto)) + listOf(1, 2, 4, 6, 8).filter { it <= cores }.map { it to "$it" },
+                    o.threads, o::setThreads, stringResource(R.string.opt_threads_note, cores))
+                Choice(stringResource(R.string.opt_names), listOf("detailed" to "Title (game + update 1.5.0 + 3 DLCs)", "id" to "Title [0100…] (game + update 1.5.0 + 3 DLCs)", "plain" to "Title"),
+                    o.nameStyle, o::setNameStyle, stringResource(R.string.opt_names_note))
+            }
+
+            Divider()
+
+            // -------- Clean up
+            Section(stringResource(R.string.opt_cleanup)) {
+                val o = com.nszconverter.util.Opts
+                Choice(stringResource(R.string.opt_cleanup_how), listOf("delete" to stringResource(R.string.opt_cleanup_delete), "trash" to stringResource(R.string.opt_cleanup_trash)),
+                    o.cleanup, o::setCleanup, stringResource(R.string.opt_cleanup_trash_note))
+                ToggleRow(label = stringResource(R.string.opt_cleanup_tick), checked = o.cleanupTick, onCheckedChange = o::setCleanupTick)
             }
 
             Divider()
@@ -294,6 +314,7 @@ fun SettingsScreen(
                     checked = state.prefs.notificationsEnabled,
                     onCheckedChange = viewModel::setNotifications,
                 )
+                ToggleRow(label = stringResource(R.string.opt_vibrate), checked = com.nszconverter.util.Opts.vibrate, onCheckedChange = com.nszconverter.util.Opts::setVibrate)
             }
 
             Divider()
@@ -372,4 +393,17 @@ private fun LinkText(text: String, url: String) {
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.primary,
     )
+}
+
+/** A setting picked from a few chips, with a note under it. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+internal fun <T> Choice(title: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, note: String? = null) {
+    Spacer(Modifier.height(12.dp))
+    Text(title, style = MaterialTheme.typography.bodyMedium)
+    Spacer(Modifier.height(6.dp))
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { (v, l) -> FilterChip(selected = v == selected, onClick = { onSelect(v) }, label = { Text(l, maxLines = 1) }) }
+    }
+    if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

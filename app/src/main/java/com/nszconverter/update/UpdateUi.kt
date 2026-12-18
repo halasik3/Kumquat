@@ -25,14 +25,26 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
-/** Checks once a day on start; a newer build shows a dialog (download → install). */
+/**
+ * Settings › Updates decides: "ask" checks once a day on start and asks (download → install); "auto" downloads by itself and opens
+ * Android's installer (which asks anyway), no Kumquat dialogs; "manual" only checks from Settings.
+ */
 @Composable
 fun UpdatePrompt() {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val st by Updater.state.collectAsState()
-    LaunchedEffect(Unit) { Updater.check(ctx, quiet = true) }
-    when (val s = st) {
+    val mode = com.nszconverter.util.Opts.updates
+    LaunchedEffect(Unit) { if (mode != "manual") Updater.check(ctx, quiet = true) }
+    LaunchedEffect(st, mode) {
+        if (mode != "auto") return@LaunchedEffect
+        when (val s = st) {
+            is Updater.State.Available -> Updater.download(ctx, s.r)
+            is Updater.State.Ready -> Updater.install(ctx, s.apk)
+            else -> {}
+        }
+    }
+    if (mode == "ask") when (val s = st) {
         is Updater.State.Available -> AlertDialog(
             onDismissRequest = Updater::dismiss,
             title = { Text(stringResource(R.string.update_kumquat_1_s_is_out, s.r.versionName)) },
@@ -80,6 +92,10 @@ fun UpdateCard() {
                 },
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            com.nszconverter.ui.settings.Choice(stringResource(R.string.opt_updates), listOf("auto" to stringResource(R.string.opt_updates_auto),
+                "ask" to stringResource(R.string.opt_updates_ask), "manual" to stringResource(R.string.opt_updates_manual)),
+                com.nszconverter.util.Opts.updates, com.nszconverter.util.Opts::setUpdates,
+                stringResource(when (com.nszconverter.util.Opts.updates) { "auto" -> R.string.opt_updates_auto_note; "ask" -> R.string.opt_updates_ask_note; else -> R.string.opt_updates_manual_note }))
             Spacer(Modifier.height(8.dp))
             when (val s = st) {
                 is Updater.State.Available -> Button(onClick = { scope.launch { Updater.download(ctx, s.r) } }) { Text(stringResource(R.string.update_download_1_s, s.r.versionName)) }

@@ -221,7 +221,7 @@ class CleanupViewModel @Inject constructor(
                 lastScan = System.currentTimeMillis()
                 _state.update {
                     it.copy(
-                        candidates = cands, selected = cands.filter { c -> c.preticked }.map { c -> c.id }.toSet(), scanned = true, open = emptySet(),
+                        candidates = cands, selected = if (com.nszconverter.util.Opts.cleanupTick) cands.filter { c -> c.preticked }.map { c -> c.id }.toSet() else emptySet(), scanned = true, open = emptySet(),
                         status = if (cands.isEmpty()) com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_nothing_to_clean, holders.size) else com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_suggestions_from, cands.size, holders.size),
                     )
                 }
@@ -470,7 +470,12 @@ class CleanupViewModel @Inject constructor(
                         val sz = f.length()
                         val tree = f.isDirectory
                         val szAll = if (tree) f.walkTopDown().filter { it.isFile }.sumOf { it.length() } else sz
-                        if (if (tree) f.deleteRecursively() else f.delete()) { freed += szAll; q.log("Deleted ${f.absolutePath} · ${human(szAll)} · ${c.reason}") }
+                        if (com.nszconverter.util.Opts.cleanup == "trash") {
+                            // into Kumquat trash on the same storage (a rename, no copying); emptied by hand on this screen
+                            val dst = Trash.put(f)
+                            if (dst != null) { freed += szAll; q.log("Moved to trash: ${f.absolutePath} → ${dst.absolutePath} · ${human(szAll)} · ${c.reason}") }
+                            else q.log("✗ Couldn't move ${f.absolutePath} to the trash")
+                        } else if (if (tree) f.deleteRecursively() else f.delete()) { freed += szAll; q.log("Deleted ${f.absolutePath} · ${human(szAll)} · ${c.reason}") }
                         else q.log("✗ Couldn't delete ${f.absolutePath}")
                     }
                     val edenGone = chosen.filter { it.action == Action.DELETE && it.holder.format == "eden" }.map { it.holder }
@@ -495,4 +500,28 @@ class CleanupViewModel @Inject constructor(
     }
 
     fun human(b: Long): String = com.nszconverter.util.humanBytesOf(b)
+}
+
+/** Kumquat trash: "Kumquat trash" at the top of the file's own storage, so putting a file there is a rename. */
+object Trash {
+    private fun root(f: File): File {
+        val parts = f.absolutePath.split('/').filter { it.isNotEmpty() }
+        val vol = if (parts.getOrNull(1) == "emulated") parts.take(3) else parts.take(2)
+        return File("/" + vol.joinToString("/"), "Kumquat trash")
+    }
+
+    fun put(f: File): File? {
+        val dir = root(f).apply { mkdirs() }
+        var dst = File(dir, f.name); var n = 2
+        while (dst.exists()) { dst = File(dir, "${f.nameWithoutExtension} ($n)" + (if (f.extension.isEmpty()) "" else ".${f.extension}")); n++ }
+        return dst.takeIf { f.renameTo(it) }
+    }
+
+    /** Every trash folder on the storages in [folders] (and the phone's). */
+    fun dirs(folders: List<String>): List<File> = (folders.map { root(File(it)) } + root(android.os.Environment.getExternalStorageDirectory()))
+        .distinctBy { it.absolutePath }.filter { it.isDirectory }
+
+    fun size(folders: List<String>): Long = dirs(folders).sumOf { d -> d.walkTopDown().filter { it.isFile }.sumOf { it.length() } }
+
+    fun empty(folders: List<String>): Long { val s = size(folders); dirs(folders).forEach { it.deleteRecursively() }; return s }
 }

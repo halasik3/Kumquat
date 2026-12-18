@@ -221,7 +221,7 @@ class HomeViewModel @Inject constructor(
             com.nszconverter.tasks.TaskQueue.progress(0f, if (compress) com.nszconverter.util.Tr.s(R.string.msg_compressing) else com.nszconverter.util.Tr.s(R.string.msg_decompressing))
             val p = prefs.preferences.first()
             val r = if (compress) python.compress(input.absolutePath, tmp.absolutePath, p.compressionLevel,
-                Runtime.getRuntime().availableProcessors().coerceIn(1, 8), p.verifyIntegrity)
+                com.nszconverter.util.Opts.threadsOr(1, 8), p.verifyIntegrity)
             else python.decompress(input.absolutePath, tmp.absolutePath)
             if (!r.success) {
                 r.stderrTail.lines().filter { it.isNotBlank() }.takeLast(30).forEach { log(it) }

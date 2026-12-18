@@ -237,6 +237,7 @@ object TaskQueue {
 
     /** A short buzz when a job ends while Kumquat is on screen: one for done, two for failed. */
     private fun buzz(failed: Boolean) = runCatching {
+        if (!com.nszconverter.util.Opts.vibrate) return@runCatching
         val v = if (Build.VERSION.SDK_INT >= 31) (app.getSystemService(android.os.VibratorManager::class.java))?.defaultVibrator
             else @Suppress("DEPRECATION") app.getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator
         if (v?.hasVibrator() != true) return@runCatching

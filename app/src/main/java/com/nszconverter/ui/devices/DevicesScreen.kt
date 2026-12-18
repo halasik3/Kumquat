@@ -67,6 +67,7 @@ fun DevicesScreen(padding: PaddingValues, onBack: () -> Unit) {
 
     // indexes: once per visit, with each paired device that shows up (they only ever add)
     LaunchedEffect(nearby, peers) {
+        if (!com.nszconverter.util.Opts.indexAuto) return@LaunchedEffect
         nearby.filter { n -> peers.any { it.id == n.id } && n.id !in synced.value && Link.myId() < n.id }.forEach { n ->
             synced.value = synced.value + n.id
             Link.runAsync {
@@ -109,6 +110,13 @@ fun DevicesScreen(padding: PaddingValues, onBack: () -> Unit) {
                         Text(listening?.let { stringResource(R.string.link_address_1_s, it) } ?: stringResource(R.string.link_starting),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (!GlobalFolders.allFilesAccess()) Text(stringResource(R.string.link_need_all_files), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                        val o = com.nszconverter.util.Opts
+                        com.nszconverter.ui.settings.Choice(stringResource(R.string.opt_receive), listOf("ask" to stringResource(R.string.opt_receive_ask), "bygame" to stringResource(R.string.opt_receive_bygame)),
+                            o.receive, o::setReceive, if (o.receive == "bygame") stringResource(R.string.opt_receive_bygame_note) else null)
+                        com.nszconverter.ui.settings.Choice(stringResource(R.string.opt_exists), listOf("both" to stringResource(R.string.opt_exists_both), "replace" to stringResource(R.string.opt_exists_replace), "skip" to stringResource(R.string.opt_exists_skip)),
+                            o.onExists, o::setOnExists)
+                        com.nszconverter.ui.settings.Choice(stringResource(R.string.opt_index_sync), listOf(true to stringResource(R.string.opt_index_auto), false to stringResource(R.string.opt_index_manual)),
+                            o.indexAuto, o::setIndexAuto)
                     }
                 }
             }

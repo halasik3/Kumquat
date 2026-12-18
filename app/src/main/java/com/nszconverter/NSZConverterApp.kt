@@ -23,6 +23,7 @@ class NSZConverterApp : Application(), Configuration.Provider {
         super.onCreate()
         com.nszconverter.util.Tr.ctx = this   // first: everything below may show translated text (Tr), e.g. the notification channels
         com.nszconverter.util.DateStyle.load(this)
+        com.nszconverter.util.Opts.load(this)
         com.nszconverter.link.Link.init(this)
         initPython()
         runCatching { createNotificationChannel() }

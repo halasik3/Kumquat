@@ -48,7 +48,7 @@ object FileFinder {
         fun go(d: File, depth: Int) {
             if (depth > 4) return
             (d.listFiles() ?: return).forEach { f ->
-                if (f.name.startsWith(".")) return@forEach
+                if (f.name.startsWith(".") || f.name == "Kumquat trash") return@forEach
                 if (f.isDirectory) { if (!(depth == 0 && f.name == "Android")) go(f, depth + 1) }
                 else if (f.extension.equals("nup", true)) out += f
             }
@@ -63,7 +63,7 @@ object FileFinder {
     private fun walk(d: File, depth: Int, out: MutableList<File>) {
         if (depth > 4) return
         (d.listFiles() ?: return).forEach { f ->
-            if (f.name.startsWith(".")) return@forEach
+            if (f.name.startsWith(".") || f.name == "Kumquat trash") return@forEach
             if (f.isDirectory) { if (!(depth == 0 && f.name == "Android")) walk(f, depth + 1, out) }
             else if (f.extension.lowercase() in exts) out += f
         }

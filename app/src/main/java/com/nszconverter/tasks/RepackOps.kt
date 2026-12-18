@@ -41,7 +41,7 @@ object RepackOps {
         val need = nup.length() + (256L shl 20)
         val f = free(outDir)
         if (f in 0 until need) fail("Not enough free space in ${File(outDir).name}: about ${human(need)} needed, ${human(f)} free.", Tr.s(R.string.jobwork_not_enough_free_space_in_1, File(outDir).name, human(need), human(f)))
-        val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 8)
+        val threads = com.nszconverter.util.Opts.threadsOr(2, 8)
         val r = kotlinx.coroutines.runBlocking {
             Progress.polling(Progress::nupTools) {
                 JSONObject(Python.getInstance().getModule("nup_to_nsz").callAttr("convert", nup.absolutePath, outDir, 18, threads, keysPath).toString())
@@ -66,7 +66,7 @@ object RepackOps {
         val tmp = File(outDir, ".kumquat_tmp_${System.nanoTime()}").apply { mkdirs() }
         try {
             TaskQueue.log((if (compress) "Compressing " else "Decompressing ") + "${file.name} (${human(file.length())})")
-            val threads = Runtime.getRuntime().availableProcessors().coerceIn(1, 8)
+            val threads = com.nszconverter.util.Opts.threadsOr(1, 8)
             val label = if (compress) com.nszconverter.util.Tr.s(com.nszconverter.R.string.progress_compressing) else com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_decompressing)
             val r = kotlinx.coroutines.runBlocking {
                 Progress.polling({ Progress.python("converter") { label } }) {
@@ -104,9 +104,9 @@ object RepackOps {
         val out = File(outDir, NupNaming.fileName(name, upd?.optString("display_version"), upd?.getLong("version"), dlcs))
         if (out.exists()) fail("${out.name} exists already in that folder.", Tr.s(R.string.jobwork_1_s_exists_already_in_that, out.name))
         val tmp = File(cacheDir, "nup-unpack").apply { mkdirs() }
-        val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 6)
+        val threads = com.nszconverter.util.Opts.threadsOr(2, 6)
         val e = kotlinx.coroutines.runBlocking {
-            Progress.polling(Progress::native) { NupNative.writeNup(out.absolutePath, arrayOf(file.absolutePath), apps[0], false, 3, capMb.toLong() shl 20, threads, tmp.absolutePath) }
+            Progress.polling(Progress::native) { NupNative.writeNup(out.absolutePath, arrayOf(file.absolutePath), apps[0], false, com.nszconverter.util.Opts.nupLevel, capMb.toLong() shl 20, threads, tmp.absolutePath) }
         }
         tmp.deleteRecursively()
         if (e.isNotEmpty()) { out.delete(); error(e) }

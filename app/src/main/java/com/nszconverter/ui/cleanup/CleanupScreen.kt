@@ -70,6 +70,7 @@ import com.nszconverter.ui.components.GuideCard
 import com.nszconverter.ui.theme.handheldClickable
 import com.nszconverter.util.humanBytes
 import java.io.File
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -123,6 +124,22 @@ fun CleanupScreen(padding: PaddingValues, vm: CleanupViewModel = hiltViewModel()
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            // Kumquat trash (Settings › Clean up › Move to trash): its size, and emptying it
+            item {
+                var trash by androidx.compose.runtime.remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+                val scope = androidx.compose.runtime.rememberCoroutineScope()
+                androidx.compose.runtime.LaunchedEffect(st.busy, st.folders) {
+                    trash = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Trash.size(st.folders) }
+                }
+                if (trash > 0) Card(Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.opt_trash_holds, vm.human(trash)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        androidx.compose.material3.TextButton(onClick = {
+                            scope.launch { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Trash.empty(st.folders) }; trash = 0 }
+                        }, enabled = !st.busy) { Text(stringResource(R.string.opt_trash_empty), color = red) }
+                    }
+                }
+            }
             item {
                 GuideCard(
                     title = stringResource(R.string.cleanup_what_s_this_for),
