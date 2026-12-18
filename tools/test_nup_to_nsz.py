@@ -280,7 +280,7 @@ def main():
             dl = [p for p in pkgs if p["kind"] == F.KIND_ADDON]
             assert len(res["outputs"]) == 1
             check_nsz(out / res["outputs"][0], keys, want_ex, want_rom, {p["title_id"]: files_of(p["romfs"]) for p in dl})
-            assert "Test Game" in res["outputs"][0] and "[v131072] (game + update 2.0.0) + 1 DLC.nsz" in res["outputs"][0], res["outputs"][0]
+            assert "Test Game" in res["outputs"][0] and "[v131072] (game + update 2.0.0 + 1 DLC).nsz" in res["outputs"][0], res["outputs"][0]
             print(f"  one NSZ (game + {len(dl)} DLC): NCZ decompresses with nsz's reader; hashes, ExeFS, RomFS, IVFC, CNMTs ok")
             # split: the game alone, then each DLC in a file of its own
             E._load = patched

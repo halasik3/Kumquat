@@ -646,7 +646,9 @@ def convert(path, out_dir, level=18, threads=4, keys_path="", split=False, dlc_o
         cs, cfsh = _section_romfs(cimg, lambda n: None)
         ctl = NcaPlan(NCA_CONTROL, app_id, [(cs, cfsh)], hk)
         ndlc = len(dlcs)
-        name = f"{title} [{app_id:016X}][v{gver}]{tag}" + (f" + {ndlc} DLC{'s' if ndlc > 1 else ''}" if ndlc and not split else "") + ".nsz"
+        dl = f"{ndlc} DLC{'s' if ndlc > 1 else ''}" if ndlc and not split else ""
+        # the DLC count goes inside the brackets: frontends that scrape by title (Cocoon) find the game
+        name = f"{title} [{app_id:016X}][v{gver}]" + (f"{tag[:-1]} + {dl})" if tag and dl else tag or (f" ({dl})" if dl else "")) + ".nsz"
         dst = os.path.join(out_dir, name)
         got = {}
 

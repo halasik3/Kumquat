@@ -397,7 +397,7 @@ class NupViewModel @Inject constructor(
     fun previewName(st: NupUiState): String? =
         if (st.gameTitles.isEmpty() || st.gameTitles.map { it.appId }.distinct().size != 1) null else nupNameFor(st.gameTitles)
 
-    /** "Title (game + update 1.5.0) + 3 DLCs.nup" from the probed titles. */
+    /** "Title (game + update 1.5.0 + 3 DLCs).nup" from the probed titles. */
     fun nameFor(titles: List<GameTitle>) = nupNameFor(titles)
 
     private fun nupNameFor(titles: List<GameTitle>): String {
@@ -1181,7 +1181,7 @@ class NupViewModel @Inject constructor(
         }
     }
 
-    /** "Title (game + update x) + n DLCs.nup" for exactly these packages (a finished .nup's own list). */
+    /** "Title (game + update x + n DLCs).nup" for exactly these packages (a finished .nup's own list). */
     private fun nameOf(pkgs: List<NupPkg>, fallback: String): String {
         val name = pkgs.firstOrNull { it.name.isNotEmpty() }?.name ?: com.nszconverter.nup.NupNaming.titleOf(fallback)
         val upd = pkgs.filter { it.kind == 1 }.maxByOrNull { it.version }
@@ -1189,7 +1189,7 @@ class NupViewModel @Inject constructor(
         return com.nszconverter.nup.NupNaming.fileName(name, upd?.display, upd?.version, dlcs)
     }
 
-    /** "Title (game + update x) + n DLCs.nup" after the edit (preview). */
+    /** "Title (game + update x + n DLCs).nup" after the edit (preview). */
     fun editNewName(st: NupUiState): String? {
         if (st.editPkgs.isEmpty()) return null
         val kept = st.editPkgs.filter { it.index !in st.editRemove }
@@ -1214,7 +1214,8 @@ class NupViewModel @Inject constructor(
         val f = File(st.editFile ?: return null)
         if (st.editPkgs.isEmpty() || st.editResume) return null
         val want = nameOf(st.editPkgs, f.nameWithoutExtension)
-        // a name in the style before 1.4.2 ("(Update x)") for the same contents is right too: not flagged
+        // a name in the style before 1.4.2 ("(Update x)") for the same contents is right too: not flagged.
+        // Names with "+ n DLCs" after the brackets are flagged: frontends that scrape by title miss those.
         val old = want.replace(" (game + update ", " (Update ")
         return want.takeIf { it != f.name && old != f.name }
     }
