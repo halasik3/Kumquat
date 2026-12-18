@@ -250,7 +250,10 @@ fun CleanupScreen(padding: PaddingValues, vm: CleanupViewModel = hiltViewModel()
                         Spacer(Modifier.height(6.dp))
                     }
                     items(chosen) { c ->
-                        Text(if (c.action == Action.REMOVE_BASE) stringResource(R.string.cleanup_remove_base_1_s, c.holder.label) else stringResource(R.string.cleanup_delete_1_s, c.holder.label),
+                        Text(when (c.action) {
+                                Action.REMOVE_BASE -> stringResource(R.string.cleanup_remove_base_1_s, c.holder.label)
+                                Action.RENAME -> stringResource(R.string.cleanup_rename_1_s, c.holder.label)
+                                else -> stringResource(R.string.cleanup_delete_1_s, c.holder.label) },
                             style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                     item {
@@ -311,13 +314,15 @@ private fun CandidateRow(c: Candidate, checked: Boolean, enabled: Boolean, modif
             Checkbox(checked = checked, onCheckedChange = null, enabled = enabled, modifier = Modifier.padding(top = 10.dp, start = 4.dp, end = 4.dp))
             Column(Modifier.weight(1f).padding(top = 6.dp, end = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    val (label, color) = if (c.action == Action.REMOVE_BASE) stringResource(R.string.m_remove_base_caps) to MaterialTheme.colorScheme.tertiary
-                        else com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_delete_caps) to MaterialTheme.colorScheme.error
+                    val (label, color) = when (c.action) {
+                        Action.REMOVE_BASE -> stringResource(R.string.m_remove_base_caps) to MaterialTheme.colorScheme.tertiary
+                        Action.RENAME -> stringResource(R.string.m_rename_caps) to MaterialTheme.colorScheme.primary
+                        else -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_delete_caps) to MaterialTheme.colorScheme.error }
                     Text(label, style = MaterialTheme.typography.labelSmall, color = color)
                     Spacer(Modifier.width(8.dp))
                     Text(if (c.holder.format == "eden") stringResource(R.string.cleanup_eden) else c.holder.format.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.weight(1f))
-                    Text(human(c.frees), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (c.action != Action.RENAME) Text(human(c.frees), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Text(c.holder.label, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(c.reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

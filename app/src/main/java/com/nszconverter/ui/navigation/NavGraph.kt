@@ -60,6 +60,7 @@ fun NavGraph(
                 onBuild = { openInRepack(navController, RepackRoutes.GAME) },
                 onConvert = { openInRepack(navController, RepackRoutes.TO_EDEN) },
                 onSaves = { navController.navigate("saves") },
+                onDevices = { navController.navigate("devices") },
             )
         }
         composable(Destination.Repack.route) {
@@ -78,6 +79,7 @@ fun NavGraph(
         composable(Destination.Settings.route) {
             SettingsScreen(padding = padding, onLanguage = { navController.navigate("settings/language") })
         }
+        composable("devices") { com.nszconverter.ui.devices.DevicesScreen(padding = padding, onBack = { navController.popBackStack() }) }
         composable("saves") { com.nszconverter.ui.saves.SavesScreen(padding = padding, onBack = { navController.popBackStack() }) }
         composable("settings/language") { com.nszconverter.ui.settings.LanguageScreen(padding = padding, onBack = { navController.popBackStack() }) }
         composable(Destination.JobDetail.route) { entry ->

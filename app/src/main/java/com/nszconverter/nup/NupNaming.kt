@@ -35,6 +35,20 @@ object NupNaming {
         return sanitize(sb.toString()) + ".nup"
     }
 
+    private val oldDlc = Regex("""^(.*?)(?: \((?:game \+ update|Update) ([^)]*)\))? \+ (\d+) DLCs?\.(nup|nsz)$""")
+
+    /**
+     * The new name for a .nup or .nsz named before the DLC count moved inside the brackets
+     * ("Title (game + update 1.5.0) + 3 DLCs.nup" → "Title (game + update 1.5.0 + 3 DLCs).nup",
+     * "Title + 1 DLC.nup" → "Title (1 DLC).nup"); null when the name is fine. Only the name changes.
+     */
+    fun fixName(name: String): String? {
+        val m = oldDlc.matchEntire(name) ?: return null
+        val (title, upd, n, ext) = m.destructured
+        val dlc = "$n " + (if (n == "1") "DLC" else "DLCs")
+        return if (upd.isNotEmpty()) "$title (game + update $upd + $dlc).$ext" else "$title ($dlc).$ext"
+    }
+
     /** Characters Android's FAT/exFAT storage and Windows refuse. */
     fun sanitize(s: String): String =
         s.replace(Regex("[\\\\/:*?\"<>|\\u0000-\\u001f]"), " ").replace(Regex("\\s+"), " ").trim().take(180)

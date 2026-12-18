@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.grid.items as gridItems
 import com.nszconverter.ui.components.readableWidth
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Save
+import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.outlined.Check
@@ -229,7 +230,7 @@ class LibraryViewModel(app: android.app.Application) : androidx.lifecycle.Androi
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LibraryScreen(padding: PaddingValues, onEdit: () -> Unit, onCompress: () -> Unit, onBuild: () -> Unit = {}, onConvert: () -> Unit = {}, onSaves: () -> Unit = {}, vm: LibraryViewModel = viewModel()) {
+fun LibraryScreen(padding: PaddingValues, onEdit: () -> Unit, onCompress: () -> Unit, onBuild: () -> Unit = {}, onConvert: () -> Unit = {}, onSaves: () -> Unit = {}, onDevices: () -> Unit = {}, vm: LibraryViewModel = viewModel()) {
     val st by vm.state.collectAsStateWithLifecycle()
     val offers by UpdateFinder.found.collectAsStateWithLifecycle()
     val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -286,6 +287,8 @@ fun LibraryScreen(padding: PaddingValues, onEdit: () -> Unit, onCompress: () -> 
                         if (st.loading) CircularProgressIndicator(Modifier.size(20.dp).padding(end = 4.dp), strokeWidth = 2.dp)
                         androidx.compose.material3.IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
                             androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Search, stringResource(R.string.ui_search)) }
+                        androidx.compose.material3.IconButton(onClick = onDevices) {
+                            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Devices, stringResource(R.string.link_title)) }
                         androidx.compose.material3.IconButton(onClick = onSaves) {
                             androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Save, stringResource(R.string.saves_title)) }
                         SortMenu(sort) { sort = it }

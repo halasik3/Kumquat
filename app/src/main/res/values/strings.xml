@@ -1995,6 +1995,10 @@
     <string name="m_delete_caps">DELETE</string>
     <!-- where: Clean up · label on an item, keep it short -->
     <string name="m_remove_base_caps">REMOVE BASE</string>
+    <string name="m_rename_caps">RENAME</string>
+    <string name="cleanup_rename_1_s">Rename %1$s</string>
+    <string name="cleanwork_new_name_1_s">New name: %1$s. Frontends that look games up by title (like Cocoon) find it.</string>
+    <string name="cleanwork_rename_nup_warning">In Peanuts or Banana Native, add the game again after renaming.</string>
     <!-- where: Clean up · an item's reason -->
     <string name="cleanwork_kept_base_1_s">Keeps the base game (%1$s) beside its update</string>
     <!-- where: Clean up · an item's "Read this first" -->
@@ -2274,4 +2278,48 @@
     <string name="saves_eden_to_zip">Eden\'s → .zip to import</string>
     <string name="saves_use_eden">Keep Eden\'s</string>
     <string name="saves_use_native">Keep native</string>
+    <string name="link_title">Devices</string>
+    <string name="link_guide">Open Devices on both devices, on the same Wi-Fi. Pair once by checking the code is the same on both. Then send games or other files, and indexes sync by themselves while both screens are open.</string>
+    <string name="link_this_device">This device\'s name</string>
+    <string name="link_save">Save</string>
+    <string name="link_address_1_s">Address: %1$s</string>
+    <string name="link_starting">Starting…</string>
+    <string name="link_need_all_files">Receiving into game folders needs All files access (Settings).</string>
+    <string name="link_paired">Paired devices</string>
+    <string name="link_none_paired">None yet. Pair with a device below.</string>
+    <string name="link_online">on this network</string>
+    <string name="link_not_seen">not seen: open Devices on it</string>
+    <string name="link_send_files">Send files</string>
+    <string name="link_send_folder">Send a folder</string>
+    <string name="link_sync_indexes">Sync indexes</string>
+    <string name="link_forget">Forget</string>
+    <string name="link_nearby">Nearby</string>
+    <string name="link_none_nearby">No other Kumquat found. Is Devices open on it, on the same Wi-Fi?</string>
+    <string name="link_pair">Pair</string>
+    <string name="link_by_address">Or pair by address</string>
+    <string name="link_transfers">Transfers</string>
+    <string name="link_clear_finished">Clear finished</string>
+    <string name="link_waiting">Waiting for the other device to accept…</string>
+    <string name="link_done_1_s">Done · %1$s</string>
+    <string name="link_declined_1_s">Declined · %1$s</string>
+    <string name="link_failed_1_s">Failed · %1$s</string>
+    <string name="link_log">What happened</string>
+    <string name="link_pair_with_1_s">Pair with %1$s?</string>
+    <string name="link_pair_check_1_s">Check that %1$s shows the same code. If it doesn\'t, cancel: someone else may be in between.</string>
+    <string name="link_codes_match">Codes match</string>
+    <string name="link_cancel">Cancel</string>
+    <string name="link_offer_1_s">%1$s wants to send</string>
+    <string name="link_save_to">Save to:</string>
+    <string name="link_to_switch1">Switch 1 games folder</string>
+    <string name="link_to_switch2">Switch 2 games folder</string>
+    <string name="link_to_eden">Eden games folder</string>
+    <string name="link_to_extract">Extracted files folder</string>
+    <string name="link_to_downloads">Download/Kumquat</string>
+    <string name="link_to_other">Another folder…</string>
+    <string name="link_decline">Decline</string>
+    <string name="link_n_files">%1$d files</string>
+    <string name="link_folder_empty">That folder is empty.</string>
+    <string name="link_index_synced">Indexes with %1$s: %2$d received, %3$d sent</string>
+    <string name="link_index_failed">Index sync with %1$s failed: %2$s</string>
+    <string name="link_notify_title">Kumquat: sending files</string>
 </resources>

@@ -5,6 +5,8 @@ Every push to the development branch also updates the rolling `latest` pre-relea
 The in-app updater only offers published version releases.
 
 ## [Unreleased]
+- **Devices** (Library, top bar): Kumquats on the same Wi-Fi find each other. Pair once by checking the same 6-digit code on both; after that only paired devices can connect, and everything between them is encrypted. Send files or a whole folder (e.g. an extracted game); the other device asks where to save it (its game folders, Extracted files, Download/Kumquat, or a folder picked then) and checks every file as it arrives. Indexes sync by themselves while both screens are open (only ever added). Transfers keep going with the screen off. Pair by address when the network hides devices from each other.
+- **Clean up** offers to rename .nup/.nsz files that have the old "+ 3 DLCs" ending (ticked, nothing else changes).
 - **Date and time format** (Settings › Appearance): System (your phone's region and 24-hour switch), 31.12.2026, 31/12/2026, 31-12-2026, 12/31/2026, 2026-12-31, 2026/12/31, 2026.12.31; 24- or 12-hour time. Used in Saves, History, Library and task cards. "just now" and "min ago" are translated now.
 - **Names:** the DLC count now sits inside the brackets — `Title (game + update 1.5.0 + 3 DLCs).nup`, `Title (3 DLCs).nup`, and the same for .nsz — so frontends that scrape by title (Cocoon) find the game. Edit offers to rename .nup files that have the old "+ 3 DLCs" ending (in Peanuts, add the file as the game again after renaming).
 

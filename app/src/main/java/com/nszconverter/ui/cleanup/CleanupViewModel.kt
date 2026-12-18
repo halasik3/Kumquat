@@ -64,7 +64,7 @@ data class Holder(
     val isFile get() = format != "eden"
 }
 
-enum class Action { DELETE, REMOVE_BASE }
+enum class Action { DELETE, REMOVE_BASE, RENAME }
 
 data class Candidate(
     val id: String,
@@ -371,6 +371,15 @@ class CleanupViewModel @Inject constructor(
                     false, gameOf(e), e.size)
             }
         }
+        // names with "+ n DLCs" after the brackets (before 1.4.2): frontends scraping by title miss them. Ticked: only the name changes
+        for (h in all) {
+            if (!h.isFile || (h.format != "nup" && h.format != "nsz")) continue
+            val f = File(h.path ?: continue)
+            val to = com.nszconverter.nup.NupNaming.fixName(f.name) ?: continue
+            if (File(f.parentFile, to).exists()) continue
+            out += Candidate("r:" + h.key, h, Action.RENAME, Tr.s(R.string.cleanwork_new_name_1_s, to),
+                if (h.format == "nup") Tr.s(R.string.cleanwork_rename_nup_warning) else null, true, gameOf(h), 0L)
+        }
         // 3. base packages kept in a .nup beside the update (Keep the base package): listed with their space, never ticked
         for (n in nups) {
             val kb = n.keptBase ?: continue
@@ -432,6 +441,12 @@ class CleanupViewModel @Inject constructor(
             var freed = 0L
             try {
                 withContext(Dispatchers.IO) {
+                    for (c in chosen.filter { it.action == Action.RENAME }) {
+                        val f = File(c.holder.path ?: continue)
+                        val to = com.nszconverter.nup.NupNaming.fixName(f.name) ?: continue
+                        val dst = File(f.parentFile, to)
+                        if (!dst.exists() && f.renameTo(dst)) q.log("Renamed ${f.absolutePath} → $to") else q.log("✗ Couldn't rename ${f.absolutePath}")
+                    }
                     // base packages out of .nups first (an Edit of each; the update in it is the whole game)
                     val bases = chosen.filter { it.action == Action.REMOVE_BASE }
                     val edit = Python.getInstance().getModule("nup_edit")

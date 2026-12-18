@@ -1,0 +1,418 @@
+package com.nszconverter.link
+
+import android.content.Context
+import android.net.Uri
+import android.net.nsd.NsdManager
+import android.net.nsd.NsdServiceInfo
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.net.InetSocketAddress
+import java.net.ServerSocket
+import java.net.Socket
+
+/** A Kumquat seen on the network (not necessarily paired). */
+data class Nearby(val id: String, val name: String, val host: String, val port: Int)
+
+/** A paired device, remembered by its public key. */
+data class Peer(val id: String, val name: String, val pub: ByteArray, val lastHost: String = "", val lastPort: Int = 0)
+
+/** A pairing waiting for the person to compare the code. */
+data class PairAsk(val peerId: String, val name: String, val code: String, val incoming: Boolean, val answer: CompletableDeferred<Boolean>)
+
+/** Files offered by another device, waiting for "where to save". */
+data class OfferAsk(val peerName: String, val label: String, val count: Int, val total: Long, val answer: CompletableDeferred<String?>)
+
+/** A transfer in progress or finished. */
+data class Transfer(val key: String, val peer: String, val label: String, val sending: Boolean, val total: Long,
+                    val done: Long = 0, val state: String = "running", val note: String = "", val speed: Long = 0)
+
+/** One file of an offer: its path inside the offer (folders kept), size, and how to read it on the sending side. */
+data class OutFile(val path: String, val size: Long, val open: () -> java.io.InputStream)
+
+/**
+ * The device link: Kumquats on the same Wi-Fi find each other (Android's network service discovery), pair once by comparing a
+ * code, then send files and indexes over an encrypted connection ([Channel]). It listens only while the Devices screen is open
+ * or a transfer runs. Port 47820 when free, so a device can also be reached by its address.
+ */
+object Link {
+    const val PORT = 47820
+    private const val TYPE = "_kumquat._tcp."
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private lateinit var app: Context
+
+    private val _nearby = MutableStateFlow<List<Nearby>>(emptyList()); val nearby = _nearby.asStateFlow()
+    private val _peers = MutableStateFlow<List<Peer>>(emptyList()); val peers = _peers.asStateFlow()
+    private val _pairAsk = MutableStateFlow<PairAsk?>(null); val pairAsk = _pairAsk.asStateFlow()
+    private val _offerAsk = MutableStateFlow<OfferAsk?>(null); val offerAsk = _offerAsk.asStateFlow()
+    private val _transfers = MutableStateFlow<List<Transfer>>(emptyList()); val transfers = _transfers.asStateFlow()
+    private val _log = MutableStateFlow<List<String>>(emptyList()); val log = _log.asStateFlow()
+    private val _listening = MutableStateFlow<String?>(null); val listening = _listening.asStateFlow()
+
+    private var server: ServerSocket? = null
+    private var serverJob: Job? = null
+    private var nsd: NsdManager? = null
+    private var regListener: NsdManager.RegistrationListener? = null
+    private var discListener: NsdManager.DiscoveryListener? = null
+    private var users = 0
+    private val running = java.util.concurrent.atomic.AtomicInteger(0)
+
+    fun init(ctx: Context) { if (!::app.isInitialized) { app = ctx.applicationContext; loadPeers() } }
+
+    fun log(s: String) = _log.update { (it + s).takeLast(80) }
+
+    // ---------------------------------------------------------------- names and paired devices
+
+    private fun sp() = app.getSharedPreferences("link", Context.MODE_PRIVATE)
+    fun myName(): String = sp().getString("name", null)?.takeIf { it.isNotBlank() }
+        ?: listOf(android.os.Build.MANUFACTURER, android.os.Build.MODEL).joinToString(" ").trim().ifEmpty { "Android" }
+    fun setMyName(n: String) { sp().edit().putString("name", n.trim().take(40)).apply(); if (users > 0) { stopNsd(); startNsd() } }
+    fun myId() = Identity.id(app)
+
+    private fun loadPeers() {
+        val arr = runCatching { JSONArray(sp().getString("peers", "[]")) }.getOrDefault(JSONArray())
+        _peers.value = (0 until arr.length()).map { arr.getJSONObject(it) }.map {
+            Peer(it.getString("id"), it.optString("name"), unb64(it.getString("pub")), it.optString("host"), it.optInt("port"))
+        }
+    }
+    private fun savePeers() {
+        val arr = JSONArray(); _peers.value.forEach { arr.put(JSONObject().put("id", it.id).put("name", it.name).put("pub", b64(it.pub)).put("host", it.lastHost).put("port", it.lastPort)) }
+        sp().edit().putString("peers", arr.toString()).apply()
+    }
+    private fun remember(id: String, name: String, pub: ByteArray, host: String?, port: Int?) {
+        _peers.update { list ->
+            val old = list.firstOrNull { it.id == id }
+            val p = Peer(id, name.ifBlank { old?.name ?: id }, pub, host ?: old?.lastHost.orEmpty(), port?.takeIf { it > 0 } ?: old?.lastPort ?: 0)
+            list.filter { it.id != id } + p
+        }
+        savePeers()
+    }
+    fun forget(id: String) { _peers.update { l -> l.filter { it.id != id } }; savePeers() }
+    fun trusted(id: String): ByteArray? = _peers.value.firstOrNull { it.id == id }?.pub
+
+    // ---------------------------------------------------------------- listening (while the screen is open)
+
+    @Synchronized
+    fun start() {
+        users++
+        if (users > 1) return
+        serverJob = scope.launch {
+            val ss = runCatching { ServerSocket().apply { reuseAddress = true; bind(InetSocketAddress(PORT)) } }
+                .getOrElse { ServerSocket(0) }
+            server = ss
+            _listening.value = (localIp() ?: "?") + ":" + ss.localPort
+            startNsd()
+            while (!ss.isClosed) {
+                val s = runCatching { ss.accept() }.getOrNull() ?: break
+                scope.launch { serve(s) }
+            }
+        }
+    }
+
+    @Synchronized
+    fun stop() {
+        users = (users - 1).coerceAtLeast(0)
+        if (users > 0) return
+        scope.launch {
+            // a running transfer keeps the connection it has; only new ones stop
+            stopNsd()
+            runCatching { server?.close() }; server = null
+            serverJob?.cancel(); serverJob = null
+            _listening.value = null; _nearby.value = emptyList()
+        }
+    }
+
+    private fun localIp(): String? = runCatching {
+        java.net.NetworkInterface.getNetworkInterfaces().toList().filter { it.isUp && !it.isLoopback }
+            .flatMap { it.inetAddresses.toList() }.firstOrNull { it is java.net.Inet4Address && !it.isLoopbackAddress }?.hostAddress
+    }.getOrNull()
+
+    private fun startNsd() {
+        val m = app.getSystemService(Context.NSD_SERVICE) as NsdManager
+        nsd = m
+        val port = server?.localPort ?: return
+        val info = NsdServiceInfo().apply {
+            serviceName = "Kumquat " + myName()
+            serviceType = TYPE
+            setPort(port)
+            setAttribute("id", myId())
+            setAttribute("name", myName())
+        }
+        regListener = object : NsdManager.RegistrationListener {
+            override fun onServiceRegistered(i: NsdServiceInfo) {}
+            override fun onRegistrationFailed(i: NsdServiceInfo, e: Int) { log("Couldn't announce this device on the network (error $e)") }
+            override fun onServiceUnregistered(i: NsdServiceInfo) {}
+            override fun onUnregistrationFailed(i: NsdServiceInfo, e: Int) {}
+        }
+        runCatching { m.registerService(info, NsdManager.PROTOCOL_DNS_SD, regListener) }
+        val resolving = java.util.concurrent.Semaphore(1)
+        discListener = object : NsdManager.DiscoveryListener {
+            override fun onDiscoveryStarted(t: String) {}
+            override fun onDiscoveryStopped(t: String) {}
+            override fun onStartDiscoveryFailed(t: String, e: Int) { log("Couldn't look for devices (error $e)") }
+            override fun onStopDiscoveryFailed(t: String, e: Int) {}
+            override fun onServiceFound(s: NsdServiceInfo) {
+                scope.launch {
+                    resolving.acquire()
+                    @Suppress("DEPRECATION")
+                    runCatching {
+                        m.resolveService(s, object : NsdManager.ResolveListener {
+                            override fun onResolveFailed(i: NsdServiceInfo, e: Int) { resolving.release() }
+                            override fun onServiceResolved(i: NsdServiceInfo) {
+                                resolving.release()
+                                val id = i.attributes["id"]?.let { String(it) } ?: return
+                                if (id == myId()) return
+                                val name = i.attributes["name"]?.let { String(it) } ?: i.serviceName.removePrefix("Kumquat ")
+                                val host = i.host?.hostAddress ?: return
+                                _nearby.update { l -> l.filter { it.id != id } + Nearby(id, name, host, i.port) }
+                                if (trusted(id) != null) remember(id, name, trusted(id)!!, host, i.port)
+                            }
+                        })
+                    }.onFailure { resolving.release() }
+                }
+            }
+            override fun onServiceLost(s: NsdServiceInfo) {
+                val name = s.serviceName.removePrefix("Kumquat ")
+                _nearby.update { l -> l.filter { it.name != name } }
+            }
+        }
+        runCatching { m.discoverServices(TYPE, NsdManager.PROTOCOL_DNS_SD, discListener) }
+    }
+
+    private fun stopNsd() {
+        val m = nsd ?: return
+        regListener?.let { runCatching { m.unregisterService(it) } }; regListener = null
+        discListener?.let { runCatching { m.stopServiceDiscovery(it) } }; discListener = null
+    }
+
+    // ---------------------------------------------------------------- connecting
+
+    private fun connect(host: String, port: Int, pair: Boolean): Channel {
+        val s = Socket()
+        s.connect(InetSocketAddress(host, port), 8000)
+        s.soTimeout = 0; s.tcpNoDelay = true
+        return Channel.open(app, s.getInputStream(), s.getOutputStream(), s, myName(), pair, server?.localPort ?: PORT, ::trusted)
+    }
+
+    private fun where(id: String): Pair<String, Int>? =
+        _nearby.value.firstOrNull { it.id == id }?.let { it.host to it.port }
+            ?: _peers.value.firstOrNull { it.id == id }?.takeIf { it.lastHost.isNotEmpty() && it.lastPort > 0 }?.let { it.lastHost to it.lastPort }
+
+    /** Pair with a device found nearby (or by address). Both screens show the code; both must confirm. */
+    fun pair(host: String, port: Int) = scope.launch {
+        runCatching {
+            connect(host, port, true).use { ch ->
+                val ok = askPair(ch, incoming = false)
+                ch.send(JSONObject().put("t", if (ok) "pair-yes" else "pair-no"))
+                val theirs = ch.recvJson().optString("t") == "pair-yes"
+                if (ok && theirs) { remember(ch.peer.id, ch.peer.name, ch.peer.pub, host, port); log("Paired with ${ch.peer.name}") }
+                else log("Pairing with ${ch.peer.name} cancelled")
+            }
+        }.onFailure { log("Couldn't pair: ${it.message ?: it.javaClass.simpleName}"); _pairAsk.value = null }
+    }
+
+    private suspend fun askPair(ch: Channel, incoming: Boolean): Boolean {
+        val d = CompletableDeferred<Boolean>()
+        _pairAsk.value = PairAsk(ch.peer.id, ch.peer.name, ch.code, incoming, d)
+        val r = withTimeoutOrNull(120_000) { d.await() } ?: false
+        _pairAsk.value = null
+        return r
+    }
+
+    /** The other side connected. */
+    private suspend fun serve(s: Socket) {
+        val host = s.inetAddress?.hostAddress
+        runCatching {
+            s.tcpNoDelay = true
+            Channel.open(app, s.getInputStream(), s.getOutputStream(), s, myName(), false, server?.localPort ?: PORT, ::trusted).use { ch ->
+                if (trusted(ch.peer.id) == null) {
+                    val ok = askPair(ch, incoming = true)
+                    ch.send(JSONObject().put("t", if (ok) "pair-yes" else "pair-no"))
+                    val theirs = ch.recvJson().optString("t") == "pair-yes"
+                    if (ok && theirs) { remember(ch.peer.id, ch.peer.name, ch.peer.pub, host, ch.peer.port); log("Paired with ${ch.peer.name}") }
+                    else log("Pairing with ${ch.peer.name} cancelled")
+                    return
+                }
+                remember(ch.peer.id, ch.peer.name, ch.peer.pub, host, ch.peer.port)
+                val m = ch.recvJson()
+                when (m.optString("t")) {
+                    "offer" -> receive(ch, m)
+                    "idx-list" -> IndexSync.answer(app, ch, m)
+                    "ping" -> ch.send(JSONObject().put("t", "pong"))
+                    else -> ch.send(JSONObject().put("t", "unknown"))
+                }
+            }
+        }.onFailure { if (it.message != "not paired") log("Connection from ${host ?: "?"} failed: ${it.message ?: it.javaClass.simpleName}") }
+    }
+
+    /** Opens a connection to a paired device and runs [block] on it. */
+    fun <T> withPeer(id: String, block: (Channel) -> T): T {
+        val (h, p) = where(id) ?: error("not found on this network: open Devices on it")
+        return connect(h, p, false).use { ch -> require(ch.peer.id == id) { "a different device answered" }; block(ch) }
+    }
+
+    // ---------------------------------------------------------------- files
+
+    private fun safePath(p: String): String? {
+        val parts = p.replace('\\', '/').split('/').filter { it.isNotEmpty() }
+        if (parts.isEmpty() || parts.any { it == "." || it == ".." || it.contains('\u0000') }) return null
+        return parts.joinToString("/") { com.nszconverter.nup.NupNaming.sanitize(it).ifEmpty { "_" } }
+    }
+
+    /** Send [files] to a paired device; it asks there where to save them. */
+    fun send(peerId: String, label: String, files: List<OutFile>) = scope.launch {
+        val total = files.sumOf { it.size }
+        val key = "out-" + System.nanoTime()
+        val peerName = _peers.value.firstOrNull { it.id == peerId }?.name ?: peerId
+        _transfers.update { it + Transfer(key, peerName, label, true, total, state = "waiting") }
+        busy(true)
+        runCatching {
+            withPeer(peerId) { ch ->
+                val arr = JSONArray(); files.forEach { arr.put(JSONObject().put("path", it.path).put("size", it.size)) }
+                ch.send(JSONObject().put("t", "offer").put("label", label).put("files", arr).put("total", total))
+                val a = ch.recvJson()
+                if (a.optString("t") != "accept") { edit(key) { it.copy(state = "declined", note = a.optString("why")) }; return@withPeer }
+                edit(key) { it.copy(state = "running") }
+                var done = 0L; val t0 = System.nanoTime()
+                val buf = ByteArray(1 shl 20)
+                for ((i, f) in files.withIndex()) {
+                    val md = java.security.MessageDigest.getInstance("SHA-256")
+                    f.open().use { ins ->
+                        while (true) {
+                            val n = ins.read(buf); if (n < 0) break
+                            md.update(buf, 0, n)
+                            ch.send(2, buf.copyOf(n))
+                            done += n
+                            val secs = (System.nanoTime() - t0) / 1e9
+                            edit(key) { it.copy(done = done, speed = if (secs > 0.5) (done / secs).toLong() else 0) }
+                        }
+                    }
+                    ch.send(JSONObject().put("t", "file-end").put("i", i).put("sha", md.digest().joinToString("") { "%02x".format(it) }))
+                }
+                ch.send(JSONObject().put("t", "sent"))
+                val r = ch.recvJson()
+                if (r.optBoolean("ok")) { edit(key) { it.copy(state = "done", done = total, note = r.optString("where")) }; log("Sent $label to $peerName") }
+                else { edit(key) { it.copy(state = "failed", note = r.optString("why")) }; log("Sending $label failed on $peerName: ${r.optString("why")}") }
+            }
+        }.onFailure { e -> edit(key) { it.copy(state = "failed", note = e.message ?: e.javaClass.simpleName) }; log("Sending $label failed: ${e.message}") }
+        busy(false)
+    }
+
+    private suspend fun receive(ch: Channel, m: JSONObject) {
+        val arr = m.getJSONArray("files")
+        val files = (0 until arr.length()).map { arr.getJSONObject(it) }.map { (safePath(it.getString("path")) ?: error("bad file name")) to it.getLong("size") }
+        val total = files.sumOf { it.second }
+        val label = m.optString("label").take(120)
+        // indexes: added straight to the index folder, no question (they only ever add)
+        val target: File = if (m.optString("dest") == "index") com.nszconverter.nup.Kmaps.dir(app) else {
+            val d = CompletableDeferred<String?>()
+            _offerAsk.value = OfferAsk(ch.peer.name, label, files.size, total, d)
+            val pick = withTimeoutOrNull(300_000) { d.await() }
+            _offerAsk.value = null
+            if (pick == null) { ch.send(JSONObject().put("t", "decline").put("why", "declined on the other device")); return }
+            File(pick)
+        }
+        if (!target.isDirectory && !target.mkdirs()) { ch.send(JSONObject().put("t", "decline").put("why", "can't write to ${target.absolutePath}")); return }
+        val free = runCatching { android.os.StatFs(target.absolutePath).availableBytes }.getOrDefault(Long.MAX_VALUE)
+        if (free < total + (64L shl 20)) { ch.send(JSONObject().put("t", "decline").put("why", "not enough free space there")); log("Declined $label: not enough space in ${target.absolutePath}"); return }
+        val key = "in-" + System.nanoTime()
+        _transfers.update { it + Transfer(key, ch.peer.name, label, false, total) }
+        busy(true)
+        val written = mutableListOf<File>()
+        try {
+            ch.send(JSONObject().put("t", "accept"))
+            var done = 0L; val t0 = System.nanoTime()
+            for ((i, f) in files.withIndex()) {
+                val dst = unique(File(target, f.first)); dst.parentFile?.mkdirs()
+                val part = File(dst.parentFile, dst.name + ".kumquat-part")
+                val md = java.security.MessageDigest.getInstance("SHA-256")
+                var got = 0L
+                part.outputStream().buffered(1 shl 20).use { o ->
+                    while (got < f.second) {
+                        val (k, b) = ch.recv()
+                        require(k == 2) { "the other side stopped sending" }
+                        require(got + b.size <= f.second) { "more data than announced" }
+                        o.write(b); md.update(b); got += b.size; done += b.size
+                        val secs = (System.nanoTime() - t0) / 1e9
+                        edit(key) { it.copy(done = done, speed = if (secs > 0.5) (done / secs).toLong() else 0) }
+                    }
+                }
+                val end = ch.recvJson()
+                require(end.optString("t") == "file-end" && end.optInt("i") == i) { "transfer out of step" }
+                val sum = md.digest().joinToString("") { "%02x".format(it) }
+                if (sum != end.optString("sha")) { part.delete(); error("${f.first} arrived damaged") }
+                if (!part.renameTo(dst)) { part.delete(); error("couldn't save ${dst.name}") }
+                written += dst
+            }
+            require(ch.recvJson().optString("t") == "sent") { "transfer out of step" }
+            ch.send(JSONObject().put("t", "saved").put("ok", true).put("where", target.absolutePath))
+            edit(key) { it.copy(state = "done", done = total, note = target.absolutePath) }
+            log("Received $label from ${ch.peer.name} → ${target.absolutePath}")
+        } catch (e: Exception) {
+            target.walkTopDown().filter { it.name.endsWith(".kumquat-part") }.forEach { it.delete() }
+            runCatching { ch.send(JSONObject().put("t", "saved").put("ok", false).put("why", e.message ?: "failed")) }
+            edit(key) { it.copy(state = "failed", note = e.message ?: e.javaClass.simpleName) }
+            log("Receiving $label failed: ${e.message}" + if (written.isNotEmpty()) " (${written.size} file(s) before it were kept)" else "")
+        } finally { busy(false) }
+    }
+
+    private fun unique(f: File): File {
+        if (!f.exists()) return f
+        val base = f.nameWithoutExtension; val ext = f.extension.let { if (it.isEmpty()) "" else ".$it" }
+        var n = 2
+        while (true) { val c = File(f.parentFile, "$base ($n)$ext"); if (!c.exists()) return c; n++ }
+    }
+
+    private fun edit(key: String, f: (Transfer) -> Transfer) = _transfers.update { l -> l.map { if (it.key == key) f(it) else it } }
+
+    fun clearFinished() = _transfers.update { l -> l.filter { it.state == "running" || it.state == "waiting" } }
+
+    /** Keeps the app, CPU and Wi-Fi awake while anything is sent or received. */
+    private fun busy(on: Boolean) {
+        val n = if (on) running.incrementAndGet() else running.decrementAndGet()
+        if (on && n == 1) runCatching { androidx.core.content.ContextCompat.startForegroundService(app, android.content.Intent(app, LinkService::class.java)) }
+        if (!on && n == 0) runCatching { app.stopService(android.content.Intent(app, LinkService::class.java)) }
+    }
+
+    fun headline(): Pair<String, Int> {
+        val t = _transfers.value.filter { it.state == "running" }
+        val total = t.sumOf { it.total }.coerceAtLeast(1); val done = t.sumOf { it.done }
+        return (t.firstOrNull()?.let { (if (it.sending) "→ " else "← ") + it.peer + ": " + it.label } ?: "") to (done * 100 / total).toInt()
+    }
+
+    /** A folder picked on the sending side, as files with their paths inside it (the folder's name first). */
+    fun filesOfTree(ctx: Context, tree: Uri): List<OutFile> {
+        val root = androidx.documentfile.provider.DocumentFile.fromTreeUri(ctx, tree) ?: return emptyList()
+        val out = mutableListOf<OutFile>()
+        fun walk(d: androidx.documentfile.provider.DocumentFile, rel: String) {
+            for (c in d.listFiles()) {
+                val p = if (rel.isEmpty()) c.name.orEmpty() else rel + "/" + c.name
+                if (c.isDirectory) walk(c, p)
+                else out += OutFile(p, c.length()) { ctx.contentResolver.openInputStream(c.uri) ?: error("can't read ${c.name}") }
+            }
+        }
+        walk(root, root.name.orEmpty().ifEmpty { "folder" })
+        return out
+    }
+
+    fun filesOfUris(ctx: Context, uris: List<Uri>): List<OutFile> = uris.map { u ->
+        var name = "file"; var size = 0L
+        ctx.contentResolver.query(u, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME, android.provider.OpenableColumns.SIZE), null, null, null)?.use { c ->
+            if (c.moveToFirst()) { name = c.getString(0) ?: name; size = if (c.isNull(1)) 0 else c.getLong(1) }
+        }
+        OutFile(name, size) { ctx.contentResolver.openInputStream(u) ?: error("can't read $name") }
+    }
+
+    internal fun runAsync(block: suspend () -> Unit) = scope.launch { block() }
+}
