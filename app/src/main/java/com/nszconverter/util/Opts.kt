@@ -37,6 +37,8 @@ object Opts {
     var nameStyle by mutableStateOf("detailed"); private set
     /** Title-only names: a new file whose name is taken "replace"s the older one (after it's written) or gets a "number". */
     var nameTaken by mutableStateOf("replace"); private set
+    /** Reachable for paired devices: "screens" (Devices and Saves only), "open" (while Kumquat is open), "always" (background too). */
+    var linkVisible by mutableStateOf("open"); private set
 
     fun load(c: Context) {
         ctx = c.applicationContext
@@ -53,6 +55,7 @@ object Opts {
         indexAuto = p.getBoolean("index_auto", true)
         nameStyle = p.getString("name_style", "detailed") ?: "detailed"
         nameTaken = p.getString("name_taken", "replace") ?: "replace"
+        linkVisible = p.getString("link_visible", "open") ?: "open"
     }
 
     fun useVibrate(v: Boolean) { vibrate = v; sp().edit().putBoolean("vibrate", v).apply() }
@@ -65,6 +68,7 @@ object Opts {
     fun useOnExists(v: String) { onExists = v; sp().edit().putString("on_exists", v).apply() }
     fun useReceive(v: String) { receive = v; sp().edit().putString("receive", v).apply() }
     fun useIndexAuto(v: Boolean) { indexAuto = v; sp().edit().putBoolean("index_auto", v).apply() }
+    fun useLinkVisible(v: String) { linkVisible = v; sp().edit().putString("link_visible", v).apply(); com.nszconverter.link.Link.applyVisibility() }
     fun useNameTaken(v: String) { nameTaken = v; sp().edit().putString("name_taken", v).apply() }
     fun useNameStyle(v: String) { nameStyle = v; sp().edit().putString("name_style", v).apply() }
 

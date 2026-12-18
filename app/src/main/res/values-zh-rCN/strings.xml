@@ -1302,4 +1302,16 @@
     <string name="link_visible_1_s">在此 Wi-Fi 上可见 · %1$s</string>
     <string name="link_encrypted">已加密；只有已配对设备可以连接</string>
     <string name="link_left_1_s">剩余 %1$s</string>
+    <string name="link_ask_channel">来自已配对设备的请求</string>
+    <string name="link_ask_pair">%1$s 想要配对：点按以核对代码</string>
+    <string name="link_ask_offer">%1$s 想发送 %2$s：点按以选择位置</string>
+    <string name="link_notify_visible_title">Kumquat 可被访问</string>
+    <string name="link_notify_visible">开启期间，已配对设备可以向你发送游戏并同步。</string>
+    <string name="opt_visible">对已配对设备可见</string>
+    <string name="opt_visible_screens">仅在“设备”和“存档”界面</string>
+    <string name="opt_visible_open">Kumquat 打开时</string>
+    <string name="opt_visible_always">始终</string>
+    <string name="opt_visible_screens_note">两台设备都需要打开“设备”或“存档”。</string>
+    <string name="opt_visible_open_note">在 Kumquat 的任何界面上；发送或配对请求会在你所在的位置弹出。</string>
+    <string name="opt_visible_always_note">也在后台，开启时显示通知。请求会以通知形式到达；选择“游戏放入游戏文件夹”时，游戏会直接接收而不询问。会多用一点电量。</string>
 </resources>

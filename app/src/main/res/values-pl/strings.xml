@@ -1338,4 +1338,16 @@
     <string name="link_visible_1_s">Widoczne w tej sieci Wi-Fi · %1$s</string>
     <string name="link_encrypted">Szyfrowane; połączyć mogą się tylko sparowane urządzenia</string>
     <string name="link_left_1_s">zostało %1$s</string>
+    <string name="link_ask_channel">Prośby ze sparowanych urządzeń</string>
+    <string name="link_ask_pair">%1$s chce się sparować: dotknij, aby porównać kod</string>
+    <string name="link_ask_offer">%1$s chce wysłać %2$s: dotknij, aby wybrać miejsce</string>
+    <string name="link_notify_visible_title">Kumquat jest osiągalny</string>
+    <string name="link_notify_visible">Sparowane urządzenia mogą wysyłać ci gry i synchronizować, gdy to jest włączone.</string>
+    <string name="opt_visible">Osiągalny dla sparowanych urządzeń</string>
+    <string name="opt_visible_screens">Tylko w Urządzeniach i Zapisach</string>
+    <string name="opt_visible_open">Gdy Kumquat jest otwarty</string>
+    <string name="opt_visible_always">Zawsze</string>
+    <string name="opt_visible_screens_note">Oba urządzenia muszą mieć otwarte Urządzenia lub Zapisy.</string>
+    <string name="opt_visible_open_note">Na każdym ekranie Kumquata; prośba o wysłanie lub parowanie pojawia się tam, gdzie jesteś.</string>
+    <string name="opt_visible_always_note">Także w tle, z powiadomieniem, gdy jest włączone. Prośby przychodzą wtedy jako powiadomienia; przy „Gry do folderów gier” gry są odbierane bez pytania. Zużywa trochę więcej baterii.</string>
 </resources>

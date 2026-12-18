@@ -1316,4 +1316,16 @@
     <string name="link_visible_1_s">Visible en esta Wi-Fi · %1$s</string>
     <string name="link_encrypted">Cifrado; solo pueden conectarse dispositivos emparejados</string>
     <string name="link_left_1_s">faltan %1$s</string>
+    <string name="link_ask_channel">Solicitudes de dispositivos emparejados</string>
+    <string name="link_ask_pair">%1$s quiere emparejarse: toca para comparar el código</string>
+    <string name="link_ask_offer">%1$s quiere enviar %2$s: toca para elegir dónde</string>
+    <string name="link_notify_visible_title">Kumquat está accesible</string>
+    <string name="link_notify_visible">Los dispositivos emparejados pueden enviarte juegos y sincronizar mientras esto esté activo.</string>
+    <string name="opt_visible">Accesible para dispositivos emparejados</string>
+    <string name="opt_visible_screens">Solo en Dispositivos y Partidas guardadas</string>
+    <string name="opt_visible_open">Mientras Kumquat está abierto</string>
+    <string name="opt_visible_always">Siempre</string>
+    <string name="opt_visible_screens_note">Ambos dispositivos necesitan Dispositivos o Partidas guardadas abierto.</string>
+    <string name="opt_visible_open_note">En cualquier pantalla de Kumquat; una solicitud de envío o emparejamiento aparece donde estés.</string>
+    <string name="opt_visible_always_note">También en segundo plano, con una notificación mientras esté activo. Las solicitudes llegan como notificaciones; con Juegos a sus carpetas, los juegos se reciben sin preguntar. Usa un poco más de batería.</string>
 </resources>

@@ -48,13 +48,15 @@ class LinkService : Service() {
     }
 
     private fun build(): Notification {
-        val (text, pct) = Link.headline()
+        val (text0, pct) = Link.headline()
+        val idle = text0.isEmpty()
+        val text = if (idle) com.nszconverter.util.Tr.s(R.string.link_notify_visible) else text0
         val tap = PendingIntent.getActivity(this, 2, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         return NotificationCompat.Builder(this, NSZConverterApp.NOTIFICATION_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle(com.nszconverter.util.Tr.s(R.string.link_notify_title))
+            .setContentTitle(com.nszconverter.util.Tr.s(if (idle) R.string.link_notify_visible_title else R.string.link_notify_title))
             .setContentText(text.take(90))
-            .setProgress(100, pct.coerceIn(0, 100), false)
+            .setProgress(if (idle) 0 else 100, pct.coerceIn(0, 100), false)
             .setOngoing(true).setOnlyAlertOnce(true).setContentIntent(tap)
             .build()
     }

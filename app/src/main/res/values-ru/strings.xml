@@ -1345,4 +1345,16 @@
     <string name="link_visible_1_s">Видно в этой сети Wi-Fi · %1$s</string>
     <string name="link_encrypted">Зашифровано; подключаться могут только сопряжённые устройства</string>
     <string name="link_left_1_s">осталось %1$s</string>
+    <string name="link_ask_channel">Запросы от сопряжённых устройств</string>
+    <string name="link_ask_pair">%1$s хочет выполнить сопряжение: нажмите, чтобы сверить код</string>
+    <string name="link_ask_offer">%1$s хочет отправить %2$s: нажмите, чтобы выбрать место</string>
+    <string name="link_notify_visible_title">Kumquat доступен</string>
+    <string name="link_notify_visible">Сопряжённые устройства могут отправлять вам игры и синхронизировать, пока это включено.</string>
+    <string name="opt_visible">Доступен для сопряжённых устройств</string>
+    <string name="opt_visible_screens">Только в «Устройствах» и «Сохранениях»</string>
+    <string name="opt_visible_open">Пока Kumquat открыт</string>
+    <string name="opt_visible_always">Всегда</string>
+    <string name="opt_visible_screens_note">На обоих устройствах должны быть открыты «Устройства» или «Сохранения».</string>
+    <string name="opt_visible_open_note">На любом экране Kumquat; запрос на отправку или сопряжение появится там, где вы находитесь.</string>
+    <string name="opt_visible_always_note">Также в фоне, с уведомлением, пока включено. Запросы тогда приходят уведомлениями; с «Игры в папки игр» игры принимаются без вопроса. Расходует немного больше батареи.</string>
 </resources>

@@ -63,7 +63,7 @@ class MainActivity : ComponentActivity() {
     // Android 13+: the queue's notifications (progress, finished jobs) need this; asked once, when the first job is queued
     private val askNotify = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {}
 
-    override fun onStart() { super.onStart(); com.nszconverter.tasks.TaskQueue.visible = true }
+    override fun onStart() { super.onStart(); com.nszconverter.tasks.TaskQueue.visible = true; com.nszconverter.link.Link.appVisible(true) }
 
     // Controller shoulder buttons switch tabs (L1 left, R1 right); only keys no screen used reach here
     override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
@@ -71,7 +71,7 @@ class MainActivity : ComponentActivity() {
         if (step != 0 && event.repeatCount == 0 && TabKeys.events.tryEmit(step)) return true
         return super.onKeyDown(keyCode, event)
     }
-    override fun onStop() { com.nszconverter.tasks.TaskQueue.visible = false; super.onStop() }
+    override fun onStop() { com.nszconverter.tasks.TaskQueue.visible = false; com.nszconverter.link.Link.appVisible(false); super.onStop() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
@@ -198,6 +198,8 @@ private fun AppScaffold(start: String) {
     ) { padding ->
         NavGraph(navController = navController, startDestination = start, padding = padding)
         com.nszconverter.update.UpdatePrompt()
+        // another device asking to pair or to send: answered on whatever screen is open
+        com.nszconverter.ui.devices.LinkPrompts()
     }
 }
 

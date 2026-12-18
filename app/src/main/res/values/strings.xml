@@ -2455,4 +2455,16 @@
     <string name="link_visible_1_s">Visible on this Wi-Fi · %1$s</string>
     <string name="link_encrypted">Encrypted; only paired devices can connect</string>
     <string name="link_left_1_s">%1$s left</string>
+    <string name="link_ask_channel">Requests from paired devices</string>
+    <string name="link_ask_pair">%1$s wants to pair: tap to compare the code</string>
+    <string name="link_ask_offer">%1$s wants to send %2$s: tap to choose where</string>
+    <string name="link_notify_visible_title">Kumquat is reachable</string>
+    <string name="link_notify_visible">Paired devices can send you games and sync while this is on.</string>
+    <string name="opt_visible">Reachable for paired devices</string>
+    <string name="opt_visible_screens">Only on Devices and Saves</string>
+    <string name="opt_visible_open">While Kumquat is open</string>
+    <string name="opt_visible_always">Always</string>
+    <string name="opt_visible_screens_note">Both devices need Devices or Saves open.</string>
+    <string name="opt_visible_open_note">On any screen of Kumquat; a send or pairing request pops up wherever you are.</string>
+    <string name="opt_visible_always_note">Also in the background, with a notification while it\'s on. Requests then arrive as notifications; with Games into game folders, games are received without asking. Uses a little more battery.</string>
 </resources>

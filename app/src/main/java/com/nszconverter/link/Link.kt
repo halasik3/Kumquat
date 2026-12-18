@@ -100,9 +100,55 @@ object Link {
     private var discListener: NsdManager.DiscoveryListener? = null
     private var users = 0
     @Volatile var saveHost: SaveHost? = null
+    /** Held for "while Kumquat is open" (the app on screen) and "always" (the background service). */
+    private var openHeld = false
+    private var alwaysHeld = false
+    @Volatile var keepVisible = false; private set
     private val running = java.util.concurrent.atomic.AtomicInteger(0)
 
-    fun init(ctx: Context) { if (!::app.isInitialized) { app = ctx.applicationContext; loadPeers() } }
+    fun init(ctx: Context) { if (!::app.isInitialized) { app = ctx.applicationContext; loadPeers(); applyVisibility() } }
+
+    /** Kumquat came on screen / left it: reachable meanwhile when Settings say "while open" (or "always"). */
+    @Synchronized
+    fun appVisible(on: Boolean) {
+        val want = on && com.nszconverter.util.Opts.linkVisible != "screens"
+        if (want && !openHeld) { openHeld = true; start() }
+        if (!want && openHeld) { openHeld = false; stop() }
+    }
+
+    /** "Always": listening in the background with the service's notification; otherwise that stops (transfers keep their own). */
+    @Synchronized
+    fun applyVisibility() {
+        val always = com.nszconverter.util.Opts.linkVisible == "always"
+        keepVisible = always
+        if (always && !alwaysHeld) {
+            alwaysHeld = true; start()
+            runCatching { androidx.core.content.ContextCompat.startForegroundService(app, android.content.Intent(app, LinkService::class.java)) }
+        }
+        if (!always && alwaysHeld) {
+            alwaysHeld = false; stop()
+            if (running.get() == 0) runCatching { app.stopService(android.content.Intent(app, LinkService::class.java)) }
+        }
+        if (com.nszconverter.util.Opts.linkVisible == "screens" && openHeld) { openHeld = false; stop() }
+    }
+
+    /** A question from another device while Kumquat isn't on screen: a notification that opens it. */
+    private fun notifyAsk(text: String) {
+        if (com.nszconverter.tasks.TaskQueue.visible) return
+        runCatching {
+            val nm = app.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+            if (android.os.Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(ASK_CHANNEL) == null)
+                nm.createNotificationChannel(android.app.NotificationChannel(ASK_CHANNEL, com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_ask_channel), android.app.NotificationManager.IMPORTANCE_HIGH))
+            val tap = android.app.PendingIntent.getActivity(app, 3, android.content.Intent(app, com.nszconverter.MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+            nm.notify(ASK_ID, androidx.core.app.NotificationCompat.Builder(app, ASK_CHANNEL)
+                .setSmallIcon(com.nszconverter.R.drawable.ic_launcher_foreground).setContentTitle("Kumquat").setContentText(text)
+                .setPriority(androidx.core.app.NotificationCompat.PRIORITY_HIGH).setAutoCancel(true).setContentIntent(tap).build())
+        }
+    }
+    private const val ASK_CHANNEL = "kumquat_link_requests"
+    private const val ASK_ID = 2044
+    private fun clearAsk() = runCatching { (app.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).cancel(ASK_ID) }
 
     fun log(s: String) = _log.update { (it + s).takeLast(80) }
 
@@ -259,8 +305,9 @@ object Link {
     private suspend fun askPair(ch: Channel, incoming: Boolean): Boolean {
         val d = CompletableDeferred<Boolean>()
         _pairAsk.value = PairAsk(ch.peer.id, ch.peer.name, ch.code, incoming, d)
+        if (incoming) notifyAsk(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_ask_pair, ch.peer.name))
         val r = withTimeoutOrNull(120_000) { d.await() } ?: false
-        _pairAsk.value = null
+        _pairAsk.value = null; clearAsk()
         return r
     }
 
@@ -450,8 +497,9 @@ object Link {
         val pick: String? = if (com.nszconverter.util.Opts.receive == "bygame" && files.all { it.kind.isNotEmpty() }) BY_GAME else {
             val d = CompletableDeferred<String?>()
             _offerAsk.value = OfferAsk(ch.peer.name, label, files.size, total, files.map { it.kind }.filter { it.isNotEmpty() }.toSet(), d)
+            notifyAsk(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_ask_offer, ch.peer.name, label))
             val p = withTimeoutOrNull(300_000) { d.await() }
-            _offerAsk.value = null
+            _offerAsk.value = null; clearAsk()
             p
         }
         if (pick == null) { ch.send(JSONObject().put("t", "decline").put("why", "declined")); return }
@@ -578,7 +626,7 @@ object Link {
     private fun busy(on: Boolean) {
         val n = if (on) running.incrementAndGet() else running.decrementAndGet()
         if (on && n == 1) runCatching { androidx.core.content.ContextCompat.startForegroundService(app, android.content.Intent(app, LinkService::class.java)) }
-        if (!on && n == 0) runCatching { app.stopService(android.content.Intent(app, LinkService::class.java)) }
+        if (!on && n == 0 && !keepVisible) runCatching { app.stopService(android.content.Intent(app, LinkService::class.java)) }
     }
 
     fun headline(): Pair<String, Int> {

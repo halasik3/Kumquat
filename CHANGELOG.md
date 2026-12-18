@@ -5,6 +5,7 @@ Every push to the development branch also updates the rolling `latest` pre-relea
 The in-app updater only offers published version releases.
 
 ## [Unreleased]
+- **Reachable for paired devices** (Devices › Receiving options): only on Devices and Saves, while Kumquat is open (default: send and pairing requests pop up on any screen), or always (background, with a notification; requests arrive as notifications). Saves still sync only while Saves is open on both.
 - **Faster:** Saves copies and fingerprints only save files that changed since it last looked (Eden's folders are listed once per read); transfers reuse their buffers and read the next piece while sending the current one (writing and checking happen beside receiving); Python starts in the background, so the first screen doesn't wait for it; game icons in memory are capped; the Saves list is merged only when something changed; indexes are streamed, not loaded whole.
 - **Saves, one list:** one card per game with every copy of its save (Eden and native here and on each paired device); a coloured letter per copy (same letter = identical save); Use this one puts that copy everywhere (backups first). Setup, sync options and the log fold away.
 - **Devices redesigned:** this device with its name, visibility and address; paired devices as cards with Send games / Other files / Folder (index sync and Forget in a menu); nearby devices to pair; transfers with the game's artwork, percent, speed and time left; receiving options folded away.

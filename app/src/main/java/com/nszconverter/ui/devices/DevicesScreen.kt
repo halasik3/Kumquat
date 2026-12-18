@@ -105,8 +105,6 @@ fun DevicesScreen(padding: PaddingValues, onBack: () -> Unit) {
     DisposableEffect(Unit) { Link.init(ctx); Link.start(); onDispose { Link.stop() } }
     val nearby by Link.nearby.collectAsState()
     val peers by Link.peers.collectAsState()
-    val pairAsk by Link.pairAsk.collectAsState()
-    val offerAsk by Link.offerAsk.collectAsState()
     val transfers by Link.transfers.collectAsState()
     val log by Link.log.collectAsState()
     val listening by Link.listening.collectAsState()
@@ -138,11 +136,6 @@ fun DevicesScreen(padding: PaddingValues, onBack: () -> Unit) {
         val files = Link.filesOfTree(ctx, uri)
         if (files.isEmpty()) { Link.log(ctx.getString(R.string.link_folder_empty)); return@rememberLauncherForActivityResult }
         Link.send(id, files[0].path.substringBefore('/'), files)
-    }
-    val pickDest = rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree()) { uri ->
-        val ask = Link.offerAsk.value ?: return@rememberLauncherForActivityResult
-        val path = uri?.let { GlobalFolders.treeToPath(it) }
-        if (path != null) ask.answer.complete(path)
     }
 
     Column(Modifier.fillMaxSize().padding(padding)) {
@@ -226,6 +219,9 @@ fun DevicesScreen(padding: PaddingValues, onBack: () -> Unit) {
                             Column {
                                 val o = com.nszconverter.util.Opts
                                 if (!GlobalFolders.allFilesAccess()) Text(stringResource(R.string.link_need_all_files), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                                com.nszconverter.ui.settings.Choice(stringResource(R.string.opt_visible), listOf("screens" to stringResource(R.string.opt_visible_screens),
+                                    "open" to stringResource(R.string.opt_visible_open), "always" to stringResource(R.string.opt_visible_always)),
+                                    o.linkVisible, o::useLinkVisible, stringResource(when (o.linkVisible) { "screens" -> R.string.opt_visible_screens_note; "open" -> R.string.opt_visible_open_note; else -> R.string.opt_visible_always_note }))
                                 com.nszconverter.ui.settings.Choice(stringResource(R.string.opt_receive), listOf("ask" to stringResource(R.string.opt_receive_ask), "bygame" to stringResource(R.string.opt_receive_bygame)),
                                     o.receive, o::useReceive, if (o.receive == "bygame") stringResource(R.string.opt_receive_bygame_note) else null)
                                 com.nszconverter.ui.settings.Choice(stringResource(R.string.opt_exists), listOf("both" to stringResource(R.string.opt_exists_both), "replace" to stringResource(R.string.opt_exists_replace), "skip" to stringResource(R.string.opt_exists_skip)),
@@ -252,56 +248,6 @@ fun DevicesScreen(padding: PaddingValues, onBack: () -> Unit) {
 
     pickGamesFor?.let { id -> GamePickerDialog(onSend = { label, files -> Link.send(id, label, files); pickGamesFor = null }, onDismiss = { pickGamesFor = null }) }
 
-    pairAsk?.let { a ->
-        AlertDialog(onDismissRequest = { a.answer.complete(false) },
-            icon = { Icon(Icons.Outlined.Lock, null) },
-            title = { Text(stringResource(R.string.link_pair_with_1_s, a.name)) },
-            text = { Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                Text(a.code, fontSize = 40.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, letterSpacing = 6.sp,
-                    color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(vertical = 12.dp))
-                Text(stringResource(R.string.link_pair_check_1_s, a.name), style = MaterialTheme.typography.bodyMedium)
-            } },
-            confirmButton = { Button(onClick = { a.answer.complete(true) }) { Text(stringResource(R.string.link_codes_match)) } },
-            dismissButton = { TextButton(onClick = { a.answer.complete(false) }) { Text(stringResource(R.string.link_cancel)) } })
-    }
-
-    offerAsk?.let { a ->
-        val choices = listOfNotNull(
-            GlobalFolders.switch1(ctx)?.let { stringResource(R.string.link_to_switch1) to it },
-            GlobalFolders.switch2(ctx)?.let { stringResource(R.string.link_to_switch2) to it },
-            GlobalFolders.eden(ctx)?.let { stringResource(R.string.link_to_eden) to it },
-            GlobalFolders.extract(ctx)?.let { stringResource(R.string.link_to_extract) to it },
-            stringResource(R.string.link_to_downloads) to Link.downloads(),
-        )
-        AlertDialog(onDismissRequest = {},
-            icon = { Icon(Icons.Outlined.ArrowDownward, null) },
-            title = { Text(stringResource(R.string.link_offer_1_s, a.peerName)) },
-            text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(a.label, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(stringResource(R.string.link_offer_size, a.count, a.total.humanBytes()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(stringResource(R.string.link_save_to), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 4.dp))
-                if (a.kinds.isNotEmpty()) {
-                    val names = mapOf("switch1" to stringResource(R.string.link_kind_switch1), "switch2" to stringResource(R.string.link_kind_switch2), "eden" to stringResource(R.string.link_kind_eden))
-                    Button(onClick = { a.answer.complete(Link.BY_GAME) }, modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.fillMaxWidth()) {
-                            Text(stringResource(R.string.link_by_game))
-                            a.kinds.forEach { k -> Text("${names[k] ?: k} → ${Link.gameFolder(k)}", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                        }
-                    }
-                }
-                choices.forEach { (label, path) ->
-                    OutlinedButton(onClick = { a.answer.complete(path) }, modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.fillMaxWidth()) {
-                            Text(label)
-                            Text(path, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                }
-                TextButton(onClick = { pickDest.launch(null) }) { Text(stringResource(R.string.link_to_other)) }
-            } },
-            confirmButton = {},
-            dismissButton = { TextButton(onClick = { a.answer.complete(null) }) { Text(stringResource(R.string.link_decline)) } })
-    }
 }
 
 private fun syncIndexes(ctx: android.content.Context, id: String, name: String) = Link.runAsync {
