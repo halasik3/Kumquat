@@ -36,6 +36,12 @@
     <string name="settings_theme_system">跟随系统</string>
     <string name="settings_theme_light">浅色</string>
     <string name="settings_theme_dark">深色</string>
+    <string name="settings_date_format">日期</string>
+    <string name="settings_time_format">时间</string>
+    <string name="settings_date_format_note">“系统”跟随手机的地区和 24 小时制设置。</string>
+    <string name="dt_just_now">刚刚</string>
+    <string name="dt_min_ago">%1$d 分钟前</string>
+    <string name="dt_h_ago">%1$d 小时前</string>
     <string name="settings_section_advanced">高级</string>
     <string name="settings_keep_screen_on">保持屏幕常亮</string>
     <string name="settings_notifications">进度通知</string>

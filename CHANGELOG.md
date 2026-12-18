@@ -5,6 +5,7 @@ Every push to the development branch also updates the rolling `latest` pre-relea
 The in-app updater only offers published version releases.
 
 ## [Unreleased]
+- **Date and time format** (Settings › Appearance): System (your phone's region and 24-hour switch), 31.12.2026, 31/12/2026, 31-12-2026, 12/31/2026, 2026-12-31, 2026/12/31, 2026.12.31; 24- or 12-hour time. Used in Saves, History, Library and task cards. "just now" and "min ago" are translated now.
 - **Names:** the DLC count now sits inside the brackets — `Title (game + update 1.5.0 + 3 DLCs).nup`, `Title (3 DLCs).nup`, and the same for .nsz — so frontends that scrape by title (Cocoon) find the game. Edit offers to rename .nup files that have the old "+ 3 DLCs" ending (in Peanuts, add the file as the game again after renaming).
 
 ### Added

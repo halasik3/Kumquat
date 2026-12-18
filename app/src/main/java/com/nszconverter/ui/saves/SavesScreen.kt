@@ -120,9 +120,8 @@ fun SavesScreen(padding: PaddingValues, onBack: () -> Unit, vm: SavesViewModel =
 
 @Composable
 private fun SaveCard(r: SaveRow, busy: Boolean, amber: androidx.compose.ui.graphics.Color, onChoose: (Boolean) -> Unit) {
-    val fmt = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT)
     @Composable fun sideText(label: String, s: SaveSide?) = Text(
-        "$label: " + (s?.let { "${it.where} · ${it.bytes.humanBytes()} · ${fmt.format(java.util.Date(it.mtime))}" } ?: stringResource(R.string.saves_no_save)),
+        "$label: " + (s?.let { "${it.where} · ${it.bytes.humanBytes()} · ${com.nszconverter.util.DateStyle.dateTime(it.mtime)}" } ?: stringResource(R.string.saves_no_save)),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

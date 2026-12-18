@@ -36,6 +36,12 @@
     <string name="settings_theme_system">Системная</string>
     <string name="settings_theme_light">Светлая</string>
     <string name="settings_theme_dark">Тёмная</string>
+    <string name="settings_date_format">Дата</string>
+    <string name="settings_time_format">Время</string>
+    <string name="settings_date_format_note">«Системный» следует региону телефона и его 24-часовому формату.</string>
+    <string name="dt_just_now">только что</string>
+    <string name="dt_min_ago">%1$d мин назад</string>
+    <string name="dt_h_ago">%1$d ч назад</string>
     <string name="settings_section_advanced">Дополнительно</string>
     <string name="settings_keep_screen_on">Не выключать экран</string>
     <string name="settings_notifications">Уведомления о ходе работы</string>

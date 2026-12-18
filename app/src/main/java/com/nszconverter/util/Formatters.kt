@@ -30,15 +30,15 @@ fun Int.humanSeconds(): String {
 fun Long.formatTimestamp(pattern: String = "yyyy-MM-dd HH:mm"): String =
     SimpleDateFormat(pattern, Locale.getDefault()).format(Date(this))
 
-/** "just now", "5 min ago", "2 h ago", or the time ("14:05") for older ones today; the date for earlier days. */
+/** "just now", "5 min ago", "2 h ago", or the time for older ones today; date and time for earlier days (Settings' style). */
 fun Long.ago(now: Long = System.currentTimeMillis()): String {
     val d = (now - this) / 1000
     return when {
-        d < 60 -> "just now"
-        d < 3600 -> "${d / 60} min ago"
-        d < 6 * 3600 -> "${d / 3600} h ago"
-        android.text.format.DateUtils.isToday(this) -> formatTimestamp("HH:mm")
-        else -> formatTimestamp("d MMM, HH:mm")
+        d < 60 -> Tr.s(com.nszconverter.R.string.dt_just_now)
+        d < 3600 -> Tr.s(com.nszconverter.R.string.dt_min_ago, (d / 60).toInt())
+        d < 6 * 3600 -> Tr.s(com.nszconverter.R.string.dt_h_ago, (d / 3600).toInt())
+        android.text.format.DateUtils.isToday(this) -> DateStyle.time(this)
+        else -> DateStyle.dateTime(this)
     }
 }
 
@@ -48,7 +48,7 @@ fun Long.dayLabel(now: Long = System.currentTimeMillis()): String {
     val n = java.util.Calendar.getInstance().apply { timeInMillis = now }
     val sameYear = c.get(java.util.Calendar.YEAR) == n.get(java.util.Calendar.YEAR)
     val dayDiff = if (sameYear) n.get(java.util.Calendar.DAY_OF_YEAR) - c.get(java.util.Calendar.DAY_OF_YEAR) else 999
-    return when (dayDiff) { 0 -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_today); 1 -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_yesterday); else -> formatTimestamp(if (sameYear) "EEE, d MMM" else "d MMM yyyy") }
+    return when (dayDiff) { 0 -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_today); 1 -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_yesterday); else -> formatTimestamp("EEE") + ", " + DateStyle.date(this@dayLabel) }
 }
 
 /** A duration in plain words: "40 s", "3 min", "1 h 12 min". */

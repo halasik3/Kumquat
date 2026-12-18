@@ -36,6 +36,12 @@
     <string name="settings_theme_system">Systemowy</string>
     <string name="settings_theme_light">Jasny</string>
     <string name="settings_theme_dark">Ciemny</string>
+    <string name="settings_date_format">Data</string>
+    <string name="settings_time_format">Godzina</string>
+    <string name="settings_date_format_note">Systemowy: według regionu telefonu i jego ustawienia 24-godzinnego.</string>
+    <string name="dt_just_now">przed chwilą</string>
+    <string name="dt_min_ago">%1$d min temu</string>
+    <string name="dt_h_ago">%1$d godz. temu</string>
     <string name="settings_section_advanced">Zaawansowane</string>
     <string name="settings_keep_screen_on">Nie wygaszaj ekranu</string>
     <string name="settings_notifications">Powiadomienia o postępie</string>

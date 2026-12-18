@@ -47,7 +47,7 @@ import com.nszconverter.R
 import com.nszconverter.domain.model.KeysStatus
 import com.nszconverter.domain.model.ThemeMode
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     padding: PaddingValues,
@@ -254,6 +254,30 @@ fun SettingsScreen(
                     ThemeChip(state.prefs.themeMode, ThemeMode.LIGHT, stringResource(R.string.settings_theme_light), viewModel::setTheme)
                     ThemeChip(state.prefs.themeMode, ThemeMode.DARK, stringResource(R.string.settings_theme_dark), viewModel::setTheme)
                 }
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                val ds = com.nszconverter.util.DateStyle
+                val system = stringResource(R.string.settings_theme_system)
+                Spacer(Modifier.height(16.dp))
+                Text(stringResource(R.string.settings_date_format), style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(8.dp))
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ds.dates.forEach { v ->
+                        val sample = ds.date(ds.sample, v)
+                        FilterChip(selected = ds.date == v, onClick = { ds.setDate(ctx, v) },
+                            label = { Text(if (v == ds.SYSTEM) "$system ($sample)" else sample) })
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.settings_time_format), style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(8.dp))
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ds.times.forEach { v ->
+                        val sample = ds.time(ds.sample, v)
+                        FilterChip(selected = ds.time == v, onClick = { ds.setTime(ctx, v) },
+                            label = { Text(if (v == ds.SYSTEM) "$system ($sample)" else sample) })
+                    }
+                }
+                Text(stringResource(R.string.settings_date_format_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
             Divider()

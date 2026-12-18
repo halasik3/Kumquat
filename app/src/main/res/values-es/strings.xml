@@ -36,6 +36,12 @@
     <string name="settings_theme_system">Sistema</string>
     <string name="settings_theme_light">Claro</string>
     <string name="settings_theme_dark">Oscuro</string>
+    <string name="settings_date_format">Fecha</string>
+    <string name="settings_time_format">Hora</string>
+    <string name="settings_date_format_note">Sistema sigue la región del teléfono y su ajuste de 24 horas.</string>
+    <string name="dt_just_now">ahora mismo</string>
+    <string name="dt_min_ago">hace %1$d min</string>
+    <string name="dt_h_ago">hace %1$d h</string>
     <string name="settings_section_advanced">Avanzado</string>
     <string name="settings_keep_screen_on">Mantener la pantalla encendida</string>
     <string name="settings_notifications">Notificaciones de progreso</string>

@@ -36,6 +36,12 @@
     <string name="settings_theme_system">Sistema</string>
     <string name="settings_theme_light">Claro</string>
     <string name="settings_theme_dark">Escuro</string>
+    <string name="settings_date_format">Data</string>
+    <string name="settings_time_format">Hora</string>
+    <string name="settings_date_format_note">Sistema segue a região do celular e a opção de 24 horas.</string>
+    <string name="dt_just_now">agora mesmo</string>
+    <string name="dt_min_ago">há %1$d min</string>
+    <string name="dt_h_ago">há %1$d h</string>
     <string name="settings_section_advanced">Avançado</string>
     <string name="settings_keep_screen_on">Manter a tela ligada</string>
     <string name="settings_notifications">Notificações de progresso</string>
