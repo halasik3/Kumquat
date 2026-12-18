@@ -532,7 +532,7 @@ object Link {
         // the game's artwork travels with the offer, so the other side shows it while it receives
         files.firstOrNull { it.game.isNotEmpty() }?.game?.let { g ->
             offer.put("game", g)
-            com.nszconverter.nup.GameIcons.gameFile(app, g).takeIf { it.isFile && it.length() in 1..(256 shl 10) }
+            com.nszconverter.nup.GameIcons.shownFile(app, g).takeIf { it.isFile && it.length() in 1..(256 shl 10) }
                 ?.let { offer.put("icon", android.util.Base64.encodeToString(it.readBytes(), android.util.Base64.NO_WRAP)) }
         }
         ch.send(offer)

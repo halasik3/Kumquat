@@ -1382,4 +1382,10 @@
     <string name="work_dumps_inside">%1$s não é um dump de jogo: foram encontrados %2$d dentro (%3$s). Cada um vira seu próprio .nup.</string>
     <string name="fork_update_all">Atualizar todas as listas</string>
     <string name="fork_experimental">experimental</string>
+    <string name="art_pick">Escolher imagem</string>
+    <string name="art_change">Trocar imagem</string>
+    <string name="art_remove">Usar a do jogo</string>
+    <string name="art_failed">Não foi possível ler essa imagem</string>
+    <string name="art_online">Buscar imagens online</string>
+    <string name="art_online_note">Um jogo empacotado de uma pasta de dump não tem imagem própria. O Kumquat a busca pelo ID do jogo (api.nlib.cc). Nem todo jogo está lá, principalmente os de Switch 2: você pode escolher uma imagem na página do jogo.</string>
 </resources>

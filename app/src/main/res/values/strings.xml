@@ -2521,4 +2521,10 @@
     <string name="work_dumps_inside">%1$s isn\'t a game dump itself: found %2$d inside (%3$s). Each becomes its own .nup.</string>
     <string name="fork_update_all">Update all lists</string>
     <string name="fork_experimental">experimental</string>
+    <string name="art_pick">Pick artwork</string>
+    <string name="art_change">Change artwork</string>
+    <string name="art_remove">Use the game\'s own</string>
+    <string name="art_failed">Couldn\'t read that image</string>
+    <string name="art_online">Look up artwork online</string>
+    <string name="art_online_note">A game packed from a dump folder has no artwork of its own. Kumquat looks it up by the game\'s ID (api.nlib.cc). Not every game is there, Switch 2 games especially: you can pick an image on the game\'s page.</string>
 </resources>

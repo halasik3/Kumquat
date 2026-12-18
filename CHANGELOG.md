@@ -11,6 +11,10 @@ The in-app updater only offers published version releases.
   link (Check shows what it found first). Games a fork lists count as playable, and the badge names the fork. Lists written in
   other ways (other columns, HTML, CSV, JSON, plain lines) are read too.
 
+### New
+- **Artwork for every game:** a game with no artwork of its own (like one packed from a dump folder) is looked up online by
+  its ID. You can also pick any image as a game's artwork on its page. Online lookup can be turned off in Settings › Game lists.
+
 ### Fixed
 - Picking a folder that isn't a game dump (for example the folder above one) for **Dump folder → .nup** could close Kumquat. It now
   shows what's wrong, and when the folder holds game dumps, each one inside becomes its own `.nup`.

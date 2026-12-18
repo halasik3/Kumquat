@@ -1368,4 +1368,10 @@
     <string name="work_dumps_inside">%1$s 本身不是游戏转储：在其中找到 %2$d 个（%3$s）。每个都会成为单独的 .nup。</string>
     <string name="fork_update_all">更新所有列表</string>
     <string name="fork_experimental">实验性</string>
+    <string name="art_pick">选择封面</string>
+    <string name="art_change">更换封面</string>
+    <string name="art_remove">使用游戏自带的</string>
+    <string name="art_failed">无法读取该图片</string>
+    <string name="art_online">在线查找封面</string>
+    <string name="art_online_note">从转储文件夹打包的游戏没有自带封面。Kumquat 会按游戏 ID 查找（api.nlib.cc）。并非所有游戏都有，尤其是 Switch 2 游戏：你可以在游戏页面选择图片。</string>
 </resources>

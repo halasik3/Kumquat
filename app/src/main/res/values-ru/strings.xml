@@ -1411,4 +1411,10 @@
     <string name="work_dumps_inside">%1$s — не дамп игры: внутри найдено %2$d (%3$s). Каждый станет отдельным .nup.</string>
     <string name="fork_update_all">Обновить все списки</string>
     <string name="fork_experimental">экспериментально</string>
+    <string name="art_pick">Выбрать обложку</string>
+    <string name="art_change">Сменить обложку</string>
+    <string name="art_remove">Использовать из игры</string>
+    <string name="art_failed">Не удалось прочитать изображение</string>
+    <string name="art_online">Искать обложки в сети</string>
+    <string name="art_online_note">У игры, упакованной из папки дампа, нет своей обложки. Kumquat ищет её по ID игры (api.nlib.cc). Там есть не все игры, особенно для Switch 2: можно выбрать изображение на странице игры.</string>
 </resources>

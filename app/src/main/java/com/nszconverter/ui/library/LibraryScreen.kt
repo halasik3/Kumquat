@@ -47,6 +47,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -523,7 +524,7 @@ private fun GamePage(g: LibGame, padding: PaddingValues, offer: UpdateFinder.Fou
                                 color = when (g.native) { "supported" -> c.primary; "mismatch" -> c.error; else -> c.onSurface })
                             Text(listOfNotNull(g.size.humanBytes(), when { g.raw -> stringResource(R.string.library_game_file_not_compressed); g.compression == "none" -> stringResource(R.string.library_not_compressed); g.compression == "some" -> stringResource(R.string.library_partly_compressed); else -> stringResource(R.string.library_compressed) },
                                 stringResource(R.string.library_indexed_2).takeIf { g.indexed }).joinToString(" · "), style = MaterialTheme.typography.bodySmall)
-
+                            if (g.appId.isNotEmpty()) ArtworkButtons(g.appId)
                         }
                     }
                 }
@@ -592,6 +593,30 @@ private fun InsideRow(label: String, info: String, indent: Boolean = false) {
     Row(Modifier.fillMaxWidth().padding(start = if (indent) 12.dp else 0.dp, top = 4.dp, bottom = 4.dp)) {
         Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(info, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Pick an image as the game's artwork, or go back to its own (or the one found online). */
+@Composable
+private fun ArtworkButtons(appId: String) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    val ch by com.nszconverter.nup.GameIcons.changed.collectAsStateWithLifecycle()
+    val custom = remember(appId, ch) { com.nszconverter.nup.GameIcons.customFile(ctx, appId).isFile }
+    val pick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) scope.launch(Dispatchers.IO) {
+            if (!com.nszconverter.nup.GameIcons.setCustom(ctx, appId, uri)) withContext(Dispatchers.Main) {
+                android.widget.Toast.makeText(ctx, com.nszconverter.util.Tr.s(R.string.art_failed), android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
+        TextButton(onClick = { pick.launch("image/*") }, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp)) {
+            Text(stringResource(if (custom) R.string.art_change else R.string.art_pick), style = MaterialTheme.typography.labelMedium)
+        }
+        if (custom) TextButton(onClick = { com.nszconverter.nup.GameIcons.removeCustom(ctx, appId) }, contentPadding = PaddingValues(start = 12.dp)) {
+            Text(stringResource(R.string.art_remove), style = MaterialTheme.typography.labelMedium)
+        }
     }
 }
 

@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,7 +58,73 @@ object GameIcons {
     /** The kept picture of a game (by its ID), shared with the device link. */
     fun gameFile(ctx: Context, game: String) = File(File(ctx.cacheDir, "icons").apply { mkdirs() }, "game-${game.lowercase()}.img")
 
+    /** Artwork the user picked for a game: shown instead of anything else. */
+    fun customFile(ctx: Context, game: String) = File(File(ctx.cacheDir, "icons").apply { mkdirs() }, "custom-${game.lowercase()}.img")
+    /** The picture shown for a game: the user's pick, else the kept one. */
+    fun shownFile(ctx: Context, game: String) = customFile(ctx, game).takeIf { it.isFile } ?: gameFile(ctx, game)
+    private fun missFile(ctx: Context, game: String) = File(File(ctx.cacheDir, "icons").apply { mkdirs() }, "game-${game.lowercase()}.miss")
+
+    /** Bumped when a game's artwork changes (picked, removed, found online), so shown icons re-read. */
+    private val _changed = kotlinx.coroutines.flow.MutableStateFlow(0)
+    val changed: kotlinx.coroutines.flow.StateFlow<Int> = _changed
+
+    private const val ONLINE_KEY = "artwork_online"
+    fun onlineEnabled(ctx: Context) = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean(ONLINE_KEY, true)
+    fun setOnlineEnabled(ctx: Context, on: Boolean) {
+        ctx.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().putBoolean(ONLINE_KEY, on).apply()
+        if (on) { File(ctx.cacheDir, "icons").listFiles { f -> f.name.endsWith(".miss") }?.forEach { it.delete() }; _changed.value++ }
+    }
+
+    /** Keeps [uri]'s image as [game]'s artwork (at most 512 px, JPEG). Blocking. */
+    fun setCustom(ctx: Context, game: String, uri: android.net.Uri): Boolean = runCatching {
+        val src = ctx.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } ?: return false
+        val s = 512f / maxOf(src.width, src.height)
+        val b = if (s < 1f) android.graphics.Bitmap.createScaledBitmap(src, (src.width * s).toInt().coerceAtLeast(1), (src.height * s).toInt().coerceAtLeast(1), true) else src
+        val out = customFile(ctx, game)
+        val tmp = File(out.path + ".tmp")
+        tmp.outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) }
+        tmp.renameTo(out).also { _changed.value++ }
+    }.getOrDefault(false)
+
+    fun removeCustom(ctx: Context, game: String) { customFile(ctx, game).delete(); _changed.value++ }
+
+    /**
+     * A game with no artwork of its own: looked up online by its ID (api.nlib.cc, which serves Nintendo's eShop icons).
+     * A Switch 2 Edition tries the Switch 1 game's ID too. Not found: not asked again for a week. Blocking.
+     */
+    private fun fetchOnline(ctx: Context, game: String): Boolean {
+        if (!onlineEnabled(ctx)) return false
+        val miss = missFile(ctx, game)
+        if (miss.isFile && System.currentTimeMillis() - miss.lastModified() < 7L * 24 * 3600 * 1000) return false
+        val id = game.uppercase()
+        val ids = listOfNotNull(id, if (id.startsWith("04")) "01" + id.drop(2) else null)
+        for (t in ids) {
+            val bytes = runCatching {
+                val c = java.net.URL("https://api.nlib.cc/nx/$t/icon/256").openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 8000; c.readTimeout = 10000
+                c.setRequestProperty("User-Agent", "Kumquat")
+                try { if (c.responseCode == 200) c.inputStream.use { it.readBytes() } else null } finally { c.disconnect() }
+            }.getOrNull() ?: continue
+            if (bytes.size in 1..(1 shl 20) && BitmapFactory.decodeByteArray(bytes, 0, bytes.size) != null) {
+                gameFile(ctx, game).writeBytes(bytes); miss.delete(); return true
+            }
+        }
+        runCatching { miss.writeText(""); miss.setLastModified(System.currentTimeMillis()) }
+        return false
+    }
+
+    private fun decodeKept(g: File): ImageBitmap? =
+        mem["g" + g.name + g.lastModified()] ?: runCatching { BitmapFactory.decodeFile(g.absolutePath)?.asImageBitmap() }.getOrNull()?.also { mem["g" + g.name + g.lastModified()] = it }
+
     suspend fun load(ctx: Context, path: String, titleId: String = "", game: String? = null): ImageBitmap? = withContext(Dispatchers.IO) {
+        game?.takeIf { it.isNotBlank() }?.let { customFile(ctx, it) }?.takeIf { it.isFile }?.let { c -> decodeKept(c)?.let { return@withContext it } }
+        val got = load0(ctx, path, titleId, game)
+        if (got != null || game.isNullOrBlank() || !Regex("^[0-9a-fA-F]{16}$").matches(game)) return@withContext got
+        // no artwork in the game's files: online, once
+        if (fetchOnline(ctx, game.lowercase())) decodeKept(gameFile(ctx, game)) else null
+    }
+
+    private suspend fun load0(ctx: Context, path: String, titleId: String = "", game: String? = null): ImageBitmap? = withContext(Dispatchers.IO) {
         val f = File(path)
         // a file that's gone (renamed, deleted): the game's icon kept from an earlier read, for History
         val byGame = game?.takeIf { it.isNotBlank() }?.let { File(File(ctx.cacheDir, "icons").apply { mkdirs() }, "game-${it.lowercase()}.img") }
@@ -100,7 +167,8 @@ object GameIcons {
 @Composable
 fun GameIcon(path: String?, modifier: Modifier = Modifier, size: Dp = 40.dp, titleId: String = "", game: String? = null) {
     val ctx = LocalContext.current
-    val bmp by produceState<ImageBitmap?>(null, path, titleId, game) { value = (path ?: "").let { GameIcons.load(ctx, it, titleId, game) } }
+    val ch by GameIcons.changed.collectAsState()
+    val bmp by produceState<ImageBitmap?>(null, path, titleId, game, ch) { value = (path ?: "").let { GameIcons.load(ctx, it, titleId, game) } }
     val shape = RoundedCornerShape(size / 5)
     Box(modifier.size(size).clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHighest), contentAlignment = Alignment.Center) {
         val b = bmp

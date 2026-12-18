@@ -1382,4 +1382,10 @@
     <string name="work_dumps_inside">%1$s no es un volcado de juego: se encontraron %2$d dentro (%3$s). Cada uno será su propio .nup.</string>
     <string name="fork_update_all">Actualizar todas las listas</string>
     <string name="fork_experimental">experimental</string>
+    <string name="art_pick">Elegir imagen</string>
+    <string name="art_change">Cambiar imagen</string>
+    <string name="art_remove">Usar la del juego</string>
+    <string name="art_failed">No se pudo leer esa imagen</string>
+    <string name="art_online">Buscar imágenes en línea</string>
+    <string name="art_online_note">Un juego empaquetado desde una carpeta de volcado no tiene imagen propia. Kumquat la busca por el ID del juego (api.nlib.cc). No todos los juegos están, sobre todo los de Switch 2: puedes elegir una imagen en la página del juego.</string>
 </resources>

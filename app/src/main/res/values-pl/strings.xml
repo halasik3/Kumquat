@@ -1404,4 +1404,10 @@
     <string name="work_dumps_inside">%1$s nie jest samym zrzutem gry: znaleziono w nim %2$d (%3$s). Każdy staje się osobnym .nup.</string>
     <string name="fork_update_all">Zaktualizuj wszystkie listy</string>
     <string name="fork_experimental">eksperymentalnie</string>
+    <string name="art_pick">Wybierz grafikę</string>
+    <string name="art_change">Zmień grafikę</string>
+    <string name="art_remove">Użyj grafiki z gry</string>
+    <string name="art_failed">Nie udało się odczytać obrazu</string>
+    <string name="art_online">Szukaj grafik w sieci</string>
+    <string name="art_online_note">Gra spakowana z folderu zrzutu nie ma własnej grafiki. Kumquat szuka jej po ID gry (api.nlib.cc). Nie każda gra tam jest, zwłaszcza gry na Switch 2: możesz wybrać obraz na stronie gry.</string>
 </resources>

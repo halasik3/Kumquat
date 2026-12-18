@@ -196,6 +196,14 @@ fun SettingsScreen(
                 }
                 Text(stringResource(R.string.settings_dlc_files_carry_no_name_kumquat),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(10.dp))
+                var artOnline by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.nszconverter.nup.GameIcons.onlineEnabled(ctx3)) }
+                androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text(stringResource(R.string.art_online), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    androidx.compose.material3.Switch(artOnline, { artOnline = it; com.nszconverter.nup.GameIcons.setOnlineEnabled(ctx3, it) })
+                }
+                Text(stringResource(R.string.art_online_note),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 androidx.compose.runtime.LaunchedEffect(Unit) { com.nszconverter.nup.DlcNames.request(ctx3, emptyList()) }
                 val known by com.nszconverter.nup.DlcNames.names.collectAsStateWithLifecycle()
                 val err by com.nszconverter.nup.DlcNames.lastError.collectAsStateWithLifecycle()
