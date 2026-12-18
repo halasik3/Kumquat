@@ -115,7 +115,7 @@ fun HistoryCard(t: TaskQueue.Task, onSave: (TaskQueue.Task) -> Unit, modifier: M
         TaskQueue.State.STOPPED -> Triple(com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_stopped), MaterialTheme.colorScheme.onSurfaceVariant, Icons.Outlined.StopCircle)
         else -> Triple(com.nszconverter.util.Tr.s(com.nszconverter.R.string.notify_done), MaterialTheme.colorScheme.secondary, Icons.Outlined.CheckCircle)
     }
-    val time = remember(t.finished, com.nszconverter.util.DateStyle.time) { t.finished?.let { com.nszconverter.util.DateStyle.time(it.time) }.orEmpty() }
+    val time = remember(t.finished, com.nszconverter.util.DateStyle.time) { t.finished?.let { com.nszconverter.util.DateStyle.time(it) }.orEmpty() }
     val took = remember(t.started, t.finished) { if (t.started != null && t.finished != null) duration(t.finished - t.started) else null }
     Card(
         modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
