@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -196,7 +197,11 @@ private fun AppScaffold(start: String) {
             }
         },
     ) { padding ->
-        NavGraph(navController = navController, startDestination = start, padding = padding)
+        // the screens get the status bar's room through [padding] already: marked as taken, so their own top bars
+        // don't add it a second time (that made every top bar about twice as tall as it should be)
+        androidx.compose.foundation.layout.Box(Modifier.consumeWindowInsets(padding)) {
+            NavGraph(navController = navController, startDestination = start, padding = padding)
+        }
         com.nszconverter.update.UpdatePrompt()
         // another device asking to pair or to send: answered on whatever screen is open
         com.nszconverter.ui.devices.LinkPrompts()

@@ -10,6 +10,9 @@ The in-app updater only offers published version releases.
 - **Artwork from SteamGridDB (optional):** add your own SteamGridDB key in Settings › Game lists, and games with no artwork
   anywhere else, like Switch 2 games, are looked up by name. A game's page also gets **Find artwork** to search and pick one yourself.
 
+### Fixed
+- Top bars were about twice as tall as they should be (the status bar's room was added twice), leaving less room to scroll.
+
 ## [1.5.2] — 2026-12-19
 
 ### Improved
