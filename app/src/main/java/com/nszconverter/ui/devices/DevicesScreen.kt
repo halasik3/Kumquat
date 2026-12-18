@@ -60,13 +60,14 @@ fun DevicesScreen(padding: PaddingValues, onBack: () -> Unit) {
     val log by Link.log.collectAsState()
     val listening by Link.listening.collectAsState()
     var sendTo by remember { mutableStateOf<String?>(null) }
+    var pickGamesFor by remember { mutableStateOf<String?>(null) }
     var name by remember { mutableStateOf(Link.myName()) }
     var address by remember { mutableStateOf("") }
     val synced = remember { mutableStateOf(setOf<String>()) }
 
     // indexes: once per visit, with each paired device that shows up (they only ever add)
     LaunchedEffect(nearby, peers) {
-        nearby.filter { n -> peers.any { it.id == n.id } && n.id !in synced.value }.forEach { n ->
+        nearby.filter { n -> peers.any { it.id == n.id } && n.id !in synced.value && Link.myId() < n.id }.forEach { n ->
             synced.value = synced.value + n.id
             Link.runAsync {
                 runCatching { IndexSync.run(ctx, n.id) }
@@ -123,7 +124,8 @@ fun DevicesScreen(padding: PaddingValues, onBack: () -> Unit) {
                                 color = if (online) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(onClick = { sendTo = p.id; pickFiles.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.link_send_files)) }
+                            androidx.compose.material3.Button(onClick = { pickGamesFor = p.id }) { Text(stringResource(R.string.link_send_games)) }
+                            OutlinedButton(onClick = { sendTo = p.id; pickFiles.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.link_send_other)) }
                             OutlinedButton(onClick = { sendTo = p.id; pickFolder.launch(null) }) { Text(stringResource(R.string.link_send_folder)) }
                             OutlinedButton(onClick = {
                                 Link.runAsync {
@@ -139,7 +141,7 @@ fun DevicesScreen(padding: PaddingValues, onBack: () -> Unit) {
             }
             val unpaired = nearby.filter { n -> peers.none { it.id == n.id } }
             item { Text(stringResource(R.string.link_nearby), style = MaterialTheme.typography.titleSmall) }
-            if (unpaired.isEmpty()) item { Text(stringResource(R.string.link_none_nearby), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            if (unpaired.isEmpty() && peers.none { p -> nearby.any { it.id == p.id } }) item { Text(stringResource(R.string.link_none_nearby), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             items(unpaired, key = { "n" + it.id }) { n ->
                 Card(Modifier.fillMaxWidth()) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -194,6 +196,10 @@ fun DevicesScreen(padding: PaddingValues, onBack: () -> Unit) {
         }
     }
 
+    pickGamesFor?.let { id ->
+        GamePickerDialog(onSend = { label, files -> Link.send(id, label, files); pickGamesFor = null }, onDismiss = { pickGamesFor = null })
+    }
+
     pairAsk?.let { a ->
         AlertDialog(onDismissRequest = { a.answer.complete(false) },
             title = { Text(stringResource(R.string.link_pair_with_1_s, a.name)) },
@@ -206,7 +212,7 @@ fun DevicesScreen(padding: PaddingValues, onBack: () -> Unit) {
     }
 
     offerAsk?.let { a ->
-        val downloads = File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "Kumquat").absolutePath
+        val downloads = Link.downloads()
         val choices = listOfNotNull(
             GlobalFolders.switch1(ctx)?.let { stringResource(R.string.link_to_switch1) to it },
             GlobalFolders.switch2(ctx)?.let { stringResource(R.string.link_to_switch2) to it },
@@ -219,6 +225,16 @@ fun DevicesScreen(padding: PaddingValues, onBack: () -> Unit) {
             text = { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("${a.label} · ${a.count} · ${a.total.humanBytes()}", style = MaterialTheme.typography.bodyMedium)
                 Text(stringResource(R.string.link_save_to), style = MaterialTheme.typography.labelLarge)
+                // game files: each into its own game folder here
+                if (a.kinds.isNotEmpty()) {
+                    val names = mapOf("switch1" to stringResource(R.string.link_kind_switch1), "switch2" to stringResource(R.string.link_kind_switch2), "eden" to stringResource(R.string.link_kind_eden))
+                    androidx.compose.material3.Button(onClick = { a.answer.complete(Link.BY_GAME) }, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.link_by_game))
+                            a.kinds.forEach { k -> Text("${names[k] ?: k} → ${Link.gameFolder(k)}", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
+                        }
+                    }
+                }
                 choices.forEach { (label, path) ->
                     OutlinedButton(onClick = { a.answer.complete(path) }, modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth()) {

@@ -31,15 +31,25 @@ data class Peer(val id: String, val name: String, val pub: ByteArray, val lastHo
 /** A pairing waiting for the person to compare the code. */
 data class PairAsk(val peerId: String, val name: String, val code: String, val incoming: Boolean, val answer: CompletableDeferred<Boolean>)
 
-/** Files offered by another device, waiting for "where to save". */
-data class OfferAsk(val peerName: String, val label: String, val count: Int, val total: Long, val answer: CompletableDeferred<String?>)
+/** Files offered by another device, waiting for "where to save" (a folder, or [Link.BY_GAME]). [kinds]: game folder kinds in it. */
+data class OfferAsk(val peerName: String, val label: String, val count: Int, val total: Long, val kinds: Set<String>, val answer: CompletableDeferred<String?>)
 
 /** A transfer in progress or finished. */
 data class Transfer(val key: String, val peer: String, val label: String, val sending: Boolean, val total: Long,
                     val done: Long = 0, val state: String = "running", val note: String = "", val speed: Long = 0)
 
-/** One file of an offer: its path inside the offer (folders kept), size, and how to read it on the sending side. */
-data class OutFile(val path: String, val size: Long, val open: () -> java.io.InputStream)
+/**
+ * One file of an offer: its path inside the offer (folders kept), size, and how to read it on the sending side. [kind] says which game
+ * folder it belongs in on the other device ("switch1", "switch2", "eden"), "" for other files.
+ */
+data class OutFile(val path: String, val size: Long, val kind: String = "", val open: () -> java.io.InputStream)
+
+/** A file from the Library: its own game folder kind (a Switch 2 .nup, a Switch 1 .nup, or a file for Eden). */
+fun outFileOf(path: String, format: String, appId: String): OutFile {
+    val f = File(path)
+    val kind = when (format) { "nup" -> if (appId.startsWith("04", true)) "switch2" else "switch1"; else -> "eden" }
+    return OutFile(f.name, f.length(), kind) { f.inputStream() }
+}
 
 /**
  * The device link: Kumquats on the same Wi-Fi find each other (Android's network service discovery), pair once by comparing a
@@ -48,6 +58,8 @@ data class OutFile(val path: String, val size: Long, val open: () -> java.io.Inp
  */
 object Link {
     const val PORT = 47820
+    /** The receiver's answer meaning: each game file into its own game folder. */
+    const val BY_GAME = "\u0000by-game"
     private const val TYPE = "_kumquat._tcp."
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private lateinit var app: Context
@@ -151,7 +163,7 @@ object Link {
         }
         regListener = object : NsdManager.RegistrationListener {
             override fun onServiceRegistered(i: NsdServiceInfo) {}
-            override fun onRegistrationFailed(i: NsdServiceInfo, e: Int) { log("Couldn't announce this device on the network (error $e)") }
+            override fun onRegistrationFailed(i: NsdServiceInfo, e: Int) { log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_announce_failed, e)) }
             override fun onServiceUnregistered(i: NsdServiceInfo) {}
             override fun onUnregistrationFailed(i: NsdServiceInfo, e: Int) {}
         }
@@ -160,7 +172,7 @@ object Link {
         discListener = object : NsdManager.DiscoveryListener {
             override fun onDiscoveryStarted(t: String) {}
             override fun onDiscoveryStopped(t: String) {}
-            override fun onStartDiscoveryFailed(t: String, e: Int) { log("Couldn't look for devices (error $e)") }
+            override fun onStartDiscoveryFailed(t: String, e: Int) { log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_discover_failed, e)) }
             override fun onStopDiscoveryFailed(t: String, e: Int) {}
             override fun onServiceFound(s: NsdServiceInfo) {
                 scope.launch {
@@ -216,10 +228,10 @@ object Link {
                 val ok = askPair(ch, incoming = false)
                 ch.send(JSONObject().put("t", if (ok) "pair-yes" else "pair-no"))
                 val theirs = ch.recvJson().optString("t") == "pair-yes"
-                if (ok && theirs) { remember(ch.peer.id, ch.peer.name, ch.peer.pub, host, port); log("Paired with ${ch.peer.name}") }
-                else log("Pairing with ${ch.peer.name} cancelled")
+                if (ok && theirs) { remember(ch.peer.id, ch.peer.name, ch.peer.pub, host, port); log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_paired, ch.peer.name)) }
+                else log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_pair_cancelled, ch.peer.name))
             }
-        }.onFailure { log("Couldn't pair: ${it.message ?: it.javaClass.simpleName}"); _pairAsk.value = null }
+        }.onFailure { log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_pair_failed, it.message ?: it.javaClass.simpleName)); _pairAsk.value = null }
     }
 
     private suspend fun askPair(ch: Channel, incoming: Boolean): Boolean {
@@ -240,8 +252,8 @@ object Link {
                     val ok = askPair(ch, incoming = true)
                     ch.send(JSONObject().put("t", if (ok) "pair-yes" else "pair-no"))
                     val theirs = ch.recvJson().optString("t") == "pair-yes"
-                    if (ok && theirs) { remember(ch.peer.id, ch.peer.name, ch.peer.pub, host, ch.peer.port); log("Paired with ${ch.peer.name}") }
-                    else log("Pairing with ${ch.peer.name} cancelled")
+                    if (ok && theirs) { remember(ch.peer.id, ch.peer.name, ch.peer.pub, host, ch.peer.port); log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_paired, ch.peer.name)) }
+                    else log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_pair_cancelled, ch.peer.name))
                     return
                 }
                 remember(ch.peer.id, ch.peer.name, ch.peer.pub, host, ch.peer.port)
@@ -253,7 +265,7 @@ object Link {
                     else -> ch.send(JSONObject().put("t", "unknown"))
                 }
             }
-        }.onFailure { if (it.message != "not paired") log("Connection from ${host ?: "?"} failed: ${it.message ?: it.javaClass.simpleName}") }
+        }.onFailure { if (it.message != "not paired") log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_conn_failed, host ?: "?", it.message ?: it.javaClass.simpleName)) }
     }
 
     /** Opens a connection to a paired device and runs [block] on it. */
@@ -279,10 +291,10 @@ object Link {
         busy(true)
         runCatching {
             withPeer(peerId) { ch ->
-                val arr = JSONArray(); files.forEach { arr.put(JSONObject().put("path", it.path).put("size", it.size)) }
+                val arr = JSONArray(); files.forEach { arr.put(JSONObject().put("path", it.path).put("size", it.size).put("kind", it.kind)) }
                 ch.send(JSONObject().put("t", "offer").put("label", label).put("files", arr).put("total", total))
                 val a = ch.recvJson()
-                if (a.optString("t") != "accept") { edit(key) { it.copy(state = "declined", note = a.optString("why")) }; return@withPeer }
+                if (a.optString("t") != "accept") { edit(key) { it.copy(state = "declined", note = why(a.optString("why"))) }; return@withPeer }
                 edit(key) { it.copy(state = "running") }
                 var done = 0L; val t0 = System.nanoTime()
                 val buf = ByteArray(1 shl 20)
@@ -302,30 +314,36 @@ object Link {
                 }
                 ch.send(JSONObject().put("t", "sent"))
                 val r = ch.recvJson()
-                if (r.optBoolean("ok")) { edit(key) { it.copy(state = "done", done = total, note = r.optString("where")) }; log("Sent $label to $peerName") }
-                else { edit(key) { it.copy(state = "failed", note = r.optString("why")) }; log("Sending $label failed on $peerName: ${r.optString("why")}") }
+                if (r.optBoolean("ok")) { edit(key) { it.copy(state = "done", done = total, note = r.optString("where")) }; log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_sent, label, peerName)) }
+                else { edit(key) { it.copy(state = "failed", note = why(r.optString("why"))) }; log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_send_failed_there, label, peerName, why(r.optString("why")))) }
             }
-        }.onFailure { e -> edit(key) { it.copy(state = "failed", note = e.message ?: e.javaClass.simpleName) }; log("Sending $label failed: ${e.message}") }
+        }.onFailure { e -> edit(key) { it.copy(state = "failed", note = e.message ?: e.javaClass.simpleName) }; log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_send_failed, label, e.message ?: e.javaClass.simpleName)) }
         busy(false)
     }
 
     private suspend fun receive(ch: Channel, m: JSONObject) {
         val arr = m.getJSONArray("files")
-        val files = (0 until arr.length()).map { arr.getJSONObject(it) }.map { (safePath(it.getString("path")) ?: error("bad file name")) to it.getLong("size") }
-        val total = files.sumOf { it.second }
+        data class In(val path: String, val size: Long, val kind: String)
+        val files = (0 until arr.length()).map { arr.getJSONObject(it) }.map { In(safePath(it.getString("path")) ?: error("bad file name"), it.getLong("size"), it.optString("kind")) }
+        val total = files.sumOf { it.size }
         val label = m.optString("label").take(120)
-        // indexes: added straight to the index folder, no question (they only ever add)
-        val target: File = if (m.optString("dest") == "index") com.nszconverter.nup.Kmaps.dir(app) else {
-            val d = CompletableDeferred<String?>()
-            _offerAsk.value = OfferAsk(ch.peer.name, label, files.size, total, d)
-            val pick = withTimeoutOrNull(300_000) { d.await() }
-            _offerAsk.value = null
-            if (pick == null) { ch.send(JSONObject().put("t", "decline").put("why", "declined on the other device")); return }
-            File(pick)
+        val d = CompletableDeferred<String?>()
+        _offerAsk.value = OfferAsk(ch.peer.name, label, files.size, total, files.map { it.kind }.filter { it.isNotEmpty() }.toSet(), d)
+        val pick = withTimeoutOrNull(300_000) { d.await() }
+        _offerAsk.value = null
+        if (pick == null) { ch.send(JSONObject().put("t", "decline").put("why", "declined")); return }
+        // where each file goes: the picked folder, or (by game) its own game folder on this device
+        val dirs = files.map { f -> File(if (pick == BY_GAME) gameFolder(f.kind) else pick) }
+        val target = dirs.distinct().singleOrNull() ?: File(pick)
+        for (t in dirs.distinct()) if (!t.isDirectory && !t.mkdirs()) { ch.send(JSONObject().put("t", "decline").put("why", "nowrite:${t.absolutePath}")); return }
+        // free space per storage (game folders may sit on different cards)
+        fun volume(p: String) = p.split('/').filter { it.isNotEmpty() }.let { s -> if (s.getOrNull(1) == "emulated") s.take(3) else s.take(2) }.joinToString("/")
+        val need = files.indices.groupBy { volume(dirs[it].absolutePath) }
+        for ((_, idx) in need) {
+            val dir = dirs[idx[0]]
+            val free = runCatching { android.os.StatFs(dir.absolutePath).availableBytes }.getOrDefault(Long.MAX_VALUE)
+            if (free < idx.sumOf { files[it].size } + (64L shl 20)) { ch.send(JSONObject().put("t", "decline").put("why", "nospace:${dir.absolutePath}")); log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_no_space, label, dir.absolutePath)); return }
         }
-        if (!target.isDirectory && !target.mkdirs()) { ch.send(JSONObject().put("t", "decline").put("why", "can't write to ${target.absolutePath}")); return }
-        val free = runCatching { android.os.StatFs(target.absolutePath).availableBytes }.getOrDefault(Long.MAX_VALUE)
-        if (free < total + (64L shl 20)) { ch.send(JSONObject().put("t", "decline").put("why", "not enough free space there")); log("Declined $label: not enough space in ${target.absolutePath}"); return }
         val key = "in-" + System.nanoTime()
         _transfers.update { it + Transfer(key, ch.peer.name, label, false, total) }
         busy(true)
@@ -334,15 +352,15 @@ object Link {
             ch.send(JSONObject().put("t", "accept"))
             var done = 0L; val t0 = System.nanoTime()
             for ((i, f) in files.withIndex()) {
-                val dst = unique(File(target, f.first)); dst.parentFile?.mkdirs()
+                val dst = unique(File(dirs[i], f.path)); dst.parentFile?.mkdirs()
                 val part = File(dst.parentFile, dst.name + ".kumquat-part")
                 val md = java.security.MessageDigest.getInstance("SHA-256")
                 var got = 0L
                 part.outputStream().buffered(1 shl 20).use { o ->
-                    while (got < f.second) {
+                    while (got < f.size) {
                         val (k, b) = ch.recv()
                         require(k == 2) { "the other side stopped sending" }
-                        require(got + b.size <= f.second) { "more data than announced" }
+                        require(got + b.size <= f.size) { "more data than announced" }
                         o.write(b); md.update(b); got += b.size; done += b.size
                         val secs = (System.nanoTime() - t0) / 1e9
                         edit(key) { it.copy(done = done, speed = if (secs > 0.5) (done / secs).toLong() else 0) }
@@ -351,20 +369,39 @@ object Link {
                 val end = ch.recvJson()
                 require(end.optString("t") == "file-end" && end.optInt("i") == i) { "transfer out of step" }
                 val sum = md.digest().joinToString("") { "%02x".format(it) }
-                if (sum != end.optString("sha")) { part.delete(); error("${f.first} arrived damaged") }
+                if (sum != end.optString("sha")) { part.delete(); error("${f.path} arrived damaged") }
                 if (!part.renameTo(dst)) { part.delete(); error("couldn't save ${dst.name}") }
                 written += dst
             }
             require(ch.recvJson().optString("t") == "sent") { "transfer out of step" }
-            ch.send(JSONObject().put("t", "saved").put("ok", true).put("where", target.absolutePath))
-            edit(key) { it.copy(state = "done", done = total, note = target.absolutePath) }
-            log("Received $label from ${ch.peer.name} → ${target.absolutePath}")
+            val where = dirs.distinct().joinToString(", ") { it.absolutePath }
+            ch.send(JSONObject().put("t", "saved").put("ok", true).put("where", where))
+            edit(key) { it.copy(state = "done", done = total, note = where) }
+            log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_received, label, ch.peer.name, where))
         } catch (e: Exception) {
-            target.walkTopDown().filter { it.name.endsWith(".kumquat-part") }.forEach { it.delete() }
+            dirs.distinct().forEach { t -> t.walkTopDown().maxDepth(4).filter { it.name.endsWith(".kumquat-part") }.forEach { it.delete() } }
             runCatching { ch.send(JSONObject().put("t", "saved").put("ok", false).put("why", e.message ?: "failed")) }
             edit(key) { it.copy(state = "failed", note = e.message ?: e.javaClass.simpleName) }
-            log("Receiving $label failed: ${e.message}" + if (written.isNotEmpty()) " (${written.size} file(s) before it were kept)" else "")
+            log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_receive_failed, label, e.message ?: e.javaClass.simpleName) + if (written.isNotEmpty()) " " + com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_kept_before, written.size) else "")
         } finally { busy(false) }
+    }
+
+    /** This device's folder for a game file kind; Download/Kumquat when that folder isn't set. */
+    fun gameFolder(kind: String): String = when (kind) {
+        "switch1" -> com.nszconverter.util.GlobalFolders.switch1(app)
+        "switch2" -> com.nszconverter.util.GlobalFolders.switch2(app)
+        "eden" -> com.nszconverter.util.GlobalFolders.eden(app)
+        else -> null
+    } ?: downloads()
+
+    fun downloads(): String = File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "Kumquat").absolutePath
+
+    /** A reason from the other device (a short code) in this device's language. */
+    private fun why(code: String): String = when {
+        code == "declined" -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_why_declined)
+        code.startsWith("nospace:") -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_why_no_space, code.substringAfter(':'))
+        code.startsWith("nowrite:") -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_why_no_write, code.substringAfter(':'))
+        else -> code
     }
 
     private fun unique(f: File): File {
@@ -399,7 +436,7 @@ object Link {
             for (c in d.listFiles()) {
                 val p = if (rel.isEmpty()) c.name.orEmpty() else rel + "/" + c.name
                 if (c.isDirectory) walk(c, p)
-                else out += OutFile(p, c.length()) { ctx.contentResolver.openInputStream(c.uri) ?: error("can't read ${c.name}") }
+                else out += OutFile(p, c.length(), "") { ctx.contentResolver.openInputStream(c.uri) ?: error("can't read ${c.name}") }
             }
         }
         walk(root, root.name.orEmpty().ifEmpty { "folder" })
@@ -411,7 +448,7 @@ object Link {
         ctx.contentResolver.query(u, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME, android.provider.OpenableColumns.SIZE), null, null, null)?.use { c ->
             if (c.moveToFirst()) { name = c.getString(0) ?: name; size = if (c.isNull(1)) 0 else c.getLong(1) }
         }
-        OutFile(name, size) { ctx.contentResolver.openInputStream(u) ?: error("can't read $name") }
+        OutFile(name, size, "") { ctx.contentResolver.openInputStream(u) ?: error("can't read $name") }
     }
 
     internal fun runAsync(block: suspend () -> Unit) = scope.launch { block() }

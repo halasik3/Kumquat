@@ -38,7 +38,7 @@ object IndexSync {
         ch.send(JSONObject().put("t", "idx-answer").put("want", JSONArray(want)).put("coming", JSONArray(coming)))
         giveFiles(ch, coming.map { have.getValue(it) })
         val got = takeFiles(ctx, ch, want)
-        if (got > 0 || coming.isNotEmpty()) Link.log("Indexes with ${ch.peer.name}: $got received, ${coming.size} sent")
+        if (got > 0 || coming.isNotEmpty()) Link.log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_index_synced, ch.peer.name, got, coming.size))
     }
 
     private fun giveFiles(ch: Channel, files: List<File>) {

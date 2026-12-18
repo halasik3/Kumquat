@@ -476,6 +476,10 @@ private fun GamePage(g: LibGame, padding: PaddingValues, offer: UpdateFinder.Fou
         }
     }
     val dlcNames by com.nszconverter.nup.DlcNames.names.collectAsStateWithLifecycle()
+    var sending by remember { mutableStateOf<LibGame?>(null) }
+    sending?.let { f ->
+        com.nszconverter.ui.devices.SendToDeviceDialog(File(f.path).name, listOf(com.nszconverter.link.outFileOf(f.path, f.format, f.appId))) { sending = null }
+    }
     LaunchedEffect(inside) { inside?.filter { it.first == 2 }?.map { it.second }?.let { com.nszconverter.nup.DlcNames.request(ctx, it) } }
     androidx.compose.material3.Scaffold(
         modifier = Modifier.padding(padding),
@@ -540,6 +544,7 @@ private fun GamePage(g: LibGame, padding: PaddingValues, offer: UpdateFinder.Fou
                                 else TextButton(onClick = { onEdit(f.path) }) { Text(stringResource(R.string.library_edit)) }
                                 if (f.format == "nup" && (f.compression == "none" || f.compression == "some")) TextButton(onClick = { onCompress(f.path) }) { Text(stringResource(R.string.library_compress)) }
                                 if (f.format == "nup") TextButton(onClick = { onExtract(f.path) }) { Text(stringResource(R.string.library_extract)) }
+                                TextButton(onClick = { sending = f }) { Text(stringResource(R.string.link_send)) }
                             }
                         }
                     }
