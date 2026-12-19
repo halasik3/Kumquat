@@ -11,7 +11,6 @@ The in-app updater only offers published version releases.
 ### Improved
 - **Artwork from SteamGridDB (optional):** add your own SteamGridDB key in Settings › Game lists, and games with no artwork
   anywhere else, like Switch 2 games, are looked up by name. A game's page also gets **Find artwork** to search and pick one yourself.
-
 - **Base game files in Clean up:** separate base files (like a base `.nsp`) whose game is in a `.nup` are listed with the space
   they take, and each says whether it's still needed for adding updates. Ones the `.nup`'s index makes unneeded can be
   ticked at once.
