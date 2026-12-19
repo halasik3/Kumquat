@@ -6,6 +6,11 @@ The in-app updater only offers published version releases.
 
 ## [Unreleased]
 
+### Improved
+- **Save artwork into the file:** a `.nup`'s page can put the artwork you picked (or the one found for a game with none) into
+  the `.nup` itself, so it goes wherever the file goes. Peanuts Native shows it too. It takes a few seconds; the game's data
+  isn't touched.
+
 ## [1.5.3] — 2026-12-19
 
 ### Improved

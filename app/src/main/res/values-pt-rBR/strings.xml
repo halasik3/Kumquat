@@ -1413,4 +1413,8 @@
     <string name="cleanup_base_files">Arquivos de jogo base com .nup: %1$d · %2$s</string>
     <string name="cleanup_base_files_spare">" (%1$d não precisos para atualizar · %2$s)"</string>
     <string name="cleanup_tick_spare">Marcar esses</string>
+    <string name="art_save_into">Salvar no arquivo</string>
+    <string name="art_saving">Salvando…</string>
+    <string name="art_saved">Imagem salva no arquivo</string>
+    <string name="art_save_failed">Não foi possível salvar no arquivo: %1$s</string>
 </resources>

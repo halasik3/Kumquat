@@ -1398,4 +1398,8 @@
     <string name="cleanup_base_files">有 .nup 的基础游戏文件：%1$d · %2$s</string>
     <string name="cleanup_base_files_spare">（%1$d 个更新不再需要 · %2$s）</string>
     <string name="cleanup_tick_spare">勾选这些</string>
+    <string name="art_save_into">保存到文件中</string>
+    <string name="art_saving">正在保存…</string>
+    <string name="art_saved">封面已保存到文件中</string>
+    <string name="art_save_failed">无法保存到文件中：%1$s</string>
 </resources>

@@ -482,3 +482,65 @@ def _label(p):
     kind = {0: "base", 1: "update", 2: "DLC"}.get(p["kind"], "package")
     v = _meta_str(p, F.TLV_DISPLAY_VERSION) or (f"v{p['version']}" if p["version"] else "")
     return f"{kind} {v}".strip() + (f" ({p['title_id']:016x})" if p["kind"] == 2 else "")
+
+
+# ----------------------------------------------------------------- artwork into the file
+
+def set_icon(path, image_path) -> str:
+    """Puts an image (JPEG or PNG) into the .nup as the game's icon (its base package's meta block, SPEC §5 type 3), where
+    Peanuts Native and nxnative's reader find it. Replaces the icon (and the per-language icons) the file had.
+
+    Nothing of the game moves: the new meta block goes at the end, the table of contents points the package at it, the old
+    block stays as a few unused bytes. Runs through edit()'s plan and log, so a crash halfway is finished (or the file is
+    as it was) the next time: {"ok"} or {"ok": False, "error"}."""
+    tmp = path + ".icon"
+    try:
+        if os.path.exists(path + ".edit"):          # an edit of it left unfinished (this one or another): finish that first
+            edit(path)
+            if os.path.exists(tmp):
+                os.remove(tmp)
+            return json.dumps({"ok": True, "resumed": True})
+        with open(image_path, "rb") as f:
+            img = f.read()
+        if not (img[:3] == b"\xff\xd8\xff" or img[:8] == b"\x89PNG\r\n\x1a\n"):
+            raise RuntimeError("not a JPEG or PNG")
+        if len(img) > (4 << 20):
+            raise RuntimeError("image too large")
+        s, pkgs = _load(path)
+        if not pkgs:
+            raise RuntimeError("no packages")
+        ix = next((i for i, p in enumerate(pkgs) if p["kind"] == F.KIND_BASE), 0)
+        rec = M.parse_block(pkgs[ix]["meta"]) if pkgs[ix]["meta"] else {}
+        rec.pop(F.TLV_LOCALIZED_ICONS, None)
+        rec[F.TLV_ICON] = img
+        block = M.serialize_block(rec)
+        with open(tmp + ".tmp", "wb") as f:
+            f.write(block)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp + ".tmp", tmp)
+
+        old_end = s["file_size_actual"]
+        end = (old_end + 15) & ~15
+        metas = [((p["meta_off"], len(p["meta"])) if p["meta"] else (0, 0)) for p in pkgs]
+        metas[ix] = (end, len(block))
+        toc = _serialize(pkgs, metas)
+        if F.HEADER_SIZE + len(toc) > s["blob_offset"]:
+            raise RuntimeError("table of contents doesn't fit")       # same length as before, so it always does
+        sb = F.pack_super(F.MAGIC, F.HEADER_SIZE, s["header_version"], F.HEADER_SIZE, len(toc), hashlib.sha256(toc).digest(),
+                          s["blob_offset"], end + len(block), len(pkgs), s["flags"], s["uuid"])
+        plan = {"toc": toc, "sb": sb, "blob": s["blob_offset"], "end": end + len(block), "delta": 0,
+                "old_blob": s["blob_offset"], "old_end": old_end, "append": [(0, len(block), end)], "add_path": tmp,
+                "removed": 0, "added": 0, "before": old_end}
+        with open(path + ".edit.tmp", "wb") as f:
+            pickle.dump(plan, f)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(path + ".edit.tmp", path + ".edit")
+        open(path + ".editlog", "wb").close()
+        T._fsync_dir(path)
+        edit(path)
+        os.remove(tmp)
+        return json.dumps({"ok": True})
+    except Exception as ex:  # noqa
+        return json.dumps({"ok": False, "error": str(ex)})

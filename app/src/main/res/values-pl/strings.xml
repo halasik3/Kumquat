@@ -1437,4 +1437,8 @@
     <string name="cleanup_base_files">Pliki gier podstawowych z .nup: %1$d · %2$s</string>
     <string name="cleanup_base_files_spare">" (%1$d niepotrzebnych do aktualizacji · %2$s)"</string>
     <string name="cleanup_tick_spare">Zaznacz je</string>
+    <string name="art_save_into">Zapisz w pliku</string>
+    <string name="art_saving">Zapisywanie…</string>
+    <string name="art_saved">Grafika zapisana w pliku</string>
+    <string name="art_save_failed">Nie udało się zapisać w pliku: %1$s</string>
 </resources>

@@ -531,7 +531,7 @@ private fun GamePage(g: LibGame, padding: PaddingValues, offer: UpdateFinder.Fou
                                 color = when (g.native) { "supported" -> c.primary; "mismatch" -> c.error; else -> c.onSurface })
                             Text(listOfNotNull(g.size.humanBytes(), when { g.raw -> stringResource(R.string.library_game_file_not_compressed); g.compression == "none" -> stringResource(R.string.library_not_compressed); g.compression == "some" -> stringResource(R.string.library_partly_compressed); else -> stringResource(R.string.library_compressed) },
                                 stringResource(R.string.library_indexed_2).takeIf { g.indexed }).joinToString(" · "), style = MaterialTheme.typography.bodySmall)
-                            if (g.appId.isNotEmpty()) ArtworkButtons(g.appId, g.name)
+                            if (g.appId.isNotEmpty()) ArtworkButtons(g.appId, g.name, g.path)
                         }
                     }
                 }
@@ -605,7 +605,7 @@ private fun InsideRow(label: String, info: String, indent: Boolean = false) {
 
 /** Pick an image as the game's artwork, or go back to its own (or the one found online). */
 @Composable
-private fun ArtworkButtons(appId: String, name: String) {
+private fun ArtworkButtons(appId: String, name: String, path: String) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     var finding by remember { mutableStateOf(false) }
@@ -630,6 +630,36 @@ private fun ArtworkButtons(appId: String, name: String) {
             Text(stringResource(R.string.art_remove), style = MaterialTheme.typography.labelMedium)
         }
     }
+    // the artwork shown (picked or found) into the .nup itself, so it goes wherever the file goes (Peanuts reads it there too)
+    var saving by remember { mutableStateOf(false) }
+    val shown = remember(appId, ch) { com.nszconverter.nup.GameIcons.shownFile(ctx, appId).takeIf { it.isFile } }
+    // only when it would change something: artwork you picked, or found artwork for a .nup that has none of its own
+    val ownIcon by androidx.compose.runtime.produceState<Boolean?>(null, path, ch) {
+        value = if (!path.endsWith(".nup", true)) null else withContext(Dispatchers.IO) {
+            runCatching {
+                val tmp = java.io.File(ctx.cacheDir, "own-icon.tmp")
+                JSONObject(com.nszconverter.util.Py.get().getModule("nup_tools").callAttr("nup_icon", path, tmp.absolutePath).toString())
+                    .optBoolean("found").also { tmp.delete() }
+            }.getOrNull()
+        }
+    }
+    if (path.endsWith(".nup", true) && shown != null && (custom || ownIcon == false)) TextButton(enabled = !saving, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp), onClick = {
+        saving = true
+        scope.launch {
+            val err = withContext(Dispatchers.IO) {
+                runCatching {
+                    val ed = com.nszconverter.util.Py.get().getModule("nup_edit")
+                    var r = JSONObject(ed.callAttr("set_icon", path, shown.absolutePath).toString())
+                    // an earlier edit of this file was left unfinished: that's done now, so the artwork goes in next
+                    if (r.optBoolean("ok") && r.optBoolean("resumed")) r = JSONObject(ed.callAttr("set_icon", path, shown.absolutePath).toString())
+                    if (r.optBoolean("ok")) null else r.optString("error", "?")
+                }.getOrElse { it.message ?: "?" }
+            }
+            saving = false
+            com.nszconverter.nup.GameIcons.bump()
+            android.widget.Toast.makeText(ctx, if (err == null) com.nszconverter.util.Tr.s(R.string.art_saved) else com.nszconverter.util.Tr.s(R.string.art_save_failed, err), android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }) { Text(stringResource(if (saving) R.string.art_saving else R.string.art_save_into), style = MaterialTheme.typography.labelMedium) }
 }
 
 /** Search SteamGridDB by name (filled in from the game's), pick a game, then pick one of its pictures. */

@@ -1444,4 +1444,8 @@
     <string name="cleanup_base_files">Файлы базовых игр с .nup: %1$d · %2$s</string>
     <string name="cleanup_base_files_spare">" (%1$d не нужны для обновлений · %2$s)"</string>
     <string name="cleanup_tick_spare">Отметить их</string>
+    <string name="art_save_into">Сохранить в файл</string>
+    <string name="art_saving">Сохранение…</string>
+    <string name="art_saved">Обложка сохранена в файл</string>
+    <string name="art_save_failed">Не удалось сохранить в файл: %1$s</string>
 </resources>

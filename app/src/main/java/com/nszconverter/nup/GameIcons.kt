@@ -99,6 +99,9 @@ object GameIcons {
     /** Forget the "not found online" marks, so games are looked up again (e.g. after a SteamGridDB key is added). */
     fun retryOnline(ctx: Context) { File(ctx.cacheDir, "icons").listFiles { f -> f.name.endsWith(".miss") }?.forEach { it.delete() }; _changed.value++ }
 
+    /** Something changed a game's artwork outside these (e.g. written into its .nup): shown icons re-read. */
+    fun bump() { _changed.value++ }
+
     fun removeCustom(ctx: Context, game: String) { customFile(ctx, game).delete(); _changed.value++ }
 
     /**

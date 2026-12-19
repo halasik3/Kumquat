@@ -2552,4 +2552,8 @@
     <string name="cleanup_base_files">Base game files with a .nup: %1$d · %2$s</string>
     <string name="cleanup_base_files_spare"> (%1$d not needed for updates · %2$s)</string>
     <string name="cleanup_tick_spare">Tick those</string>
+    <string name="art_save_into">Save into the file</string>
+    <string name="art_saving">Saving…</string>
+    <string name="art_saved">Artwork saved into the file</string>
+    <string name="art_save_failed">Couldn\'t save it into the file: %1$s</string>
 </resources>
