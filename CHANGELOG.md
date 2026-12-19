@@ -6,11 +6,6 @@ The in-app updater only offers published version releases.
 
 ## [Unreleased]
 
-### Improved
-- **Save artwork into the file:** a `.nup`'s page can put the artwork you picked (or the one found for a game with none) into
-  the `.nup` itself, so it goes wherever the file goes. Peanuts Native shows it too. It takes a few seconds; the game's data
-  isn't touched.
-
 ## [1.5.3] — 2026-12-19
 
 ### Improved
@@ -19,6 +14,8 @@ The in-app updater only offers published version releases.
 - **Base game files in Clean up:** separate base files (like a base `.nsp`) whose game is in a `.nup` are listed with the space
   they take, and each says whether it's still needed for adding updates. Ones the `.nup`'s index makes unneeded can be
   ticked at once.
+- **Save into the file:** on a `.nup`'s page, puts the artwork you picked (or the one found for a game with none) into the
+  `.nup` itself, so it goes wherever the file goes. Peanuts Native shows it for games it has no cover for yet.
 
 ### Fixed
 - Clean up said "frees about 0 B" when only renames were ticked. It now says what the ticked items do (frees space,
