@@ -47,7 +47,7 @@ import com.nszconverter.R
 import com.nszconverter.domain.model.KeysStatus
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun OnboardingScreen(
     onFinished: () -> Unit,
@@ -105,22 +105,23 @@ fun OnboardingScreen(
                     body = stringResource(R.string.onboarding_body_2) + "\n\n" + stringResource(R.string.onboarding_body_3),
                     extra = {
                         Spacer(Modifier.height(24.dp))
-                        if (importing) {
-                            CircularProgressIndicator()
-                        } else {
-                            Button(onClick = { pickKeys.launch(arrayOf("*/*")) }) {
-                                Text(stringResource(R.string.onboarding_select_keys))
+                        // the skip sits beside the keys button (not under the status line), so it shows wherever the button does
+                        androidx.compose.foundation.layout.FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            if (importing) CircularProgressIndicator()
+                            else Button(onClick = { pickKeys.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.onboarding_select_keys)) }
+                            if (keys !is KeysStatus.Valid && !skipKeys) OutlinedButton(onClick = { skipKeys = true; scope.launch { pagerState.animateScrollToPage(2) } }) {
+                                Text(stringResource(R.string.setup_skip_keys_switch2))
                             }
                         }
                         Spacer(Modifier.height(12.dp))
                         KeysStatusLine(keys)
-                        if (keys !is KeysStatus.Valid) {
-                            Spacer(Modifier.height(16.dp))
-                            if (skipKeys) Text(stringResource(R.string.setup_keys_skipped), style = MaterialTheme.typography.bodySmall,
+                        if (keys !is KeysStatus.Valid && skipKeys) {
+                            Spacer(Modifier.height(8.dp))
+                            Text(stringResource(R.string.setup_keys_skipped), style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                            else androidx.compose.material3.TextButton(onClick = { skipKeys = true; scope.launch { pagerState.animateScrollToPage(2) } }) {
-                                Text(stringResource(R.string.setup_skip_keys_switch2), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                            }
                         }
                     },
                 )
