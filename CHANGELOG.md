@@ -9,9 +9,8 @@ The in-app updater only offers published version releases.
 ## [1.5.4] — 2026-12-20
 
 ### Improved
-- **Setup without prod.keys for Switch 2 games:** setup can now skip prod.keys with **Only Switch 2 games? Skip this**. What you
-  do with Switch 2 games (**Dump folder**, **Edit** and extracting `.nup` files) doesn't need keys. Switch 1 game files (NSP, NSZ,
-  XCI, XCZ) and making `.nsz` files for Eden still do; add them later in Settings › prod.keys.
+- **Switch 2 games without prod.keys:** if you only play Switch 2 games, you can skip prod.keys in setup. You need them only for
+  Switch 1 game files (NSP, NSZ, XCI, XCZ) or making `.nsz` files for Eden; add them later in Settings › prod.keys.
 
 ### Fixed
 - Settings › prod.keys said **Change prod.keys** when none were set. It now says **Select prod.keys**.
