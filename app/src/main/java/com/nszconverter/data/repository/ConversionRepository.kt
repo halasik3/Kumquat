@@ -50,6 +50,7 @@ class ConversionRepository @Inject constructor(
             python.setupKeys(target.absolutePath)
             prefs.setKeysSourceUri(uri.toString())
         }
+        com.nszconverter.util.KeysChanged.bump()
         return status
     }
 

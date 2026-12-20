@@ -6,6 +6,9 @@ The in-app updater only offers published version releases.
 
 ## [Unreleased]
 
+### Fixed
+- After adding prod.keys in Settings, Repack kept saying they weren't set up until Kumquat was reopened.
+
 ## [1.5.4] — 2026-12-20
 
 ### Improved

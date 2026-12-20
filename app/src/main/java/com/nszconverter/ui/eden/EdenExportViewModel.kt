@@ -210,6 +210,10 @@ class EdenExportViewModel @Inject constructor(
     private val py get() = com.nszconverter.util.Py.get().getModule("eden_export")
 
     init {
+        viewModelScope.launch { com.nszconverter.util.KeysChanged.n.collect { refreshAccess() } }
+    }
+
+    init {
         refresh()
         viewModelScope.launch(Dispatchers.IO) { com.nszconverter.nup.GameLists.refreshAll(context) }
         viewModelScope.launch {

@@ -175,11 +175,13 @@ class NupViewModel @Inject constructor(
 
     init {
         refresh()
+        // keys picked in Settings while this screen is kept: the "prod.keys isn't set up" line and the buttons follow at once
+        viewModelScope.launch { com.nszconverter.util.KeysChanged.n.collect { refresh() } }
         viewModelScope.launch(Dispatchers.IO) { com.nszconverter.nup.GameLists.refreshAll(context) }
     }
 
     fun refresh() = _state.update {
-        it.copy(allFiles = hasAllFiles(), keysOk = fileManager.keysFile().exists())
+        it.copy(allFiles = hasAllFiles(), keysOk = fileManager.keysFile().let { f -> f.isFile && f.length() > 0 })
     }
 
     private fun hasAllFiles() = Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager()
