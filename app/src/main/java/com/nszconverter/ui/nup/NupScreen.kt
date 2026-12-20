@@ -187,7 +187,14 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                     }
                 }
             }
-            if (!st.keysOk) item {
+            // only where this tool needs keys (the same checks as its button): not for dump folders, Compress, a .nup out into a folder, or Edit without added files
+            val needsKeys = when (tool) {
+                NupTool.GAME -> true
+                NupTool.EDIT -> st.editAdd.isNotEmpty()
+                NupTool.TO_EDEN -> st.convFiles.any { it.ok } && !(st.convNupTo == "folder" && st.convFiles.filter { it.ok }.all { it.isNup })
+                else -> false
+            }
+            if (!st.keysOk && needsKeys) item {
                 Text(stringResource(R.string.tools_prod_keys_isn_t_set_up), color = MaterialTheme.colorScheme.error)
             }
 

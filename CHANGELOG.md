@@ -13,6 +13,9 @@ The in-app updater only offers published version releases.
 
 ### Fixed
 - Settings › prod.keys said **Change prod.keys** when none were set. It now says **Select prod.keys**.
+- Repack showed "prod.keys isn't set up" on every tool. It now shows only where keys are needed: **Game files**, **Edit** when
+  adding files, and **Convert files** for anything but a `.nup` into a folder.
+- Queue's **Now** tab, when empty, pushed its message down under the guide card, so only part of it showed. It now fits the space left.
 
 ## [1.5.3] — 2026-12-19
 

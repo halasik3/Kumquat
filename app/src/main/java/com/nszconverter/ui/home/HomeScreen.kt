@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -112,7 +114,7 @@ fun HomeScreen(
             )
 
             if (state.jobs.isEmpty() && state.pendingPick.isEmpty() && tasks.isEmpty()) {
-                EmptyState()
+                EmptyState(Modifier.weight(1f))
             } else {
                 val active = tasks.filter { it.active }
                 val finished = tasks.count { !it.active }
@@ -207,9 +209,12 @@ private fun PendingSection(
 }
 
 @Composable
-private fun EmptyState() {
+private fun EmptyState(modifier: Modifier) {
+    // the room left under the guide card (not the whole screen, which pushed the hint off the bottom); centred when it fits, scrolls when not
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
+    val h = maxHeight
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier.fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()).heightIn(min = h).padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -230,6 +235,7 @@ private fun EmptyState() {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
+    }
     }
 }
 
