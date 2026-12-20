@@ -42,7 +42,7 @@ fun StorageChips(keysOk: Boolean, modifier: Modifier = Modifier) {
     }
     val c = MaterialTheme.colorScheme
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (!keysOk) Chip(stringResource(R.string.ui_keys_missing), c.errorContainer, c.onErrorContainer)
+        // no "keys missing" chip here: the queue needs no keys, and the tools that do say so themselves (Repack, From Eden)
         free.forEach { (name, b) ->
             val low = b < (8L shl 30)
             Chip("$name ${gb(b)} free", if (low) c.errorContainer else c.surfaceContainerHighest, if (low) c.onErrorContainer else c.onSurfaceVariant)

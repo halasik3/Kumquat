@@ -8,6 +8,7 @@ The in-app updater only offers published version releases.
 
 ### Fixed
 - After adding prod.keys in Settings, Repack kept saying they weren't set up until Kumquat was reopened.
+- The queue showed a red "Keys missing" chip, though nothing there needs keys. It's gone; the tools that need keys say so.
 
 ## [1.5.4] — 2026-12-20
 

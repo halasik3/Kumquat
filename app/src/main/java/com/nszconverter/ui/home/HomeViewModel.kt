@@ -77,6 +77,7 @@ class HomeViewModel @Inject constructor(
 
     init {
         refreshKeys()
+        viewModelScope.launch { com.nszconverter.util.KeysChanged.n.collect { refreshKeys() } }
     }
 
     fun refreshKeys() {
