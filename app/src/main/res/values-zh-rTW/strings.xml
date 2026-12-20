@@ -1402,4 +1402,6 @@
     <string name="art_saving">正在儲存…</string>
     <string name="art_saved">封面已儲存到檔案中</string>
     <string name="art_save_failed">無法儲存到檔案中：%1$s</string>
+    <string name="setup_skip_keys_switch2">只有 Switch 2 遊戲？略過</string>
+    <string name="setup_keys_skipped">已略過。Switch 2 轉儲資料夾和 .nup 檔案無需金鑰。Switch 1 遊戲檔案（NSP、NSZ、XCI、XCZ）需要金鑰：之後可在 設定 › prod.keys 中新增。</string>
 </resources>

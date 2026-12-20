@@ -1417,4 +1417,6 @@
     <string name="art_saving">Salvando…</string>
     <string name="art_saved">Imagem salva no arquivo</string>
     <string name="art_save_failed">Não foi possível salvar no arquivo: %1$s</string>
+    <string name="setup_skip_keys_switch2">Só jogos de Switch 2? Pular</string>
+    <string name="setup_keys_skipped">Pulado. Pastas de dump do Switch 2 e arquivos .nup funcionam sem chaves. Arquivos de jogos do Switch 1 (NSP, NSZ, XCI, XCZ) precisam delas: adicione depois em Configurações › prod.keys.</string>
 </resources>

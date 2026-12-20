@@ -1417,4 +1417,6 @@
     <string name="art_saving">Guardando…</string>
     <string name="art_saved">Imagen guardada en el archivo</string>
     <string name="art_save_failed">No se pudo guardar en el archivo: %1$s</string>
+    <string name="setup_skip_keys_switch2">¿Solo juegos de Switch 2? Omitir</string>
+    <string name="setup_keys_skipped">Omitido. Las carpetas de volcado de Switch 2 y los archivos .nup funcionan sin claves. Los archivos de juegos de Switch 1 (NSP, NSZ, XCI, XCZ) las necesitan: añádelas luego en Ajustes › prod.keys.</string>
 </resources>

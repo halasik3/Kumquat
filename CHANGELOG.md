@@ -6,6 +6,14 @@ The in-app updater only offers published version releases.
 
 ## [Unreleased]
 
+### Improved
+- **Setup without prod.keys for Switch 2 games:** setup's keys step has **Only Switch 2 games? Skip this**. Switch 2 dump folders
+  and `.nup` files work without keys; Switch 1 game files (NSP, NSZ, XCI, XCZ) still need them, added later in Settings › prod.keys.
+- **Convert files** can pull a `.nup` out into a folder without prod.keys.
+
+### Fixed
+- Settings › prod.keys said **Change prod.keys** when none were set. It now says **Select prod.keys**.
+
 ## [1.5.3] — 2026-12-19
 
 ### Improved

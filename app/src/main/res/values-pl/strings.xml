@@ -1441,4 +1441,6 @@
     <string name="art_saving">Zapisywanie…</string>
     <string name="art_saved">Grafika zapisana w pliku</string>
     <string name="art_save_failed">Nie udało się zapisać w pliku: %1$s</string>
+    <string name="setup_skip_keys_switch2">Tylko gry Switch 2? Pomiń</string>
+    <string name="setup_keys_skipped">Pominięto. Foldery zrzutów Switch 2 i pliki .nup działają bez kluczy. Pliki gier Switch 1 (NSP, NSZ, XCI, XCZ) ich wymagają: dodasz je później w Ustawienia › prod.keys.</string>
 </resources>

@@ -448,7 +448,8 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                     val n = st.convFiles.count { it.ok }
                     if (st.convMode == "nup") CapPicker(st.capMb, !st.busy, vm::setCap)
                     BigButton(if (n > 1) stringResource(R.string.ui_add_1_s_files_to_the, n) else stringResource(R.string.ui_add_to_the_queue), red,
-                        enabled = !st.busy && st.allFiles && st.keysOk && n > 0 && st.toEdenOut != null &&
+                        // a .nup out into a folder is only unpacking (nothing to decrypt): no keys needed for that, e.g. Switch 2 games
+                        enabled = !st.busy && st.allFiles && (st.keysOk || (st.convNupTo == "folder" && st.convFiles.filter { it.ok }.all { it.isNup })) && n > 0 && st.toEdenOut != null &&
                             !(st.convNupTo == "folder" && st.extractParts.isEmpty() && st.convFiles.any { it.isNup }), onClick = { vm.startConvert() })
                 }
             }

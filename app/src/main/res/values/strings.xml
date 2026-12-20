@@ -2556,4 +2556,6 @@
     <string name="art_saving">Saving…</string>
     <string name="art_saved">Artwork saved into the file</string>
     <string name="art_save_failed">Couldn\'t save it into the file: %1$s</string>
+    <string name="setup_skip_keys_switch2">Only Switch 2 games? Skip this</string>
+    <string name="setup_keys_skipped">Skipped. Switch 2 dump folders and .nup files work without keys. Switch 1 game files (NSP, NSZ, XCI, XCZ) need them: add them later in Settings › prod.keys.</string>
 </resources>

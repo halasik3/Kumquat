@@ -85,7 +85,7 @@ fun SettingsScreen(
                 Text(keysLabel, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(8.dp))
                 Button(onClick = { pickKeys.launch(arrayOf("*/*")) }) {
-                    Text(stringResource(R.string.settings_keys_change))
+                    Text(stringResource(if (state.keysStatus is KeysStatus.Valid) R.string.settings_keys_change else R.string.onboarding_select_keys))
                 }
             }
 

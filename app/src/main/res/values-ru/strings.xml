@@ -1448,4 +1448,6 @@
     <string name="art_saving">Сохранение…</string>
     <string name="art_saved">Обложка сохранена в файл</string>
     <string name="art_save_failed">Не удалось сохранить в файл: %1$s</string>
+    <string name="setup_skip_keys_switch2">Только игры Switch 2? Пропустить</string>
+    <string name="setup_keys_skipped">Пропущено. Папки дампов Switch 2 и файлы .nup работают без ключей. Файлам игр Switch 1 (NSP, NSZ, XCI, XCZ) они нужны: добавьте их позже в Настройки › prod.keys.</string>
 </resources>

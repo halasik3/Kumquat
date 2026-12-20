@@ -57,6 +57,9 @@ fun OnboardingScreen(
     val importing by viewModel.importing.collectAsStateWithLifecycle()
     val pagerState = rememberPagerState(pageCount = { 3 })
     val scope = rememberCoroutineScope()
+    // Switch 2 dump folders are already decrypted: someone who only has those can go on without prod.keys
+    // (the tools that need keys still ask for them; Settings › prod.keys adds them later)
+    var skipKeys by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     // re-read on return from Android's settings, so Get started lights up once access is given
     var allFiles by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.nszconverter.util.GlobalFolders.allFilesAccess()) }
     val owner = androidx.compose.ui.platform.LocalLifecycleOwner.current
@@ -111,6 +114,14 @@ fun OnboardingScreen(
                         }
                         Spacer(Modifier.height(12.dp))
                         KeysStatusLine(keys)
+                        if (keys !is KeysStatus.Valid) {
+                            Spacer(Modifier.height(16.dp))
+                            if (skipKeys) Text(stringResource(R.string.setup_keys_skipped), style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            else androidx.compose.material3.TextButton(onClick = { skipKeys = true; scope.launch { pagerState.animateScrollToPage(2) } }) {
+                                Text(stringResource(R.string.setup_skip_keys_switch2), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            }
+                        }
                     },
                 )
                 2 -> PageColumn(Modifier.padding(horizontal = 16.dp), Alignment.Start) {
@@ -151,10 +162,10 @@ fun OnboardingScreen(
             } else {
                 Button(
                     onClick = { viewModel.finishOnboarding(onFinished) },
-                    enabled = keys is KeysStatus.Valid && allFiles,
+                    enabled = (keys is KeysStatus.Valid || skipKeys) && allFiles,
                 ) {
                     Text(when {
-                        keys !is KeysStatus.Valid -> stringResource(R.string.setup_add_prod_keys_first_page_2)
+                        keys !is KeysStatus.Valid && !skipKeys -> stringResource(R.string.setup_add_prod_keys_first_page_2)
                         !allFiles -> stringResource(R.string.setup_allow_all_files_access_first)
                         else -> stringResource(R.string.onboarding_finish)
                     })
