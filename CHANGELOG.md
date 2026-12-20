@@ -13,8 +13,10 @@ The in-app updater only offers published version releases.
 
 ### Fixed
 - Settings › prod.keys said **Change prod.keys** when none were set. It now says **Select prod.keys**.
-- Repack showed "prod.keys isn't set up" on every tool. It now shows only where keys are needed: **Game files**, **Edit** when
-  adding files, and **Convert files** for anything but a `.nup` into a folder.
+- Repack showed "prod.keys isn't set up" on every tool. It now shows only where keys are needed: **Game files**, **Edit** for an
+  `.nsz` / `.nsp` / `.xci` or when adding those files to a `.nup`, and **Convert files** for anything but a `.nup` into a folder.
+- **Edit** asked for prod.keys when adding from another `.nup` or a dump folder, which doesn't need them. And with no keys, editing
+  an `.nsz` / `.nsp` / `.xci` only failed once it ran; it now says so before you start.
 - Queue's **Now** tab, when empty, pushed its message down under the guide card, so only part of it showed. It now fits the space left.
 
 ## [1.5.3] — 2026-12-19

@@ -190,7 +190,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
             // only where this tool needs keys (the same checks as its button): not for dump folders, Compress, a .nup out into a folder, or Edit without added files
             val needsKeys = when (tool) {
                 NupTool.GAME -> true
-                NupTool.EDIT -> st.editAdd.isNotEmpty()
+                NupTool.EDIT -> vm.editNeedsKeys(st)
                 NupTool.TO_EDEN -> st.convFiles.any { it.ok } && !(st.convNupTo == "folder" && st.convFiles.filter { it.ok }.all { it.isNup })
                 else -> false
             }
@@ -639,7 +639,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                         st.editPkgs.isEmpty() -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_reading)
                         st.editAdd.isEmpty() && st.editRemove.isEmpty() && !st.editMerge -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_add_or_untick)
                         vm.editNeedsBase(st) -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_pick_base)
-                        !st.keysOk && st.editAdd.isNotEmpty() -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_add_keys)
+                        !st.keysOk && vm.editNeedsKeys(st) -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_n_add_keys)
                         else -> null
                     }
                     CapPicker(st.capMb, !st.busy, vm::setCap)

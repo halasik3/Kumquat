@@ -1183,6 +1183,10 @@ class NupViewModel @Inject constructor(
 
     fun setEditMerge(v: Boolean) = _state.update { it.copy(editMerge = v) }
 
+    /** Whether this edit needs prod.keys (as the jobs load them): an .nsz / .nsp / .xci file always (it's re-read as game files), a .nup only
+     *  when NSP / NSZ / XCI / XCZ files are added. Taking things out of a .nup, merging, or adding from a .nup or a dump folder needs none. */
+    fun editNeedsKeys(st: NupUiState) = st.editIsNsz || (st.editAdd.isNotEmpty() && st.editSrc == null)
+
     fun editNeedsBase(st: NupUiState) = st.editAdd.any { it.kind == 1 && it.file != st.editSrc } && st.editBase == null && !st.editIndexReady
 
     /** The .nup's current update and whether an index for it exists (updates without the base file). */
