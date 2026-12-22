@@ -1123,18 +1123,32 @@ def extract_nup(path, out_dir, parts="base,updates,dlc") -> str:
 def check_nup(path):
     """The whole .nup checked: its structure, then every file's SHA-256 against the one stored for it, read in pieces (a raw file of
     several GB never sits in memory whole). Phase "verify" with progress by bytes; stoppable.
-    {"ok", "good": bool, "files", "bytes", "problems": [first 20]}"""
+    Damage is reported by part (base / update / DLC), since that's what can be put right (re-add that part in Edit):
+    {"ok", "good": bool, "files", "bytes", "bad", "parts": [{"kind", "title_id", "version", "bad", "files"}], "problems": [structure, first 20]}"""
     from nup.verify import verify as _verify
     from nup.read import NupReader
     _set("verify", 0, 1, "")
-    ok, problems = _verify(path, deep=False)
+    _ok, problems = _verify(path, deep=False)
     with NupReader(path) as r:
+        # file index -> package index, walking each package's folder tree
+        owner = {}
+        for pk in r.packages:
+            stack = [pk.root_dir]
+            while stack:
+                d = stack.pop()
+                if d >= r.dir_count:
+                    continue
+                _n, first, count = r.dirs[d]
+                for cid in r.children[first:first + count]:
+                    if cid < r.dir_count:
+                        stack.append(cid)
+                    else:
+                        owner.setdefault(cid - r.dir_count, pk.index)
         total = sum(size for (_n, size, _s, _o, _e, _c) in r.files) or 1
         done = 0
-        bad = 0
+        bad_by = {}
         for fi, (name, size, sha, eoff, esz, codec) in enumerate(r.files):
             _check_stop()
-            nm = name.decode("utf-8", "replace") if isinstance(name, (bytes, bytearray)) else str(name)
             try:
                 if codec == F.CODEC_RAW and size > (64 << 20):
                     h = hashlib.sha256()
@@ -1149,19 +1163,27 @@ def check_nup(path):
                             raise RuntimeError("the file ends early")
                         h.update(piece)
                         pos += n
-                        _set("verify", done + pos, total, nm)
+                        _set("verify", done + pos, total, "")
                     good = h.digest() == sha
                 else:
                     good = hashlib.sha256(r.read_file(fi)).digest() == sha
-                if not good:
-                    bad += 1
-                    problems.append(f"{nm}: content doesn't match its stored hash")
             except Stopped:
                 raise
-            except Exception as ex:  # noqa
-                bad += 1
-                problems.append(f"{nm}: {ex}")
+            except Exception:  # noqa
+                good = False
+            if not good:
+                k = owner.get(fi, -1)
+                bad_by[k] = bad_by.get(k, 0) + 1
             done += size
-            _set("verify", done, total, nm)
-        n = len(r.files)
-    return {"good": not problems, "files": n, "bytes": done, "bad": bad, "problems": problems[:20]}
+            _set("verify", done, total, "")
+        files_in = {}
+        for fi, k in owner.items():
+            files_in[k] = files_in.get(k, 0) + 1
+        parts = []
+        for k, n in sorted(bad_by.items()):
+            pk = r.packages[k] if 0 <= k < len(r.packages) else None
+            parts.append({"kind": int(pk.kind) if pk else -1, "title_id": f"{pk.title_id:016x}" if pk else "",
+                          "version": pk.version if pk else 0, "bad": n, "files": files_in.get(k, 0)})
+        nfiles = len(r.files)
+    bad = sum(bad_by.values())
+    return {"good": not problems and bad == 0, "files": nfiles, "bytes": done, "bad": bad, "parts": parts, "problems": problems[:20]}

@@ -18,4 +18,5 @@ for off in (big[3] + (40 << 20), small[3] + 10):
     b = bytearray(open(p, "rb").read()); b[off] ^= 0xFF
     q = str(t / "bad.nup"); open(q, "wb").write(b)
     r = json.loads(T.check_nup(q)); assert r["ok"] and not r["good"] and r["bad"] == 1, r
+    assert r["parts"] == [{"kind": 0, "title_id": "0100a12011cc8000", "version": 0, "bad": 1, "files": 3}], r["parts"]
 print("all ok")

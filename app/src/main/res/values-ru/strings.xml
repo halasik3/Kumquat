@@ -1454,7 +1454,6 @@
     <string name="check_task">Проверка %1$s</string>
     <string name="check_queued">Проверка в очереди</string>
     <string name="check_good">Цел: все %1$d файлов совпадают (%2$s)</string>
-    <string name="check_bad">Повреждено файлов: %1$d — скопируйте .nup заново или пересоберите его</string>
     <string name="library_build_all">Собрать все (%1$d)</string>
     <string name="library_mismatch_no_file">Нет файла обновления версии %1$s в ваших папках. Положите его в папку для поиска (NSP, NSZ, XCI или XCZ), и Kumquat предложит заменить его здесь.</string>
     <string name="cmp_button">Сравнить игры</string>
@@ -1470,4 +1469,10 @@
     <string name="cmp_no_library">%1$s ещё не составил список игр: откройте на нём Библиотеку и сравните снова.</string>
     <string name="cmp_old_version">%1$s нужен более новый Kumquat для сравнения игр.</string>
     <string name="cmp_failed">Не удалось связаться с %1$s: %2$s</string>
+    <string name="check_part_base">Базовая игра: повреждено %1$d из %2$d файлов. Скопируйте .nup заново или пересоберите его из файла игры.</string>
+    <string name="check_part_update">Обновление: повреждено %1$d из %2$d файлов. Добавьте обновление заново в «Изменить» или скопируйте .nup заново.</string>
+    <string name="check_part_dlc">DLC %1$s: повреждено %2$d из %3$d файлов. Добавьте это DLC заново в «Изменить» (или уберите его) либо скопируйте .nup заново.</string>
+    <string name="check_part_other">%1$d повреждённых файлов вне частей игры. Скопируйте .nup заново.</string>
+    <string name="check_layout">Структура файла повреждена. Скопируйте .nup заново.</string>
+    <string name="check_bad_short">Повреждён: какая часть — см. выше</string>
 </resources>

@@ -1447,7 +1447,6 @@
     <string name="check_task">Sprawdź %1$s</string>
     <string name="check_queued">Sprawdzanie w kolejce</string>
     <string name="check_good">Nienaruszony: wszystkie %1$d pliki się zgadzają (%2$s)</string>
-    <string name="check_bad">Uszkodzone pliki: %1$d — skopiuj .nup ponownie lub zbuduj go od nowa</string>
     <string name="library_build_all">Zbuduj wszystkie (%1$d)</string>
     <string name="library_mismatch_no_file">Brak pliku aktualizacji w wersji %1$s w twoich folderach. Umieść go w przeszukiwanym folderze (NSP, NSZ, XCI lub XCZ), a Kumquat zaproponuje tu podmianę.</string>
     <string name="cmp_button">Porównaj gry</string>
@@ -1463,4 +1462,10 @@
     <string name="cmp_no_library">%1$s nie ma jeszcze listy gier: otwórz na nim raz Bibliotekę i porównaj ponownie.</string>
     <string name="cmp_old_version">%1$s potrzebuje nowszego Kumquata, by porównać gry.</string>
     <string name="cmp_failed">Nie udało się połączyć z %1$s: %2$s</string>
+    <string name="check_part_base">Gra podstawowa: uszkodzone %1$d z %2$d plików. Skopiuj .nup ponownie albo zbuduj go od nowa z pliku gry.</string>
+    <string name="check_part_update">Aktualizacja: uszkodzone %1$d z %2$d plików. Dodaj aktualizację ponownie w Edycji albo skopiuj .nup ponownie.</string>
+    <string name="check_part_dlc">DLC %1$s: uszkodzone %2$d z %3$d plików. Dodaj to DLC ponownie w Edycji (albo je usuń) lub skopiuj .nup ponownie.</string>
+    <string name="check_part_other">%1$d uszkodzonych plików poza częściami gry. Skopiuj .nup ponownie.</string>
+    <string name="check_layout">Układ pliku jest uszkodzony. Skopiuj .nup ponownie.</string>
+    <string name="check_bad_short">Uszkodzony: która część — patrz wyżej</string>
 </resources>

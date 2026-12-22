@@ -1408,7 +1408,6 @@
     <string name="check_task">檢查 %1$s</string>
     <string name="check_queued">已加入佇列檢查</string>
     <string name="check_good">完好：全部 %1$d 個檔案一致（%2$s）</string>
-    <string name="check_bad">%1$d 個檔案已損壞：請重新複製或重新產生該 .nup</string>
     <string name="library_build_all">全部產生（%1$d）</string>
     <string name="library_mismatch_no_file">你的資料夾中沒有版本 %1$s 的更新檔案。把它放進被搜尋的資料夾（NSP、NSZ、XCI 或 XCZ），Kumquat 會在這裡提供替換。</string>
     <string name="cmp_button">比較遊戲</string>
@@ -1424,4 +1423,10 @@
     <string name="cmp_no_library">%1$s 尚未列出其遊戲：在它上面開啟一次遊戲庫，然後再比較。</string>
     <string name="cmp_old_version">%1$s 需要較新版本的 Kumquat 才能比較遊戲。</string>
     <string name="cmp_failed">無法連線到 %1$s：%2$s</string>
+    <string name="check_part_base">基礎遊戲：%2$d 個檔案中有 %1$d 個已損壞。請重新複製該 .nup，或用遊戲檔案重新產生。</string>
+    <string name="check_part_update">更新：%2$d 個檔案中有 %1$d 個已損壞。請在編輯中重新加入更新，或重新複製該 .nup。</string>
+    <string name="check_part_dlc">DLC %1$s：%3$d 個檔案中有 %2$d 個已損壞。請在編輯中重新加入該 DLC（或移除它），或重新複製該 .nup。</string>
+    <string name="check_part_other">遊戲各部分之外有 %1$d 個檔案已損壞。請重新複製該 .nup。</string>
+    <string name="check_layout">檔案結構已損壞。請重新複製該 .nup。</string>
+    <string name="check_bad_short">已損壞：具體部分見上方</string>
 </resources>

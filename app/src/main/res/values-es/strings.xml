@@ -1423,7 +1423,6 @@
     <string name="check_task">Comprobar %1$s</string>
     <string name="check_queued">Comprobando en la cola</string>
     <string name="check_good">Intacto: los %1$d archivos coinciden (%2$s)</string>
-    <string name="check_bad">%1$d archivo(s) dañado(s): copia el .nup de nuevo o vuelve a crearlo</string>
     <string name="library_build_all">Crear todos (%1$d)</string>
     <string name="library_mismatch_no_file">No hay ningún archivo de actualización de la versión %1$s en tus carpetas. Ponlo en una carpeta buscada (NSP, NSZ, XCI o XCZ) y Kumquat ofrecerá cambiarlo aquí.</string>
     <string name="cmp_button">Comparar juegos</string>
@@ -1439,4 +1438,10 @@
     <string name="cmp_no_library">%1$s aún no ha listado sus juegos: abre la Biblioteca en él una vez y vuelve a comparar.</string>
     <string name="cmp_old_version">%1$s necesita un Kumquat más nuevo para comparar juegos.</string>
     <string name="cmp_failed">No se pudo conectar con %1$s: %2$s</string>
+    <string name="check_part_base">Juego base: %1$d de %2$d archivos dañados. Copia el .nup de nuevo o vuelve a crearlo desde tu archivo del juego.</string>
+    <string name="check_part_update">Actualización: %1$d de %2$d archivos dañados. Añade la actualización de nuevo en Editar o copia el .nup de nuevo.</string>
+    <string name="check_part_dlc">DLC %1$s: %2$d de %3$d archivos dañados. Añade ese DLC de nuevo en Editar (o quítalo) o copia el .nup de nuevo.</string>
+    <string name="check_part_other">%1$d archivos dañados fuera de las partes del juego. Copia el .nup de nuevo.</string>
+    <string name="check_layout">La estructura del archivo está dañada. Copia el .nup de nuevo.</string>
+    <string name="check_bad_short">Dañado: mira arriba qué parte</string>
 </resources>

@@ -2562,7 +2562,6 @@
     <string name="check_task">Check %1$s</string>
     <string name="check_queued">Checking in the queue</string>
     <string name="check_good">Intact: all %1$d files match (%2$s)</string>
-    <string name="check_bad">%1$d file(s) damaged: copy the .nup again or rebuild it</string>
     <string name="library_build_all">Build all %1$d</string>
     <string name="library_mismatch_no_file">No update file of version %1$s in your folders. Put one in a searched folder (NSP, NSZ, XCI or XCZ) and Kumquat offers to swap it in here.</string>
     <string name="cmp_button">Compare games</string>
@@ -2578,4 +2577,10 @@
     <string name="cmp_no_library">%1$s hasn\'t listed its games yet: open the Library on it once, then compare again.</string>
     <string name="cmp_old_version">%1$s needs a newer Kumquat to compare games.</string>
     <string name="cmp_failed">Couldn\'t reach %1$s: %2$s</string>
+    <string name="check_part_base">Base game: %1$d of %2$d files damaged. Copy the .nup again, or build it again from your game file.</string>
+    <string name="check_part_update">Update: %1$d of %2$d files damaged. Add the update again in Edit, or copy the .nup again.</string>
+    <string name="check_part_dlc">DLC %1$s: %2$d of %3$d files damaged. Add that DLC again in Edit (or take it out), or copy the .nup again.</string>
+    <string name="check_part_other">%1$d damaged files outside the game\'s parts. Copy the .nup again.</string>
+    <string name="check_layout">The file\'s layout is damaged. Copy the .nup again.</string>
+    <string name="check_bad_short">Damaged: see above for which part</string>
 </resources>

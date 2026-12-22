@@ -40,9 +40,20 @@ object RepackOps {
         if (r.optBoolean("good")) {
             TaskQueue.log("✓ " + com.nszconverter.util.Tr.s(com.nszconverter.R.string.check_good, r.optInt("files"), human(r.optLong("bytes"))))
         } else {
-            val p = r.optJSONArray("problems")
-            (0 until (p?.length() ?: 0)).forEach { TaskQueue.log("  " + p!!.getString(it)) }
-            error(com.nszconverter.util.Tr.s(com.nszconverter.R.string.check_bad, r.optInt("bad").coerceAtLeast(1)))
+            // by part, with what puts it right: a damaged update or DLC can be added again in Edit; the base game means rebuilding
+            val parts = r.optJSONArray("parts")
+            for (i in 0 until (parts?.length() ?: 0)) {
+                val p = parts!!.getJSONObject(i)
+                val n = p.optInt("bad"); val of = p.optInt("files")
+                TaskQueue.log("✗ " + when (p.optInt("kind")) {
+                    0 -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.check_part_base, n, of)
+                    1 -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.check_part_update, n, of)
+                    2 -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.check_part_dlc, p.optString("title_id").uppercase(), n, of)
+                    else -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.check_part_other, n)
+                })
+            }
+            if ((r.optJSONArray("problems")?.length() ?: 0) > 0) TaskQueue.log("✗ " + com.nszconverter.util.Tr.s(com.nszconverter.R.string.check_layout))
+            error(com.nszconverter.util.Tr.s(com.nszconverter.R.string.check_bad_short))
         }
     }
 
