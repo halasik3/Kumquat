@@ -1419,4 +1419,24 @@
     <string name="art_save_failed">No se pudo guardar en el archivo: %1$s</string>
     <string name="setup_skip_keys_switch2">¿Solo juegos de Switch 2? Omitir</string>
     <string name="setup_keys_skipped">Omitido. Las carpetas de volcado de Switch 2 y los archivos .nup funcionan sin claves. Los archivos de juegos de Switch 1 (NSP, NSZ, XCI, XCZ) las necesitan: añádelas luego en Ajustes › prod.keys.</string>
+    <string name="check_file">Comprobar</string>
+    <string name="check_task">Comprobar %1$s</string>
+    <string name="check_queued">Comprobando en la cola</string>
+    <string name="check_good">Intacto: los %1$d archivos coinciden (%2$s)</string>
+    <string name="check_bad">%1$d archivo(s) dañado(s): copia el .nup de nuevo o vuelve a crearlo</string>
+    <string name="library_build_all">Crear todos (%1$d)</string>
+    <string name="library_mismatch_no_file">No hay ningún archivo de actualización de la versión %1$s en tus carpetas. Ponlo en una carpeta buscada (NSP, NSZ, XCI o XCZ) y Kumquat ofrecerá cambiarlo aquí.</string>
+    <string name="cmp_button">Comparar juegos</string>
+    <string name="cmp_title">Juegos: este dispositivo y %1$s</string>
+    <string name="cmp_only_here">Solo aquí (no en %1$s)</string>
+    <string name="cmp_newer_here">Actualización más nueva aquí que en %1$s</string>
+    <string name="cmp_only_there">Solo en %1$s</string>
+    <string name="cmp_newer_there">Actualización más nueva en %1$s</string>
+    <string name="cmp_from_there">Para tenerlos aquí, abre Dispositivos en %1$s y compara desde allí.</string>
+    <string name="cmp_as_of">Juegos de %1$s según su último escaneo de la Biblioteca (%2$s).</string>
+    <string name="cmp_same">Ambos tienen los mismos juegos, con las mismas actualizaciones.</string>
+    <string name="cmp_send">Enviar %1$d</string>
+    <string name="cmp_no_library">%1$s aún no ha listado sus juegos: abre la Biblioteca en él una vez y vuelve a comparar.</string>
+    <string name="cmp_old_version">%1$s necesita un Kumquat más nuevo para comparar juegos.</string>
+    <string name="cmp_failed">No se pudo conectar con %1$s: %2$s</string>
 </resources>

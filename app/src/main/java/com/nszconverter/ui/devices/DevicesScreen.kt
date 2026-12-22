@@ -36,6 +36,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.CompareArrows
 import androidx.compose.material.icons.outlined.InsertDriveFile
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MoreVert
@@ -110,6 +111,7 @@ fun DevicesScreen(padding: PaddingValues, onBack: () -> Unit) {
     val listening by Link.listening.collectAsState()
     var sendTo by remember { mutableStateOf<String?>(null) }
     var pickGamesFor by remember { mutableStateOf<String?>(null) }
+    var compareWith by remember { mutableStateOf<Peer?>(null) }
     val synced = remember { mutableStateOf(setOf<String>()) }
     var optionsOpen by rememberSaveable { mutableStateOf(false) }
     var logOpen by rememberSaveable { mutableStateOf(false) }
@@ -150,6 +152,7 @@ fun DevicesScreen(padding: PaddingValues, onBack: () -> Unit) {
             items(peers, key = { "p" + it.id }) { p ->
                 PeerCard(p, online = nearby.any { it.id == p.id },
                     onGames = { pickGamesFor = p.id },
+                    onCompare = { compareWith = p },
                     onFiles = { sendTo = p.id; pickFiles.launch(arrayOf("*/*")) },
                     onFolder = { sendTo = p.id; pickFolder.launch(null) },
                     onIndexes = { syncIndexes(ctx, p.id, p.name) },
@@ -242,6 +245,7 @@ fun DevicesScreen(padding: PaddingValues, onBack: () -> Unit) {
     }
 
     pickGamesFor?.let { id -> GamePickerDialog(onSend = { label, files -> Link.send(id, label, files); pickGamesFor = null }, onDismiss = { pickGamesFor = null }) }
+    compareWith?.let { p -> CompareGamesDialog(p.id, p.name, onDismiss = { compareWith = null }) }
 
 }
 
@@ -322,7 +326,7 @@ private fun ThisDevice(listening: String?) {
 /** A paired device: online or not, and what to send it (games first). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PeerCard(p: Peer, online: Boolean, onGames: () -> Unit, onFiles: () -> Unit, onFolder: () -> Unit, onIndexes: () -> Unit, onForget: () -> Unit) {
+private fun PeerCard(p: Peer, online: Boolean, onGames: () -> Unit, onCompare: () -> Unit, onFiles: () -> Unit, onFolder: () -> Unit, onIndexes: () -> Unit, onForget: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -345,6 +349,9 @@ private fun PeerCard(p: Peer, online: Boolean, onGames: () -> Unit, onFiles: () 
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onGames, enabled = online) {
                     Icon(Icons.Outlined.SportsEsports, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.link_send_games))
+                }
+                FilledTonalButton(onClick = onCompare, enabled = online) {
+                    Icon(Icons.Outlined.CompareArrows, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.cmp_button))
                 }
                 FilledTonalButton(onClick = onFiles, enabled = online) {
                     Icon(Icons.Outlined.InsertDriveFile, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.link_send_other))

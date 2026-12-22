@@ -385,6 +385,7 @@ object Link {
                     "offer" -> receive(ch, m)
                     "idx-list" -> IndexSync.answer(app, ch, m)
                     "saves-list", "save-get", "save-put" -> answerSaves(ch, m)
+                    "games-list" -> GameCompare.answer(app, ch)
                     "ping" -> ch.send(JSONObject().put("t", "pong"))
                     else -> ch.send(JSONObject().put("t", "unknown"))
                 }

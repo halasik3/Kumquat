@@ -31,6 +31,21 @@ object RepackOps {
         TaskQueue.log("Packs back into a .nup with Repack → Add games → Dump folder.")
     }
 
+    /** Every file of a .nup read back and checked against its stored hash (nothing is changed). Ends with the verdict in the log. */
+    fun check(file: java.io.File) {
+        val r = org.json.JSONObject(kotlinx.coroutines.runBlocking {
+            Progress.polling(Progress::nupTools) { com.nszconverter.util.Py.get().getModule("nup_tools").callAttr("check_nup", file.absolutePath).toString() }
+        })
+        if (!r.optBoolean("ok")) error(r.optString("error"))
+        if (r.optBoolean("good")) {
+            TaskQueue.log("✓ " + com.nszconverter.util.Tr.s(com.nszconverter.R.string.check_good, r.optInt("files"), human(r.optLong("bytes"))))
+        } else {
+            val p = r.optJSONArray("problems")
+            (0 until (p?.length() ?: 0)).forEach { TaskQueue.log("  " + p!!.getString(it)) }
+            error(com.nszconverter.util.Tr.s(com.nszconverter.R.string.check_bad, r.optInt("bad").coerceAtLeast(1)))
+        }
+    }
+
     private fun human(b: Long) = if (b >= 1L shl 30) "%.2f GB".format(b / (1L shl 30).toDouble()) else "%.0f MB".format(b / (1L shl 20).toDouble())
 
     private fun free(dir: String) = runCatching { android.os.StatFs(dir).availableBytes }.getOrDefault(-1L)

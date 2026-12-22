@@ -1117,3 +1117,51 @@ def extract_nup(path, out_dir, parts="base,updates,dlc") -> str:
             N2._close_fds()
         except Exception:  # noqa
             pass
+
+
+@_result
+def check_nup(path):
+    """The whole .nup checked: its structure, then every file's SHA-256 against the one stored for it, read in pieces (a raw file of
+    several GB never sits in memory whole). Phase "verify" with progress by bytes; stoppable.
+    {"ok", "good": bool, "files", "bytes", "problems": [first 20]}"""
+    from nup.verify import verify as _verify
+    from nup.read import NupReader
+    _set("verify", 0, 1, "")
+    ok, problems = _verify(path, deep=False)
+    with NupReader(path) as r:
+        total = sum(size for (_n, size, _s, _o, _e, _c) in r.files) or 1
+        done = 0
+        bad = 0
+        for fi, (name, size, sha, eoff, esz, codec) in enumerate(r.files):
+            _check_stop()
+            nm = name.decode("utf-8", "replace") if isinstance(name, (bytes, bytearray)) else str(name)
+            try:
+                if codec == F.CODEC_RAW and size > (64 << 20):
+                    h = hashlib.sha256()
+                    if esz != size:
+                        raise RuntimeError("stored size differs")
+                    pos = 0
+                    while pos < size:
+                        _check_stop()
+                        n = min(CHUNK, size - pos)
+                        piece = r._mm[eoff + pos:eoff + pos + n]
+                        if len(piece) != n:
+                            raise RuntimeError("the file ends early")
+                        h.update(piece)
+                        pos += n
+                        _set("verify", done + pos, total, nm)
+                    good = h.digest() == sha
+                else:
+                    good = hashlib.sha256(r.read_file(fi)).digest() == sha
+                if not good:
+                    bad += 1
+                    problems.append(f"{nm}: content doesn't match its stored hash")
+            except Stopped:
+                raise
+            except Exception as ex:  # noqa
+                bad += 1
+                problems.append(f"{nm}: {ex}")
+            done += size
+            _set("verify", done, total, nm)
+        n = len(r.files)
+    return {"good": not problems, "files": n, "bytes": done, "bad": bad, "problems": problems[:20]}

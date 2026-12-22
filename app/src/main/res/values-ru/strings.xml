@@ -1450,4 +1450,24 @@
     <string name="art_save_failed">Не удалось сохранить в файл: %1$s</string>
     <string name="setup_skip_keys_switch2">Только игры Switch 2? Пропустить</string>
     <string name="setup_keys_skipped">Пропущено. Папки дампов Switch 2 и файлы .nup работают без ключей. Файлам игр Switch 1 (NSP, NSZ, XCI, XCZ) они нужны: добавьте их позже в Настройки › prod.keys.</string>
+    <string name="check_file">Проверить</string>
+    <string name="check_task">Проверка %1$s</string>
+    <string name="check_queued">Проверка в очереди</string>
+    <string name="check_good">Цел: все %1$d файлов совпадают (%2$s)</string>
+    <string name="check_bad">Повреждено файлов: %1$d — скопируйте .nup заново или пересоберите его</string>
+    <string name="library_build_all">Собрать все (%1$d)</string>
+    <string name="library_mismatch_no_file">Нет файла обновления версии %1$s в ваших папках. Положите его в папку для поиска (NSP, NSZ, XCI или XCZ), и Kumquat предложит заменить его здесь.</string>
+    <string name="cmp_button">Сравнить игры</string>
+    <string name="cmp_title">Игры: это устройство и %1$s</string>
+    <string name="cmp_only_here">Только здесь (нет на %1$s)</string>
+    <string name="cmp_newer_here">Обновление здесь новее, чем на %1$s</string>
+    <string name="cmp_only_there">Только на %1$s</string>
+    <string name="cmp_newer_there">Обновление новее на %1$s</string>
+    <string name="cmp_from_there">Чтобы получить их здесь, откройте «Устройства» на %1$s и сравните оттуда.</string>
+    <string name="cmp_as_of">Игры %1$s по его последнему сканированию Библиотеки (%2$s).</string>
+    <string name="cmp_same">На обоих одни и те же игры с теми же обновлениями.</string>
+    <string name="cmp_send">Отправить %1$d</string>
+    <string name="cmp_no_library">%1$s ещё не составил список игр: откройте на нём Библиотеку и сравните снова.</string>
+    <string name="cmp_old_version">%1$s нужен более новый Kumquat для сравнения игр.</string>
+    <string name="cmp_failed">Не удалось связаться с %1$s: %2$s</string>
 </resources>

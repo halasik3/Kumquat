@@ -146,6 +146,8 @@ object NupLaunch {
     @Volatile var compress: String? = null
     /** A game file opened with Kumquat: Game files with it picked. */
     @Volatile var game: String? = null
+    /** Build all: every game file still to build, picked in Game files at once (their updates and DLC found and ticked there). */
+    @Volatile var games: List<String>? = null
     /** A .nup to extract: Convert files with it picked, set to a folder. */
     @Volatile var extract: String? = null
 }
@@ -161,6 +163,8 @@ class LibraryViewModel(app: android.app.Application) : androidx.lifecycle.Androi
         _state.update { it.copy(loading = true, note = Tr.s(R.string.libwork_looking_in_1_s, FileFinder.summary(ctx))) }
         viewModelScope.launch {
             val games = withContext(Dispatchers.IO) { runCatching { scan() }.getOrDefault(emptyList()) }
+            // what a paired device asks for when comparing games (Devices): this device's games as of this scan
+            withContext(Dispatchers.IO) { com.nszconverter.link.GameCompare.remember(ctx, games) }
             _state.update {
                 it.copy(loading = false, games = games.sortedBy { g -> g.name.lowercase() },
                     note = if (games.isEmpty()) com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_lib_none_in, FileFinder.summary(ctx)) else "")
@@ -343,6 +347,11 @@ fun LibraryScreen(padding: PaddingValues, onEdit: () -> Unit, onCompress: () -> 
                         if (other > 0) FilterChip(filter == "version", { filter = "version" }, { Text(stringResource(R.string.library_other_version_1_s, other)) })
                         val found = st.games.count { g -> offers.any { it.nup == g.path } }
                         if (found > 0) FilterChip(filter == "offers", { filter = "offers" }, { Text(stringResource(R.string.library_update_found_1_s, found)) })
+                    }
+                    // "To build": all of them into Game files in one go, to look over and build there
+                    if (filter == "raw") st.games.filter { it.raw }.takeIf { it.isNotEmpty() }?.let { todo ->
+                        androidx.compose.material3.FilledTonalButton(onClick = { NupLaunch.games = todo.map { it.path }; onBuild() },
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { Text(stringResource(R.string.library_build_all, todo.size)) }
                     }
                     if (st.note.isNotEmpty()) Text(st.note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
@@ -539,6 +548,11 @@ private fun GamePage(g: LibGame, padding: PaddingValues, offer: UpdateFinder.Fou
             offer?.let { f -> item {
                 androidx.compose.material3.FilledTonalButton(onClick = { onOffer(f) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.library_add) + offerText(f) + stringResource(R.string.library_found_in_your_folders_2)) }
             } }
+            // another version than the profile's and no file of the right one found: say what to look for (the offer above appears once there is one)
+            if (g.native == "mismatch" && offer?.matchesProfile != true) item {
+                Text(stringResource(R.string.library_mismatch_no_file, g.nativeNote ?: stringResource(R.string.m_another_version)),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             item {
                 Text(stringResource(R.string.library_inside), style = MaterialTheme.typography.titleMedium)
                 val list = inside
@@ -566,13 +580,19 @@ private fun GamePage(g: LibGame, padding: PaddingValues, offer: UpdateFinder.Fou
                             Text(File(f.path).name, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(listOfNotNull(".${f.format}", f.update.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.library_update_1_s, it) }, f.size.humanBytes(), "${f.storage} · ${f.folder}").joinToString(" · "),
                                 style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Row {
-                                Spacer(Modifier.weight(1f))
+                            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                            androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                                 // a game file: build it (its update and DLC in your folders are found and ticked)
                                 if (f.raw) TextButton(onClick = { onBuild(f.path) }) { Text(stringResource(R.string.library_build_nup_nsz)) }
                                 else TextButton(onClick = { onEdit(f.path) }) { Text(stringResource(R.string.library_edit)) }
                                 if (f.format == "nup" && (f.compression == "none" || f.compression == "some")) TextButton(onClick = { onCompress(f.path) }) { Text(stringResource(R.string.library_compress)) }
                                 if (f.format == "nup") TextButton(onClick = { onExtract(f.path) }) { Text(stringResource(R.string.library_extract)) }
+                                // every file read back against its stored hash, as a queued job (it can take minutes for a big game)
+                                if (f.format == "nup") TextButton(onClick = {
+                                    val file = File(f.path)
+                                    com.nszconverter.tasks.TaskQueue.add(com.nszconverter.util.Tr.s(R.string.check_task, file.name), "CONVERT") { com.nszconverter.tasks.RepackOps.check(file) }
+                                    android.widget.Toast.makeText(ctx, com.nszconverter.util.Tr.s(R.string.check_queued), android.widget.Toast.LENGTH_SHORT).show()
+                                }) { Text(stringResource(R.string.check_file)) }
                                 if (com.nszconverter.util.Opts.linkEnabled) TextButton(onClick = { sending = f }) { Text(stringResource(R.string.link_send)) }
                             }
                         }

@@ -1404,4 +1404,24 @@
     <string name="art_save_failed">无法保存到文件中：%1$s</string>
     <string name="setup_skip_keys_switch2">只有 Switch 2 游戏？跳过</string>
     <string name="setup_keys_skipped">已跳过。Switch 2 转储文件夹和 .nup 文件无需密钥。Switch 1 游戏文件（NSP、NSZ、XCI、XCZ）需要密钥：之后可在 设置 › prod.keys 中添加。</string>
+    <string name="check_file">检查</string>
+    <string name="check_task">检查 %1$s</string>
+    <string name="check_queued">已加入队列检查</string>
+    <string name="check_good">完好：全部 %1$d 个文件一致（%2$s）</string>
+    <string name="check_bad">%1$d 个文件已损坏：请重新复制或重新生成该 .nup</string>
+    <string name="library_build_all">全部生成（%1$d）</string>
+    <string name="library_mismatch_no_file">你的文件夹中没有版本 %1$s 的更新文件。把它放进被搜索的文件夹（NSP、NSZ、XCI 或 XCZ），Kumquat 会在这里提供替换。</string>
+    <string name="cmp_button">比较游戏</string>
+    <string name="cmp_title">游戏：本设备与 %1$s</string>
+    <string name="cmp_only_here">仅在本机（%1$s 上没有）</string>
+    <string name="cmp_newer_here">本机的更新比 %1$s 新</string>
+    <string name="cmp_only_there">仅在 %1$s</string>
+    <string name="cmp_newer_there">%1$s 上的更新更新</string>
+    <string name="cmp_from_there">要在本机获得它们，请在 %1$s 上打开“设备”并从那里比较。</string>
+    <string name="cmp_as_of">%1$s 的游戏，按其上次扫描游戏库的结果（%2$s）。</string>
+    <string name="cmp_same">两台设备的游戏和更新都相同。</string>
+    <string name="cmp_send">发送 %1$d 个</string>
+    <string name="cmp_no_library">%1$s 尚未列出其游戏：在它上面打开一次游戏库，然后再比较。</string>
+    <string name="cmp_old_version">%1$s 需要更新版本的 Kumquat 才能比较游戏。</string>
+    <string name="cmp_failed">无法连接 %1$s：%2$s</string>
 </resources>

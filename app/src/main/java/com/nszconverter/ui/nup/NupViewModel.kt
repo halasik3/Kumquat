@@ -530,7 +530,10 @@ class NupViewModel @Inject constructor(
         when (tool) {
             NupTool.EDIT -> com.nszconverter.ui.library.NupLaunch.edit?.let { com.nszconverter.ui.library.NupLaunch.edit = null; openEdit(it) }
             NupTool.COMPRESS -> com.nszconverter.ui.library.NupLaunch.compress?.let { com.nszconverter.ui.library.NupLaunch.compress = null; addNups(listOf(it)) }
-            NupTool.GAME -> com.nszconverter.ui.library.NupLaunch.game?.let { com.nszconverter.ui.library.NupLaunch.game = null; addGamePaths(listOf(it)) }
+            NupTool.GAME -> {
+                com.nszconverter.ui.library.NupLaunch.game?.let { com.nszconverter.ui.library.NupLaunch.game = null; addGamePaths(listOf(it)) }
+                com.nszconverter.ui.library.NupLaunch.games?.let { com.nszconverter.ui.library.NupLaunch.games = null; addGamePaths(it) }
+            }
             NupTool.TO_EDEN -> com.nszconverter.ui.library.NupLaunch.extract?.let { com.nszconverter.ui.library.NupLaunch.extract = null; addConvPath(it, "folder") }
             else -> {}
         }

@@ -6,6 +6,15 @@ The in-app updater only offers published version releases.
 
 ## [Unreleased]
 
+### Improved
+- **Check a .nup:** a `.nup`'s page has **Check**, which reads every file back and tells you whether the game is intact. Handy after
+  a transfer or before deleting the original.
+- **Build all:** under **To build** in the Library, one button sends every game still to build into Game files, with their updates
+  and DLC found and ticked.
+- **Compare games with another device:** in Devices, **Compare games** shows which games only this device has, or has with a newer
+  update, and sends them in one go. Games only the other device has are listed too; send those from that device.
+- A game whose update differs from its native player's version now says which update file to look for when none is in your folders.
+
 ## [1.5.5] — 2026-12-20
 
 ### Fixed

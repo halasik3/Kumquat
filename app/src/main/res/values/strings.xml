@@ -2558,4 +2558,24 @@
     <string name="art_save_failed">Couldn\'t save it into the file: %1$s</string>
     <string name="setup_skip_keys_switch2">Only Switch 2 games? Skip this</string>
     <string name="setup_keys_skipped">Skipped. Switch 2 dump folders and .nup files work without keys. Switch 1 game files (NSP, NSZ, XCI, XCZ) need them: add them later in Settings › prod.keys.</string>
+    <string name="check_file">Check</string>
+    <string name="check_task">Check %1$s</string>
+    <string name="check_queued">Checking in the queue</string>
+    <string name="check_good">Intact: all %1$d files match (%2$s)</string>
+    <string name="check_bad">%1$d file(s) damaged: copy the .nup again or rebuild it</string>
+    <string name="library_build_all">Build all %1$d</string>
+    <string name="library_mismatch_no_file">No update file of version %1$s in your folders. Put one in a searched folder (NSP, NSZ, XCI or XCZ) and Kumquat offers to swap it in here.</string>
+    <string name="cmp_button">Compare games</string>
+    <string name="cmp_title">Games: this device and %1$s</string>
+    <string name="cmp_only_here">Only here (not on %1$s)</string>
+    <string name="cmp_newer_here">Newer update here than on %1$s</string>
+    <string name="cmp_only_there">Only on %1$s</string>
+    <string name="cmp_newer_there">Newer update on %1$s</string>
+    <string name="cmp_from_there">To get these here, open Devices on %1$s and compare from there.</string>
+    <string name="cmp_as_of">%1$s\'s games as of its last Library scan (%2$s).</string>
+    <string name="cmp_same">Both have the same games, with the same updates.</string>
+    <string name="cmp_send">Send %1$d</string>
+    <string name="cmp_no_library">%1$s hasn\'t listed its games yet: open the Library on it once, then compare again.</string>
+    <string name="cmp_old_version">%1$s needs a newer Kumquat to compare games.</string>
+    <string name="cmp_failed">Couldn\'t reach %1$s: %2$s</string>
 </resources>

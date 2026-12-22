@@ -1443,4 +1443,24 @@
     <string name="art_save_failed">Nie udało się zapisać w pliku: %1$s</string>
     <string name="setup_skip_keys_switch2">Tylko gry Switch 2? Pomiń</string>
     <string name="setup_keys_skipped">Pominięto. Foldery zrzutów Switch 2 i pliki .nup działają bez kluczy. Pliki gier Switch 1 (NSP, NSZ, XCI, XCZ) ich wymagają: dodasz je później w Ustawienia › prod.keys.</string>
+    <string name="check_file">Sprawdź</string>
+    <string name="check_task">Sprawdź %1$s</string>
+    <string name="check_queued">Sprawdzanie w kolejce</string>
+    <string name="check_good">Nienaruszony: wszystkie %1$d pliki się zgadzają (%2$s)</string>
+    <string name="check_bad">Uszkodzone pliki: %1$d — skopiuj .nup ponownie lub zbuduj go od nowa</string>
+    <string name="library_build_all">Zbuduj wszystkie (%1$d)</string>
+    <string name="library_mismatch_no_file">Brak pliku aktualizacji w wersji %1$s w twoich folderach. Umieść go w przeszukiwanym folderze (NSP, NSZ, XCI lub XCZ), a Kumquat zaproponuje tu podmianę.</string>
+    <string name="cmp_button">Porównaj gry</string>
+    <string name="cmp_title">Gry: to urządzenie i %1$s</string>
+    <string name="cmp_only_here">Tylko tutaj (nie na %1$s)</string>
+    <string name="cmp_newer_here">Nowsza aktualizacja tutaj niż na %1$s</string>
+    <string name="cmp_only_there">Tylko na %1$s</string>
+    <string name="cmp_newer_there">Nowsza aktualizacja na %1$s</string>
+    <string name="cmp_from_there">Aby mieć je tutaj, otwórz Urządzenia na %1$s i porównaj stamtąd.</string>
+    <string name="cmp_as_of">Gry na %1$s według jego ostatniego skanu Biblioteki (%2$s).</string>
+    <string name="cmp_same">Oba mają te same gry z tymi samymi aktualizacjami.</string>
+    <string name="cmp_send">Wyślij %1$d</string>
+    <string name="cmp_no_library">%1$s nie ma jeszcze listy gier: otwórz na nim raz Bibliotekę i porównaj ponownie.</string>
+    <string name="cmp_old_version">%1$s potrzebuje nowszego Kumquata, by porównać gry.</string>
+    <string name="cmp_failed">Nie udało się połączyć z %1$s: %2$s</string>
 </resources>
