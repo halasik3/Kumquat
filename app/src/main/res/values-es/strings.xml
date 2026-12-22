@@ -1444,4 +1444,15 @@
     <string name="check_part_other">%1$d archivos dañados fuera de las partes del juego. Copia el .nup de nuevo.</string>
     <string name="check_layout">La estructura del archivo está dañada. Copia el .nup de nuevo.</string>
     <string name="check_bad_short">Dañado: mira arriba qué parte</string>
+    <string name="check_repair_hint">Si otro dispositivo emparejado tiene este juego, Reparar en la página del juego trae de él solo los archivos dañados.</string>
+    <string name="repair_button">Reparar</string>
+    <string name="repair_from">Desde %1$s</string>
+    <string name="repair_task">Reparar %1$s</string>
+    <string name="repair_check_first">Primero usa Comprobar: encuentra qué archivos reparar.</string>
+    <string name="repair_asking">Pidiendo a %1$s %2$d archivo(s) dañado(s)…</string>
+    <string name="repair_receiving">Recibiendo</string>
+    <string name="repair_fixing">Colocándolos</string>
+    <string name="repair_none">%1$s no tiene una copia buena de esos archivos (abre Dispositivos en él y comprueba que tenga el juego).</string>
+    <string name="repair_done">Reparado: %1$d archivo(s) reemplazado(s). El juego vuelve a estar intacto.</string>
+    <string name="repair_partly">%1$d archivo(s) reemplazado(s); %2$d siguen dañados: %3$s tampoco los tiene.</string>
 </resources>

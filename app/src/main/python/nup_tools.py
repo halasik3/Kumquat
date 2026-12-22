@@ -1147,6 +1147,7 @@ def check_nup(path):
         total = sum(size for (_n, size, _s, _o, _e, _c) in r.files) or 1
         done = 0
         bad_by = {}
+        bad_shas = set()
         for fi, (name, size, sha, eoff, esz, codec) in enumerate(r.files):
             _check_stop()
             try:
@@ -1174,6 +1175,7 @@ def check_nup(path):
             if not good:
                 k = owner.get(fi, -1)
                 bad_by[k] = bad_by.get(k, 0) + 1
+                bad_shas.add(sha.hex())
             done += size
             _set("verify", done, total, "")
         files_in = {}
@@ -1186,4 +1188,137 @@ def check_nup(path):
                           "version": pk.version if pk else 0, "bad": n, "files": files_in.get(k, 0)})
         nfiles = len(r.files)
     bad = sum(bad_by.values())
-    return {"good": not problems and bad == 0, "files": nfiles, "bytes": done, "bad": bad, "parts": parts, "problems": problems[:20]}
+    return {"good": not problems and bad == 0, "files": nfiles, "bytes": done, "bad": bad, "parts": parts, "problems": problems[:20],
+            "bad_shas": sorted(bad_shas)}
+
+
+def _hash_piece(r, fi, out=None):
+    """SHA-256 of a .nup's file [fi], read in pieces for a big raw one; its content also written to [out] when given."""
+    _name, size, _sha, eoff, esz, codec = r.files[fi]
+    h = hashlib.sha256()
+    if codec == F.CODEC_RAW:
+        pos = 0
+        while pos < size:
+            _check_stop()
+            n = min(CHUNK, size - pos)
+            piece = r._mm[eoff + pos:eoff + pos + n]
+            if len(piece) != n:
+                raise RuntimeError("the file ends early")
+            h.update(piece)
+            if out is not None:
+                out.write(piece)
+            pos += n
+    else:
+        data = r.read_file(fi)
+        h.update(data)
+        if out is not None:
+            out.write(data)
+    return h.digest()
+
+
+@_result
+def pieces_by_sha(path, shas_json, out_path):
+    """For repairing another copy of the same game: the files of this .nup whose stored SHA-256 is in [shas_json], each read and
+    checked (a damaged one here isn't sent), written one after another into [out_path].
+    {"ok", "pieces": [{"sha", "size"}] in the order written, "missing": [sha]}"""
+    from nup.read import NupReader
+    want = [x.lower() for x in json.loads(shas_json)]
+    pieces, missing = [], []
+    with NupReader(path) as r, open(out_path, "wb") as out:
+        by = {}
+        for fi, f in enumerate(r.files):
+            by.setdefault(f[2].hex(), fi)
+        for sh in want:
+            fi = by.get(sh)
+            if fi is None:
+                missing.append(sh)
+                continue
+            start = out.tell()
+            try:
+                ok_piece = _hash_piece(r, fi, out).hex() == sh
+            except Stopped:
+                raise
+            except Exception:  # noqa — damaged here too (e.g. a broken compressed frame)
+                ok_piece = False
+            if not ok_piece:
+                out.seek(start)
+                out.truncate()
+                missing.append(sh)
+                continue
+            pieces.append({"sha": sh, "size": r.files[fi][1]})
+            pad = (-out.tell()) % F.EXTENT_ALIGN           # each piece starts aligned, as extents in a .nup must
+            if pad:
+                out.write(b"\0" * pad)
+    return {"pieces": pieces, "missing": missing}
+
+
+@_result
+def repair_nup(path, blob_path, pieces_json):
+    """Damaged files of a .nup put right from good copies: [blob_path] holds the files of [pieces_json] ([{"sha", "size"}]) one after
+    another. Each is checked against its SHA-256, then the blob goes at the end of the .nup and every file record with that SHA-256
+    points at it (stored as is). Nothing else moves; runs through Edit's plan and log, so a crash halfway finishes next time.
+    {"ok", "fixed": n files, "records": n records repointed}"""
+    import nup_edit as E
+    pieces = json.loads(pieces_json)
+    if os.path.exists(path + ".edit"):
+        raise RuntimeError("an edit of this .nup is unfinished: finish it in Edit first")
+    # check every piece first
+    offs, pos = {}, 0
+    with open(blob_path, "rb") as b:
+        for pc in pieces:
+            h = hashlib.sha256()
+            left = pc["size"]
+            while left > 0:
+                _check_stop()
+                d = b.read(min(CHUNK, left))
+                if not d:
+                    raise RuntimeError("the received files end early")
+                h.update(d)
+                left -= len(d)
+            if h.hexdigest() != pc["sha"]:
+                raise RuntimeError("a received file doesn't match its fingerprint")
+            offs[pc["sha"]] = (pos, pc["size"])
+            pos += pc["size"]
+            pad = (-pos) % F.EXTENT_ALIGN                     # the padding the sender put after it
+            if pad:
+                b.read(pad)
+                pos += pad
+    s, pkgs = E._load(path)
+    old_end = s["file_size_actual"]
+    end = (old_end + 15) & ~15
+    seen, n_rec = set(), 0
+
+    def walk(d):
+        nonlocal n_rec
+        for k in d.kids:
+            if isinstance(k, E.Fl):
+                if id(k) in seen:
+                    continue
+                seen.add(id(k))
+                o = offs.get(k.sha.hex() if isinstance(k.sha, (bytes, bytearray)) else bytes(k.sha).hex())
+                if o is not None:
+                    k.off, k.stored, k.codec = end + o[0], o[1], F.CODEC_RAW
+                    n_rec += 1
+            else:
+                walk(k)
+    for pk in pkgs:
+        walk(pk["root"])
+    if n_rec == 0:
+        raise RuntimeError("none of the received files belongs to this .nup")
+    metas = [((p["meta_off"], len(p["meta"])) if p["meta"] else (0, 0)) for p in pkgs]
+    toc = E._serialize(pkgs, metas)
+    if F.HEADER_SIZE + len(toc) > s["blob_offset"]:
+        raise RuntimeError("table of contents doesn't fit")
+    sb = F.pack_super(F.MAGIC, F.HEADER_SIZE, s["header_version"], F.HEADER_SIZE, len(toc), hashlib.sha256(toc).digest(),
+                      s["blob_offset"], end + pos, len(pkgs), s["flags"], s["uuid"])
+    plan = {"toc": toc, "sb": sb, "blob": s["blob_offset"], "end": end + pos, "delta": 0, "old_blob": s["blob_offset"],
+            "old_end": old_end, "append": [(0, pos, end)], "add_path": blob_path, "removed": 0, "added": 0, "before": old_end}
+    with open(path + ".edit.tmp", "wb") as f:
+        pickle.dump(plan, f)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(path + ".edit.tmp", path + ".edit")
+    open(path + ".editlog", "wb").close()
+    _fsync_dir(path)
+    E.edit(path)
+    return {"fixed": len(offs), "records": n_rec}

@@ -1429,4 +1429,15 @@
     <string name="check_part_other">游戏各部分之外有 %1$d 个文件已损坏。请重新复制该 .nup。</string>
     <string name="check_layout">文件结构已损坏。请重新复制该 .nup。</string>
     <string name="check_bad_short">已损坏：具体部分见上方</string>
+    <string name="check_repair_hint">如果另一台已配对设备有这款游戏，游戏页面上的“修复”只会从它那里取回损坏的文件。</string>
+    <string name="repair_button">修复</string>
+    <string name="repair_from">从 %1$s</string>
+    <string name="repair_task">修复 %1$s</string>
+    <string name="repair_check_first">请先运行“检查”：它会找出要修复的文件。</string>
+    <string name="repair_asking">正在向 %1$s 请求 %2$d 个损坏的文件…</string>
+    <string name="repair_receiving">正在接收</string>
+    <string name="repair_fixing">正在替换</string>
+    <string name="repair_none">%1$s 没有这些文件的完好副本（在它上面打开“设备”，并确认那台设备上有这款游戏）。</string>
+    <string name="repair_done">已修复：替换了 %1$d 个文件。游戏已恢复完好。</string>
+    <string name="repair_partly">已替换 %1$d 个文件；仍有 %2$d 个损坏——%3$s 上也没有。</string>
 </resources>

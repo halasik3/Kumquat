@@ -7,8 +7,9 @@ The in-app updater only offers published version releases.
 ## [Unreleased]
 
 ### Improved
-- **Check a .nup:** a `.nup`'s page has **Check**, which reads every file back and tells you whether the game is intact. Handy after
-  a transfer or before deleting the original.
+- **Check and repair a .nup:** a `.nup`'s page has **Check**, which reads every file back and says whether the game is intact, and
+  if not, which part (base game, update or DLC) is damaged. If another paired device has the same game, **Repair** fetches just
+  the damaged files from it.
 - **Build all:** under **To build** in the Library, one button sends every game still to build into Game files, with their updates
   and DLC found and ticked.
 - **Compare games with another device:** in Devices, **Compare games** shows which games only this device has, or has with a newer

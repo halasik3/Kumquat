@@ -1475,4 +1475,15 @@
     <string name="check_part_other">%1$d повреждённых файлов вне частей игры. Скопируйте .nup заново.</string>
     <string name="check_layout">Структура файла повреждена. Скопируйте .nup заново.</string>
     <string name="check_bad_short">Повреждён: какая часть — см. выше</string>
+    <string name="check_repair_hint">Если на другом сопряжённом устройстве есть эта игра, «Починить» на странице игры заберёт с него только повреждённые файлы.</string>
+    <string name="repair_button">Починить</string>
+    <string name="repair_from">С %1$s</string>
+    <string name="repair_task">Починка %1$s</string>
+    <string name="repair_check_first">Сначала запустите «Проверить»: она найдёт, что чинить.</string>
+    <string name="repair_asking">Запрос к %1$s: повреждённых файлов %2$d…</string>
+    <string name="repair_receiving">Получение</string>
+    <string name="repair_fixing">Замена</string>
+    <string name="repair_none">На %1$s нет целой копии этих файлов (откройте на нём «Устройства» и проверьте, что игра там есть).</string>
+    <string name="repair_done">Починено: заменено файлов: %1$d. Игра снова цела.</string>
+    <string name="repair_partly">Заменено файлов: %1$d; всё ещё повреждено: %2$d — на %3$s их тоже нет.</string>
 </resources>

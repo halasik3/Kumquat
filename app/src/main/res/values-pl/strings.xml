@@ -1468,4 +1468,15 @@
     <string name="check_part_other">%1$d uszkodzonych plików poza częściami gry. Skopiuj .nup ponownie.</string>
     <string name="check_layout">Układ pliku jest uszkodzony. Skopiuj .nup ponownie.</string>
     <string name="check_bad_short">Uszkodzony: która część — patrz wyżej</string>
+    <string name="check_repair_hint">Jeśli inne sparowane urządzenie ma tę grę, Napraw na stronie gry pobierze z niego tylko uszkodzone pliki.</string>
+    <string name="repair_button">Napraw</string>
+    <string name="repair_from">Z %1$s</string>
+    <string name="repair_task">Napraw %1$s</string>
+    <string name="repair_check_first">Najpierw uruchom Sprawdź: znajdzie pliki do naprawy.</string>
+    <string name="repair_asking">Proszę %1$s o uszkodzone pliki (%2$d)…</string>
+    <string name="repair_receiving">Odbieranie</string>
+    <string name="repair_fixing">Wstawianie</string>
+    <string name="repair_none">%1$s nie ma dobrej kopii tych plików (otwórz na nim Urządzenia i sprawdź, czy ma tę grę).</string>
+    <string name="repair_done">Naprawiono: zastąpiono plików: %1$d. Gra znów jest nienaruszona.</string>
+    <string name="repair_partly">Zastąpiono plików: %1$d; nadal uszkodzonych: %2$d — %3$s też ich nie ma.</string>
 </resources>

@@ -32,11 +32,14 @@ object RepackOps {
     }
 
     /** Every file of a .nup read back and checked against its stored hash (nothing is changed). Ends with the verdict in the log. */
-    fun check(file: java.io.File) {
+    fun check(file: java.io.File, ctx: android.content.Context) {
         val r = org.json.JSONObject(kotlinx.coroutines.runBlocking {
             Progress.polling(Progress::nupTools) { com.nszconverter.util.Py.get().getModule("nup_tools").callAttr("check_nup", file.absolutePath).toString() }
         })
         if (!r.optBoolean("ok")) error(r.optString("error"))
+        // what a repair from another device asks for (kept while the file stays as it is)
+        val shas = r.optJSONArray("bad_shas")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty()
+        if (shas.isEmpty()) com.nszconverter.link.NupRepair.forget(ctx, file) else com.nszconverter.link.NupRepair.remember(ctx, file, shas)
         if (r.optBoolean("good")) {
             TaskQueue.log("✓ " + com.nszconverter.util.Tr.s(com.nszconverter.R.string.check_good, r.optInt("files"), human(r.optLong("bytes"))))
         } else {
@@ -53,8 +56,38 @@ object RepackOps {
                 })
             }
             if ((r.optJSONArray("problems")?.length() ?: 0) > 0) TaskQueue.log("✗ " + com.nszconverter.util.Tr.s(com.nszconverter.R.string.check_layout))
+            if (shas.isNotEmpty()) TaskQueue.log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.check_repair_hint))
             error(com.nszconverter.util.Tr.s(com.nszconverter.R.string.check_bad_short))
         }
+    }
+
+    /** The damaged files of a .nup (found by Check) fetched from a paired device's copy of the game and swapped in. */
+    fun repair(file: java.io.File, ctx: android.content.Context, peerId: String, peerName: String, app: String) {
+        val shas = com.nszconverter.link.NupRepair.damaged(ctx, file) ?: error(com.nszconverter.util.Tr.s(com.nszconverter.R.string.repair_check_first))
+        TaskQueue.log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.repair_asking, peerName, shas.size))
+        val (pieces, missing, blob) = try {
+            com.nszconverter.link.NupRepair.fetch(ctx, peerId, app, shas) { got, size -> if (size > 0) TaskQueue.progress(got.toFloat() / size * 0.8f, com.nszconverter.util.Tr.s(com.nszconverter.R.string.repair_receiving)) }
+        } catch (e: Exception) {
+            error(when (e.message) {
+                "none" -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.repair_none, peerName)
+                "old-version" -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.cmp_old_version, peerName)
+                else -> com.nszconverter.util.Tr.s(com.nszconverter.R.string.cmp_failed, peerName, e.message ?: e.javaClass.simpleName)
+            })
+        }
+        try {
+            if (pieces.length() == 0) error(com.nszconverter.util.Tr.s(com.nszconverter.R.string.repair_none, peerName))
+            TaskQueue.progress(0.85f, com.nszconverter.util.Tr.s(com.nszconverter.R.string.repair_fixing))
+            val r = org.json.JSONObject(com.nszconverter.util.Py.get().getModule("nup_tools").callAttr("repair_nup", file.absolutePath, blob.absolutePath, pieces.toString()).toString())
+            if (!r.optBoolean("ok")) error(r.optString("error"))
+            val left = shas.filter { s -> (0 until missing.length()).any { missing.getString(it) == s } }
+            if (left.isEmpty()) {
+                com.nszconverter.link.NupRepair.forget(ctx, file)
+                TaskQueue.log("✓ " + com.nszconverter.util.Tr.s(com.nszconverter.R.string.repair_done, r.optInt("fixed")))
+            } else {
+                com.nszconverter.link.NupRepair.remember(ctx, file, left)
+                TaskQueue.log("✓ " + com.nszconverter.util.Tr.s(com.nszconverter.R.string.repair_partly, r.optInt("fixed"), left.size, peerName))
+            }
+        } finally { blob.delete() }
     }
 
     private fun human(b: Long) = if (b >= 1L shl 30) "%.2f GB".format(b / (1L shl 30).toDouble()) else "%.0f MB".format(b / (1L shl 20).toDouble())

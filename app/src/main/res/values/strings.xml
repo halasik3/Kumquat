@@ -2583,4 +2583,15 @@
     <string name="check_part_other">%1$d damaged files outside the game\'s parts. Copy the .nup again.</string>
     <string name="check_layout">The file\'s layout is damaged. Copy the .nup again.</string>
     <string name="check_bad_short">Damaged: see above for which part</string>
+    <string name="check_repair_hint">If another paired device has this game, Repair on the game\'s page fetches just the damaged files from it.</string>
+    <string name="repair_button">Repair</string>
+    <string name="repair_from">From %1$s</string>
+    <string name="repair_task">Repair %1$s</string>
+    <string name="repair_check_first">Run Check first: it finds which files to repair.</string>
+    <string name="repair_asking">Asking %1$s for %2$d damaged file(s)…</string>
+    <string name="repair_receiving">Receiving</string>
+    <string name="repair_fixing">Putting them in</string>
+    <string name="repair_none">%1$s has no good copy of those files (open Devices on it, and check its copy of the game is there).</string>
+    <string name="repair_done">Repaired: %1$d file(s) replaced. The game is intact again.</string>
+    <string name="repair_partly">%1$d file(s) replaced; %2$d still damaged — %3$s doesn\'t have them either.</string>
 </resources>

@@ -590,9 +590,31 @@ private fun GamePage(g: LibGame, padding: PaddingValues, offer: UpdateFinder.Fou
                                 // every file read back against its stored hash, as a queued job (it can take minutes for a big game)
                                 if (f.format == "nup") TextButton(onClick = {
                                     val file = File(f.path)
-                                    com.nszconverter.tasks.TaskQueue.add(com.nszconverter.util.Tr.s(R.string.check_task, file.name), "CONVERT") { com.nszconverter.tasks.RepackOps.check(file) }
+                                    com.nszconverter.tasks.TaskQueue.add(com.nszconverter.util.Tr.s(R.string.check_task, file.name), "CONVERT") { com.nszconverter.tasks.RepackOps.check(file, ctx.applicationContext) }
                                     android.widget.Toast.makeText(ctx, com.nszconverter.util.Tr.s(R.string.check_queued), android.widget.Toast.LENGTH_SHORT).show()
                                 }) { Text(stringResource(R.string.check_file)) }
+                                // damaged files found by Check: fetched from a paired device's copy of the game
+                                if (f.format == "nup" && com.nszconverter.util.Opts.linkEnabled) {
+                                    val tasksNow by com.nszconverter.tasks.TaskQueue.tasks.collectAsStateWithLifecycle()
+                                    val damaged = remember(f.path, tasksNow) { com.nszconverter.link.NupRepair.damaged(ctx, File(f.path)) }
+                                    val peers by com.nszconverter.link.Link.peers.collectAsStateWithLifecycle()
+                                    var pick by remember { mutableStateOf(false) }
+                                    if (damaged != null && peers.isNotEmpty()) Box {
+                                        TextButton(onClick = { pick = true }) { Text(stringResource(R.string.repair_button)) }
+                                        androidx.compose.material3.DropdownMenu(pick, { pick = false }) {
+                                            peers.forEach { p ->
+                                                androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.repair_from, p.name)) }, onClick = {
+                                                    pick = false
+                                                    val file = File(f.path)
+                                                    com.nszconverter.tasks.TaskQueue.add(com.nszconverter.util.Tr.s(R.string.repair_task, file.name), "CONVERT") {
+                                                        com.nszconverter.tasks.RepackOps.repair(file, ctx.applicationContext, p.id, p.name, g.appId)
+                                                    }
+                                                    android.widget.Toast.makeText(ctx, com.nszconverter.util.Tr.s(R.string.check_queued), android.widget.Toast.LENGTH_SHORT).show()
+                                                })
+                                            }
+                                        }
+                                    }
+                                }
                                 if (com.nszconverter.util.Opts.linkEnabled) TextButton(onClick = { sending = f }) { Text(stringResource(R.string.link_send)) }
                             }
                         }
