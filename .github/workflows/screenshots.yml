@@ -27,6 +27,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Draw
         run: ./gradlew :app:recordPaparazziDebug --no-parallel --no-build-cache --stacktrace
+      # the pictures into the log too (as text), for readers that can't download artifacts
+      - name: Pictures as text
+        run: |
+          for f in app/src/test/snapshots/images/*.png; do
+            echo "=== $(basename "$f")"; base64 -w 1000 "$f" | sed 's/^/B64 /'; echo "=== end"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
