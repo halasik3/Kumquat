@@ -105,9 +105,8 @@ jobs:
             v="${GITHUB_REF_NAME#v}"
           fi
           echo "RELEASE_TAG=v$v" >> "$GITHUB_ENV"
-          # release-notes/<version>.md when there is one, else that version's section of CHANGELOG.md
-          if [ -s "release-notes/$v.md" ]; then cp "release-notes/$v.md" notes.md
-          else awk -v v="$v" '/^## /{p = index($0, "[" v "]") > 0; next} p' CHANGELOG.md > notes.md; fi
+          # that version's section of CHANGELOG.md
+          awk -v v="$v" '/^## /{p = index($0, "[" v "]") > 0; next} p' CHANGELOG.md > notes.md
           [ -s notes.md ] || echo "Kumquat $v" > notes.md
           cat notes.md
 

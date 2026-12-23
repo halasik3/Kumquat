@@ -16,8 +16,6 @@ The in-app updater only offers published version releases.
   update, and sends them in one go. Games only the other device has are listed too; send those from that device.
 - A game whose update differs from its native player's version now says which update file to look for when none is in your folders.
 
-## [1.5.5] — 2026-12-20
-
 ### Fixed
 - After you added prod.keys in Settings, Repack and From Eden kept saying they weren't set up until Kumquat was reopened.
 - The queue showed a red "Keys missing" chip, though nothing there needs keys. It's gone; the tools that need keys say so.

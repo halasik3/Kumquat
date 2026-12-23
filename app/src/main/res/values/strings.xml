@@ -512,17 +512,11 @@
     <!-- where: Repack tab -->
     <string name="repack_every_tool_adds_its_work_to">Every tool adds its work to the Queue tab: line up several games and leave it running.</string>
     <!-- where: Repack tab -->
-    <string name="repack_eden_installs">Eden installs</string>
     <!-- where: Repack tab -->
-    <string name="repack_from_eden">From Eden</string>
     <!-- where: Repack tab -->
-    <string name="repack_game_files">Game files</string>
     <!-- where: Repack tab -->
-    <string name="repack_switch_1_files">Switch 1 files</string>
     <!-- where: Repack tab -->
-    <string name="repack_dump_folder">Dump folder</string>
     <!-- where: Repack tab -->
-    <string name="repack_switch_2_dumps">Switch 2 dumps</string>
     <!-- where: Repack tab -->
     <string name="repack_add_games">Add games</string>
     <!-- where: Repack tab · tile subtitle -->
@@ -1737,7 +1731,6 @@
     <!-- where: setup (first start, and Settings) -->
     <string name="ui_where_extract_puts_files">Where Extract puts a .nup\'s files, and where separate .nsz files (the game, each DLC) go. Not set: next to the .nup.</string>
     <!-- where: top bar -->
-    <string name="ui_keys_missing">Keys missing</string>
     <!-- where: shared parts -->
     <string name="ui_change_folder">Change folder</string>
     <!-- where: popup: which games build as .nup -->
@@ -2002,7 +1995,6 @@
     <!-- where: Clean up · an item's reason -->
     <string name="cleanwork_kept_base_1_s">Keeps the base game (%1$s) beside its update</string>
     <!-- where: Clean up · an item's "Read this first" -->
-    <string name="cleanwork_kept_base_warning">The update in this .nup is the whole game, so it still plays the same. Without the base, version 1.0 can\'t be played from it any more. The .nup is rewritten in place.</string>
     <!-- where: Queue · progress -->
     <string name="msg_removing_base">Removing the base package from %1$s</string>
     <!-- where: Clean up tab · %1$s = a number -->
@@ -2251,17 +2243,10 @@
     <string name="saves_no_native">The native saves folder isn\'t set.</string>
     <string name="saves_eden_differs">Eden\'s save didn\'t read back the same after writing: check it in Eden. The old one is in Documents/Kumquat/save-backups.</string>
     <string name="saves_done_to_eden">%1$s: native save → Eden (Eden\'s backed up first)</string>
-    <string name="saves_what_title">What\'s this for?</string>
     <string name="saves_what_intro">Keeps a game\'s save the same in Eden and the native players (Peanuts, cherry-native, Banana).</string>
-    <string name="saves_what_1">The first time for each game, you choose which save to keep. Times and sizes are shown as hints only.</string>
-    <string name="saves_what_2">After that, a save that changed on one side only goes over by itself, but only while this screen is open. If both changed, you choose again.</string>
-    <string name="saves_what_3">The save that gets replaced is always backed up first, in Documents/Kumquat/save-backups. A save that disappeared is never copied over.</string>
-    <string name="saves_eden">Eden</string>
     <string name="saves_eden_not_found">Eden\'s saves weren\'t found in that folder: pick Eden\'s own app folder.</string>
     <string name="saves_eden_not_set">Not set</string>
     <string name="saves_use_1_s">Use %1$s</string>
-    <string name="saves_profile">Eden profile</string>
-    <string name="saves_native">Native players</string>
     <string name="saves_native_short">Native</string>
     <string name="saves_native_not_set">No saves folder set: only the players\' backups are read</string>
     <string name="saves_native_hint">Pick the same folder as Peanuts\' (or cherry-native\'s) Settings › Library › Saves. Banana Native has no such folder yet: its Back up saves are read instead, and Eden\'s save goes to it as a .zip for Import save….</string>
@@ -2269,27 +2254,15 @@
     <string name="saves_change_folder">Change</string>
     <string name="saves_close_first">Close Eden and the game in the native player before syncing.</string>
     <string name="saves_log">What happened</string>
-    <string name="saves_no_save">no save</string>
-    <string name="saves_in_sync">In sync: the same files on both sides (only the dates can differ)</string>
-    <string name="saves_eden_changed">Eden\'s save changed since the last sync.</string>
-    <string name="saves_native_changed">The native save changed since the last sync.</string>
-    <string name="saves_choose">They differ: choose which one to keep.</string>
-    <string name="saves_one_side">Only one side has a save.</string>
-    <string name="saves_eden_to_zip">Eden\'s → .zip to import</string>
-    <string name="saves_use_eden">Keep Eden\'s</string>
-    <string name="saves_use_native">Keep native</string>
     <string name="link_title">Devices</string>
-    <string name="link_guide">Open Devices on both devices, on the same Wi-Fi. Pair once by checking the code is the same on both. Then send games or other files, and indexes sync by themselves while both screens are open.</string>
     <string name="link_this_device">This device\'s name</string>
     <string name="link_save">Save</string>
-    <string name="link_address_1_s">Address: %1$s</string>
     <string name="link_starting">Starting…</string>
     <string name="link_need_all_files">Receiving into game folders needs All files access (Settings).</string>
     <string name="link_paired">Paired devices</string>
     <string name="link_none_paired">None yet. Pair with a device below.</string>
     <string name="link_online">on this network</string>
     <string name="link_not_seen">not seen: open Devices or Saves on it</string>
-    <string name="link_send_files">Send files</string>
     <string name="link_send_folder">Send a folder</string>
     <string name="link_sync_indexes">Sync indexes</string>
     <string name="link_forget">Forget</string>
@@ -2359,10 +2332,6 @@
     <string name="saves_x_hint">Open Saves on %1$s, on the same Wi-Fi</string>
     <string name="saves_x_compare">Compare</string>
     <string name="saves_x_this">This device</string>
-    <string name="saves_x_changed_here">Changed on this device since the last sync.</string>
-    <string name="saves_x_changed_there">Changed on %1$s since the last sync.</string>
-    <string name="saves_x_keep_mine">Keep this device\'s</string>
-    <string name="saves_x_keep_theirs">Keep %1$s\'s</string>
     <string name="saves_x_no_save">no save of that game here</string>
     <string name="saves_x_busy">the game is open or the player is busy with this save: close it first</string>
     <string name="saves_x_nowhere">no Eden or native saves folder set here</string>
@@ -2426,12 +2395,7 @@
     <string name="opt_index_sync">Index sync</string>
     <string name="opt_index_auto">When a paired device is reachable</string>
     <string name="opt_index_manual">Only when I tap</string>
-    <string name="saves_kept">They differ, but neither changed since the last sync. Keep one to make them match.</string>
     <string name="saves_x_split_there">Eden and the native save differ on that device: choose there first</string>
-    <string name="saves_x_split_here">Eden and the native save differ on this device: send the one you mean.</string>
-    <string name="saves_x_split_there_note">Eden and the native save differ on %1$s: choose there first to take it.</string>
-    <string name="saves_x_send_eden">Send Eden\'s</string>
-    <string name="saves_x_send_native">Send native\'s</string>
     <string name="saves_x_only_backup">This game\'s save here is only in the native player\'s backups (Banana): import it there, or pick Eden or Native player under \"Saves from other devices go to\".</string>
     <string name="opt_name_taken">When a title-only name is taken</string>
     <string name="opt_name_taken_replace">Replace the older file</string>
@@ -2484,11 +2448,6 @@
     <string name="cleanwork_unfinished_transfer">Unfinished transfer, last data %1$s: sending it again would continue it</string>
     <string name="cleanwork_unfinished_transfers">Unfinished transfers</string>
     <string name="ui_native_saves_folder_optional">Native saves folder (optional)</string>
-    <string name="library_sync_title">Saves and devices</string>
-    <string name="library_saves_line">Keep saves the same in Eden, native players and on your devices</string>
-    <string name="library_devices_line">Pair a device, then send games between them</string>
-    <string name="library_devices_online">%1$d paired · %2$d on this network</string>
-    <string name="library_devices_paired">%1$d paired</string>
     <string name="library_tab_games">Games</string>
     <string name="library_tab_sync">Sync</string>
     <string name="strip_pair_another">Pair another device</string>
@@ -2509,7 +2468,6 @@
     <string name="fork_games">%1$d games</string>
     <string name="fork_remove">Remove</string>
     <string name="fork_add">Add a fork</string>
-    <string name="fork_update">Update lists</string>
     <string name="fork_name">Name</string>
     <string name="fork_link">Link to its game list</string>
     <string name="fork_link_hint">Its GitHub page, its README, or any page or file listing games with their title IDs: tables, CSV, JSON or plain lines all work.</string>
