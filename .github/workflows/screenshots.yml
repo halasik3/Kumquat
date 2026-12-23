@@ -26,7 +26,7 @@ jobs:
           python-version: '3.11'
       - uses: gradle/actions/setup-gradle@v4
       - name: Draw
-        run: ./gradlew :app:recordPaparazziDebug --stacktrace
+        run: ./gradlew :app:recordPaparazziDebug --no-parallel --no-build-cache --stacktrace
       - uses: actions/upload-artifact@v4
         if: always()
         with:
