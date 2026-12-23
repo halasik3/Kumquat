@@ -80,19 +80,28 @@ fun GamePickerDialog(onSend: (String, List<OutFile>) -> Unit, onDismiss: () -> U
     var picked by remember { mutableStateOf(setOf<String>()) }
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         androidx.compose.material3.Surface(Modifier.fillMaxWidth(0.94f).fillMaxHeight(0.9f), shape = MaterialTheme.shapes.extraLarge) {
+            GamePickerContent(st.loading, files, picked, { p -> picked = if (p in picked) picked - p else picked + p }, onDismiss, onSend)
+        }
+    }
+}
+
+/** The picker's content, apart from where its games come from (also drawn by the screenshot test). */
+@Composable
+fun GamePickerContent(loading: Boolean, files: List<Pair<String, com.nszconverter.ui.library.LibGame>>, picked: Set<String>,
+                      onToggle: (String) -> Unit, onDismiss: () -> Unit, onSend: (String, List<OutFile>) -> Unit) {
             Column(Modifier.padding(16.dp)) {
                 Text(stringResource(R.string.link_pick_games), style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(8.dp))
                 Box(Modifier.weight(1f)) {
                     when {
-                        st.loading && files.isEmpty() -> Text(stringResource(R.string.link_loading_library))
+                        loading && files.isEmpty() -> Text(stringResource(R.string.link_loading_library))
                         files.isEmpty() -> Text(stringResource(R.string.link_library_empty))
                         else -> androidx.compose.foundation.lazy.grid.LazyVerticalGrid(androidx.compose.foundation.lazy.grid.GridCells.Adaptive(132.dp),
                             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             items(files.size, key = { files[it].second.path }) { i ->
                                 val (name, f) = files[i]
                                 val on = f.path in picked
-                                Column(Modifier.handheldClickable(MaterialTheme.shapes.medium) { picked = if (on) picked - f.path else picked + f.path }.padding(4.dp)) {
+                                Column(Modifier.handheldClickable(MaterialTheme.shapes.medium) { onToggle(f.path) }.padding(4.dp)) {
                                     Box {
                                         com.nszconverter.nup.GameIcon(f.path, size = 124.dp, game = f.appId)
                                         if (on) Box(Modifier.size(124.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f), MaterialTheme.shapes.medium))
@@ -115,8 +124,6 @@ fun GamePickerDialog(onSend: (String, List<OutFile>) -> Unit, onDismiss: () -> U
                     }) { Text(stringResource(R.string.link_send_n, chosen.size, chosen.sumOf { it.second.size }.humanBytes())) }
                 }
             }
-        }
-    }
 }
 
 private object LocalLabel {

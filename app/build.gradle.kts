@@ -6,6 +6,8 @@ plugins {
     id("com.google.devtools.ksp")
     id("com.google.dagger.hilt.android")
     id("com.chaquo.python")
+    // screenshot tests (./gradlew :app:recordPaparazziDebug): screens drawn on the build machine, to look at without a device
+    id("app.cash.paparazzi")
 }
 
 // Lee credenciales del keystore desde keystore.properties (no commiteado).
