@@ -1,8 +1,13 @@
 name: Screenshots
 
-# Draws Kumquat's screens on the build machine (Paparazzi) so they can be looked at without a device. Run by hand.
+# Draws Kumquat's screens on the build machine (Paparazzi) so they can be looked at without a device.
+# Runs by hand, and when the screenshot tests change.
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'app/src/test/java/com/nszconverter/shots/**'
+      - '.github/workflows/screenshots.yml'
 
 jobs:
   shots:
