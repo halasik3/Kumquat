@@ -10,9 +10,14 @@ The details behind the [README](../README.md): how each tool works, what it chec
 - [Keeping update files](#keeping-update-files)
 - [DLC and game versions](#dlc-and-game-versions)
 - [Extracting a .nup](#extracting-a-nup)
+- [Switch 2 Editions](#switch-2-editions)
 - [Compress](#compress)
+- [Library](#library)
+- [Checking and repairing a .nup](#checking-and-repairing-a-nup)
 - [The Queue](#the-queue)
 - [Clean up](#clean-up)
+- [Saves](#saves)
+- [Devices](#devices)
 - [Where Kumquat keeps things](#where-kumquat-keeps-things)
 - [Permissions](#permissions)
 - [Testing in detail](#testing-in-detail)
@@ -33,6 +38,10 @@ profile**, which is made for one version of the game. Before building a `.nup`, 
 Each game can be switched between `.nup` and `.nsz`, or all at once. When your update isn't the version the profile is made for,
 the popup says so; build anyway and put the right update in later with **Edit**. In the Library the same check shows
 as a badge: 🥜 Peanuts Native (Switch 1) or 🍌 Banana Native (Switch 2), with ✓, ✗ (made for another version) or ~ (experimental). Games without a profile get no badge.
+
+**Forks** of the native players count too. cherry-native's list is built in; add others in **Settings › Game lists › Add a fork**
+with a link to their game list (a GitHub page, a README, or any page or file that lists title IDs). A game only a fork lists gets
+a badge with the fork's name. Forks you don't use can be turned off.
 
 **Why not just an `.nsz`?** The native ports don't play an `.nsz` as it is: they import it into a `.nup` first, with the game's
 files stored uncompressed, so you end up with two files, one of them full size. A Kumquat `.nup` is one file and stays compressed.
@@ -147,6 +156,30 @@ saving: at least 500 MB or 15 % of the file is queued, less only if you tick it.
 all. It works inside the file, so it needs no room for a second copy. Files over the size limit (64 MB by default) stay uncompressed
 on purpose: the ports read a compressed file whole into memory.
 
+## Library
+
+Every game in your folders, once, with all its files (`.nup`, `.nsz`, `.nsp`, `.xci`, dump folders) on its page. The **To build**
+filter lists games that have no `.nup` yet; **Build all** queues them all, with the same game check popup as one at a time.
+
+**Artwork.** A game file brings its own picture; a game packed from a dump folder (Switch 2 games, mostly) has none. For those:
+
+- **Look up artwork online** (Settings, on by default) looks the game up by its ID on api.nlib.cc. Switch 2 games are rarely there.
+- With your own **SteamGridDB key** (Settings; free at steamgriddb.com › Preferences › API), games still without artwork are looked
+  up by name, and a game's page gets **Find artwork** to choose one yourself.
+- **Pick artwork** on a game's page takes any image on your device. **Use the game's own** goes back.
+- **Save into the file** puts the picture inside the `.nup`, so it travels with the file: another device, or Kumquat after
+  reinstalling, shows it without looking it up again. It's a small edit in place, as safe as **Edit**.
+
+## Checking and repairing a .nup
+
+**Check** on a game's page reads the whole `.nup` and compares every file with the checksum stored for it. A good file says
+*Intact*. A damaged one says which part is hit — base game, update, or which DLC — and what to do about that part.
+
+**Repair** fixes a damaged `.nup` from a paired device that has a `.nup` of the same game. Only the damaged files are sent, and only
+exact copies of them: each is checked before it goes in, and a wrong one leaves the `.nup` as it was. Files the other device doesn't
+have stay damaged, and the log says so. Run **Check** first, keep Devices open on the other device, then **Repair › From <device>**. Without a second device: copy the `.nup` again, or put
+the damaged part back with **Edit**.
+
 ## The Queue
 
 Jobs run one at a time, top to bottom, also in the background (the screen stays on while a job runs with Kumquat open). Each shows its step, how
@@ -184,6 +217,8 @@ Two devices with Kumquat on the same Wi-Fi find each other. **Pair** once: both 
 they're the same. After that only paired devices can connect, and everything between them is encrypted (P-256 keys, AES-GCM).
 
 - **Reachable:** only on Devices and Saves, while Kumquat is open (default), or always (in the background, with a notification).
+- **Compare games** lists what one device has that the other doesn't, and the games with a newer update on one side. Tick what
+  to send and **Send**; the other device's list is as of its last Library scan.
 - **Sending:** **Send games** (your library as artwork tiles), other files, or a folder. The other side asks where to save — or, with
   **Games into game folders**, puts each into its own game folder (Switch 1 / Switch 2 `.nup`, `.nsz` for Eden) without asking.
 - **Resuming:** data goes in 64 MB pieces, each checked as it arrives. If the connection drops, the sender reconnects by itself for up
@@ -199,7 +234,8 @@ they're the same. After that only paired devices can connect, and everything bet
 | Update indexes, DLC versions | `Documents/Kumquat/` — kept when Kumquat is uninstalled, and can be copied to another device |
 | Logs (Repacks, Clean up) | inside the app; **Queue → Repacks / Clean up** to view, share or save |
 | DLC names | inside the app, looked up once each (see Permissions) |
-| `prod.keys`, `title.keys` | inside the app only |
+| `prod.keys`, `title.keys` | inside the app only. Switch 2 dump folders and `.nup` files don't need them; Switch 1 NSP / NSZ / XCI / XCZ files do |
+| Artwork you picked or found | inside the app, unless you **Save into the file** |
 | Save backups, save imports | `Documents/Kumquat/save-backups`, `Documents/Kumquat/save-imports` |
 | Paired devices, this device's key | inside the app only |
 | Base game layouts (see [Updates without the base file](#updates-without-the-base-file)) | inside the app |
@@ -211,7 +247,7 @@ they're the same. After that only paired devices can connect, and everything bet
 | All files access | to read and write game files where they are: `.nup` files are written and edited in place, Clean up deletes duplicates, and your folders are searched |
 | Notifications | the Queue's progress, and when a job finishes |
 | Install apps | only for updates: Android asks you to confirm each one |
-| Internet | to refresh the Peanuts Native / Banana Native game lists, check for updates, and download a small list of DLC names (weekly; no title ids are sent) — off in **Settings → Game lists**. **Devices** talks only to your paired devices on your own network |
+| Internet | to refresh the Peanuts Native / Banana Native and fork game lists, check for updates, and download a small list of DLC names (weekly; no title ids are sent) — off in **Settings → Game lists**. Artwork: a game's ID to api.nlib.cc, and with your key its name to SteamGridDB (both off in Settings). **Devices** talks only to your paired devices on your own network |
 | Wi-Fi state, network service discovery | **Devices**: to find other Kumquats on the same Wi-Fi and keep Wi-Fi awake during a transfer |
 
 ## Testing in detail
