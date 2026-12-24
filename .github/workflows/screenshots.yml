@@ -9,6 +9,7 @@ on:
       - 'app/src/test/java/com/nszconverter/shots/**'
       - '.github/workflows/screenshots.yml'
       - 'build.gradle.kts'
+      - 'app/src/main/java/com/nszconverter/ui/devices/SendPieces.kt'
 
 jobs:
   shots:
