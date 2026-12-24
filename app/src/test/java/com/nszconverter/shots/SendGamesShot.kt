@@ -57,4 +57,10 @@ class SendGamesShot {
 
     @Test fun sendGamesHiding() = shot(hide = true)
     @Test fun sendGamesAll() = shot(hide = false)
+
+    // a tall screen, to see the tiles' lines whole
+    @Test fun sendGamesPortrait() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5)
+        shot(hide = true)
+    }
 }

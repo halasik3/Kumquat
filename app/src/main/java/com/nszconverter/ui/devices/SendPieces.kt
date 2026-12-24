@@ -146,30 +146,33 @@ fun GamePickerContent(
     Column(Modifier.padding(16.dp)) {
         Text(stringResource(R.string.link_send_games_to, peerName), style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            androidx.compose.material3.OutlinedTextField(query, onQuery, Modifier.weight(1f), singleLine = true,
-                placeholder = { Text(stringResource(R.string.ui_search)) },
-                leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Search, null) })
-            val allOn = shown.isNotEmpty() && shown.all { it.path in picked }
-            TextButton(enabled = shown.isNotEmpty(), onClick = { onPicked(if (allOn) picked - shown.map { it.path }.toSet() else picked + shown.map { it.path }) }) {
-                Text(stringResource(if (allOn) R.string.link_select_none else R.string.link_select_all))
+        @Composable fun Controls() = Column {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                androidx.compose.material3.OutlinedTextField(query, onQuery, Modifier.weight(1f), singleLine = true,
+                    placeholder = { Text(stringResource(R.string.ui_search)) },
+                    leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Search, null) })
+                val allOn = shown.isNotEmpty() && shown.all { it.path in picked }
+                TextButton(enabled = shown.isNotEmpty(), onClick = { onPicked(if (allOn) picked - shown.map { it.path }.toSet() else picked + shown.map { it.path }) }) {
+                    Text(stringResource(if (allOn) R.string.link_select_none else R.string.link_select_all))
+                }
             }
+            if (theirs != null) Row(Modifier.fillMaxWidth().handheldClickable(MaterialTheme.shapes.small) { onHide(!hide) }.padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.link_hide_there, peerName, hiddenN), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                androidx.compose.material3.Switch(hide, onCheckedChange = null)
+            }
+            theirsNote?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
-        if (theirs != null) Row(Modifier.fillMaxWidth().handheldClickable(MaterialTheme.shapes.small) { onHide(!hide) }.padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.link_hide_there, peerName, hiddenN), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-            androidx.compose.material3.Switch(hide, onCheckedChange = null)
-        }
-        theirsNote?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        Spacer(Modifier.height(8.dp))
         Box(Modifier.weight(1f)) {
             when {
                 loading && games.isEmpty() -> Text(stringResource(R.string.link_loading_library))
                 games.isEmpty() -> Text(stringResource(R.string.link_library_empty))
-                shown.isEmpty() -> Text(stringResource(if (query.isNotBlank()) R.string.link_none_match else R.string.link_all_there, peerName),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                shown.isEmpty() -> Column { Controls()
+                    Text(stringResource(if (query.isNotBlank()) R.string.link_none_match else R.string.link_all_there, peerName),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 else -> androidx.compose.foundation.lazy.grid.LazyVerticalGrid(androidx.compose.foundation.lazy.grid.GridCells.Adaptive(116.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    item(key = "controls", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { Controls() }
                     items(shown.size, key = { shown[it].path }) { i ->
                         val g = shown[i]
                         val f = fileOf(g)
