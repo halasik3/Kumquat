@@ -32,7 +32,7 @@ Game, updates and DLC go in — one compressed file comes out.
 ---
 
 Kumquat turns each of your Switch games — base game, update and DLC — into one compressed file, in
-the format of the app you play it in: `.nup` for Peanuts Native and Banana Native, `.nsz` for Eden.
+the format of the app you play it in: `.nup` for Peanuts Native, Banana Native and their forks, `.nsz` for Eden.
 
 - **Less space.** Games are compressed. Some shrink by half, others only a little.
 - **A tidier library.** One file per game. Finished a game? Delete one file. **Clean up** finds what's left over.
@@ -51,7 +51,8 @@ bite, peel and all.)
 ## Quick start
 
 1. **Install** `Kumquat.apk` from the [latest release](../../releases) (Android 8.0+, arm64).
-2. **Set up** on first start: your `prod.keys`, **All files access**, and your games folders.
+2. **Set up** on first start: your `prod.keys`, **All files access**, and your games folders. Only play Switch 2 games? You can
+   skip `prod.keys`: they're needed only for Switch 1 game files (NSP, NSZ, XCI, XCZ).
 3. **Open Repack → Add games** and pick where your game is:
    - NSP / NSZ / XCI files → **Files**;
    - a dump folder (e.g. a Switch 2 dump) → **Dump folder**;
@@ -74,14 +75,14 @@ Kumquat checks this for you. Playing a game in both? Make both, or convert later
 | | |
 |---|---|
 | **Queue** | Your jobs, one after another, with progress and time left. Can be paused. Finished ones move to **Repacks** and **Clean up** (everything deleted, and why), searchable and kept after closing the app. |
-| **Library** | Every `.nup` and `.nsz` you have, with 🥜 / 🍌 badges for whether Peanuts Native / Banana Native can play it, and offers when an update or DLC for it is in your folders. Tap a game for what's inside (DLC by name) and its history. **Indexed** means updates go in without the base file. |
+| **Library** | Every game you have, once, with all its files, 🥜 / 🍌 badges for whether Peanuts Native / Banana Native (or a fork) can play it, and offers when an update or DLC for it is in your folders. Tap a game for what's inside (DLC by name) and its history. **Indexed** means updates go in without the base file. **Check** tells whether a `.nup` is intact; **Repair** fetches just the damaged files from another of your devices. **Build all** queues every game that has no `.nup` yet. Games without artwork (Switch 2 dumps, mostly) can get one, looked up online or picked by you, and saved into the `.nup`. |
 | **Add games** | One page, three sources. **Files**: NSP / NSZ / XCI / XCZ files into one `.nup`, one `.nsz`, or both. **Dump folder**: a dump (e.g. Switch 2) into a `.nup`, freeing space as it packs. **From Eden**: updates and DLC out of Eden — with the game's base file one `.nup` or one `.nsz`, or on their own as `.nsz` / `.nsp` files; can free Eden's copy afterwards. |
 | **Convert files** | Changes a file's format, several files at once: a `.nup` into an `.nsz` for Eden or back out into a folder (e.g. for mods; pick base, updates and DLC, any of them), a game file into a `.nup`, or compressed / uncompressed (`.nsp` ⇄ `.nsz`, `.xci` ⇄ `.xcz`). |
 | **Edit** | Add or remove updates and DLC in a `.nup` or `.nsz`, or swap the update for a newer or older one. No base file needed when the update installed is indexed. |
 | **Compress** | Shrinks an uncompressed `.nup` in place, e.g. one your native port imported. |
 | **Clean up** | Finds leftovers: files already in a `.nup`, older updates, duplicates, copies still in Eden, unfinished transfers, renames for old-style names. Delete for good or move to Kumquat trash. Nothing is removed until you confirm. |
-| **Saves** | Your saves, kept the same in Eden, the native players and on your other devices. Each game shows whether every copy matches; pick the one to keep and it's copied everywhere, with a backup of the old one. After the first time, a newer save goes to the other copies by itself while Saves is open. |
-| **Devices** | Pair two devices on the same Wi-Fi once. Send games from your library and other files between devices — games can go straight into the right folder. Transfers resume after a dropped connection. Indexes sync by themselves. |
+| **Saves** (in the Library) | Your saves, kept the same in Eden, the native players and on your other devices. Each game shows whether every copy matches; pick the one to keep and it's copied everywhere, with a backup of the old one. After the first time, a newer save goes to the other copies by itself while Saves is open. |
+| **Devices** (in the Library) | Pair two devices on the same Wi-Fi once. Send games from your library and other files between devices — games can go straight into the right folder. **Compare games** shows what one device has that the other doesn't, or has with a newer update. Transfers resume after a dropped connection. Indexes sync by themselves. |
 
 Everywhere, DLC that needs a newer game version than the file will have is left out, so the game still starts.
 
@@ -104,6 +105,9 @@ Early software. Tested on an AYN Thor and Odin 3 with Peanuts Native 0.1.11, Ban
 
 **🟡 Should work, not tried on a device yet**
 - Eden installs as separate files, Game files → `.nsz`, Edit → add DLC / remove, Compress
+
+**🆕 New in 1.5.5, not tried on a device yet**
+- Check and Repair, Compare games, Build all
 
 **🆕 New in 1.5.0, not tried on a device yet**
 - Original base game, Clean up's kept bases and Kumquat trash, file name styles, update choices, "Always" reachable in the background, Banana saves through an import `.zip`
@@ -141,7 +145,8 @@ It also builds on:
 - [nsz](https://github.com/nicoboss/nsz) by nicoboss: NSZ / XCZ compression.
 - **The native ports:** [nxnative](https://github.com/seedds/nxnative) by seedds runs Switch games natively on Mac, iPhone and iPad. [Banana Native](https://git.eden-emu.dev/Wick3dPhant0m/BananaNative), by moceure and now maintained by Wick3dPhant0m, is its Android port. [Peanuts Native](https://github.com/igawa6/peanuts-native) by igawa6 is a fork of Banana Native for Switch 1 games.
   - Kumquat includes **Peanuts Native's game importer** (`app/src/main/cpp/nximport`, MIT, © seedds and contributors): the C code that decrypts NSP / NSZ / XCI files, applies updates and writes the `.nup`. Kumquat adds zstd compression, reading an update's base data from an existing `.nup` (`nx_basemap.c`), and reading each DLC's required game version.
-  - The **game lists** behind the game check and badges come from Peanuts Native and Banana Native.
+  - The **game lists** behind the game check and badges come from Peanuts Native and Banana Native, and from forks: [cherry-native](https://github.com/skoghostz/cherry-native) by skoghostz is built in.
+- Artwork for games that have none of their own: [api.nlib.cc](https://api.nlib.cc) by game ID, and [SteamGridDB](https://www.steamgriddb.com) by name with your own key.
 - [nup](https://github.com/a55uka/nup) by a55uka: the specification and reference reader / writer of the `.nup` format (MIT), which the nxnative-based ports read. The desktop emulators Lichii and Eglantine open `.nup` files too.
 - [Eden](https://git.eden-emu.dev/eden-emu/eden) and the yuzu family: the NAND layout and file provider that the Eden installs tool reads.
 - [hactool](https://github.com/SciresM/hactool) and [switchbrew](https://switchbrew.org/): the documentation of the Switch formats (BKTR patches, CNMT) the index and DLC checks follow.
@@ -154,7 +159,7 @@ Kumquat is not affiliated with Nintendo, Eden, nxnative, Banana Native or Peanut
 
 Most of the code added in this fork was written by an AI model, **Claude (Anthropic)**, working
 under the maintainer's direction. That covers the Eden installs tool, the `.nup` and `.nsz` tools, Clean up,
-the game check, updates without the base file, setup, updates and the UI theme.
+the game check, updates without the base file, the Library, Saves, Devices, setup, updates and the UI theme.
 
 - The maintainer decided what to build, tested it on a device, and sent back logs and screenshots. [Testing in detail](docs/GUIDE.md#testing-in-detail) says exactly what has been tested.
 - AI-written code can be wrong in ways that look right. **Keep a backup** of anything you can't easily dump again before you delete, edit in place, or use "free space as it packs".
