@@ -1420,7 +1420,6 @@
     <string name="link_none_match">Ningún juego coincide.</string>
     <string name="link_all_there">%1$s ya tiene todos tus juegos.</string>
     <string name="link_there_has">%1$s ya lo tiene</string>
-    <string name="link_there_as">%1$s lo tiene como %2$s</string>
     <string name="link_there_no_update">%1$s lo tiene sin la actualización</string>
     <string name="link_there_older">%1$s tiene la actualización %2$s</string>
 </resources>

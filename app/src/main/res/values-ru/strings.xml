@@ -1451,7 +1451,6 @@
     <string name="link_none_match">Нет подходящих игр.</string>
     <string name="link_all_there">На %1$s уже есть все ваши игры.</string>
     <string name="link_there_has">Есть на %1$s</string>
-    <string name="link_there_as">На %1$s есть как %2$s</string>
     <string name="link_there_no_update">На %1$s есть без обновления</string>
     <string name="link_there_older">На %1$s обновление %2$s</string>
 </resources>

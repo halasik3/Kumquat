@@ -2559,7 +2559,6 @@
     <string name="link_none_match">No games match.</string>
     <string name="link_all_there">%1$s already has all your games.</string>
     <string name="link_there_has">%1$s has this</string>
-    <string name="link_there_as">%1$s has it as %2$s</string>
     <string name="link_there_no_update">%1$s has it without the update</string>
     <string name="link_there_older">%1$s has update %2$s</string>
 </resources>

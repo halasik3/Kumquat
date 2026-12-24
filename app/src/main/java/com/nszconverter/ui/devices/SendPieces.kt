@@ -120,9 +120,9 @@ private val FORMAT_ORDER = listOf("nup", "nsz", "nsp", "xci")
 fun defaultSendFile(g: com.nszconverter.ui.library.LibGame) =
     g.all.sortedWith(compareBy({ -it.updateVersion }, { FORMAT_ORDER.indexOf(it.format).let { i -> if (i < 0) 9 else i } })).first()
 
-/** The other device already has this file's game with the same or a newer update, in the same format. */
+/** The other device already has this game with the same or a newer update, in any format (it can convert there). */
 fun alreadyThere(f: com.nszconverter.ui.library.LibGame, t: com.nszconverter.link.GameCompare.Entry?) =
-    t != null && f.format in t.formats && t.version >= f.updateVersion
+    t != null && t.version >= f.updateVersion
 
 /** The picker's content, apart from where its games come from (also drawn by the screenshot test). One tile per game. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
@@ -204,7 +204,6 @@ fun GamePickerContent(
                                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
                             if (there != null) Text(when {
                                 alreadyThere(f, there) -> stringResource(R.string.link_there_has, peerName)
-                                f.format !in there.formats -> stringResource(R.string.link_there_as, peerName, there.formats.sortedBy { FORMAT_ORDER.indexOf(it) }.joinToString(", ") { ".$it" })
                                 there.update.isEmpty() -> stringResource(R.string.link_there_no_update, peerName)
                                 else -> stringResource(R.string.link_there_older, peerName, there.update)
                             }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary, maxLines = 2)

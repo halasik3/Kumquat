@@ -1444,7 +1444,6 @@
     <string name="link_none_match">Żadna gra nie pasuje.</string>
     <string name="link_all_there">%1$s ma już wszystkie twoje gry.</string>
     <string name="link_there_has">%1$s ma tę grę</string>
-    <string name="link_there_as">%1$s ma ją jako %2$s</string>
     <string name="link_there_no_update">%1$s ma ją bez aktualizacji</string>
     <string name="link_there_older">%1$s ma aktualizację %2$s</string>
 </resources>

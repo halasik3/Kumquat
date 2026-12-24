@@ -1405,7 +1405,6 @@
     <string name="link_none_match">没有匹配的游戏。</string>
     <string name="link_all_there">%1$s 已有你的所有游戏。</string>
     <string name="link_there_has">%1$s 已有</string>
-    <string name="link_there_as">%1$s 有 %2$s 格式</string>
     <string name="link_there_no_update">%1$s 有，但没有更新</string>
     <string name="link_there_older">%1$s 有更新 %2$s</string>
 </resources>
