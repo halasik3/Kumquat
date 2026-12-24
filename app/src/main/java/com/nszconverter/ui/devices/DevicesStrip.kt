@@ -116,5 +116,5 @@ fun DevicesStrip(onDevices: () -> Unit) {
             }
         }
     }
-    pickFor?.let { id -> GamePickerDialog(onSend = { label, files -> Link.send(id, label, files); pickFor = null }, onDismiss = { pickFor = null }) }
+    pickFor?.let { id -> GamePickerDialog(id, peers.firstOrNull { it.id == id }?.name ?: "", onSend = { label, files -> Link.send(id, label, files); pickFor = null }, onDismiss = { pickFor = null }) }
 }

@@ -1158,9 +1158,8 @@
     <string name="link_why_declined">另一台设备已拒绝</string>
     <string name="link_why_no_space">%1$s 可用空间不足</string>
     <string name="link_why_no_write">无法写入 %1$s</string>
-    <string name="link_send_to">发送到…</string>
+    <string name="link_send_to">发送到 %1$s</string>
     <string name="link_send_none_paired">还没有已配对设备：请在 库 › 设备 中配对。</string>
-    <string name="link_pick_games">要发送的游戏</string>
     <string name="link_loading_library">正在读取库…</string>
     <string name="link_library_empty">库中没有游戏。</string>
     <string name="link_send_n">发送 %1$d · %2$s</string>
@@ -1398,4 +1397,15 @@
     <string name="repair_none">%1$s 没有这些文件的完好副本（在它上面打开“设备”，并确认那台设备上有这款游戏）。</string>
     <string name="repair_done">已修复：替换了 %1$d 个文件。游戏已恢复完好。</string>
     <string name="repair_partly">已替换 %1$d 个文件；仍有 %2$d 个损坏——%3$s 上也没有。</string>
+    <string name="link_send_to">发送到 %1$s</string>
+    <string name="link_select_all">全选</string>
+    <string name="link_select_none">取消全选</string>
+    <string name="link_hide_there">隐藏 %1$s 已有的游戏（%2$d）</string>
+    <string name="link_there_reading">正在读取 %1$s 的游戏…</string>
+    <string name="link_none_match">没有匹配的游戏。</string>
+    <string name="link_all_there">%1$s 已有你的所有游戏。</string>
+    <string name="link_there_has">%1$s 已有</string>
+    <string name="link_there_as">%1$s 有 %2$s 格式</string>
+    <string name="link_there_no_update">%1$s 有，但没有更新</string>
+    <string name="link_there_older">%1$s 有更新 %2$s</string>
 </resources>

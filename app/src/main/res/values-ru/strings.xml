@@ -1201,9 +1201,8 @@
     <string name="link_why_declined">отклонено на другом устройстве</string>
     <string name="link_why_no_space">мало свободного места в %1$s</string>
     <string name="link_why_no_write">нельзя записать в %1$s</string>
-    <string name="link_send_to">Отправить на…</string>
+    <string name="link_send_to">Отправить на %1$s</string>
     <string name="link_send_none_paired">Пока нет сопряжённых устройств: выполните сопряжение в Библиотека › Устройства.</string>
-    <string name="link_pick_games">Игры для отправки</string>
     <string name="link_loading_library">Чтение библиотеки…</string>
     <string name="link_library_empty">В библиотеке нет игр.</string>
     <string name="link_send_n">Отправить %1$d · %2$s</string>
@@ -1444,4 +1443,15 @@
     <string name="repair_none">На %1$s нет целой копии этих файлов (откройте на нём «Устройства» и проверьте, что игра там есть).</string>
     <string name="repair_done">Починено: заменено файлов: %1$d. Игра снова цела.</string>
     <string name="repair_partly">Заменено файлов: %1$d; всё ещё повреждено: %2$d — на %3$s их тоже нет.</string>
+    <string name="link_send_to">Отправить на %1$s</string>
+    <string name="link_select_all">Выбрать все</string>
+    <string name="link_select_none">Снять выбор</string>
+    <string name="link_hide_there">Скрыть игры, которые уже есть на %1$s (%2$d)</string>
+    <string name="link_there_reading">Читаю игры на %1$s…</string>
+    <string name="link_none_match">Нет подходящих игр.</string>
+    <string name="link_all_there">На %1$s уже есть все ваши игры.</string>
+    <string name="link_there_has">Есть на %1$s</string>
+    <string name="link_there_as">На %1$s есть как %2$s</string>
+    <string name="link_there_no_update">На %1$s есть без обновления</string>
+    <string name="link_there_older">На %1$s обновление %2$s</string>
 </resources>

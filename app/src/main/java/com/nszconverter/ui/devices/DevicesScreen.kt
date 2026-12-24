@@ -244,7 +244,7 @@ fun DevicesScreen(padding: PaddingValues, onBack: () -> Unit) {
         }
     }
 
-    pickGamesFor?.let { id -> GamePickerDialog(onSend = { label, files -> Link.send(id, label, files); pickGamesFor = null }, onDismiss = { pickGamesFor = null }) }
+    pickGamesFor?.let { id -> GamePickerDialog(id, peers.firstOrNull { it.id == id }?.name ?: "", onSend = { label, files -> Link.send(id, label, files); pickGamesFor = null }, onDismiss = { pickGamesFor = null }) }
     compareWith?.let { p -> CompareGamesDialog(p.id, p.name, onDismiss = { compareWith = null }) }
 
 }

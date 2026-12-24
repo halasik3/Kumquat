@@ -1194,9 +1194,8 @@
     <string name="link_why_declined">odrzucono na drugim urządzeniu</string>
     <string name="link_why_no_space">za mało wolnego miejsca w %1$s</string>
     <string name="link_why_no_write">nie można zapisać do %1$s</string>
-    <string name="link_send_to">Wyślij do…</string>
+    <string name="link_send_to">Wyślij do %1$s</string>
     <string name="link_send_none_paired">Brak sparowanych urządzeń: sparuj w Biblioteka › Urządzenia.</string>
-    <string name="link_pick_games">Gry do wysłania</string>
     <string name="link_loading_library">Wczytywanie biblioteki…</string>
     <string name="link_library_empty">Brak gier w bibliotece.</string>
     <string name="link_send_n">Wyślij %1$d · %2$s</string>
@@ -1437,4 +1436,15 @@
     <string name="repair_none">%1$s nie ma dobrej kopii tych plików (otwórz na nim Urządzenia i sprawdź, czy ma tę grę).</string>
     <string name="repair_done">Naprawiono: zastąpiono plików: %1$d. Gra znów jest nienaruszona.</string>
     <string name="repair_partly">Zastąpiono plików: %1$d; nadal uszkodzonych: %2$d — %3$s też ich nie ma.</string>
+    <string name="link_send_to">Wyślij do %1$s</string>
+    <string name="link_select_all">Zaznacz wszystkie</string>
+    <string name="link_select_none">Odznacz wszystkie</string>
+    <string name="link_hide_there">Ukryj gry, które %1$s już ma (%2$d)</string>
+    <string name="link_there_reading">Odczytuję gry z %1$s…</string>
+    <string name="link_none_match">Żadna gra nie pasuje.</string>
+    <string name="link_all_there">%1$s ma już wszystkie twoje gry.</string>
+    <string name="link_there_has">%1$s ma tę grę</string>
+    <string name="link_there_as">%1$s ma ją jako %2$s</string>
+    <string name="link_there_no_update">%1$s ma ją bez aktualizacji</string>
+    <string name="link_there_older">%1$s ma aktualizację %2$s</string>
 </resources>

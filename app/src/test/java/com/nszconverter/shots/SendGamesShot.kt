@@ -4,6 +4,7 @@ import androidx.compose.material3.Surface
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import com.android.resources.ScreenOrientation
+import com.nszconverter.link.GameCompare
 import com.nszconverter.ui.devices.GamePickerContent
 import com.nszconverter.ui.library.LibGame
 import com.nszconverter.ui.theme.NSZConverterTheme
@@ -35,14 +36,25 @@ class SendGamesShot {
         g("Fire Emblem: Fortune's Weave", "x400fe90123ff000", "nup", "", 0, 0, 22.1),
     )
 
-    @Test
-    fun sendGamesList() {
-        val files = games.flatMap { gm -> gm.all.map { gm.name to it } }
-        val picked = setOf(files[0].second.path, files[3].second.path)
+    // the other device: Odyssey as .nup with the same update (hidden), Kart only as .nsz, Zelda with an older update
+    private val theirs = listOf(
+        GameCompare.Entry("x100000000010000", "Super Mario Odyssey", 196608, "1.3.0", setOf("nup"), 0),
+        GameCompare.Entry("x1000000000fc000", "Mario Kart 8 Deluxe", 1835008, "3.0.3", setOf("nsz"), 0),
+        GameCompare.Entry("x1000000000fc001", "The Legend of Zelda: Breath of the Wild", 0, "1.6.0", setOf("nup"), 0),
+    ).associateBy { it.app }
+
+    private fun shot(hide: Boolean) {
+        val picked = setOf(games[1].path, games[5].path)
         paparazzi.snapshot {
             NSZConverterTheme(ThemeMode.DARK) {
-                Surface { GamePickerContent(false, files, picked, {}, {}, { _, _ -> }) }
+                Surface {
+                    GamePickerContent(false, games, "Thor", theirs, "Thor's games as of its last Library scan (23.12.2026, 21:40).",
+                        hide, {}, "", {}, mapOf(games[1].path to games[1].files[0].path), { _, _ -> }, picked, {}, {}, { _, _ -> })
+                }
             }
         }
     }
+
+    @Test fun sendGamesHiding() = shot(hide = true)
+    @Test fun sendGamesAll() = shot(hide = false)
 }

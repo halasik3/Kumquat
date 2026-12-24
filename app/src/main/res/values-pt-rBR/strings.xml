@@ -1172,9 +1172,8 @@
     <string name="link_why_declined">recusado no outro aparelho</string>
     <string name="link_why_no_space">sem espaço livre em %1$s</string>
     <string name="link_why_no_write">não é possível gravar em %1$s</string>
-    <string name="link_send_to">Enviar para…</string>
+    <string name="link_send_to">Enviar para %1$s</string>
     <string name="link_send_none_paired">Nenhum aparelho pareado ainda: pareie em Biblioteca › Dispositivos.</string>
-    <string name="link_pick_games">Jogos para enviar</string>
     <string name="link_loading_library">Lendo a biblioteca…</string>
     <string name="link_library_empty">Nenhum jogo na biblioteca.</string>
     <string name="link_send_n">Enviar %1$d · %2$s</string>
@@ -1413,4 +1412,15 @@
     <string name="repair_none">%1$s não tem uma cópia boa desses arquivos (abra Dispositivos nele e veja se o jogo está lá).</string>
     <string name="repair_done">Reparado: %1$d arquivo(s) substituído(s). O jogo está intacto de novo.</string>
     <string name="repair_partly">%1$d arquivo(s) substituído(s); %2$d ainda danificado(s) — %3$s também não os tem.</string>
+    <string name="link_send_to">Enviar para %1$s</string>
+    <string name="link_select_all">Selecionar tudo</string>
+    <string name="link_select_none">Limpar seleção</string>
+    <string name="link_hide_there">Ocultar jogos que %1$s já tem (%2$d)</string>
+    <string name="link_there_reading">Lendo os jogos de %1$s…</string>
+    <string name="link_none_match">Nenhum jogo corresponde.</string>
+    <string name="link_all_there">%1$s já tem todos os seus jogos.</string>
+    <string name="link_there_has">%1$s já tem este</string>
+    <string name="link_there_as">%1$s tem como %2$s</string>
+    <string name="link_there_no_update">%1$s tem sem a atualização</string>
+    <string name="link_there_older">%1$s tem a atualização %2$s</string>
 </resources>
