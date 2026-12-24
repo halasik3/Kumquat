@@ -138,7 +138,7 @@ fun GamePickerContent(
     fun fileOf(g: com.nszconverter.ui.library.LibGame) = g.all.firstOrNull { it.path == chosen[g.path] } ?: defaultSendFile(g)
     fun thereOf(g: com.nszconverter.ui.library.LibGame) = theirs?.get(g.appId.lowercase())
     val sorted = remember(games) { games.sortedBy { it.name.lowercase() } }
-    val hiddenN = sorted.count { alreadyThere(fileOf(it), thereOf(it)) }
+    val hiddenN = sorted.count { it.path !in picked && alreadyThere(fileOf(it), thereOf(it)) }
     val shown = sorted.filter { g ->
         (query.isBlank() || g.name.contains(query.trim(), ignoreCase = true)) &&
             !(hide && g.path !in picked && alreadyThere(fileOf(g), thereOf(g)))
