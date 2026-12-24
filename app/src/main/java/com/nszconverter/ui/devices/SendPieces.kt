@@ -144,7 +144,7 @@ fun GamePickerContent(
             !(hide && g.path !in picked && alreadyThere(fileOf(g), thereOf(g)))
     }
     Column(Modifier.padding(16.dp)) {
-        Text(stringResource(R.string.link_send_to, peerName), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.link_send_games_to, peerName), style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             androidx.compose.material3.OutlinedTextField(query, onQuery, Modifier.weight(1f), singleLine = true,

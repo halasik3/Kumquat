@@ -1172,7 +1172,7 @@
     <string name="link_why_declined">rechazado en el otro dispositivo</string>
     <string name="link_why_no_space">no hay espacio libre en %1$s</string>
     <string name="link_why_no_write">no se puede escribir en %1$s</string>
-    <string name="link_send_to">Enviar a %1$s</string>
+    <string name="link_send_to">Enviar a…</string>
     <string name="link_send_none_paired">Aún no hay dispositivos emparejados: empareja uno en Biblioteca › Dispositivos.</string>
     <string name="link_loading_library">Leyendo la biblioteca…</string>
     <string name="link_library_empty">No hay juegos en la biblioteca.</string>
@@ -1412,7 +1412,7 @@
     <string name="repair_none">%1$s no tiene una copia buena de esos archivos (abre Dispositivos en él y comprueba que tenga el juego).</string>
     <string name="repair_done">Reparado: %1$d archivo(s) reemplazado(s). El juego vuelve a estar intacto.</string>
     <string name="repair_partly">%1$d archivo(s) reemplazado(s); %2$d siguen dañados: %3$s tampoco los tiene.</string>
-    <string name="link_send_to">Enviar a %1$s</string>
+    <string name="link_send_games_to">Enviar a %1$s</string>
     <string name="link_select_all">Seleccionar todo</string>
     <string name="link_select_none">Quitar selección</string>
     <string name="link_hide_there">Ocultar juegos que %1$s ya tiene (%2$d)</string>

@@ -1158,7 +1158,7 @@
     <string name="link_why_declined">另一台裝置已拒絕</string>
     <string name="link_why_no_space">%1$s 可用空間不足</string>
     <string name="link_why_no_write">無法寫入 %1$s</string>
-    <string name="link_send_to">傳送到 %1$s</string>
+    <string name="link_send_to">傳送到…</string>
     <string name="link_send_none_paired">尚無已配對裝置：請在 媒體庫 › 裝置 中配對。</string>
     <string name="link_loading_library">正在讀取媒體庫…</string>
     <string name="link_library_empty">媒體庫中沒有遊戲。</string>
@@ -1397,7 +1397,7 @@
     <string name="repair_none">%1$s 沒有這些檔案的完好副本（在它上面開啟「裝置」，並確認那台裝置上有這款遊戲）。</string>
     <string name="repair_done">已修復：替換了 %1$d 個檔案。遊戲已恢復完好。</string>
     <string name="repair_partly">已替換 %1$d 個檔案；仍有 %2$d 個損壞——%3$s 上也沒有。</string>
-    <string name="link_send_to">傳送到 %1$s</string>
+    <string name="link_send_games_to">傳送到 %1$s</string>
     <string name="link_select_all">全選</string>
     <string name="link_select_none">取消全選</string>
     <string name="link_hide_there">隱藏 %1$s 已有的遊戲（%2$d）</string>

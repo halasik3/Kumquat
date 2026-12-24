@@ -2551,7 +2551,7 @@
     <string name="repair_none">%1$s has no good copy of those files (open Devices on it, and check its copy of the game is there).</string>
     <string name="repair_done">Repaired: %1$d file(s) replaced. The game is intact again.</string>
     <string name="repair_partly">%1$d file(s) replaced; %2$d still damaged — %3$s doesn\'t have them either.</string>
-    <string name="link_send_to">Send to %1$s</string>
+    <string name="link_send_games_to">Send to %1$s</string>
     <string name="link_select_all">Select all</string>
     <string name="link_select_none">Select none</string>
     <string name="link_hide_there">Hide games %1$s already has (%2$d)</string>
