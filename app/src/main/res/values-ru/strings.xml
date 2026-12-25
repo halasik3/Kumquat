@@ -1453,4 +1453,5 @@
     <string name="link_there_has">Есть на %1$s</string>
     <string name="link_there_no_update">На %1$s есть без обновления</string>
     <string name="link_there_older">На %1$s обновление %2$s</string>
+    <string name="link_hide_older">Также если на %1$s обновление старее</string>
 </resources>

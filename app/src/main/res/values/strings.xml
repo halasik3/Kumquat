@@ -2561,4 +2561,5 @@
     <string name="link_there_has">%1$s has this</string>
     <string name="link_there_no_update">%1$s has it without the update</string>
     <string name="link_there_older">%1$s has update %2$s</string>
+    <string name="link_hide_older">Also when %1$s has an older update</string>
 </resources>

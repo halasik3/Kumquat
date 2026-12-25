@@ -15,7 +15,7 @@ The in-app updater only offers published version releases.
 - **Compare games with another device:** in Devices, **Compare games** shows which games only this device has, or has with a newer
   update, and sends them in one go. Games only the other device has are listed too; send those from that device.
 - **Send games** shows each game once; if you have it as more than one file, tap the format to send. Games the other device
-  already has with the same or a newer update (in any format) are hidden, with a switch at the top to show them. You can also
+  already has (in any format) are hidden, also when its update is older; two switches at the top change that. You can also
   search and select all.
 - A game whose update differs from its native player's version now says which update file to look for when none is in your folders.
 

@@ -98,6 +98,7 @@ fun GamePickerDialog(peerId: String, peerName: String, onSend: (String, List<Out
     }
     val prefs = remember { ctx.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE) }
     var hide by remember { mutableStateOf(prefs.getBoolean("send_hide_there", true)) }
+    var hideOlder by remember { mutableStateOf(prefs.getBoolean("send_hide_older", true)) }
     var query by remember { mutableStateOf("") }
     var chosen by remember { mutableStateOf(mapOf<String, String>()) }
     var picked by remember { mutableStateOf(setOf<String>()) }
@@ -106,6 +107,7 @@ fun GamePickerDialog(peerId: String, peerName: String, onSend: (String, List<Out
             GamePickerContent(
                 loading = st.loading, games = st.games, peerName = peerName, theirs = theirs, theirsNote = theirsNote,
                 hide = hide, onHide = { hide = it; prefs.edit().putBoolean("send_hide_there", it).apply() },
+                hideOlder = hideOlder, onHideOlder = { hideOlder = it; prefs.edit().putBoolean("send_hide_older", it).apply() },
                 query = query, onQuery = { query = it },
                 chosen = chosen, onChoose = { g, f -> chosen = chosen + (g to f); picked = picked + g },
                 picked = picked, onPicked = { picked = it }, onDismiss = onDismiss, onSend = onSend,
@@ -130,7 +132,8 @@ fun alreadyThere(f: com.nszconverter.ui.library.LibGame, t: com.nszconverter.lin
 fun GamePickerContent(
     loading: Boolean, games: List<com.nszconverter.ui.library.LibGame>, peerName: String,
     theirs: Map<String, com.nszconverter.link.GameCompare.Entry>?, theirsNote: String?,
-    hide: Boolean, onHide: (Boolean) -> Unit, query: String, onQuery: (String) -> Unit,
+    hide: Boolean, onHide: (Boolean) -> Unit, hideOlder: Boolean, onHideOlder: (Boolean) -> Unit,
+    query: String, onQuery: (String) -> Unit,
     chosen: Map<String, String>, onChoose: (String, String) -> Unit,
     picked: Set<String>, onPicked: (Set<String>) -> Unit,
     onDismiss: () -> Unit, onSend: (String, List<OutFile>) -> Unit,
@@ -138,10 +141,12 @@ fun GamePickerContent(
     fun fileOf(g: com.nszconverter.ui.library.LibGame) = g.all.firstOrNull { it.path == chosen[g.path] } ?: defaultSendFile(g)
     fun thereOf(g: com.nszconverter.ui.library.LibGame) = theirs?.get(g.appId.lowercase())
     val sorted = remember(games) { games.sortedBy { it.name.lowercase() } }
-    val hiddenN = sorted.count { it.path !in picked && alreadyThere(fileOf(it), thereOf(it)) }
+    // hidden: the other device has the game with the same or a newer update, or (second switch) with an older one
+    fun hides(g: com.nszconverter.ui.library.LibGame) = thereOf(g)?.let { alreadyThere(fileOf(g), it) || hideOlder } == true
+    val hiddenN = sorted.count { it.path !in picked && hides(it) }
     val shown = sorted.filter { g ->
         (query.isBlank() || g.name.contains(query.trim(), ignoreCase = true)) &&
-            !(hide && g.path !in picked && alreadyThere(fileOf(g), thereOf(g)))
+            !(hide && g.path !in picked && hides(g))
     }
     Column(Modifier.padding(16.dp)) {
         Text(stringResource(R.string.link_send_games_to, peerName), style = MaterialTheme.typography.titleLarge)
@@ -160,6 +165,11 @@ fun GamePickerContent(
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.link_hide_there, peerName, hiddenN), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                 androidx.compose.material3.Switch(hide, onCheckedChange = null)
+            }
+            if (theirs != null && hide) Row(Modifier.fillMaxWidth().handheldClickable(MaterialTheme.shapes.small) { onHideOlder(!hideOlder) }
+                .padding(start = 16.dp, top = 2.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.link_hide_older, peerName), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                androidx.compose.material3.Switch(hideOlder, onCheckedChange = null)
             }
             theirsNote?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }

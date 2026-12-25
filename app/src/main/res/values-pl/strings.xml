@@ -1446,4 +1446,5 @@
     <string name="link_there_has">%1$s ma tę grę</string>
     <string name="link_there_no_update">%1$s ma ją bez aktualizacji</string>
     <string name="link_there_older">%1$s ma aktualizację %2$s</string>
+    <string name="link_hide_older">Także gdy %1$s ma starszą aktualizację</string>
 </resources>

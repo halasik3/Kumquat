@@ -1422,4 +1422,5 @@
     <string name="link_there_has">%1$s já tem este</string>
     <string name="link_there_no_update">%1$s tem sem a atualização</string>
     <string name="link_there_older">%1$s tem a atualização %2$s</string>
+    <string name="link_hide_older">Também quando %1$s tem uma atualização mais antiga</string>
 </resources>

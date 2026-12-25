@@ -49,7 +49,7 @@ class SendGamesShot {
             NSZConverterTheme(ThemeMode.DARK) {
                 Surface {
                     GamePickerContent(false, games, "Thor", theirs, "Thor's games as of its last Library scan (23.12.2026, 21:40).",
-                        hide, {}, "", {}, mapOf(games[1].path to games[1].files[0].path), { _, _ -> }, picked, {}, {}, { _, _ -> })
+                        hide, {}, false, {}, "", {}, mapOf(games[1].path to games[1].files[0].path), { _, _ -> }, picked, {}, {}, { _, _ -> })
                 }
             }
         }
