@@ -72,6 +72,13 @@ class MainActivity : ComponentActivity() {
         if (step != 0 && event.repeatCount == 0 && TabKeys.events.tryEmit(step)) return true
         return super.onKeyDown(keyCode, event)
     }
+    // Settings › While Kumquat waits: any touch or button counts as "someone's here"; while the black screen covers the app,
+    // a button only brings it back (it doesn't also press what's under it)
+    override fun onUserInteraction() { super.onUserInteraction(); com.nszconverter.ui.components.WaitScreen.touched() }
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (com.nszconverter.ui.components.WaitScreen.covering) { com.nszconverter.ui.components.WaitScreen.touched(); return true }
+        return super.dispatchKeyEvent(event)
+    }
     override fun onStop() { com.nszconverter.tasks.TaskQueue.visible = false; com.nszconverter.link.Link.appVisible(false); super.onStop() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -90,6 +97,7 @@ class MainActivity : ComponentActivity() {
                 com.nszconverter.util.KeepScreen.enabled = p.keepScreenOn
                 p.keepScreenOn && (jobs.any { it.active } || tr.any { it.state == "running" || it.state == "waiting" || it.state == "reconnecting" })
             }.collect { on ->
+                com.nszconverter.ui.components.WaitScreen.keepOn.value = on
                 if (on) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
@@ -118,6 +126,7 @@ class MainActivity : ComponentActivity() {
                     )
                     // after updating Kumquat: asked once (new installs answer it on the first-start pages)
                     if (prefs.onboardingComplete) com.nszconverter.ui.components.UpdateKeepQuestion()
+                    com.nszconverter.ui.components.WaitOverlay()
                 }
                 }
             }

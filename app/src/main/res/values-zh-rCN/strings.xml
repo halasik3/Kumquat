@@ -43,7 +43,7 @@
     <string name="dt_min_ago">%1$d 分钟前</string>
     <string name="dt_h_ago">%1$d 小时前</string>
     <string name="settings_section_advanced">高级</string>
-    <string name="settings_keep_screen_on">保持屏幕常亮</string>
+    <string name="settings_keep_screen_on">任务或传输进行时保持屏幕常亮</string>
     <string name="settings_notifications">进度通知</string>
     <string name="settings_section_about">关于</string>
     <string name="settings_author">Kumquat 由 halasik3 制作 · 基于 ArticunoFruna 的 nsz-to-nsp-android</string>
@@ -1432,4 +1432,14 @@
     <string name="work_eden_copy_left">Eden 仍保留着取出内容的副本；清理 可以释放这部分空间。</string>
     <string name="repack_eden_installs_sub">把更新和 DLC 另存为文件，释放 Eden 空间</string>
     <string name="eden_installs_nup_note">一个游戏连同本体文件的 .nup 或 .nsz：构建 › 文件，可在其中勾选 Eden 的更新和 DLC。一次处理所有有本体文件的游戏：</string>
+    <string name="settings_wait_screen">30 秒无人触碰时</string>
+    <string name="settings_wait_off">不变</string>
+    <string name="settings_wait_dim">调暗</string>
+    <string name="settings_wait_black">黑屏</string>
+    <string name="settings_wait_note">屏幕保持开启，因此在熄屏时关闭 Wi-Fi 或降低频率的应用不会启动。黑屏只显示时间和一条暗淡的进度条，在 AMOLED 上最省电。轻触或按任意键返回 Kumquat。</string>
+    <string name="wait_left">约剩 %1$s</string>
+    <string name="wait_more">还有 %1$d 个在等待</string>
+    <string name="wait_done">✓ 全部完成</string>
+    <string name="wait_done_failed">完成：%1$d 个中有 %2$d 个失败</string>
+    <string name="wait_tap">轻触任意位置或按任意键返回</string>
 </resources>

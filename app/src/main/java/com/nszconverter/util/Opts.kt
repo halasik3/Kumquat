@@ -13,6 +13,8 @@ object Opts {
     private var ctx: Context? = null
     private fun sp() = ctx!!.getSharedPreferences("options", Context.MODE_PRIVATE)
 
+    /** While the screen is kept on for work and nobody touches it: "off", "dim", or "black" (a dark progress screen, for AMOLED). */
+    var waitScreen by mutableStateOf("off"); private set
     /** Buzz when a job finishes. */
     var vibrate by mutableStateOf(true); private set
     /** "auto": download and open Android's installer; "ask": Kumquat asks first; "manual": only from Settings › Check. */
@@ -48,6 +50,7 @@ object Opts {
         ctx = c.applicationContext
         val p = sp()
         vibrate = p.getBoolean("vibrate", true)
+        waitScreen = p.getString("wait_screen", "off") ?: "off"
         updates = p.getString("updates", "ask") ?: "ask"
         threads = p.getInt("threads", 0)
         nupLevel = p.getInt("nup_level", 3).coerceIn(1, 19)
@@ -64,6 +67,7 @@ object Opts {
         linkEnabled = p.getBoolean("link_enabled", true)
     }
 
+    fun useWaitScreen(v: String) { waitScreen = v; sp().edit().putString("wait_screen", v).apply() }
     fun useVibrate(v: Boolean) { vibrate = v; sp().edit().putBoolean("vibrate", v).apply() }
     fun useUpdates(v: String) { updates = v; sp().edit().putString("updates", v).apply() }
     fun useThreads(v: Int) { threads = v; sp().edit().putInt("threads", v).apply() }

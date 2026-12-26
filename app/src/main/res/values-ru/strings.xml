@@ -43,7 +43,7 @@
     <string name="dt_min_ago">%1$d мин назад</string>
     <string name="dt_h_ago">%1$d ч назад</string>
     <string name="settings_section_advanced">Дополнительно</string>
-    <string name="settings_keep_screen_on">Не выключать экран</string>
+    <string name="settings_keep_screen_on">Не гасить экран во время задач и передач</string>
     <string name="settings_notifications">Уведомления о ходе работы</string>
     <string name="settings_section_about">О приложении</string>
     <string name="settings_author">Kumquat от halasik3 · на основе nsz-to-nsp-android от ArticunoFruna</string>
@@ -1481,4 +1481,14 @@
     <string name="work_eden_copy_left">В Eden осталась его копия извлечённого; Очистка может освободить это место.</string>
     <string name="repack_eden_installs_sub">Сохранить обновления и DLC как файлы, освободить место в Eden</string>
     <string name="eden_installs_nup_note">Файл .nup или .nsz одной игры с основой: Собрать › Файлы, где можно отметить обновления и DLC из Eden. Все игры с файлом основы сразу:</string>
+    <string name="settings_wait_screen">Если его не трогают 30 секунд</string>
+    <string name="settings_wait_off">Не менять</string>
+    <string name="settings_wait_dim">Притушить</string>
+    <string name="settings_wait_black">Чёрный экран</string>
+    <string name="settings_wait_note">Экран остаётся включённым, поэтому приложения, выключающие Wi-Fi или снижающие частоты при выключении экрана, не срабатывают. Чёрный экран показывает только время и тусклую полосу прогресса и экономит больше всего на AMOLED. Касание или любая кнопка возвращает Kumquat.</string>
+    <string name="wait_left">осталось около %1$s</string>
+    <string name="wait_more">ещё %1$d в очереди</string>
+    <string name="wait_done">✓ Всё готово</string>
+    <string name="wait_done_failed">Готово: %2$d из %1$d с ошибкой</string>
+    <string name="wait_tap">Коснитесь где угодно или нажмите кнопку, чтобы вернуться</string>
 </resources>

@@ -43,7 +43,7 @@
     <string name="dt_min_ago">%1$d min temu</string>
     <string name="dt_h_ago">%1$d godz. temu</string>
     <string name="settings_section_advanced">Zaawansowane</string>
-    <string name="settings_keep_screen_on">Nie wygaszaj ekranu</string>
+    <string name="settings_keep_screen_on">Nie wygaszaj ekranu podczas zadań i przesyłania</string>
     <string name="settings_notifications">Powiadomienia o postępie</string>
     <string name="settings_section_about">O aplikacji</string>
     <string name="settings_author">Kumquat autorstwa halasik3 · na bazie nsz-to-nsp-android autorstwa ArticunoFruna</string>
@@ -1474,4 +1474,14 @@
     <string name="work_eden_copy_left">Eden nadal ma swoją kopię tego, co wyciągnięto; Porządki mogą zwolnić to miejsce.</string>
     <string name="repack_eden_installs_sub">Zapisz aktualizacje i DLC jako pliki, zwolnij miejsce w Eden</string>
     <string name="eden_installs_nup_note">Plik .nup lub .nsz jednej gry z plikiem podstawy: Zbuduj › Pliki, gdzie można zaznaczyć aktualizacje i DLC z Eden. Wszystkie gry z plikiem podstawy naraz:</string>
+    <string name="settings_wait_screen">Gdy nikt go nie dotyka przez 30 sekund</string>
+    <string name="settings_wait_off">Zostaw</string>
+    <string name="settings_wait_dim">Przyciemnij</string>
+    <string name="settings_wait_black">Czarny ekran</string>
+    <string name="settings_wait_note">Ekran zostaje włączony, więc aplikacje wyłączające Wi-Fi lub obniżające taktowanie po wygaszeniu nie startują. Czarny ekran pokazuje tylko godzinę i przyciemniony pasek postępu, i najwięcej oszczędza na AMOLED. Dotknięcie lub dowolny przycisk przywraca Kumquat.</string>
+    <string name="wait_left">zostało ok. %1$s</string>
+    <string name="wait_more">jeszcze %1$d w kolejce</string>
+    <string name="wait_done">✓ Wszystko gotowe</string>
+    <string name="wait_done_failed">Gotowe: %2$d z %1$d nie powiodło się</string>
+    <string name="wait_tap">Dotknij gdziekolwiek lub naciśnij przycisk, aby wrócić</string>
 </resources>

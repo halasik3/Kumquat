@@ -43,7 +43,7 @@
     <string name="dt_min_ago">há %1$d min</string>
     <string name="dt_h_ago">há %1$d h</string>
     <string name="settings_section_advanced">Avançado</string>
-    <string name="settings_keep_screen_on">Manter a tela ligada</string>
+    <string name="settings_keep_screen_on">Manter a tela ligada durante tarefas e transferências</string>
     <string name="settings_notifications">Notificações de progresso</string>
     <string name="settings_section_about">Sobre</string>
     <string name="settings_author">Kumquat por halasik3 · baseado no nsz-to-nsp-android de ArticunoFruna</string>
@@ -1448,4 +1448,14 @@
     <string name="work_eden_copy_left">O Eden ainda tem sua cópia do que foi tirado; Limpeza pode liberar esse espaço.</string>
     <string name="repack_eden_installs_sub">Salve atualizações e DLC como arquivos, libere espaço do Eden</string>
     <string name="eden_installs_nup_note">Um .nup ou .nsz de um jogo com o arquivo base: Criar › Arquivos, onde as atualizações e DLC do Eden podem ser marcadas. Todos os jogos com arquivo base de uma vez:</string>
+    <string name="settings_wait_screen">Quando ninguém toca nela por 30 segundos</string>
+    <string name="settings_wait_off">Deixar</string>
+    <string name="settings_wait_dim">Escurecer</string>
+    <string name="settings_wait_black">Tela preta</string>
+    <string name="settings_wait_note">A tela continua ligada, então apps que desligam o Wi-Fi ou baixam o clock quando ela apaga não entram em ação. A tela preta mostra só a hora e uma linha de progresso fraca, e economiza mais em AMOLED. Um toque ou qualquer botão traz o Kumquat de volta.</string>
+    <string name="wait_left">faltam cerca de %1$s</string>
+    <string name="wait_more">mais %1$d na fila</string>
+    <string name="wait_done">✓ Tudo pronto</string>
+    <string name="wait_done_failed">Pronto: %2$d de %1$d falharam</string>
+    <string name="wait_tap">Toque em qualquer lugar ou aperte um botão para voltar</string>
 </resources>

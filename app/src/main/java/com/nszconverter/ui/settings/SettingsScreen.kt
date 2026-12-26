@@ -332,6 +332,15 @@ fun SettingsScreen(
                     checked = state.prefs.keepScreenOn,
                     onCheckedChange = viewModel::setKeepScreenOn,
                 )
+                if (state.prefs.keepScreenOn) {
+                    Text(stringResource(R.string.settings_wait_screen), style = MaterialTheme.typography.bodyMedium)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("off" to R.string.settings_wait_off, "dim" to R.string.settings_wait_dim, "black" to R.string.settings_wait_black).forEach { (k, r) ->
+                            androidx.compose.material3.FilterChip(selected = com.nszconverter.util.Opts.waitScreen == k, onClick = { com.nszconverter.util.Opts.useWaitScreen(k) }, label = { Text(stringResource(r)) })
+                        }
+                    }
+                    Text(stringResource(R.string.settings_wait_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 ToggleRow(
                     label = stringResource(R.string.settings_notifications),
                     checked = state.prefs.notificationsEnabled,

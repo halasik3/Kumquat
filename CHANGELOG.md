@@ -26,6 +26,8 @@ The in-app updater only offers published version releases.
   building every game at once and freeing Eden's space.
 - The screen also stays on while files go between devices with Kumquat open, so tools that turn Wi-Fi off when the screen
   goes off don't cut the transfer.
+- New choice under **Settings › Keep screen on**: after 30 seconds untouched, **Dim** the screen, or show a **Black screen** with
+  just the time, battery and a dim progress line (saves the most on AMOLED). A touch or any button brings Kumquat back.
 
 - Transfers in Devices say **Sending to** or **Receiving from** the other device, instead of an arrow.
 - A game whose update differs from its native player's version now says which update file to look for when none is in your folders.
