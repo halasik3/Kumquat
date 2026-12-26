@@ -9,7 +9,7 @@ The details behind the [README](../README.md): how each tool works, what it chec
 - [Updates without the base file](#updates-without-the-base-file)
 - [Keeping update files](#keeping-update-files)
 - [DLC and game versions](#dlc-and-game-versions)
-- [Extracting a .nup](#extracting-a-nup-or-game-files)
+- [Extracting a .nup or game files](#extracting-a-nup-or-game-files)
 - [Switch 2 Editions](#switch-2-editions)
 - [Compress](#compress)
 - [Library](#library)
