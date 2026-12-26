@@ -1185,7 +1185,7 @@
     <string name="link_kind_eden">Para Eden</string>
     <string name="link_send">Enviar</string>
     <string name="saves_auto_sync">Sincronizar solo</string>
-    <string name="saves_auto_sync_note">Cuando solo un lado cambió desde la última sincronización, pásalo sin preguntar, aquí y con dispositivos emparejados (solo con Partidas guardadas abierto). Apagado: cada sincronización espera tu toque.</string>
+    <string name="saves_auto_sync_note">Cuando solo un lado cambió desde la última sincronización, pásalo sin preguntar, aquí y con dispositivos emparejados (solo con Partidas guardadas abierto en ambos dispositivos). Apagado: cada sincronización espera tu toque.</string>
     <string name="saves_x_title">Otros dispositivos</string>
     <string name="saves_x_none">No hay dispositivos emparejados. Empareja uno en Biblioteca › Dispositivos y abre Partidas guardadas en ambos.</string>
     <string name="saves_x_hint">Abre Partidas guardadas en %1$s, en la misma Wi-Fi</string>
@@ -1467,4 +1467,8 @@
     <string name="repair_partly_here">%1$d archivo(s) reemplazados; %2$d siguen dañados: nada en este dispositivo los tiene. Prueba con tu otro dispositivo o vuelve a poner esa parte con Editar.</string>
     <string name="link_dismiss">Descartar</string>
     <string name="link_stopped_at">Detenido en %1$s de %2$s</string>
+    <string name="saves_first_newest">La primera vez, gana la más reciente</string>
+    <string name="saves_first_newest_note">Un juego cuyas copias nunca se sincronizaron: la copia con los archivos más recientes pasa a ser la partida en todas partes, con copia de seguridad de las demás antes. Desactivado: eliges una vez por juego.</string>
+    <string name="saves_use_newest_all">Usar la copia más reciente en %1$d juegos</string>
+    <string name="saves_use_newest_note">En cada juego cuyas copias difieren: la copia con los archivos más recientes pasa a ser la partida en todas partes, con copia de seguridad de las demás antes. Después, Sincronizar solo las mantiene iguales.</string>
 </resources>

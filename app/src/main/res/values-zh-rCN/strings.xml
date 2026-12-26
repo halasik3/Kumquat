@@ -1171,7 +1171,7 @@
     <string name="link_kind_eden">用于 Eden</string>
     <string name="link_send">发送</string>
     <string name="saves_auto_sync">自动同步</string>
-    <string name="saves_auto_sync_note">自上次同步后只有一侧发生变化时，无需询问直接传递，包括本机和已配对设备（仅在“存档”打开时）。关闭：每次同步都等你点按。</string>
+    <string name="saves_auto_sync_note">自上次同步后只有一侧发生变化时，无需询问直接传递，包括本机和已配对设备（仅在两台设备都打开“存档”时）。关闭：每次同步都等你点按。</string>
     <string name="saves_x_title">其他设备</string>
     <string name="saves_x_none">没有已配对设备。请在 库 › 设备 中配对，然后在两台设备上打开“存档”。</string>
     <string name="saves_x_hint">请在 %1$s 上打开“存档”，并连接同一 Wi-Fi</string>
@@ -1451,4 +1451,8 @@
     <string name="repair_partly_here">已替换 %1$d 个文件；仍有 %2$d 个损坏——本设备上没有。请从你的另一台设备尝试，或用 编辑 放回该部分。</string>
     <string name="link_dismiss">移除</string>
     <string name="link_stopped_at">停在 %1$s / %2$s</string>
+    <string name="saves_first_newest">首次同步时，最新的胜出</string>
+    <string name="saves_first_newest_note">从未同步过的游戏：文件最新的那份成为各处的存档，其余先备份。关闭：每个游戏由你选择一次。</string>
+    <string name="saves_use_newest_all">为 %1$d 个游戏使用最新的副本</string>
+    <string name="saves_use_newest_note">副本不一致的每个游戏：文件最新的那份成为各处的存档，其余先备份。之后由“自动同步”保持一致。</string>
 </resources>

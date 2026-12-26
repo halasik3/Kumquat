@@ -1171,7 +1171,7 @@
     <string name="link_kind_eden">用於 Eden</string>
     <string name="link_send">傳送</string>
     <string name="saves_auto_sync">自動同步</string>
-    <string name="saves_auto_sync_note">自上次同步後只有一側有變更時，不詢問直接傳遞，包括本機和已配對裝置（僅在「存檔」開啟時）。關閉：每次同步都等你點按。</string>
+    <string name="saves_auto_sync_note">自上次同步後只有一側有變更時，不詢問直接傳遞，包括本機和已配對裝置（僅在兩台裝置都開啟「存檔」時）。關閉：每次同步都等你點按。</string>
     <string name="saves_x_title">其他裝置</string>
     <string name="saves_x_none">沒有已配對裝置。請在 媒體庫 › 裝置 中配對，然後在兩台裝置上開啟「存檔」。</string>
     <string name="saves_x_hint">請在 %1$s 上開啟「存檔」，並連上同一個 Wi-Fi</string>
@@ -1451,4 +1451,8 @@
     <string name="repair_partly_here">已替換 %1$d 個檔案；仍有 %2$d 個損毀——本裝置上沒有。請從你的另一台裝置嘗試，或用 編輯 放回該部分。</string>
     <string name="link_dismiss">移除</string>
     <string name="link_stopped_at">停在 %1$s / %2$s</string>
+    <string name="saves_first_newest">首次同步時，最新的勝出</string>
+    <string name="saves_first_newest_note">從未同步過的遊戲：檔案最新的那份成為各處的存檔，其餘先備份。關閉：每個遊戲由你選擇一次。</string>
+    <string name="saves_use_newest_all">為 %1$d 個遊戲使用最新的副本</string>
+    <string name="saves_use_newest_note">副本不一致的每個遊戲：檔案最新的那份成為各處的存檔，其餘先備份。之後由「自動同步」保持一致。</string>
 </resources>

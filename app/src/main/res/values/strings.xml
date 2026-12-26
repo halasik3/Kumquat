@@ -2323,7 +2323,7 @@
     <string name="link_kind_eden">For Eden</string>
     <string name="link_send">Send</string>
     <string name="saves_auto_sync">Sync by itself</string>
-    <string name="saves_auto_sync_note">When only one side changed since the last sync, pass it on without asking, here and with paired devices (only while Saves is open). Off: every sync waits for your tap.</string>
+    <string name="saves_auto_sync_note">When only one side changed since the last sync, pass it on without asking, here and with paired devices (only while Saves is open, on both devices). Off: every sync waits for your tap.</string>
     <string name="saves_x_title">Other devices</string>
     <string name="saves_x_none">No paired devices. Pair one in Library › Devices, then open Saves on both.</string>
     <string name="saves_x_hint">Open Saves on %1$s, on the same Wi-Fi</string>
@@ -2630,4 +2630,10 @@
     <string name="link_dismiss">Dismiss</string>
     <!-- where: Library → Devices strip, a send that gave up · %1$s, %2$s = sizes -->
     <string name="link_stopped_at">Stopped at %1$s of %2$s</string>
+    <!-- where: Saves → Options, under Sync by itself -->
+    <string name="saves_first_newest">The first time, the newest wins</string>
+    <string name="saves_first_newest_note">A game whose copies were never synced: the copy with the newest files becomes the save everywhere, the others backed up first. Off: you choose once per game.</string>
+    <!-- where: Saves, above the games · %1$d = a number -->
+    <string name="saves_use_newest_all">Use the newest copy for %1$d games</string>
+    <string name="saves_use_newest_note">For every game whose copies differ: the copy with the newest files becomes the save everywhere, the others backed up first. After that, Sync by itself keeps them the same.</string>
 </resources>

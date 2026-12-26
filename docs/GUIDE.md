@@ -217,8 +217,10 @@ deleted until you confirm.
 **Saves** shows each game once, with every copy of its save: Eden and the native player on this device, and the same on each paired
 device that has Saves open. Copies with the same letter are identical; dates are hints only (a copy can carry the date it was made).
 
-- **The first sync of a game** is always chosen by hand. After that, when only one copy changed since the last sync, it goes to the
-  others by itself — only while Saves is open, and only if **Sync by itself** is on.
+- **The first sync of a game** is chosen by hand: **Use this one** on a copy, or **Use the newest copy for N games** for every game
+  whose copies differ. With **The first time, the newest wins** (Options) it happens by itself instead.
+- After that, when only one copy changed since the last sync, it goes to the others by itself, if **Sync by itself** is on. Between
+  devices, each one passes on what changed on it, while Saves is open on both.
 - **Use this one** makes a copy the save everywhere: this device's other app and every paired device with a different copy.
 - **Never passed on:** a deleted save, or any write while the game is open or the native player is busy with that save.
 - **Backups:** every replaced copy is backed up first, in `Documents/Kumquat/save-backups` (the newest 3 / 10 / 30 / all per game).
@@ -237,8 +239,9 @@ they're the same. After that only paired devices can connect, and everything bet
   to send and **Send**; the other device's list is as of its last Library scan.
 - **Sending:** **Send games** (your library as artwork tiles), other files, or a folder. The other side asks where to save — or, with
   **Games into game folders**, puts each into its own game folder (Switch 1 / Switch 2 `.nup`, `.nsz` for Eden) without asking.
-- **Resuming:** data goes in 64 MB pieces, each checked as it arrives. If the connection drops, the sender reconnects by itself for up
-  to 10 minutes and continues; **Resume** later, or send the same files again. Unfinished transfers are deleted after 24 hours
+- **Resuming:** data goes in 64 MB pieces, each checked as it arrives. If the connection drops, the sender reconnects by itself and continues,
+  for up to 10 minutes since data last got through; a minute with nothing getting through counts as dropped. After that, **Resume**
+  (at the top of Devices, and on Library › Sync), or send the same files again. Unfinished transfers are deleted after 24 hours
   (1 hour / 7 days in the options) and listed in Clean up.
 - **Indexes** sync between paired devices by themselves (only ever added). The saved base-game layouts stay on the device that made them.
 

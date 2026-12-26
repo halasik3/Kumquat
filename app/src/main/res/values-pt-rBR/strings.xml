@@ -1185,7 +1185,7 @@
     <string name="link_kind_eden">Para o Eden</string>
     <string name="link_send">Enviar</string>
     <string name="saves_auto_sync">Sincronizar sozinho</string>
-    <string name="saves_auto_sync_note">Quando só um lado mudou desde a última sincronização, passe adiante sem perguntar, aqui e com aparelhos pareados (só com Saves aberto). Desligado: cada sincronização espera seu toque.</string>
+    <string name="saves_auto_sync_note">Quando só um lado mudou desde a última sincronização, passe adiante sem perguntar, aqui e com aparelhos pareados (só com Saves aberto nos dois aparelhos). Desligado: cada sincronização espera seu toque.</string>
     <string name="saves_x_title">Outros aparelhos</string>
     <string name="saves_x_none">Nenhum aparelho pareado. Pareie em Biblioteca › Dispositivos e abra Saves nos dois.</string>
     <string name="saves_x_hint">Abra Saves em %1$s, na mesma Wi-Fi</string>
@@ -1467,4 +1467,8 @@
     <string name="repair_partly_here">%1$d arquivo(s) substituídos; %2$d ainda danificados — nada neste dispositivo os tem. Tente o outro dispositivo ou recoloque essa parte com Editar.</string>
     <string name="link_dismiss">Dispensar</string>
     <string name="link_stopped_at">Parou em %1$s de %2$s</string>
+    <string name="saves_first_newest">Na primeira vez, a mais recente vence</string>
+    <string name="saves_first_newest_note">Um jogo cujas cópias nunca foram sincronizadas: a cópia com os arquivos mais recentes vira o save em todo lugar, com backup das outras antes. Desligado: você escolhe uma vez por jogo.</string>
+    <string name="saves_use_newest_all">Usar a cópia mais recente em %1$d jogos</string>
+    <string name="saves_use_newest_note">Em cada jogo cujas cópias diferem: a cópia com os arquivos mais recentes vira o save em todo lugar, com backup das outras antes. Depois, Sincronizar sozinho mantém iguais.</string>
 </resources>

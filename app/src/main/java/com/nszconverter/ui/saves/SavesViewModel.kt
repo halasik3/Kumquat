@@ -76,6 +76,8 @@ data class SavesUiState(
     val log: List<String> = emptyList(),
     /** Sync by itself (only one side changed): on unless turned off. */
     val autoSync: Boolean = true,
+    /** A game whose copies were never synced: the newest copy wins by itself (else the first sync of each game waits for a tap). */
+    val firstNewest: Boolean = false,
     /** Paired device id → its games compared with this device's. */
     val cross: Map<String, List<CrossRow>> = emptyMap(),
     val crossBusy: String? = null,
@@ -107,7 +109,7 @@ class SavesViewModel @Inject constructor(
 
     init {
         _state.update { it.copy(edenUri = sp.getString("eden", null), user = sp.getString("user", null), nativeRoot = com.nszconverter.util.GlobalFolders.nativeSaves(context),
-            autoSync = sp.getBoolean("auto", true), incoming = sp.getString("incoming", "same") ?: "same") }
+            autoSync = sp.getBoolean("auto", true), firstNewest = sp.getBoolean("first_newest", false), incoming = sp.getString("incoming", "same") ?: "same") }
         viewModelScope.launch { _state.update { it.copy(providers = withContext(Dispatchers.IO) { eden.detectProviders() }) } }
     }
 
@@ -119,6 +121,7 @@ class SavesViewModel @Inject constructor(
     private fun iconFile(key: String) = File(File(context.cacheDir, "icons").apply { mkdirs() }, "game-${key.lowercase()}.img")
     fun setIncoming(v: String) { sp.edit().putString("incoming", v).apply(); _state.update { it.copy(incoming = v) } }
     fun setAutoSync(on: Boolean) { sp.edit().putBoolean("auto", on).apply(); _state.update { it.copy(autoSync = on) } }
+    fun setFirstNewest(on: Boolean) { sp.edit().putBoolean("first_newest", on).apply(); _state.update { it.copy(firstNewest = on) }; if (on) load() }
 
     // ---------------------------------------------------------------- where
 
@@ -191,6 +194,12 @@ class SavesViewModel @Inject constructor(
                 if (auto && _state.value.autoSync) for (r in rows.filter { it.decision == "a" || it.decision == "b" }) {
                     if (r.busy != null || r.nativeBackup != null && r.decision == "a") continue   // into a backup: only Import save… can take it
                     apply(r, r.decision == "a", auto = true)
+                    synced += r.key
+                }
+                if (auto && _state.value.autoSync && _state.value.firstNewest) for (r in rows.filter { it.decision == "choose" && it.fresh && it.eden != null && it.native != null && it.busy == null }) {
+                    val edenNewer = r.eden!!.mtime >= r.native!!.mtime
+                    if (edenNewer && r.nativeBackup != null) continue   // into a backup: only Import save… can take it
+                    apply(r, edenNewer, auto = true)
                     synced += r.key
                 }
                 refresh(synced)   // only the games just synced are read again
@@ -478,11 +487,20 @@ class SavesViewModel @Inject constructor(
                 _state.update { it.copy(cross = it.cross + (peerId to rows.first)) }
                 if (auto && _state.value.autoSync && rows.second) {
                     var n = 0
-                    for (c in rows.first.filter { it.decision == "a" || it.decision == "b" }) {
-                        if (c.decision == "b" && !c.theirInfo.optBoolean("settled")) continue
-                        if (c.decision == "a" && _state.value.rows.firstOrNull { it.key == c.key }?.let { mineOf(it, false) == null || it.busy != null } == true) continue
-                        withContext(Dispatchers.IO) { crossApply(peerId, peerName, c, toThem = c.decision == "a", auto = true) }
+                    // each device passes on only what changed on it (the other one, with Saves open too, does the same): no one waits
+                    // for the other to drive, and two devices never write the same save at once
+                    for (c in rows.first.filter { it.decision == "a" }) {
+                        if (_state.value.rows.firstOrNull { it.key == c.key }?.let { mineOf(it, false) == null || it.busy != null } == true) continue
+                        withContext(Dispatchers.IO) { crossApply(peerId, peerName, c, toThem = true, auto = true) }
                         n++
+                    }
+                    // never synced with that device and both have a save: the newest wins (when chosen; a split side can't be sent)
+                    if (_state.value.firstNewest) for (c in rows.first.filter { it.decision == "choose" && it.fresh && it.mine != null && it.theirs != null && !it.splitHere && !it.splitThere }) {
+                        // only the side with the newer copy sends it (the other side, comparing too, leaves it)
+                        if (c.mine!!.mtime <= c.theirs!!.mtime) continue
+                        if (_state.value.rows.firstOrNull { it.key == c.key }?.busy != null) continue
+                        runCatching { withContext(Dispatchers.IO) { crossApply(peerId, peerName, c, toThem = true, auto = true) } }
+                            .onSuccess { n++ }.onFailure { log(Tr.s(R.string.saves_x_failed, peerName, it.message ?: it.javaClass.simpleName)) }
                     }
                     if (n > 0) {
                         rows = withContext(Dispatchers.IO) { crossRead(peerId) }
@@ -661,12 +679,18 @@ class SavesViewModel @Inject constructor(
      * [c] becomes the save everywhere: this device takes it (Eden ↔ native here, or from the paired device, by "Saves from other devices
      * go to"), then every paired device on the network with a different copy gets it. Every replaced copy is backed up first.
      */
-    fun useCopy(key: String, c: Copy, online: Map<String, String>) {
-        if (_state.value.busy || _state.value.crossBusy != null) return
+    fun useCopy(key: String, c: Copy, online: Map<String, String>) = useCopies(listOf(key to c), online)
+
+    /** Games whose copies differ: the copy with the newest files of each (that can be reached) becomes the save everywhere. */
+    fun newestToUse(games: List<GameSaves>): List<Pair<String, Copy>> = games.filter { g -> g.busy == null && g.copies.map { it.side.fp }.distinct().size > 1 }
+        .mapNotNull { g -> g.copies.filter { it.online }.maxByOrNull { it.side.mtime }?.let { g.key to it } }
+
+    fun useCopies(list: List<Pair<String, Copy>>, online: Map<String, String>) {
+        if (_state.value.busy || _state.value.crossBusy != null || list.isEmpty()) return
         viewModelScope.launch {
             _state.update { it.copy(busy = true, crossBusy = "*", status = Tr.s(R.string.saves_using_copy)) }
             try {
-                withContext(Dispatchers.IO) {
+                for ((key, c) in list) runCatching { withContext(Dispatchers.IO) {
                     if (c.peerId == null) {
                         val r = _state.value.rows.firstOrNull { it.key == key } ?: error(Tr.s(R.string.saves_x_no_save))
                         val other = if (c.app == "eden") r.native else r.eden
@@ -686,6 +710,8 @@ class SavesViewModel @Inject constructor(
                         runCatching { crossApply(pid, pname, row, toThem = true, auto = false, from = from) }
                             .onFailure { log(Tr.s(R.string.saves_x_failed, pname, it.message ?: it.javaClass.simpleName)) }
                     }
+                } }.onFailure { e -> log("✗ ${e.message ?: e.javaClass.simpleName}") }
+                withContext(Dispatchers.IO) {
                     for ((pid, _) in online) if (_state.value.cross.containsKey(pid)) runCatching { crossRead(pid) }.getOrNull()?.let { rows ->
                         _state.update { it.copy(cross = it.cross + (pid to rows.first)) }
                     }

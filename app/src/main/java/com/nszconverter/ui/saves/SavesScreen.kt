@@ -120,12 +120,12 @@ private fun SavesBody(vm: SavesViewModel, outer: Modifier, onBack: (() -> Unit)?
     val nearby by Link.nearby.collectAsStateWithLifecycle()
     val online = nearby.map { it.id }.toSet()
     val compared = remember { mutableStateOf(setOf<String>()) }
-    // a paired device with Saves open shows up: compare once per visit; one side (the lower id) passes saves on by itself
+    // a paired device with Saves open shows up: compare once per visit; each side passes on by itself what changed on it
     LaunchedEffect(nearby, peers, st.busy) {
         if (st.busy || !linked) return@LaunchedEffect
         nearby.filter { n -> peers.any { it.id == n.id } && n.id !in compared.value }.forEach { n ->
             compared.value = compared.value + n.id
-            vm.compareWith(n.id, n.name, auto = Link.myId() < n.id)
+            vm.compareWith(n.id, n.name, auto = true)
         }
     }
     val configured = st.edenUri != null && !st.edenMissing || st.nativeRoot != null
@@ -219,6 +219,12 @@ private fun SavesBody(vm: SavesViewModel, outer: Modifier, onBack: (() -> Unit)?
                                 }
                             }
                         }
+                        // games whose copies differ (first time, or both changed): the newest of each everywhere, in one tap
+                        val newest = vm.newestToUse(games)
+                        if (newest.size > 1) {
+                            FilledTonalButton(onClick = { vm.useCopies(newest, onlineNames) }, enabled = !working) { Text(stringResource(R.string.saves_use_newest_all, newest.size)) }
+                            Text(stringResource(R.string.saves_use_newest_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                         // the two "copy what's missing" buttons
                         val missing = vm.missingHere(st)
                         val missingX = peers.filter { it.id in online }.map { it to vm.missingWith(it.id, st) }.filter { it.second.isNotEmpty() }
@@ -242,6 +248,13 @@ private fun SavesBody(vm: SavesViewModel, outer: Modifier, onBack: (() -> Unit)?
                                         Text(stringResource(R.string.saves_auto_sync_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                     Switch(checked = st.autoSync, onCheckedChange = vm::setAutoSync)
+                                }
+                                if (st.autoSync) Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(stringResource(R.string.saves_first_newest), style = MaterialTheme.typography.bodyMedium)
+                                        Text(stringResource(R.string.saves_first_newest_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    Switch(checked = st.firstNewest, onCheckedChange = vm::setFirstNewest)
                                 }
                                 if (linked) com.nszconverter.ui.settings.Choice(stringResource(R.string.saves_x_incoming),
                                     listOf("same" to stringResource(R.string.saves_x_in_same), "eden" to stringResource(R.string.saves_x_in_eden), "native" to stringResource(R.string.saves_x_in_native), "both" to stringResource(R.string.saves_x_in_both)),

@@ -28,6 +28,8 @@ The in-app updater only offers published version releases.
   don't cut the transfer.
 - New choice under **Settings › Keep screen on**: while a job or transfer runs and nobody touches the screen for 30 seconds,
   **Dim** it, or show a **Black screen** with just the time, battery and progress in grey (saves the most on AMOLED).
+- **Saves:** when your copies of several games differ, **Use the newest copy for N games** makes the newest one the save everywhere
+  in one tap. Under Options, **The first time, the newest wins** does it by itself for games never synced before.
 - Transfers say **Sending to** or **Receiving from** the other device, instead of an arrow.
 - When a game's update differs from its native player's version and no matching update is in your folders, its page says which
   version to look for.
@@ -41,6 +43,8 @@ The in-app updater only offers published version releases.
   The 10 minutes now start again whenever data gets through.
 - A send that gave up was hard to find: its **Resume** button sat under Recent at the bottom of Devices. It now stays at the top of
   Devices, with **Resume** and **Dismiss**, and on **Library › Sync** with **Resume**.
+- Between two devices, saves were passed on by themselves only from one of them, so a save changed on the other waited for a tap.
+  Now each device passes on what changed on it, while Saves is open on both.
 - **Settings › Keep screen on** did nothing: the screen stayed on during jobs either way. Turned off, it now lets the screen sleep.
 - After you added prod.keys in Settings, Repack and its Eden page kept saying they weren't set up until Kumquat was reopened.
 - The queue showed a red "Keys missing" chip, though nothing there needs keys. It's gone; the tools that need keys say so.

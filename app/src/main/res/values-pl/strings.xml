@@ -1207,7 +1207,7 @@
     <string name="link_kind_eden">Dla Edena</string>
     <string name="link_send">Wyślij</string>
     <string name="saves_auto_sync">Synchronizuj samo</string>
-    <string name="saves_auto_sync_note">Gdy od ostatniej synchronizacji zmieniła się tylko jedna strona, przekaż ją bez pytania, tutaj i z sparowanymi urządzeniami (tylko gdy Zapisy są otwarte). Wyłączone: każda synchronizacja czeka na Twoje dotknięcie.</string>
+    <string name="saves_auto_sync_note">Gdy od ostatniej synchronizacji zmieniła się tylko jedna strona, przekaż ją bez pytania, tutaj i z sparowanymi urządzeniami (tylko gdy Zapisy są otwarte na obu urządzeniach). Wyłączone: każda synchronizacja czeka na Twoje dotknięcie.</string>
     <string name="saves_x_title">Inne urządzenia</string>
     <string name="saves_x_none">Brak sparowanych urządzeń. Sparuj w Biblioteka › Urządzenia, potem otwórz Zapisy na obu.</string>
     <string name="saves_x_hint">Otwórz Zapisy na %1$s, w tej samej sieci Wi-Fi</string>
@@ -1493,4 +1493,8 @@
     <string name="repair_partly_here">Zastąpiono %1$d plik(ów); %2$d nadal uszkodzonych — nic na tym urządzeniu ich nie ma. Spróbuj z drugiego urządzenia albo przywróć tę część przez Edycja.</string>
     <string name="link_dismiss">Odrzuć</string>
     <string name="link_stopped_at">Zatrzymano na %1$s z %2$s</string>
+    <string name="saves_first_newest">Za pierwszym razem wygrywa najnowsza</string>
+    <string name="saves_first_newest_note">Gra, której kopie nigdy nie były synchronizowane: kopia z najnowszymi plikami staje się zapisem wszędzie, pozostałe najpierw dostają kopię zapasową. Wył.: wybierasz raz dla każdej gry.</string>
+    <string name="saves_use_newest_all">Użyj najnowszej kopii dla %1$d gier</string>
+    <string name="saves_use_newest_note">Dla każdej gry, której kopie się różnią: kopia z najnowszymi plikami staje się zapisem wszędzie, pozostałe najpierw dostają kopię zapasową. Potem Synchronizuj samo utrzymuje je takie same.</string>
 </resources>
