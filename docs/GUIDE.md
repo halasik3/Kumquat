@@ -49,18 +49,21 @@ files stored uncompressed, so you end up with two files, one of them full size. 
 
 ## Eden installs
 
-Reads the updates and DLC you installed into Eden (**Manage Eden data → Install game content**; stable, nightly, Duo and other yuzu
+Repack › **Eden installs** reads the updates and DLC you installed into Eden (**Manage Eden data → Install game content**; stable, nightly, Duo and other yuzu
 forks). Eden's settings are read, so a NAND moved to an SD card is found too. If the folder picker opens on your phone storage,
 tap ☰ and choose Eden.
 
-- **With the game's base file, as one `.nup`** (or `.nsz` for a game without a profile). One game, or **Queue all games**: every
+- **One game with its base file**: in **Build › Files**. Add the game's file; under it, the updates and DLC Eden has of that game
+  are listed to tick (Eden is read once per run, from the same app folder). A file that's as new is used instead of Eden's copy.
+- **Every game at once** (Repack › **Eden installs**, **Queue all games**): every
   game in Eden whose base file is in your folders, each listed for a yes first, with the reasons anything is left out (no title
   key, a personalized ticket, files missing from the NAND). Each game is offered the newest update that matches its profile;
   you can pick another update from disk, or skip the game.
 - **Just the updates and DLC, as `.nsz` / `.nsp`**, one file per game or one each. *Remove from Eden as it goes* deletes each
   one from Eden once its file is written, so big ones don't need room twice.
 - Update and DLC files in your folders go in too; when Eden and a file have the same thing, the newer one is used.
-- After a build, Kumquat offers to remove that game's copy from Eden (saves are kept), and the base game file too if you tick it.
+- After a build from Eden installs, Kumquat offers to remove that game's copy from Eden (saves are kept), and the base game file too
+  if you tick it. After a build in Build › Files, Clean up finds what Eden still has of it.
 - Updates and DLC in Eden for games you no longer have are offered for removal.
 - Title keys come from Eden's own folder; **Settings → Title keys** takes your console's `title.keys` for games Eden doesn't
   have keys for.
@@ -138,7 +141,7 @@ Each DLC records the oldest game version it's made for. A DLC newer than the gam
 folder: `base/`, `updates/<version>/` and `dlc/<title id>/<n>/`, each with its `exefs/` and `romfs/`. Tick which parts to write:
 base game, updates, DLC, any of them — an update in a `.nup` is complete, so it can go out on its own. Every file is decompressed and
 checked against its checksum. It needs free space for the parts picked; a stopped run continues where it left off. With an
-**Extracted files folder** set (Settings → setup), that's where it goes. The folder is the layout **Add games → Dump folder** reads, so after changing files (mods) it packs back into a `.nup`. A Switch 1 `.nup` usually holds only
+**Extracted files folder** set (Settings → setup), that's where it goes. The folder is the layout **Build → Dump folder** reads, so after changing files (mods) it packs back into a `.nup`. A Switch 1 `.nup` usually holds only
 the update package — the whole game as patched — so that's what comes out, not a separate untouched base game.
 
 **Update applied** (a switch under the choices) writes the game as it plays instead: one `exefs/` and one `romfs/` at the top of the

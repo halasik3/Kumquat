@@ -17,7 +17,7 @@
     <string name="nav_library">游戏库</string>
     <string name="nav_cleanup">清理</string>
     <string name="home_empty">队列为空</string>
-    <string name="home_empty_hint">在“重新打包”中开始任务——添加游戏、编辑……——它们会在这里依次运行。</string>
+    <string name="home_empty_hint">在“重新打包”中开始任务——构建、编辑……——它们会在这里依次运行。</string>
     <string name="output_pick_folder">选择目标文件夹</string>
     <string name="output_free_space">可用空间：%1$s</string>
     <string name="output_estimated_size">预计大小：%1$s</string>
@@ -149,7 +149,7 @@
     <string name="settings_last_lookup_failed_1_s">" · 上次下载失败：%1$s"</string>
     <string name="settings_version_1_s_nsz_2_s">版本 %1$s · nsz %2$s</string>
     <string name="settings_fonts_fredoka_and_nunito_sil_open">字体：Fredoka 和 Nunito（SIL Open Font License 1.1）。</string>
-    <string name="settings_searched_for_base_games_updates_and">除 Switch 1 / Switch 2 文件夹外，还会在这里查找本体游戏、更新和 DLC：用于添加游戏、编辑、全部加入队列和清理。</string>
+    <string name="settings_searched_for_base_games_updates_and">除 Switch 1 / Switch 2 文件夹外，还会在这里查找本体游戏、更新和 DLC：用于构建、编辑、全部加入队列和清理。</string>
     <string name="settings_add_folder">添加文件夹</string>
     <string name="settings_done">完成</string>
     <string name="settings_kept_updates_let_you_switch_versions">保留更新文件，之后可以切换版本。“清理”不会动它们。</string>
@@ -230,19 +230,18 @@
     <string name="repack_which_one_do_i_need">我该用哪个？</string>
     <string name="repack_repack_turns_your_games_into_other">“重新打包”把你的游戏转换成其他形式。一个 .nup = 一整个游戏（本体 + 更新 + DLC）在一个压缩文件里，</string>
     <string name="repack_which_peanuts_native_and_banana_native">Peanuts Native 和 Banana Native 可以直接运行。</string>
-    <string name="repack_updates_dlc_installed_in_eden_eden">安装在 Eden 中的更新 / DLC：添加游戏 → 来自 Eden。</string>
-    <string name="repack_switch_1_game_files_nsp_nsz">游戏文件（NSP / NSZ / XCI）：添加游戏 → 文件。</string>
-    <string name="repack_a_switch_2_dump_folder_dump">转储文件夹（例如 Switch 2 转储）：添加游戏 → 转储文件夹。</string>
+    <string name="repack_updates_dlc_installed_in_eden_eden">Eden 中安装的更新 / DLC：在 构建 → 文件 中勾选，或在 Eden 安装内容 中另存为文件。</string>
+    <string name="repack_switch_1_game_files_nsp_nsz">游戏文件（NSP / NSZ / XCI）：构建 → 文件。</string>
+    <string name="repack_a_switch_2_dump_folder_dump">转储文件夹（例如 Switch 2 转储）：构建 → 转储文件夹。</string>
     <string name="repack_an_uncompressed_nup_compress">未压缩的 .nup：压缩。</string>
     <string name="repack_a_nup_that_needs_another_update">需要换更新或加 DLC 的 .nup：编辑。</string>
     <string name="repack_a_switch_2_nup_that_needs">需要新更新的 Switch 2 .nup：只转储该更新，然后 编辑 → 添加转储文件夹。</string>
     <string name="repack_a_nup_for_eden_a_nup">给 Eden 用的 .nup、把 .nup 的文件放进文件夹（如用于 Mod），或 .nsp ⇄ .nsz：转换文件。</string>
     <string name="repack_every_tool_adds_its_work_to">每个工具都会把任务加到“队列”标签：可以排上多个游戏让它自己运行。</string>
-    <string name="repack_add_games">添加游戏</string>
-    <string name="repack_add_games_sub">文件、转储文件夹、Eden</string>
+    <string name="repack_add_games">构建</string>
+    <string name="repack_add_games_sub">游戏文件和转储文件夹，可加入 Eden 中的更新和 DLC</string>
     <string name="add_tab_files">文件</string>
     <string name="add_tab_folder">转储文件夹</string>
-    <string name="add_tab_eden">来自 Eden</string>
     <string name="repack_convert_files">转换文件</string>
     <string name="repack_nup_nsz_and_more">.nup ⇄ .nsz 等</string>
     <string name="repack_edit">编辑</string>
@@ -277,7 +276,7 @@
     <string name="tools_prod_keys_isn_t_set_up">尚未设置 prod.keys——请在设置中添加（游戏文件需要它）。</string>
     <string name="tools_how_to_use">使用方法</string>
     <string name="tools_turns_a_game_s_nsp_nsz">把一个游戏的 NSP / NSZ / XCI / XCZ 文件——本体、更新和 DLC——合成一个压缩的 .nup。</string>
-    <string name="tools_add_the_base_game_and_its">添加本体及其更新和 DLC 文件（从 Eden 导出的也可以）。可以一次添加多个游戏——会按游戏分组。</string>
+    <string name="tools_add_the_base_game_and_its">添加游戏本体及其更新和 DLC 文件，或在下方勾选 Eden 中安装的。可以一次添加多个游戏——会按游戏分组。</string>
     <string name="tools_check_the_list_the_update_version">检查列表：每个游戏要用的更新版本。</string>
     <string name="tools_add_to_the_queue_each_game">加入队列：每个游戏成为“队列”标签中的一个任务，在后台运行。</string>
     <string name="tools_the_update_already_contains_the_full">更新已包含完整的游戏数据，所以默认不把本体自身的文件放进 .nup——体积更小，运行的是更新后的游戏。</string>
@@ -317,7 +316,7 @@
     <string name="tools_a_nup_one_nsz_for_eden">.nup → 一个给 Eden 的 .nsz：内置更新的游戏，DLC 也在其中。</string>
     <string name="tools_a_game_s_nsp_nsz_xci">游戏的 .nsp / .nsz / .xci / .xcz → 给 Peanuts Native / Banana Native 的 .nup（制作 .nup），或压缩 / 解压：.nsp ⇄ .nsz、.xci ⇄ .xcz。</string>
     <string name="tools_check_the_output_folder_your_switch">检查输出文件夹（默认为 Switch 1 游戏文件夹），然后点“加入队列”。</string>
-    <string name="tools_several_files_of_one_game_base">要把一个游戏的多个文件（本体、更新、DLC）合成一个 .nup 或 .nsz？请改用 添加游戏 → 文件。</string>
+    <string name="tools_several_files_of_one_game_base">要把一个游戏的多个文件（本体、更新、DLC）合成一个 .nup 或 .nsz？请改用 构建 → 文件。</string>
     <string name="tools_the_nsz_made_from_a_nup">由 .nup 制作的 .nsz 是已更新的游戏，作为一个整体：不要在 Eden 中再为它安装其他更新——请从更新的 .nup 重新制作 .nsz。</string>
     <string name="tools_needs_free_space_about_the_size">需要约等于每个新文件大小的可用空间。</string>
     <string name="tools_nup_files_become">.nup 文件转换为：</string>
@@ -331,7 +330,7 @@
     <string name="tools_nsz_orig_base_note">不生成包含更新的游戏，而是原始本体游戏（1.0 版），精确重建，以便在 Eden 中在其上安装更新文件。仅适用于保留了本体包、且在这部手机上制作的 .nup。尚未在 Eden 中测试。</string>
     <string name="work_orig_base_no_base">%1$s 没有保留本体包：无法从中重建原始本体。</string>
     <string name="work_orig_base_no_gaps">%1$s：这部手机上没有保存本体游戏的字节（Kumquat 用本体文件制作时会保存），因此无法精确重建。</string>
-    <string name="tools_its_files_uncompressed_in_base_updates">它的文件，未压缩，放在 base/ updates/ dlc/ 中——例如用于 mod。需要足够存放所选部分的空间；添加游戏 → 转储文件夹 可重新打包。</string>
+    <string name="tools_its_files_uncompressed_in_base_updates">它的文件，未压缩，放在 base/ updates/ dlc/ 中——例如用于 mod。需要足够存放所选部分的空间；构建 → 转储文件夹 可重新打包。</string>
     <string name="extract_which_parts">要写出的部分</string>
     <string name="extract_base">本体游戏</string>
     <string name="extract_updates">更新</string>
@@ -641,7 +640,7 @@
     <string name="work_not_enough_free_space_for_a">空间不足，无法保留 .nup 的副本（需要 %1$s，可用 %2$s）——未做任何更改。</string>
     <string name="work_keeping_a_copy_1_s">保留副本：%1$s</string>
     <string name="work_that_would_leave_the_nup_empty">这样 .nup 会变成空的。</string>
-    <string name="work_add_either_game_files_nsp_nsz">一次只能添加游戏文件（NSP / NSZ / XCI / XCZ）或一个 .nup / 转储文件夹之一——请清除其中一项。</string>
+    <string name="work_add_either_game_files_nsp_nsz">一次只能构建文件（NSP / NSZ / XCI / XCZ）或一个 .nup / 转储文件夹之一——请清除其中一项。</string>
     <string name="work_can_t_tell_which_game_this_2">无法判断这个 .nup 是哪个游戏。</string>
     <string name="work_packing_1_s_into_a_temporary">正在把 %1$s 打包成临时 .nup…</string>
     <string name="work_this_nup_has_no_update_so">此 .nup 没有更新，所以添加更新需要本体文件。</string>
@@ -702,7 +701,7 @@
     <string name="edenwork_choose_an_output_folder_on_the">请先选择手机存储或 SD 卡上的输出文件夹。</string>
     <string name="edenwork_1_s_2_s_3_s">%1$s：%2$s %3$s 不放入——%4$s</string>
     <string name="edenwork_nothing_can_be_built_n">无法构建任何内容：\n</string>
-    <string name="edenwork_no_game_added_none_of_eden">未添加游戏：Eden 中没有任何游戏的本体文件在你的文件夹中。</string>
+    <string name="edenwork_no_game_added_none_of_eden">未构建：Eden 中没有任何游戏的本体文件在你的文件夹中。</string>
     <string name="edenwork_from_eden_1_s_2_s">来自 Eden：%1$s %2$s %3$s · %4$s</string>
     <string name="edenwork_removed_from_eden_freed_about_1">✓ 已从 Eden 移除——约释放 %1$s</string>
     <string name="edenwork_removed_1_s_of_2_s">已从 Eden 移除 %1$s / %2$s 个文件——Eden 关闭了吗？</string>
@@ -713,7 +712,7 @@
     <string name="edenwork_1_s_exists_already_skipped">%1$s 已存在——已跳过。</string>
     <string name="edenwork_1_s_dlc_2_s_stays">%1$s：DLC %2$s 不放入——它需要更新 v%3$s 或更新，此构建为 %4$s。</string>
     <string name="edenwork_1_s_2_s_stays_out">%1$s：%2$s 不放入——其 DLC 需要比 %3$s 更新的更新。</string>
-    <string name="edenwork_no_game_added">未添加游戏。</string>
+    <string name="edenwork_no_game_added">未构建。</string>
     <string name="edenwork_1_s_game_s_added_to">已将 %1$s 个游戏加入队列。</string>
     <string name="edenwork_removed_from_eden_freed_about_1_2">已从 Eden 移除——约释放 %1$s。请在 Eden 中把输出文件夹添加为 External Content 文件夹，以便它找到。</string>
     <string name="edenwork_removed_1_s_of_2_s_2">⚠ 已从 Eden 移除其 %1$s / %2$s 个文件——Eden 关闭了吗？</string>
@@ -874,7 +873,7 @@
     <string name="msg_checking">正在检查…</string>
     <string name="msg_couldn_t_read_it_1_s">无法读取：%1$s</string>
     <string name="msg_compressing_was_stopped_partway_this_continues">压缩中途停止了——这会继续完成它</string>
-    <string name="msg_this_nup_wasn_t_finished_being">此 .nup 尚未完成——请先在 添加游戏 → 转储文件夹 中完成</string>
+    <string name="msg_this_nup_wasn_t_finished_being">此 .nup 尚未完成——请先在 构建 → 转储文件夹 中完成</string>
     <string name="msg_already_compressed">已压缩</string>
     <string name="msg_1_s_saves_2_s_3">%1$s · 可节省约 %2$s（%3$s %%）</string>
     <string name="msg_1_s_only_2_s_3">%1$s · 只能节省约 %2$s（%3$s %%）——勾选后仍可压缩</string>
@@ -985,7 +984,7 @@
     <string name="m_e_step1">第 1 步：点上方你的 Eden 应用</string>
     <string name="m_e_nothing">Eden 中没有找到已安装的内容——见下方日志</string>
     <string name="m_e_step2">第 2 步：选择输出文件夹</string>
-    <string name="m_e_allfiles">开启“所有文件访问权限”（重新打包 → 添加游戏）</string>
+    <string name="m_e_allfiles">开启“所有文件访问权限”（重新打包 → 构建）</string>
     <string name="m_e_pick_base">选择本体文件</string>
     <string name="m_e_tick">勾选要导出的内容</string>
     <string name="m_e_missing_ncas">它在 Eden 的 NAND 中缺少 %1$s 个文件——请在 Eden 中重新安装</string>
@@ -1001,7 +1000,7 @@
     <string name="m_e_from_disk">来自磁盘：%1$s</string>
     <string name="m_tab_now">当前</string>
     <string name="m_tab_repacks">打包记录</string>
-    <string name="m_lib_none_in">%1$s 中没有 .nup 或 .nsz 文件。请在 设置 → 其他搜索文件夹 中添加游戏所在的文件夹。</string>
+    <string name="m_lib_none_in">%1$s 中没有 .nup 或 .nsz 文件。请在 设置 → 其他搜索文件夹 中构建所在的文件夹。</string>
     <string name="m_sort_name">名称</string>
     <string name="m_sort_size">大小</string>
     <string name="m_sort_recent">最近更改</string>
@@ -1413,11 +1412,24 @@
     <plurals name="link_files_count">
         <item quantity="other">%1$d 个文件</item>
     </plurals>
-    <string name="jobwork_unpack_only_dlc">只有 DLC：请同时添加游戏文件，DLC 会和它一起解包。</string>
+    <string name="jobwork_unpack_only_dlc">只有 DLC：请同时构建文件，DLC 会和它一起解包。</string>
     <string name="tools_games_a_folder">文件夹（解包）</string>
     <string name="extract_merged">应用更新</string>
-    <string name="extract_merged_note">开：游戏实际运行的样子，最新更新的 exefs/ 和 romfs/ 放在一个文件夹里，适合需要已打补丁游戏的工具。关：base/ updates/ dlc/ 分开存放，可用 添加游戏 › 转储文件夹 重新打包。</string>
+    <string name="extract_merged_note">开：游戏实际运行的样子，最新更新的 exefs/ 和 romfs/ 放在一个文件夹里，适合需要已打补丁游戏的工具。关：base/ updates/ dlc/ 分开存放，可用 构建 › 转储文件夹 重新打包。</string>
     <string name="extract_game">游戏</string>
     <string name="tools_games_folder_note">一个游戏的文件（本体、更新、DLC）会一起解包到一个文件夹，请全部选上。需要 prod.keys，处理时需要约游戏两倍大小的可用空间。</string>
     <string name="work_unpack_skipped">%1$s：%2$s — 已跳过。请把一个游戏的文件一起解包：本体、更新和 DLC。</string>
+    <string name="files_eden_title">Eden 中安装的更新和 DLC</string>
+    <string name="files_eden_read">点你的 Eden 应用即可列出其中安装的内容；勾选更新或 DLC，就会像文件一样加入。</string>
+    <string name="files_eden_none_installed">Eden 中没有安装更新或 DLC。</string>
+    <string name="files_eden_pick_game">Eden 中有 %1$d 个更新和 DLC。在上方添加游戏文件后，这里会显示该游戏的。</string>
+    <string name="files_eden_none_for_game">Eden 中没有这个游戏的更新或 DLC。</string>
+    <string name="files_eden_incomplete">Eden 中不完整，无法使用。</string>
+    <string name="files_eden_no_key">不知道它的标题密钥；请在 设置 › Title keys 中添加你的 title.keys。</string>
+    <string name="files_eden_covered">上方的文件一样新，改用文件</string>
+    <string name="files_eden_needs_base">Eden 中的更新或 DLC 需与游戏本体文件一起加入：请在上方添加。</string>
+    <string name="work_taking_out_of_eden">正在从 Eden 取出：%1$s %2$s…</string>
+    <string name="work_eden_copy_left">Eden 仍保留着取出内容的副本；清理 可以释放这部分空间。</string>
+    <string name="repack_eden_installs_sub">把更新和 DLC 另存为文件，释放 Eden 空间</string>
+    <string name="eden_installs_nup_note">一个游戏连同本体文件的 .nup 或 .nsz：构建 › 文件，可在其中勾选 Eden 的更新和 DLC。一次处理所有有本体文件的游戏：</string>
 </resources>

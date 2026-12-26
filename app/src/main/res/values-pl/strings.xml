@@ -17,7 +17,7 @@
     <string name="nav_library">Biblioteka</string>
     <string name="nav_cleanup">Porządki</string>
     <string name="home_empty">Kolejka jest pusta</string>
-    <string name="home_empty_hint">Uruchom zadanie w Przepakuj — Dodaj gry, Edycja… — a wykona się tutaj, jedno po drugim.</string>
+    <string name="home_empty_hint">Uruchom zadanie w Przepakuj — Zbuduj, Edycja… — a wykona się tutaj, jedno po drugim.</string>
     <string name="output_pick_folder">Wybierz folder docelowy</string>
     <string name="output_free_space">Wolne miejsce: %1$s</string>
     <string name="output_estimated_size">Szacowany rozmiar: %1$s</string>
@@ -158,7 +158,7 @@
     <string name="settings_last_lookup_failed_1_s">" · ostatnie pobieranie nieudane: %1$s"</string>
     <string name="settings_version_1_s_nsz_2_s">Wersja %1$s · nsz %2$s</string>
     <string name="settings_fonts_fredoka_and_nunito_sil_open">Czcionki: Fredoka i Nunito (SIL Open Font License 1.1).</string>
-    <string name="settings_searched_for_base_games_updates_and">Przeszukiwane w poszukiwaniu gier podstawowych, aktualizacji i DLC, oprócz folderów Switch 1 / Switch 2: przez Dodaj gry, Edycję, Kolejkowanie wszystkich gier i Porządki.</string>
+    <string name="settings_searched_for_base_games_updates_and">Przeszukiwane w poszukiwaniu gier podstawowych, aktualizacji i DLC, oprócz folderów Switch 1 / Switch 2: przez Zbuduj, Edycję, Kolejkowanie wszystkich gier i Porządki.</string>
     <string name="settings_add_folder">Dodaj folder</string>
     <string name="settings_done">Gotowe</string>
     <string name="settings_kept_updates_let_you_switch_versions">Zachowane aktualizacje pozwalają później zmieniać wersje. Porządki je pomijają.</string>
@@ -242,19 +242,18 @@
     <string name="repack_which_one_do_i_need">Którego potrzebuję?</string>
     <string name="repack_repack_turns_your_games_into_other">Przepakuj zmienia twoje gry w inne formy. Jeden .nup = cała gra (podstawa + aktualizacja + DLC) w jednym skompresowanym pliku,</string>
     <string name="repack_which_peanuts_native_and_banana_native">który Peanuts Native i Banana Native uruchamiają bezpośrednio.</string>
-    <string name="repack_updates_dlc_installed_in_eden_eden">Aktualizacje / DLC zainstalowane w Edenie: Dodaj gry → Z Edena.</string>
-    <string name="repack_switch_1_game_files_nsp_nsz">Pliki gier (NSP / NSZ / XCI): Dodaj gry → Pliki.</string>
-    <string name="repack_a_switch_2_dump_folder_dump">Folder zrzutu (np. zrzut ze Switch 2): Dodaj gry → Folder zrzutu.</string>
+    <string name="repack_updates_dlc_installed_in_eden_eden">Aktualizacje / DLC zainstalowane w Eden: zaznacz je w Zbuduj → Pliki albo zapisz jako pliki w Instalacje Edena.</string>
+    <string name="repack_switch_1_game_files_nsp_nsz">Pliki gier (NSP / NSZ / XCI): Zbuduj → Pliki.</string>
+    <string name="repack_a_switch_2_dump_folder_dump">Folder zrzutu (np. zrzut ze Switch 2): Zbuduj → Folder zrzutu.</string>
     <string name="repack_an_uncompressed_nup_compress">Nieskompresowany .nup: Kompresuj.</string>
     <string name="repack_a_nup_that_needs_another_update">.nup, który potrzebuje innej aktualizacji lub DLC: Edycja.</string>
     <string name="repack_a_switch_2_nup_that_needs">.nup ze Switcha 2, który potrzebuje nowej aktualizacji: zrzuć tylko ją, potem Edycja → Dodaj folder zrzutu.</string>
     <string name="repack_a_nup_for_eden_a_nup">.nup dla Edena, pliki .nup w folderze (np. do modów) albo .nsp ⇄ .nsz: Konwertuj pliki.</string>
     <string name="repack_every_tool_adds_its_work_to">Każde narzędzie dodaje swoją pracę do zakładki Kolejka: ustaw kilka gier i zostaw to w tle.</string>
-    <string name="repack_add_games">Dodaj gry</string>
-    <string name="repack_add_games_sub">Pliki, foldery zrzutu, Eden</string>
+    <string name="repack_add_games">Zbuduj</string>
+    <string name="repack_add_games_sub">Pliki gier i foldery zrzutu, z aktualizacjami i DLC z Eden</string>
     <string name="add_tab_files">Pliki</string>
     <string name="add_tab_folder">Folder zrzutu</string>
-    <string name="add_tab_eden">Z Edena</string>
     <string name="repack_convert_files">Konwertuj pliki</string>
     <string name="repack_nup_nsz_and_more">.nup ⇄ .nsz i więcej</string>
     <string name="repack_edit">Edycja</string>
@@ -289,7 +288,7 @@
     <string name="tools_prod_keys_isn_t_set_up">prod.keys nie jest skonfigurowany — dodaj go w Ustawieniach (potrzebny do plików gier).</string>
     <string name="tools_how_to_use">Jak używać</string>
     <string name="tools_turns_a_game_s_nsp_nsz">Zamienia pliki NSP / NSZ / XCI / XCZ gry — podstawę, aktualizację i DLC — w jeden skompresowany .nup.</string>
-    <string name="tools_add_the_base_game_and_its">Dodaj grę podstawową oraz jej pliki aktualizacji i DLC (wyeksportowane z Edena też działają). Kilka gier naraz jest w porządku — są sortowane według gry.</string>
+    <string name="tools_add_the_base_game_and_its">Dodaj podstawę gry i jej pliki aktualizacji i DLC albo zaznacz poniżej te zainstalowane w Eden. Kilka gier naraz jest w porządku — są sortowane według gry.</string>
     <string name="tools_check_the_list_the_update_version">Sprawdź listę: wersję aktualizacji, którą chcesz dla każdej gry.</string>
     <string name="tools_add_to_the_queue_each_game">Dodaj do kolejki: każda gra staje się jednym zadaniem w zakładce Kolejka i działa w tle.</string>
     <string name="tools_the_update_already_contains_the_full">Aktualizacja zawiera już pełne dane gry, więc domyślnie własne pliki gry podstawowej są pomijane w .nup — jest mniejszy i uruchamia zaktualizowaną grę.</string>
@@ -329,7 +328,7 @@
     <string name="tools_a_nup_one_nsz_for_eden">.nup → jeden .nsz dla Edena: gra z wbudowaną aktualizacją, DLC w środku.</string>
     <string name="tools_a_game_s_nsp_nsz_xci">.nsp / .nsz / .xci / .xcz gry → .nup dla Peanuts Native / Banana Native (Utwórz .nup) albo kompresja / dekompresja: .nsp ⇄ .nsz, .xci ⇄ .xcz.</string>
     <string name="tools_check_the_output_folder_your_switch">Sprawdź folder docelowy (domyślnie folder gier Switcha 1) i dotknij Dodaj do kolejki.</string>
-    <string name="tools_several_files_of_one_game_base">Kilka plików jednej gry (podstawa, aktualizacja, DLC) w jeden .nup lub .nsz? Użyj zamiast tego Dodaj gry → Pliki.</string>
+    <string name="tools_several_files_of_one_game_base">Kilka plików jednej gry (podstawa, aktualizacja, DLC) w jeden .nup lub .nsz? Użyj zamiast tego Zbuduj → Pliki.</string>
     <string name="tools_the_nsz_made_from_a_nup">.nsz utworzony z .nup to zaktualizowana gra jako jeden tytuł: nie instaluj do niej innej aktualizacji w Edenie — utwórz nowy .nsz z nowszego .nup.</string>
     <string name="tools_needs_free_space_about_the_size">Potrzeba wolnego miejsca mniej więcej wielkości każdego nowego pliku.</string>
     <string name="tools_nup_files_become">Pliki .nup stają się:</string>
@@ -343,7 +342,7 @@
     <string name="tools_nsz_orig_base_note">Zamiast gry z aktualizacją: oryginalna gra podstawowa (wersja 1.0), odtworzona dokładnie, żeby w Edenie dało się na nią wgrać plik aktualizacji. Tylko dla .nup, który zachował pakiet podstawowy, zrobionego na tym telefonie. Jeszcze niesprawdzone w Edenie.</string>
     <string name="work_orig_base_no_base">%1$s nie zawiera pakietu podstawowego: nie da się z niego odtworzyć oryginalnej podstawy.</string>
     <string name="work_orig_base_no_gaps">%1$s: ten telefon nie ma zapisanych bajtów gry podstawowej (zapisują się, gdy Kumquat buduje z pliku podstawowego), więc nie da się jej odtworzyć dokładnie.</string>
-    <string name="tools_its_files_uncompressed_in_base_updates">Jego pliki, nieskompresowane, w base/ updates/ dlc/ — np. do modów. Potrzeba wolnego miejsca na wybrane części; Dodaj gry → Folder zrzutu pakuje je z powrotem.</string>
+    <string name="tools_its_files_uncompressed_in_base_updates">Jego pliki, nieskompresowane, w base/ updates/ dlc/ — np. do modów. Potrzeba wolnego miejsca na wybrane części; Zbuduj → Folder zrzutu pakuje je z powrotem.</string>
     <string name="extract_which_parts">Części do zapisania</string>
     <string name="extract_base">Gra podstawowa</string>
     <string name="extract_updates">Aktualizacje</string>
@@ -879,7 +878,7 @@
     <string name="ui_only_to_also_play_version_1">Trzyma też grę podstawową (wersję 1.0) w .nup, żeby grać też w 1.0. Zajmuje mniej więcej drugi rozmiar gry; Porządki pokazują takie pliki i mogą ją usunąć.</string>
     <string name="ui_delete_inputs_when_done">Usuń pliki wejściowe po zakończeniu</string>
     <string name="ui_removes_the_nsp_nsz_xci_files">Usuwa pliki NSP/NSZ/XCI, gdy skończy</string>
-    <string name="ui_add_1_s_games_to_the">Dodaj gry do kolejki (%1$s)</string>
+    <string name="ui_add_1_s_games_to_the">Zbuduj do kolejki (%1$s)</string>
     <string name="ui_add_to_the_queue">Dodaj do kolejki</string>
     <string name="ui_dump_folder">Folder zrzutu</string>
     <string name="ui_switch_2_for_banana_native">Switch 2 · dla Banana Native</string>
@@ -904,7 +903,7 @@
     <string name="msg_checking">Sprawdzanie…</string>
     <string name="msg_couldn_t_read_it_1_s">Nie udało się odczytać: %1$s</string>
     <string name="msg_compressing_was_stopped_partway_this_continues">Kompresja została przerwana — to ją dokończy</string>
-    <string name="msg_this_nup_wasn_t_finished_being">Ten .nup nie został dokończony — najpierw dokończ go w Dodaj gry → Folder zrzutu</string>
+    <string name="msg_this_nup_wasn_t_finished_being">Ten .nup nie został dokończony — najpierw dokończ go w Zbuduj → Folder zrzutu</string>
     <string name="msg_already_compressed">Już skompresowany</string>
     <string name="msg_1_s_saves_2_s_3">%1$s · zaoszczędzi ~%2$s (%3$s %%)</string>
     <string name="msg_1_s_only_2_s_3">%1$s · tylko ~%2$s (%3$s %%) — zaznacz, by i tak skompresować</string>
@@ -1015,7 +1014,7 @@
     <string name="m_e_step1">Krok 1: dotknij powyżej swojej aplikacji Eden</string>
     <string name="m_e_nothing">Nie znaleziono nic zainstalowanego w Edenie — zobacz log poniżej</string>
     <string name="m_e_step2">Krok 2: wybierz folder docelowy</string>
-    <string name="m_e_allfiles">Włącz dostęp do wszystkich plików (Przepakuj → Dodaj gry)</string>
+    <string name="m_e_allfiles">Włącz dostęp do wszystkich plików (Przepakuj → Zbuduj)</string>
     <string name="m_e_pick_base">Wybierz plik gry podstawowej</string>
     <string name="m_e_tick">Zaznacz, co wyeksportować</string>
     <string name="m_e_missing_ncas">Brakuje %1$s jej plików w NAND Edena — zainstaluj ją ponownie w Edenie</string>
@@ -1458,8 +1457,21 @@
     <string name="jobwork_unpack_only_dlc">Tylko DLC: dodaj też plik gry, DLC jest rozpakowywane razem z nią.</string>
     <string name="tools_games_a_folder">Folder (rozpakuj)</string>
     <string name="extract_merged">Z aktualizacją</string>
-    <string name="extract_merged_note">Wł.: gra tak, jak działa — exefs/ i romfs/ najnowszej aktualizacji w jednym folderze, dla narzędzi, które chcą gry z łatką. Wył.: base/ updates/ dlc/ osobno, co Dodaj gry › Folder zrzutu pakuje z powrotem.</string>
+    <string name="extract_merged_note">Wł.: gra tak, jak działa — exefs/ i romfs/ najnowszej aktualizacji w jednym folderze, dla narzędzi, które chcą gry z łatką. Wył.: base/ updates/ dlc/ osobno, co Zbuduj › Folder zrzutu pakuje z powrotem.</string>
     <string name="extract_game">Gra</string>
     <string name="tools_games_folder_note">Pliki jednej gry (podstawa, aktualizacja, DLC) są rozpakowywane razem do jednego folderu, więc wybierz je wszystkie. Wymaga prod.keys i wolnego miejsca na mniej więcej dwa razy rozmiar gry w trakcie pracy.</string>
     <string name="work_unpack_skipped">%1$s: %2$s — pominięto. Rozpakuj pliki gry razem: podstawę, aktualizację i DLC.</string>
+    <string name="files_eden_title">Aktualizacje i DLC zainstalowane w Eden</string>
+    <string name="files_eden_read">Stuknij swoją aplikację Eden, aby zobaczyć, co jest tam zainstalowane; zaznacz aktualizację lub DLC, a trafi do środka jak plik.</string>
+    <string name="files_eden_none_installed">Eden nie ma zainstalowanych aktualizacji ani DLC.</string>
+    <string name="files_eden_pick_game">%1$d aktualizacji i DLC w Eden. Dodaj plik gry powyżej, a pojawią się te dla tej gry.</string>
+    <string name="files_eden_none_for_game">Eden nie ma aktualizacji ani DLC tej gry.</string>
+    <string name="files_eden_incomplete">Nie wszystko jest w Eden; nie da się użyć.</string>
+    <string name="files_eden_no_key">Jej klucz tytułu jest nieznany; dodaj swój title.keys w Ustawienia › Klucze tytułów.</string>
+    <string name="files_eden_covered">plik powyżej jest równie nowy, użyty zamiast niej</string>
+    <string name="files_eden_needs_base">Aktualizacja lub DLC z Eden trafia do środka razem z plikiem podstawy gry: dodaj go powyżej.</string>
+    <string name="work_taking_out_of_eden">Wyciąganie z Eden: %1$s %2$s…</string>
+    <string name="work_eden_copy_left">Eden nadal ma swoją kopię tego, co wyciągnięto; Porządki mogą zwolnić to miejsce.</string>
+    <string name="repack_eden_installs_sub">Zapisz aktualizacje i DLC jako pliki, zwolnij miejsce w Eden</string>
+    <string name="eden_installs_nup_note">Plik .nup lub .nsz jednej gry z plikiem podstawy: Zbuduj › Pliki, gdzie można zaznaczyć aktualizacje i DLC z Eden. Wszystkie gry z plikiem podstawy naraz:</string>
 </resources>

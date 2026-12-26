@@ -53,10 +53,9 @@ bite, peel and all.)
 1. **Install** `Kumquat.apk` from the [latest release](../../releases) (Android 8.0+, arm64).
 2. **Set up** on first start: your `prod.keys`, **All files access**, and your games folders. Only play Switch 2 games? You can
    skip `prod.keys`: they're needed only for Switch 1 game files (NSP, NSZ, XCI, XCZ).
-3. **Open Repack → Add games** and pick where your game is:
-   - NSP / NSZ / XCI files → **Files**;
-   - a dump folder (e.g. a Switch 2 dump) → **Dump folder**;
-   - updates / DLC installed in **Eden** → **From Eden**.
+3. **Open Repack → Build** and pick where your game is:
+   - NSP / NSZ / XCI files → **Files** (updates and DLC installed in **Eden** can be ticked in there);
+   - a dump folder (e.g. a Switch 2 dump) → **Dump folder**.
 4. **Check the popup**: it says which games the native ports can play, and makes the others `.nsz` for Eden.
 5. **Let it build** in the **Queue** tab; you can leave the app meanwhile. Then add the file in Peanuts Native, Banana Native or Eden and play.
 
@@ -76,7 +75,8 @@ Kumquat checks this for you. Playing a game in both? Make both, or convert later
 |---|---|
 | **Queue** | Your jobs, one after another, with progress and time left. Can be paused. Finished ones move to **Repacks** and **Clean up** (everything deleted, and why), searchable and kept after closing the app. |
 | **Library** | Every game you have, once, with all its files, 🥜 / 🍌 badges for whether Peanuts Native / Banana Native (or a fork) can play it, and offers when an update or DLC for it is in your folders. Tap a game for what's inside (DLC by name) and its history. **Indexed** means updates go in without the base file. **Check** tells whether a `.nup` is intact; **Repair** fetches just the damaged files from another of your devices. **Build all** queues every game that has no `.nup` yet. Games without artwork (Switch 2 dumps, mostly) can get one, looked up online or picked by you, and saved into the `.nup`. |
-| **Add games** | One page, three sources. **Files**: NSP / NSZ / XCI / XCZ files into one `.nup`, one `.nsz`, or both. **Dump folder**: a dump (e.g. Switch 2) into a `.nup`, freeing space as it packs. **From Eden**: updates and DLC out of Eden — with the game's base file one `.nup` or one `.nsz`, or on their own as `.nsz` / `.nsp` files; can free Eden's copy afterwards. |
+| **Build** | **Files**: NSP / NSZ / XCI / XCZ files into one `.nup`, one `.nsz`, or both; updates and DLC installed in Eden can be ticked in. **Dump folder**: a dump (e.g. Switch 2) into a `.nup`, freeing space as it packs. |
+| **Eden installs** | Updates and DLC installed in Eden saved as `.nsz` / `.nsp` files, or every game with a base file in your folders built at once; can free Eden's copy afterwards. |
 | **Convert files** | Changes a file's format, several files at once: a `.nup` into an `.nsz` for Eden or back out into a folder (e.g. for mods; pick base, updates and DLC, any of them), a game file into a `.nup`, or compressed / uncompressed (`.nsp` ⇄ `.nsz`, `.xci` ⇄ `.xcz`). |
 | **Edit** | Add or remove updates and DLC in a `.nup` or `.nsz`, or swap the update for a newer or older one. No base file needed when the update installed is indexed. |
 | **Compress** | Shrinks an uncompressed `.nup` in place, e.g. one your native port imported. |

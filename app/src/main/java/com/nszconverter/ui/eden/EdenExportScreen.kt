@@ -62,7 +62,7 @@ fun EdenExportScreen(
     padding: PaddingValues,
     onBack: () -> Unit = {},
     viewModel: EdenExportViewModel = hiltViewModel(),
-    /** Shown first on the page, with "Add games" as its title: the source tabs of [com.nszconverter.ui.repack.AddGamesScreen]. */
+    /** Shown first on the page, with "Build" as its title: the source tabs of [com.nszconverter.ui.repack.AddGamesScreen]. */
     header: (@Composable () -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -147,7 +147,6 @@ fun EdenExportScreen(
                     steps = listOf(
                         stringResource(R.string.eden_tap_your_eden_app_below_and),
                         stringResource(R.string.eden_pick_a_folder_to_save_to),
-                        stringResource(R.string.eden_for_one_nup_also_pick_the),
                     ),
                     tips = listOf(
                         stringResource(R.string.eden_works_with_any_eden_build_stable),
@@ -240,8 +239,9 @@ fun EdenExportScreen(
                         Text(stringResource(R.string.eden_save_as), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 4.dp)) {
                             val mode = if (state.asNup) 2 else if (state.compress) 0 else 1
-                            listOf(com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_one_nup), ".nsz", ".nsp").forEachIndexed { i, label ->
-                                val m = listOf(2, 0, 1)[i]
+                            // one .nup with the base file: Build › Files (see the note below)
+                            listOf(".nsz", ".nsp").forEachIndexed { i, label ->
+                                val m = listOf(0, 1)[i]
                                 val on = mode == m
                                 val click = { viewModel.setAsNup(m == 2); if (m != 2) viewModel.setCompress(m == 0) }
                                 if (on) Button(onClick = click, enabled = !state.busy) { Text(label) }
@@ -267,6 +267,10 @@ fun EdenExportScreen(
                             }
                             Text(if (state.combine) stringResource(R.string.eden_a_game_s_update_and_all) else stringResource(R.string.eden_a_separate_file_for_the_update),
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.eden_installs_nup_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary, modifier = Modifier.padding(top = 4.dp))
+                            if (state.titles.isNotEmpty() && state.allFiles) OutlinedButton(onClick = { viewModel.queueAllGames() }, enabled = !state.busy && !state.finding) {
+                                Text(if (state.finding) stringResource(R.string.eden_looking_for_base_files) else stringResource(R.string.eden_queue_all_games_with_a_base))
+                            }
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
                                 Column(Modifier.weight(1f)) {
                                     Text(stringResource(R.string.eden_remove_from_eden_as_it_goes), style = MaterialTheme.typography.bodyMedium)

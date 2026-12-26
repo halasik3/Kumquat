@@ -31,7 +31,7 @@ object RepackOps {
         if (!r.optBoolean("ok")) error(r.optString("error"))
         TaskQueue.log("✓ ${dest.absolutePath} · ${r.optInt("files")} files written" + (if (r.optInt("skipped") > 0) ", ${r.optInt("skipped")} already there" else "") +
             " · ${human(r.optLong("bytes"))}")
-        if (!merged) TaskQueue.log("Packs back into a .nup with Repack → Add games → Dump folder.")
+        if (!merged) TaskQueue.log("Packs back into a .nup with Repack → Build → Dump folder.")
     }
 
     /**

@@ -21,6 +21,9 @@ The in-app updater only offers published version releases.
   (base, update, DLC); it needs prod.keys and free space for about twice the game while it works.
 - Unpacking into a folder has an **Update applied** switch: the game as it plays, the newest update's exefs/ and romfs/ in one
   folder, for tools such as recomps that want the patched game.
+- **Add games** is now called **Build**, as on a game's page in the Library. Its Files tab lists the updates and DLC installed in
+  Eden for the game you add, to tick in; **From Eden** became its own tool, Repack › **Eden installs**, for saving them as files,
+  building every game at once and freeing Eden's space.
 - Transfers in Devices say **Sending to** or **Receiving from** the other device, instead of an arrow.
 - A game whose update differs from its native player's version now says which update file to look for when none is in your folders.
 

@@ -40,7 +40,7 @@
     <!-- where: Queue tab -->
     <string name="home_empty">The queue is empty</string>
     <!-- where: Queue tab -->
-    <string name="home_empty_hint">Start a job in Repack — Add games, Edit… — and it runs here, one after another.</string>
+    <string name="home_empty_hint">Start a job in Repack — Build, Edit… — and it runs here, one after another.</string>
 
     <!-- Job status -->
 
@@ -324,7 +324,7 @@
     <!-- where: Settings -->
     <string name="settings_fonts_fredoka_and_nunito_sil_open">Fonts: Fredoka and Nunito (SIL Open Font License 1.1).</string>
     <!-- where: Settings → Other folders to search -->
-    <string name="settings_searched_for_base_games_updates_and">Searched for base games, updates and DLC, besides your Switch 1 / Switch 2 folders: by Add games, Edit, Queue all games and Clean up.</string>
+    <string name="settings_searched_for_base_games_updates_and">Searched for base games, updates and DLC, besides your Switch 1 / Switch 2 folders: by Build, Edit, Queue all games and Clean up.</string>
     <!-- where: Settings → Other folders to search · button, keep it short -->
     <string name="settings_add_folder">Add folder</string>
     <!-- where: Settings → Other folders to search -->
@@ -496,11 +496,11 @@
     <!-- where: Repack tab -->
     <string name="repack_which_peanuts_native_and_banana_native">which Peanuts Native and Banana Native play directly.</string>
     <!-- where: Repack tab -->
-    <string name="repack_updates_dlc_installed_in_eden_eden">Updates / DLC installed in Eden: Add games → From Eden.</string>
+    <string name="repack_updates_dlc_installed_in_eden_eden">Updates / DLC installed in Eden: tick them in Build → Files, or save them as files in Eden installs.</string>
     <!-- where: Repack tab -->
-    <string name="repack_switch_1_game_files_nsp_nsz">Game files (NSP / NSZ / XCI): Add games → Files.</string>
+    <string name="repack_switch_1_game_files_nsp_nsz">Game files (NSP / NSZ / XCI): Build → Files.</string>
     <!-- where: Repack tab -->
-    <string name="repack_a_switch_2_dump_folder_dump">A dump folder (e.g. a Switch 2 dump): Add games → Dump folder.</string>
+    <string name="repack_a_switch_2_dump_folder_dump">A dump folder (e.g. a Switch 2 dump): Build → Dump folder.</string>
     <!-- where: Repack tab -->
     <string name="repack_an_uncompressed_nup_compress">An uncompressed .nup: Compress.</string>
     <!-- where: Repack tab -->
@@ -518,15 +518,13 @@
     <!-- where: Repack tab -->
     <!-- where: Repack tab -->
     <!-- where: Repack tab -->
-    <string name="repack_add_games">Add games</string>
+    <string name="repack_add_games">Build</string>
     <!-- where: Repack tab · tile subtitle -->
-    <string name="repack_add_games_sub">Files, dump folders, Eden</string>
-    <!-- where: Repack → Add games · tab, keep it short -->
+    <string name="repack_add_games_sub">Game files and dump folders, with updates and DLC from Eden</string>
+    <!-- where: Repack → Build · tab, keep it short -->
     <string name="add_tab_files">Files</string>
-    <!-- where: Repack → Add games · tab, keep it short -->
+    <!-- where: Repack → Build · tab, keep it short -->
     <string name="add_tab_folder">Dump folder</string>
-    <!-- where: Repack → Add games · tab, keep it short -->
-    <string name="add_tab_eden">From Eden</string>
     <!-- where: Repack tab -->
     <string name="repack_convert_files">Convert files</string>
     <!-- where: Repack tab -->
@@ -598,7 +596,7 @@
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
     <string name="tools_turns_a_game_s_nsp_nsz">Turns a game\'s NSP / NSZ / XCI / XCZ files — base, update and DLC — into one compressed .nup.</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
-    <string name="tools_add_the_base_game_and_its">Add the base game and its update and DLC files (the ones exported from Eden work too). Several games at once are fine — they\'re sorted by game.</string>
+    <string name="tools_add_the_base_game_and_its">Add the base game and its update and DLC files, or tick the ones installed in Eden below. Several games at once are fine — they\'re sorted by game.</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
     <string name="tools_check_the_list_the_update_version">Check the list: the update version you want for each game.</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
@@ -678,7 +676,7 @@
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
     <string name="tools_check_the_output_folder_your_switch">Check the output folder (your Switch 1 games folder by default) and tap Add to the queue.</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
-    <string name="tools_several_files_of_one_game_base">Several files of one game (base, update, DLC) into one .nup or .nsz? Use Add games → Files instead.</string>
+    <string name="tools_several_files_of_one_game_base">Several files of one game (base, update, DLC) into one .nup or .nsz? Use Build → Files instead.</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
     <string name="tools_the_nsz_made_from_a_nup">The .nsz made from a .nup is the updated game as one title: don\'t install another update for it in Eden — make a new .nsz from a newer .nup.</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
@@ -706,7 +704,7 @@
     <!-- where: Repack → Convert files · under that switch, and the job's error -->
     <string name="work_orig_base_no_gaps">%1$s: this phone has no saved bytes of the base game (they\'re saved when Kumquat builds from the base file), so it can\'t be rebuilt exactly.</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
-    <string name="tools_its_files_uncompressed_in_base_updates">Its files, uncompressed, in base/ updates/ dlc/ — e.g. for mods. Needs free space for the parts you pick; Add games → Dump folder packs it back.</string>
+    <string name="tools_its_files_uncompressed_in_base_updates">Its files, uncompressed, in base/ updates/ dlc/ — e.g. for mods. Needs free space for the parts you pick; Build → Dump folder packs it back.</string>
     <!-- where: Repack → Convert files, a .nup to a folder -->
     <string name="extract_which_parts">Parts to write</string>
     <!-- where: Repack → Convert files, a .nup to a folder · chip -->
@@ -1826,7 +1824,7 @@
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
     <string name="msg_compressing_was_stopped_partway_this_continues">Compressing was stopped partway — this continues it</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
-    <string name="msg_this_nup_wasn_t_finished_being">This .nup wasn\'t finished being built — finish it in Add games → Dump folder first</string>
+    <string name="msg_this_nup_wasn_t_finished_being">This .nup wasn\'t finished being built — finish it in Build → Dump folder first</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress -->
     <string name="msg_already_compressed">Already compressed</string>
     <!-- where: Repack tools: Game files, Edit, Dump folder, Convert files, Compress · %1$s = from the code: what · %2$s = a size, e.g. 3.1 GB · %3$s = from the code: pct -->
@@ -2050,7 +2048,7 @@
     <!-- where: Repack → Eden installs -->
     <string name="m_e_step2">Step 2: choose an output folder</string>
     <!-- where: Repack → Eden installs -->
-    <string name="m_e_allfiles">Turn on All files access (Repack → Add games)</string>
+    <string name="m_e_allfiles">Turn on All files access (Repack → Build)</string>
     <!-- where: Repack → Eden installs -->
     <string name="m_e_pick_base">Pick the base game file</string>
     <!-- where: Repack → Eden installs -->
@@ -2577,11 +2575,29 @@
     <!-- where: Repack → Convert files · switch, when unpacking into a folder -->
     <string name="extract_merged">Update applied</string>
     <!-- where: Repack → Convert files · under the switch above -->
-    <string name="extract_merged_note">On: the game as it plays, the newest update\'s exefs/ and romfs/ in one folder, for tools that want the patched game. Off: base/ updates/ dlc/ kept apart, which Add games › Dump folder packs back.</string>
+    <string name="extract_merged_note">On: the game as it plays, the newest update\'s exefs/ and romfs/ in one folder, for tools that want the patched game. Off: base/ updates/ dlc/ kept apart, which Build › Dump folder packs back.</string>
     <!-- where: Repack → Convert files · part chip with Update applied on -->
     <string name="extract_game">Game</string>
     <!-- where: Repack → Convert files · when game files go to a folder -->
     <string name="tools_games_folder_note">A game\'s files (base, update, DLC) are unpacked together into one folder, so pick them all. Needs prod.keys, and free space for about twice the game while it works.</string>
     <!-- where: Queue → log · %1$s = a file name · %2$s = what's in it, e.g. "only DLC" -->
     <string name="work_unpack_skipped">%1$s: %2$s — skipped. Unpack a game\'s files together: base, update and DLC.</string>
+    <!-- where: Repack → Build → Files · heading of the Eden part -->
+    <string name="files_eden_title">Updates and DLC installed in Eden</string>
+    <string name="files_eden_read">Tap your Eden app to list what\'s installed there; tick an update or DLC and it goes in like a file.</string>
+    <string name="files_eden_none_installed">Eden has no updates or DLC installed.</string>
+    <!-- %1$d = a number -->
+    <string name="files_eden_pick_game">%1$d updates and DLC in Eden. Add the game\'s file above and this game\'s show here.</string>
+    <string name="files_eden_none_for_game">Eden has no update or DLC of this game.</string>
+    <string name="files_eden_incomplete">Not all of it is in Eden; can\'t be used.</string>
+    <string name="files_eden_no_key">Its title key isn\'t known; add your title.keys in Settings › Title keys.</string>
+    <string name="files_eden_covered">a file above is as new, used instead</string>
+    <string name="files_eden_needs_base">An update or DLC from Eden goes in with the game\'s base file: add it above.</string>
+    <!-- where: Queue → log · %1$s = Update / DLC · %2$s = a version -->
+    <string name="work_taking_out_of_eden">Taking %1$s %2$s out of Eden…</string>
+    <string name="work_eden_copy_left">Eden still has its copy of what was taken out; Clean up can free that space.</string>
+    <!-- where: Repack → tile -->
+    <string name="repack_eden_installs_sub">Save updates and DLC as files, free Eden\'s space</string>
+    <!-- where: Repack → Eden installs · under the file choices -->
+    <string name="eden_installs_nup_note">A .nup or .nsz of one game with its base file: Build › Files, where Eden\'s updates and DLC can be ticked in. Every game with a base file at once:</string>
 </resources>

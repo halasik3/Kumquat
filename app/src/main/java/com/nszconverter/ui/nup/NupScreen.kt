@@ -77,7 +77,7 @@ import java.io.File
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: NupViewModel = hiltViewModel(),
-              /** Shown first on the page, with "Add games" as its title: the source tabs of [com.nszconverter.ui.repack.AddGamesScreen]. */
+              /** Shown first on the page, with "Build" as its title: the source tabs of [com.nszconverter.ui.repack.AddGamesScreen]. */
               header: (@Composable () -> Unit)? = null) {
     val st by vm.state.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
@@ -247,6 +247,12 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                     }
                     if (st.gameTitles.isNotEmpty() && st.allFiles) com.nszconverter.ui.components.FoundFiles(vm.gameSuggestions(st), st.finding, vm.finderFolders(), !st.busy,
                         vm::addGameFound, { vm.addFinderFolder(it, NupTool.GAME) }, { vm.findFor(NupTool.GAME) })
+                    // updates and DLC installed in Eden: ticked in like files (reading Eden once per run)
+                    com.nszconverter.ui.eden.EdenInFiles(
+                        appId = st.gameTitles.firstOrNull { it.kind == 0 }?.appId ?: st.gameTitles.map { it.appId }.distinct().singleOrNull(),
+                        picked = st.gameEden.map { it.file }.toSet(), inFiles = st.gameTitles, enabled = !st.busy, onToggle = vm::toggleEden)
+                    if (st.gameEden.isNotEmpty() && vm.gameGroups(st).none { g -> g.any { it.file.startsWith(com.nszconverter.ui.eden.EDEN_PREFIX) } })
+                        Text(stringResource(R.string.files_eden_needs_base), style = MaterialTheme.typography.bodySmall, color = amber)
                     if (st.gameTitles.isNotEmpty()) vm.peanutsWarning(st)?.let { w -> VersionWarning(w) }
                     val groups = vm.gameGroups(st)
                     if (groups.isNotEmpty()) {

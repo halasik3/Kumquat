@@ -131,7 +131,8 @@ data class EdenUiState(
     val compress: Boolean = true,
     val phase: String = "",
     /** One .nup: the base game file + the selected update/DLC, everything inside (for Peanuts Native). */
-    val asNup: Boolean = true,
+    /** One .nup with the base file: now Build › Files (Eden's updates and DLC ticked in there); this page saves them as files. */
+    val asNup: Boolean = false,
     val baseFile: String? = null,
     val baseTitles: List<GameTitle> = emptyList(),
     val allFiles: Boolean = true,

@@ -114,6 +114,7 @@ fun RepackScreen(padding: PaddingValues, open: (String) -> Unit) {
             item { GridTile(stringResource(R.string.repack_convert_files), stringResource(R.string.repack_nup_nsz_and_more), Icons.Outlined.SwapHoriz, red) { open(RepackRoutes.TO_EDEN) } }
             item { GridTile(stringResource(R.string.repack_edit), stringResource(R.string.repack_updates_and_dlc), Icons.Outlined.Layers, blue) { open(RepackRoutes.EDIT) } }
             item { GridTile(stringResource(R.string.repack_compress), stringResource(R.string.repack_shrink_a_nup), Icons.Outlined.Compress, amber) { open(RepackRoutes.COMPRESS) } }
+            item { GridTile(stringResource(R.string.eden_eden_installs), stringResource(R.string.repack_eden_installs_sub), Icons.Outlined.Inventory2, blue) { open(RepackRoutes.EDEN) } }
         }
     }
 }

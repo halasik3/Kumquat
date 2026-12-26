@@ -17,7 +17,7 @@
     <string name="nav_library">Библиотека</string>
     <string name="nav_cleanup">Очистка</string>
     <string name="home_empty">Очередь пуста</string>
-    <string name="home_empty_hint">Запустите задачу в «Перепаковке» — Добавить игры, Изменение… — и она выполнится здесь, одна за другой.</string>
+    <string name="home_empty_hint">Запустите задачу в «Перепаковке» — Собрать, Изменение… — и она выполнится здесь, одна за другой.</string>
     <string name="output_pick_folder">Выбрать папку назначения</string>
     <string name="output_free_space">Свободно: %1$s</string>
     <string name="output_estimated_size">Примерный размер: %1$s</string>
@@ -242,19 +242,18 @@
     <string name="repack_which_one_do_i_need">Что мне нужно?</string>
     <string name="repack_repack_turns_your_games_into_other">Перепаковка превращает игры в другие форматы. Один .nup = вся игра (база + обновление + DLC) в одном сжатом файле,</string>
     <string name="repack_which_peanuts_native_and_banana_native">который Peanuts Native и Banana Native запускают напрямую.</string>
-    <string name="repack_updates_dlc_installed_in_eden_eden">Обновления / DLC, установленные в Eden: Добавить игры → Из Eden.</string>
-    <string name="repack_switch_1_game_files_nsp_nsz">Файлы игр (NSP / NSZ / XCI): Добавить игры → Файлы.</string>
-    <string name="repack_a_switch_2_dump_folder_dump">Папка дампа (например, дамп Switch 2): Добавить игры → Папка дампа.</string>
+    <string name="repack_updates_dlc_installed_in_eden_eden">Обновления / DLC, установленные в Eden: отметьте их в Собрать → Файлы или сохраните как файлы в Установки Eden.</string>
+    <string name="repack_switch_1_game_files_nsp_nsz">Файлы игр (NSP / NSZ / XCI): Собрать → Файлы.</string>
+    <string name="repack_a_switch_2_dump_folder_dump">Папка дампа (например, дамп Switch 2): Собрать → Папка дампа.</string>
     <string name="repack_an_uncompressed_nup_compress">Несжатый .nup: Сжатие.</string>
     <string name="repack_a_nup_that_needs_another_update">.nup, которому нужно другое обновление или DLC: Изменение.</string>
     <string name="repack_a_switch_2_nup_that_needs">.nup для Switch 2, которому нужно новое обновление: сдампите только его, затем Изменение → Добавить папку дампа.</string>
     <string name="repack_a_nup_for_eden_a_nup">.nup для Eden, файлы .nup в папке (например, для модов) или .nsp ⇄ .nsz: Конвертация файлов.</string>
     <string name="repack_every_tool_adds_its_work_to">Каждый инструмент добавляет работу во вкладку Очередь: поставьте несколько игр и оставьте работать.</string>
-    <string name="repack_add_games">Добавить игры</string>
-    <string name="repack_add_games_sub">Файлы, папки дампов, Eden</string>
+    <string name="repack_add_games">Собрать</string>
+    <string name="repack_add_games_sub">Файлы игр и папки дампов, с обновлениями и DLC из Eden</string>
     <string name="add_tab_files">Файлы</string>
     <string name="add_tab_folder">Папка дампа</string>
-    <string name="add_tab_eden">Из Eden</string>
     <string name="repack_convert_files">Конвертация файлов</string>
     <string name="repack_nup_nsz_and_more">.nup ⇄ .nsz и другое</string>
     <string name="repack_edit">Изменение</string>
@@ -289,7 +288,7 @@
     <string name="tools_prod_keys_isn_t_set_up">prod.keys не настроен — добавьте его в Настройках (нужен для файлов игр).</string>
     <string name="tools_how_to_use">Как пользоваться</string>
     <string name="tools_turns_a_game_s_nsp_nsz">Превращает файлы игры NSP / NSZ / XCI / XCZ — базу, обновление и DLC — в один сжатый .nup.</string>
-    <string name="tools_add_the_base_game_and_its">Добавьте базовую игру и её файлы обновления и DLC (экспортированные из Eden тоже подходят). Можно несколько игр сразу — они сортируются по играм.</string>
+    <string name="tools_add_the_base_game_and_its">Добавьте основу игры и её файлы обновлений и DLC или отметьте ниже установленные в Eden. Можно несколько игр сразу — они сортируются по играм.</string>
     <string name="tools_check_the_list_the_update_version">Проверьте список: нужную версию обновления для каждой игры.</string>
     <string name="tools_add_to_the_queue_each_game">Добавьте в очередь: каждая игра станет отдельной задачей во вкладке Очередь и выполнится в фоне.</string>
     <string name="tools_the_update_already_contains_the_full">Обновление уже содержит полные данные игры, поэтому по умолчанию собственные файлы базовой игры в .nup не попадают — он меньше и запускает обновлённую игру.</string>
@@ -329,7 +328,7 @@
     <string name="tools_a_nup_one_nsz_for_eden">.nup → один .nsz для Eden: игра со встроенным обновлением, DLC внутри.</string>
     <string name="tools_a_game_s_nsp_nsz_xci">.nsp / .nsz / .xci / .xcz игры → .nup для Peanuts Native / Banana Native (Создать .nup) или сжатие / распаковка: .nsp ⇄ .nsz, .xci ⇄ .xcz.</string>
     <string name="tools_check_the_output_folder_your_switch">Проверьте папку вывода (по умолчанию — папку игр Switch 1) и нажмите Добавить в очередь.</string>
-    <string name="tools_several_files_of_one_game_base">Несколько файлов одной игры (база, обновление, DLC) в один .nup или .nsz? Используйте Добавить игры → Файлы.</string>
+    <string name="tools_several_files_of_one_game_base">Несколько файлов одной игры (база, обновление, DLC) в один .nup или .nsz? Используйте Собрать → Файлы.</string>
     <string name="tools_the_nsz_made_from_a_nup">.nsz, созданный из .nup, — это обновлённая игра как единый тайтл: не ставьте для неё другое обновление в Eden — создайте новый .nsz из более нового .nup.</string>
     <string name="tools_needs_free_space_about_the_size">Нужно свободное место примерно размером с каждый новый файл.</string>
     <string name="tools_nup_files_become">Файлы .nup превращаются в:</string>
@@ -343,7 +342,7 @@
     <string name="tools_nsz_orig_base_note">Вместо игры с обновлением: оригинальная базовая игра (версия 1.0), восстановленная точно, чтобы в Eden поверх неё можно было поставить файл обновления. Только для .nup, где сохранён базовый пакет, сделанного на этом телефоне. В Eden ещё не проверено.</string>
     <string name="work_orig_base_no_base">В %1$s нет базового пакета: оригинальную базу из него не восстановить.</string>
     <string name="work_orig_base_no_gaps">%1$s: на этом телефоне нет сохранённых байтов базовой игры (они сохраняются, когда Kumquat собирает из базового файла), поэтому точно восстановить её нельзя.</string>
-    <string name="tools_its_files_uncompressed_in_base_updates">Его файлы, без сжатия, в base/ updates/ dlc/ — например, для модов. Нужно свободное место для выбранных частей; Добавить игры → Папка дампа упакует обратно.</string>
+    <string name="tools_its_files_uncompressed_in_base_updates">Его файлы, без сжатия, в base/ updates/ dlc/ — например, для модов. Нужно свободное место для выбранных частей; Собрать → Папка дампа упакует обратно.</string>
     <string name="extract_which_parts">Что записать</string>
     <string name="extract_base">Базовая игра</string>
     <string name="extract_updates">Обновления</string>
@@ -886,7 +885,7 @@
     <string name="ui_only_to_also_play_version_1">Также хранит базовую игру (версию 1.0) в .nup, чтобы можно было играть и в 1.0. Занимает примерно ещё один размер игры; «Очистка» показывает такие файлы и может её удалить.</string>
     <string name="ui_delete_inputs_when_done">Удалить исходники по завершении</string>
     <string name="ui_removes_the_nsp_nsz_xci_files">Удаляет файлы NSP/NSZ/XCI, когда всё готово</string>
-    <string name="ui_add_1_s_games_to_the">Добавить игры в очередь (%1$s)</string>
+    <string name="ui_add_1_s_games_to_the">Собрать в очередь (%1$s)</string>
     <string name="ui_add_to_the_queue">Добавить в очередь</string>
     <string name="ui_dump_folder">Папка дампа</string>
     <string name="ui_switch_2_for_banana_native">Switch 2 · для Banana Native</string>
@@ -911,7 +910,7 @@
     <string name="msg_checking">Проверка…</string>
     <string name="msg_couldn_t_read_it_1_s">Не удалось прочитать: %1$s</string>
     <string name="msg_compressing_was_stopped_partway_this_continues">Сжатие было прервано — это продолжит его</string>
-    <string name="msg_this_nup_wasn_t_finished_being">Этот .nup не был доделан — сначала завершите его в Добавить игры → Папка дампа</string>
+    <string name="msg_this_nup_wasn_t_finished_being">Этот .nup не был доделан — сначала завершите его в Собрать → Папка дампа</string>
     <string name="msg_already_compressed">Уже сжат</string>
     <string name="msg_1_s_saves_2_s_3">%1$s · сэкономит ~%2$s (%3$s %%)</string>
     <string name="msg_1_s_only_2_s_3">%1$s · лишь ~%2$s (%3$s %%) — отметьте, чтобы всё равно сжать</string>
@@ -1022,7 +1021,7 @@
     <string name="m_e_step1">Шаг 1: нажмите на своё приложение Eden выше</string>
     <string name="m_e_nothing">В Eden ничего установленного не найдено — см. журнал ниже</string>
     <string name="m_e_step2">Шаг 2: выберите папку вывода</string>
-    <string name="m_e_allfiles">Включите доступ ко всем файлам (Перепаковка → Добавить игры)</string>
+    <string name="m_e_allfiles">Включите доступ ко всем файлам (Перепаковка → Собрать)</string>
     <string name="m_e_pick_base">Выберите файл базовой игры</string>
     <string name="m_e_tick">Отметьте, что экспортировать</string>
     <string name="m_e_missing_ncas">В NAND Eden не хватает %1$s его файлов — переустановите его в Eden</string>
@@ -1465,8 +1464,21 @@
     <string name="jobwork_unpack_only_dlc">Только DLC: добавьте и файл игры, DLC распаковывается вместе с ней.</string>
     <string name="tools_games_a_folder">Папка (распаковать)</string>
     <string name="extract_merged">С обновлением</string>
-    <string name="extract_merged_note">Вкл.: игра как она запускается — exefs/ и romfs/ последнего обновления в одной папке, для инструментов, которым нужна игра с патчем. Выкл.: base/ updates/ dlc/ раздельно, их Добавить игры › Папка дампа упакует обратно.</string>
+    <string name="extract_merged_note">Вкл.: игра как она запускается — exefs/ и romfs/ последнего обновления в одной папке, для инструментов, которым нужна игра с патчем. Выкл.: base/ updates/ dlc/ раздельно, их Собрать › Папка дампа упакует обратно.</string>
     <string name="extract_game">Игра</string>
     <string name="tools_games_folder_note">Файлы одной игры (основа, обновление, DLC) распаковываются вместе в одну папку, поэтому выберите их все. Нужны prod.keys и свободное место примерно на два размера игры во время работы.</string>
     <string name="work_unpack_skipped">%1$s: %2$s — пропущено. Распаковывайте файлы игры вместе: основу, обновление и DLC.</string>
+    <string name="files_eden_title">Обновления и DLC, установленные в Eden</string>
+    <string name="files_eden_read">Нажмите на своё приложение Eden, чтобы увидеть установленное; отметьте обновление или DLC — и оно войдёт как файл.</string>
+    <string name="files_eden_none_installed">В Eden не установлено обновлений и DLC.</string>
+    <string name="files_eden_pick_game">%1$d обновлений и DLC в Eden. Добавьте файл игры выше — и здесь появятся её.</string>
+    <string name="files_eden_none_for_game">В Eden нет обновлений и DLC этой игры.</string>
+    <string name="files_eden_incomplete">В Eden есть не всё; использовать нельзя.</string>
+    <string name="files_eden_no_key">Ключ тайтла неизвестен; добавьте свой title.keys в Настройки › Ключи тайтлов.</string>
+    <string name="files_eden_covered">файл выше не старее, используется он</string>
+    <string name="files_eden_needs_base">Обновление или DLC из Eden входит вместе с файлом основы игры: добавьте его выше.</string>
+    <string name="work_taking_out_of_eden">Извлечение из Eden: %1$s %2$s…</string>
+    <string name="work_eden_copy_left">В Eden осталась его копия извлечённого; Очистка может освободить это место.</string>
+    <string name="repack_eden_installs_sub">Сохранить обновления и DLC как файлы, освободить место в Eden</string>
+    <string name="eden_installs_nup_note">Файл .nup или .nsz одной игры с основой: Собрать › Файлы, где можно отметить обновления и DLC из Eden. Все игры с файлом основы сразу:</string>
 </resources>

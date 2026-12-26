@@ -79,6 +79,8 @@ data class NupUiState(
     val gameOutDir: String? = null,
     /** This game's files found in Download / ROM folders: for Game files and for Edit a .nup. */
     val gameFound: List<GameTitle> = emptyList(),
+    /** Updates / DLC installed in Eden, ticked into the build (file = eden:<meta id>, taken out of Eden when the job runs). */
+    val gameEden: List<GameTitle> = emptyList(),
     val editFound: List<GameTitle> = emptyList(),
     val finding: Boolean = false,
     val keepBase: Boolean = false,
@@ -246,7 +248,10 @@ class NupViewModel @Inject constructor(
         }
     }
 
-    fun clearGame() = _state.update { it.copy(gameInputs = emptyList(), gameTitles = emptyList()) }
+    fun clearGame() = _state.update { it.copy(gameInputs = emptyList(), gameTitles = emptyList(), gameEden = emptyList()) }
+    fun toggleEden(t: GameTitle) = _state.update { s ->
+        s.copy(gameEden = if (s.gameEden.any { it.file == t.file }) s.gameEden.filter { it.file != t.file } else s.gameEden + t)
+    }
     fun pickGameOut(uri: Uri) { pathOf(uri, dir = true)?.let { p -> _state.update { it.copy(gameOutDir = p) } } ?: log("That folder can't be written as a path. Pick one on the phone storage or SD card.", Tr.s(R.string.work_that_folder_can_t_be_written)) }
     fun setKeepBase(v: Boolean) = _state.update { it.copy(keepBase = v) }
     fun setDeleteInputs(v: Boolean) = _state.update { it.copy(deleteInputs = v) }
@@ -299,8 +304,29 @@ class NupViewModel @Inject constructor(
     }
 
     /** The picked files' games: one job each (files are grouped by the game they belong to). */
-    fun gameGroups(st: NupUiState = _state.value): List<List<GameTitle>> =
-        st.gameTitles.groupBy { it.appId.lowercase() }.values.filter { g -> g.any { it.kind == 0 } || g.any { it.kind == 1 } }.toList()
+    /** One job per game: its files, plus what's ticked from Eden. A game needs its base or an update from a file (an update from Eden is read against the base). */
+    fun gameGroups(st: NupUiState = _state.value): List<List<GameTitle>> {
+        fun eden(t: GameTitle) = t.file.startsWith(com.nszconverter.ui.eden.EDEN_PREFIX)
+        val fromEden = st.gameEden.filter { e -> st.gameTitles.any { sameGame(it.appId, e.appId) } && !edenCovered(e, st.gameTitles) }
+            .map { e -> e.copy(appId = st.gameTitles.first { sameGame(it.appId, e.appId) }.appId) }
+        return (st.gameTitles + fromEden).groupBy { it.appId.lowercase() }.values
+            .filter { g -> g.any { it.kind == 0 } || g.any { it.kind == 1 && !eden(it) } }
+            .map { g ->
+                // with something from Eden: the newest of each update / DLC goes in, as From Eden did
+                if (g.none(::eden)) g else {
+                    val newestUpd = g.filter { it.kind == 1 }.maxOfOrNull { it.version }
+                    g.filter { t -> when (t.kind) {
+                        1 -> t.version == newestUpd && (eden(t) || g.none { it.kind == 1 && eden(it) && it.version == t.version })
+                        2 -> g.none { o -> o.kind == 2 && o.titleId.equals(t.titleId, true) && (o.version > t.version || (o.version == t.version && !eden(o) && eden(t))) }
+                        else -> true
+                    } }
+                }
+            }
+    }
+
+    /** An Eden install a picked file already has, as new or newer: the file goes in instead. */
+    fun edenCovered(e: GameTitle, files: List<GameTitle>) =
+        files.any { it.titleId.equals(e.titleId, true) && it.version >= e.version } || (e.kind == 1 && files.any { it.kind == 1 && it.version >= e.version })
 
     fun cancelUnlisted() = _state.update { it.copy(unlisted = emptyList()) }
     fun answerUnlisted(asNup: Set<String>) {
@@ -338,7 +364,7 @@ class NupViewModel @Inject constructor(
         // free space: the .nup can be up to the inputs' size; a .nsz as well needs a second copy until the .nup goes
         val need = groups.sumOf { g ->
             val o = if (off(g.first().appId) && g.first().appId.lowercase() !in asNup.orEmpty()) "nsz" else st.gameOutput
-            g.map { it.file }.distinct().sumOf { File(it).length() } * (if (o == "nup") 1 else 2)
+            g.distinctBy { it.file }.sumOf { if (it.file.startsWith(com.nszconverter.ui.eden.EDEN_PREFIX)) it.size else File(it.file).length() } * (if (o == "nup") 1 else 2)
         }
         val names = groups.map { nupNameFor(it) }
         com.nszconverter.tasks.SpaceGuard.check(mapOf(outDir to need), names) { queueGames(st, groups, outDir, asNup, mismOf) }
@@ -379,7 +405,18 @@ class NupViewModel @Inject constructor(
                 if (free in 0 until need) log("⚠ ${human(free)} free; the .nup could need up to ${human(need)}. It stops cleanly if space runs out.", Tr.s(R.string.work_1_s_free_the_nup_could, human(free), human(need)))
                 val tmp = File(context.externalCacheDir ?: context.cacheDir, "nup-unpack").apply { mkdirs() }
                 val threads = com.nszconverter.util.Opts.threadsOr(2, 6)
-                val err = NupNative.writeNup(out.absolutePath, inputs.toTypedArray(), app, st.keepBase, com.nszconverter.util.Opts.nupLevel, st.capMb.toLong() shl 20, threads, tmp.absolutePath)
+                // ticked from Eden: taken out into temporary files first (beside the output, not among your games), then read like files
+                val edenDir = if (inputs.any { it.startsWith(com.nszconverter.ui.eden.EDEN_PREFIX) }) fileManager.scratchFor(File(outDir), "eden_tmp") else null
+                val real = mutableMapOf<String, String>()
+                try {
+                for (p in inputs.filter { it.startsWith(com.nszconverter.ui.eden.EDEN_PREFIX) }) {
+                    val t = titles.first { it.file == p }
+                    log("Taking ${t.kindLabel} ${t.displayVersion.ifEmpty { "v${t.version}" }} out of Eden…", Tr.s(R.string.work_taking_out_of_eden, t.kindLabel, t.displayVersion.ifEmpty { "v${t.version}" }))
+                    com.nszconverter.util.TempDirs.note(context, edenDir!!.absolutePath)
+                    real[p] = com.nszconverter.ui.eden.exportFromEden(p.removePrefix(com.nszconverter.ui.eden.EDEN_PREFIX), edenDir).absolutePath
+                }
+                fun file(p: String) = real[p] ?: p
+                val err = NupNative.writeNup(out.absolutePath, inputs.map(::file).toTypedArray(), app, st.keepBase, com.nszconverter.util.Opts.nupLevel, st.capMb.toLong() shl 20, threads, tmp.absolutePath)
                 tmp.deleteRecursively()
                 if (err.isNotEmpty()) { if (replaceOld) out.delete(); error(err) }
                 if (replaceOld) {
@@ -390,10 +427,10 @@ class NupViewModel @Inject constructor(
                     log("Replaced the older ${nupFinal.name}")
                 }
                 val out = if (replaceOld) nupFinal else out
-                val inSize = inputs.sumOf { File(it).length() }
+                val inSize = inputs.sumOf { File(file(it)).length() }
                 if (!nszOnly) { log("✓ ${out.name}: ${human(out.length())} (inputs ${human(inSize)})", Tr.s(R.string.work_1_s_2_s_inputs_3, out.name, human(out.length()), human(inSize))); com.nszconverter.tasks.TaskQueue.sizes(inSize, out.length()) }
                 // the update's index (seconds): later updates can then go into this .nup without the base file
-                if (!nszOnly) titles.filter { it.kind == 1 }.map { it.file }.distinct().forEach { com.nszconverter.nup.Kmaps.make(context, it) }
+                if (!nszOnly) titles.filter { it.kind == 1 }.map { file(it.file) }.distinct().forEach { com.nszconverter.nup.Kmaps.make(context, it) }
                 // and the base's bytes outside its files (kept inside the app): later updates then read exact bytes, not guessed ones
                 if (!nszOnly) titles.filter { it.kind == 0 }.map { it.file }.distinct().forEach { com.nszconverter.nup.BaseGaps.make(context, it) }
                 try {
@@ -401,10 +438,12 @@ class NupViewModel @Inject constructor(
                 } finally {
                     if (nszOnly) out.delete()
                 }
-                if (st.deleteInputs) inputs.forEach { p -> if (File(p).delete()) log("Deleted ${File(p).name}", Tr.s(R.string.work_deleted_1_s, File(p).name)) }
+                if (st.deleteInputs) inputs.filter { !it.startsWith(com.nszconverter.ui.eden.EDEN_PREFIX) }.forEach { p -> if (File(p).delete()) log("Deleted ${File(p).name}", Tr.s(R.string.work_deleted_1_s, File(p).name)) }
+                if (real.isNotEmpty()) log("Eden still has its copy of what was taken out; Clean up can free that space.", Tr.s(R.string.work_eden_copy_left))
+                } finally { real.values.forEach { File(it).delete() }; edenDir?.takeIf { it.list().isNullOrEmpty() }?.delete() }
             }
         }
-        _state.update { it.copy(gameInputs = emptyList(), gameTitles = emptyList(), gameFound = emptyList()) }
+        _state.update { it.copy(gameInputs = emptyList(), gameTitles = emptyList(), gameFound = emptyList(), gameEden = emptyList()) }
     }
 
     /** Peanuts Native's game list says this game/version won't play (null: fine, or not a single game). */
