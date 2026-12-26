@@ -1449,4 +1449,6 @@
     <string name="repair_no_space">可用空间不足，无法读取游戏文件（约需 %1$s，可用 %2$s）；已跳过。</string>
     <string name="repair_none_here">本设备上没有这些文件的完好副本：该游戏的其他 .nup 和你文件夹中的游戏文件都没有。</string>
     <string name="repair_partly_here">已替换 %1$d 个文件；仍有 %2$d 个损坏——本设备上没有。请从你的另一台设备尝试，或用 编辑 放回该部分。</string>
+    <string name="link_dismiss">移除</string>
+    <string name="link_stopped_at">停在 %1$s / %2$s</string>
 </resources>

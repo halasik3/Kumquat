@@ -141,7 +141,8 @@ fun DevicesScreen(padding: PaddingValues, onBack: () -> Unit) {
             item { ThisDevice(listening) }
 
             // ---- transfers first while anything is moving
-            val active = transfers.filter { it.state == "running" || it.state == "waiting" || it.state == "reconnecting" }
+            // a send that gave up stays up here with Resume (not down in Recent, where it was easy to miss)
+            val active = transfers.filter { it.state == "running" || it.state == "waiting" || it.state == "reconnecting" || (it.sending && it.state == "failed" && it.resumable) }
             if (active.isNotEmpty()) {
                 item { SectionTitle(stringResource(R.string.link_transfers)) }
                 items(active.reversed(), key = { it.key }) { TransferCard(it) }
@@ -196,7 +197,7 @@ fun DevicesScreen(padding: PaddingValues, onBack: () -> Unit) {
             }
 
             // ---- finished transfers
-            val finished = transfers.filter { it.state != "running" && it.state != "waiting" && it.state != "reconnecting" }
+            val finished = transfers.filter { it.state != "running" && it.state != "waiting" && it.state != "reconnecting" && !(it.sending && it.state == "failed" && it.resumable) }
             if (finished.isNotEmpty()) {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -410,7 +411,10 @@ private fun TransferCard(t: Transfer) {
                 // stop a send (what arrived stays there); continue it; or drop what a stopped receive kept
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (t.sending && t.state in setOf("running", "waiting", "reconnecting")) TextButton(onClick = { Link.cancel(t.key) }) { Text(stringResource(R.string.link_cancel_send)) }
-                    if (t.sending && t.state == "failed" && t.resumable) Button(onClick = { Link.resume(t.key) }) { Text(stringResource(R.string.link_resume)) }
+                    if (t.sending && t.state == "failed" && t.resumable) {
+                        Button(onClick = { Link.resume(t.key) }) { Text(stringResource(R.string.link_resume)) }
+                        TextButton(onClick = { Link.dismiss(t.key) }) { Text(stringResource(R.string.link_dismiss)) }
+                    }
                     if (!t.sending && t.state == "failed" && t.resumable) TextButton(onClick = { Link.dropPartial(t.key) }) { Text(stringResource(R.string.link_delete_partial)) }
                 }
             }

@@ -97,8 +97,8 @@ fun DevicesStrip(onDevices: () -> Unit) {
                 OutlinedButton(onClick = onDevices) { Text(stringResource(R.string.strip_more)) }
             }
             if (online.isEmpty()) Text(stringResource(R.string.strip_none_online), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            // transfers going on right now
-            transfers.filter { it.state == "running" || it.state == "waiting" || it.state == "reconnecting" }.forEach { t ->
+            // transfers going on right now, and sends that gave up (with Resume right here)
+            transfers.filter { it.state == "running" || it.state == "waiting" || it.state == "reconnecting" || (it.sending && it.state == "failed" && it.resumable) }.forEach { t ->
                 Row(Modifier.fillMaxWidth().handheldClickable(MaterialTheme.shapes.small, onClick = onDevices).padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (t.art.isNotEmpty() || t.game.isNotEmpty()) com.nszconverter.nup.GameIcon(t.art.ifEmpty { null }, size = 32.dp, game = t.game.ifEmpty { null })
                     else Icon(if (t.sending) Icons.Outlined.ArrowUpward else Icons.Outlined.ArrowDownward, null)
@@ -107,11 +107,13 @@ fun DevicesStrip(onDevices: () -> Unit) {
                         Text(stringResource(if (t.sending) R.string.link_sending_to else R.string.link_receiving_from, t.peer) + ": " + t.label, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         LinearProgressIndicator(progress = { if (t.total > 0) t.done.toFloat() / t.total else 0f }, modifier = Modifier.fillMaxWidth().height(4.dp))
                         Text(when (t.state) {
+                            "failed" -> stringResource(R.string.link_stopped_at, t.done.humanBytes(), t.total.humanBytes())
                             "reconnecting" -> stringResource(R.string.link_reconnecting, t.done.humanBytes(), t.total.humanBytes())
                             "waiting" -> stringResource(R.string.link_waiting)
                             else -> listOfNotNull("${if (t.total > 0) t.done * 100 / t.total else 0}%", t.speed.takeIf { it > 0 }?.let { "${it.humanBytes()}/s" }).joinToString(" · ")
-                        }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }, style = MaterialTheme.typography.labelSmall, color = if (t.state == "failed") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                    if (t.state == "failed") Button(onClick = { Link.resume(t.key) }, modifier = Modifier.padding(start = 8.dp)) { Text(stringResource(R.string.link_resume)) }
                 }
             }
         }

@@ -34,8 +34,13 @@ The in-app updater only offers published version releases.
 
 ### Fixed
 - When one device slept or lost Wi-Fi during a transfer, the other could wait on it for ever: a stuck bar (next to the resumed
-  transfer, on the receiving side) and a screen kept on. Now a transfer with nothing getting through for a minute stops, ready to
-  resume, and a resumed one takes the stuck one's place. Compare games, Repair and syncing give up the same way.
+  transfer, on the receiving side) and a screen kept on. Now a transfer with nothing getting through for a minute stops, what
+  arrived is kept, and when the send comes back it carries on under the same bar. Compare games, Repair and syncing give up the
+  same way.
+- A dropped send kept reconnecting for only 10 minutes from when it started, so a big one that dropped late gave up almost at once.
+  The 10 minutes now start again whenever data gets through.
+- A send that gave up was hard to find: its **Resume** button sat under Recent at the bottom of Devices. It now stays at the top of
+  Devices, with **Resume** and **Dismiss**, and on **Library › Sync** with **Resume**.
 - **Settings › Keep screen on** did nothing: the screen stayed on during jobs either way. Turned off, it now lets the screen sleep.
 - After you added prod.keys in Settings, Repack and its Eden page kept saying they weren't set up until Kumquat was reopened.
 - The queue showed a red "Keys missing" chip, though nothing there needs keys. It's gone; the tools that need keys say so.

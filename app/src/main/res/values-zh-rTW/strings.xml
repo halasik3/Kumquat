@@ -1449,4 +1449,6 @@
     <string name="repair_no_space">可用空間不足，無法讀取遊戲檔案（約需 %1$s，可用 %2$s）；已略過。</string>
     <string name="repair_none_here">本裝置上沒有這些檔案的完好副本：該遊戲的其他 .nup 和你資料夾中的遊戲檔案都沒有。</string>
     <string name="repair_partly_here">已替換 %1$d 個檔案；仍有 %2$d 個損毀——本裝置上沒有。請從你的另一台裝置嘗試，或用 編輯 放回該部分。</string>
+    <string name="link_dismiss">移除</string>
+    <string name="link_stopped_at">停在 %1$s / %2$s</string>
 </resources>

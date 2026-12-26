@@ -2626,4 +2626,8 @@
     <string name="repair_none_here">No good copy of those files on this device: no other .nup of the game has them, and neither have its game files in your folders.</string>
     <!-- %1$d = replaced · %2$d = still damaged -->
     <string name="repair_partly_here">%1$d file(s) replaced; %2$d still damaged — nothing on this device has them. Try your other device, or put that part back with Edit.</string>
+    <!-- where: Devices → a send that gave up -->
+    <string name="link_dismiss">Dismiss</string>
+    <!-- where: Library → Devices strip, a send that gave up · %1$s, %2$s = sizes -->
+    <string name="link_stopped_at">Stopped at %1$s of %2$s</string>
 </resources>

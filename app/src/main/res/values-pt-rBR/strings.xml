@@ -1465,4 +1465,6 @@
     <string name="repair_no_space">Sem espaço livre suficiente para ler os arquivos do jogo (cerca de %1$s necessários, %2$s livres); ignorado.</string>
     <string name="repair_none_here">Nenhuma cópia boa desses arquivos neste dispositivo: nenhum outro .nup do jogo os tem, nem os arquivos dele nas suas pastas.</string>
     <string name="repair_partly_here">%1$d arquivo(s) substituídos; %2$d ainda danificados — nada neste dispositivo os tem. Tente o outro dispositivo ou recoloque essa parte com Editar.</string>
+    <string name="link_dismiss">Dispensar</string>
+    <string name="link_stopped_at">Parou em %1$s de %2$s</string>
 </resources>

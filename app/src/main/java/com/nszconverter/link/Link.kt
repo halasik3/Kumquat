@@ -497,6 +497,9 @@ object Link {
     private fun hex(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
     private fun fileKey(f: OutFile) = hex(sha((myId() + "|" + f.path + "|" + f.size + "|" + f.stamp).toByteArray())).take(20)
 
+    /** How long a dropped send keeps reconnecting by itself, counted from the last time data got through. */
+    private const val RETRY_MS = 10 * 60_000L
+
     /** Send [files] to a paired device; it asks there where to save them. Reconnects by itself for up to 10 minutes if the connection drops. */
     fun send(peerId: String, label: String, files: List<OutFile>, resumeOf: String? = null) = scope.launch {
         val total = files.sumOf { it.size }
@@ -508,12 +511,15 @@ object Link {
             art = files.firstOrNull { it.kind.isNotEmpty() && it.local.isNotEmpty() }?.local.orEmpty(), files = files.size,
             game = files.firstOrNull { it.game.isNotEmpty() }?.game.orEmpty()) }
         busy(true)
-        val deadline = System.currentTimeMillis() + 10 * 60_000
+        var deadline = System.currentTimeMillis() + RETRY_MS
         try {
             while (true) {
+                val before = _transfers.value.firstOrNull { it.key == key }?.done ?: 0L
                 val r = runCatching { sendOnce(key, peerId, peerName, label, files) }
                 if (r.isSuccess || key in cancelled) break
                 val e = r.exceptionOrNull()!!
+                // data got through on that try: the retry time starts again (a big send that drops late still gets it all)
+                if ((_transfers.value.firstOrNull { it.key == key }?.done ?: 0L) > before) deadline = System.currentTimeMillis() + RETRY_MS
                 if (e is NoRetry || System.currentTimeMillis() > deadline) {
                     edit(key) { it.copy(state = "failed", note = e.message ?: e.javaClass.simpleName, resumable = e !is NoRetry) }
                     log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_send_failed, label, e.message ?: e.javaClass.simpleName))
@@ -735,6 +741,8 @@ object Link {
             .put("parts", JSONArray(parts.map { it.absolutePath })).toString()).apply()
         if (earlier != null) log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_resuming, label, ch.peer.name))
         val key = "in-" + System.nanoTime()
+        // earlier bars of this same send (one that gave up after the sender went quiet): the new one takes their place
+        if (okey.isNotEmpty()) _transfers.update { l -> l.filter { it.sending || it.resumeKey != okey || it.state == "running" } }
         val me = Active(key, ch)
         if (okey.isNotEmpty()) activeIn[okey] = me
         var done = files.indices.sumOf { i -> if (have[i] < 0) files[i].size else have[i] }
@@ -876,6 +884,9 @@ object Link {
     }
 
     private fun edit(key: String, f: (Transfer) -> Transfer) = _transfers.update { l -> l.map { if (it.key == key) f(it) else it } }
+
+    /** Drops a send that gave up from the list (what the other device kept stays there; sending the same files again picks it up). */
+    fun dismiss(key: String) { outgoing.remove(key); _transfers.update { l -> l.filter { it.key != key } } }
 
     fun clearFinished() = _transfers.update { l -> l.filter { it.state == "running" || it.state == "waiting" || it.state == "reconnecting" || it.resumable } }
 
