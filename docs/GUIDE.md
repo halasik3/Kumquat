@@ -187,10 +187,14 @@ filter lists games that have no `.nup` yet; **Build all** queues them all, with 
 **Check** on a game's page reads the whole `.nup` and compares every file with the checksum stored for it. A good file says
 *Intact*. A damaged one says which part is hit — base game, update, or which DLC — and what to do about that part.
 
-**Repair** fixes a damaged `.nup` from a paired device that has a `.nup` of the same game. Only the damaged files are sent, and only
-exact copies of them: each is checked before it goes in, and a wrong one leaves the `.nup` as it was. Files the other device doesn't
-have stay damaged, and the log says so. Run **Check** first, keep Devices open on the other device, then **Repair › From <device>**. Without a second device: copy the `.nup` again, or put
-the damaged part back with **Edit**.
+**Repair** puts good copies of just the damaged files back. Run **Check** first, then pick where they come from:
+
+- **From files on this device**: your other `.nup` files of the game first, then the game's own NSP / NSZ / XCI / XCZ files in your
+  folders (needs prod.keys, and free space for about twice those files while it reads them). Works offline.
+- **From <device>**: a paired device, while Kumquat is open on it; it looks in its own `.nup` files of the game.
+
+Only exact copies go in: each file is checked first, and a wrong one leaves the `.nup` as it was. A file found nowhere stays damaged,
+and the log says so; then copy the `.nup` again, or put that part back with **Edit**.
 
 ## The Queue
 
@@ -304,6 +308,7 @@ which can't update an installed copy. A fork needs its own key, and its own app 
 | `tools/test_nup_tools.py` | Dump folder and in-place compression, killed and resumed at many points |
 | `tools/test_nup_edit.py` | Edit (add / remove), killed and resumed, compared with a fresh pack |
 | `tools/test_base_gaps.c` | a base game's layout, noted and read back exactly (build line at the top of the file) |
+| `tools/test_repair_twice.py` | Repair from two sources in turn on one `.nup` (as From files on this device does): intact after |
 | `tools/test_nup_extract.py` | a `.nup` extracted to a folder: identical to the dump it came from, continued after a stop, and packed back again |
 | `tools/test_extract_merged.py` | Update applied: the newest update's exefs/ and romfs/ (the base's romfs when the update has none), DLC beside them |
 | `tools/test_nup_to_nsz.py` | `.nup → .nsz`: the NCZ read back with nsz's own reader, every hash, ExeFS, RomFS and CNMT |

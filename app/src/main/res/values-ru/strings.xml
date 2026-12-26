@@ -1489,4 +1489,13 @@
     <string name="wait_left">осталось около %1$s</string>
     <string name="wait_more">ещё %1$d в очереди</string>
     <string name="wait_tap">Коснитесь где угодно или нажмите кнопку, чтобы вернуться</string>
+    <string name="repair_from_here">Из файлов на этом устройстве</string>
+    <string name="repair_looking">Поиск исправных копий на этом устройстве</string>
+    <string name="repair_took">Взято файлов: %1$d из %2$s</string>
+    <string name="repair_the_game_files">файлов игры</string>
+    <string name="repair_reading_files">Чтение файлов игры (%1$d) из ваших папок…</string>
+    <string name="repair_no_keys">prod.keys не настроен, поэтому NSP / NSZ / XCI игры прочитать нельзя; искали только в других .nup.</string>
+    <string name="repair_no_space">Недостаточно места, чтобы прочитать файлы игры (нужно около %1$s, свободно %2$s); пропущено.</string>
+    <string name="repair_none_here">На этом устройстве нет исправной копии этих файлов: их нет ни в другом .nup игры, ни в её файлах в ваших папках.</string>
+    <string name="repair_partly_here">Заменено файлов: %1$d; повреждёнными остались %2$d — на этом устройстве их нет. Попробуйте с другого устройства или верните эту часть через Изменение.</string>
 </resources>

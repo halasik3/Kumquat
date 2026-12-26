@@ -1482,4 +1482,13 @@
     <string name="wait_left">zostało ok. %1$s</string>
     <string name="wait_more">jeszcze %1$d w kolejce</string>
     <string name="wait_tap">Dotknij gdziekolwiek lub naciśnij przycisk, aby wrócić</string>
+    <string name="repair_from_here">Z plików na tym urządzeniu</string>
+    <string name="repair_looking">Szukanie dobrych kopii na tym urządzeniu</string>
+    <string name="repair_took">Wzięto %1$d plik(ów) z: %2$s</string>
+    <string name="repair_the_game_files">plików gry</string>
+    <string name="repair_reading_files">Odczytywanie %1$d plik(ów) gry z twoich folderów…</string>
+    <string name="repair_no_keys">prod.keys nie jest ustawiony, więc plików NSP / NSZ / XCI gry nie da się odczytać; przeszukano tylko inne pliki .nup.</string>
+    <string name="repair_no_space">Za mało wolnego miejsca, by odczytać pliki gry (potrzeba ok. %1$s, wolne %2$s); pominięto.</string>
+    <string name="repair_none_here">Na tym urządzeniu nie ma dobrej kopii tych plików: nie ma ich żaden inny .nup tej gry ani jej pliki w twoich folderach.</string>
+    <string name="repair_partly_here">Zastąpiono %1$d plik(ów); %2$d nadal uszkodzonych — nic na tym urządzeniu ich nie ma. Spróbuj z drugiego urządzenia albo przywróć tę część przez Edycja.</string>
 </resources>

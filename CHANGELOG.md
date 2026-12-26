@@ -8,8 +8,9 @@ The in-app updater only offers published version releases.
 
 ### Improved
 - **Check and repair a .nup:** a `.nup`'s page in the Library has **Check**, which reads every file back and says whether the game
-  is intact, and if not, which part (base game, update or DLC) is damaged. If another paired device has a `.nup` of the same
-  game, **Repair** fetches just the damaged files from it.
+  is intact, and if not, which part (base game, update or DLC) is damaged. **Repair** then puts good copies of just those files
+  back: from another `.nup` of the game or its NSP / NSZ / XCI files in your folders (works offline), or from your other device while
+  Kumquat is open on it.
 - **Build all:** under **To build** in the Library, one button opens Build › Files with every game still to build picked, their
   updates and DLC found and ticked.
 - **Compare games:** in Devices, see which games only this device has, or has with a newer update, and send them in one go.

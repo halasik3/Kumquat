@@ -1440,4 +1440,13 @@
     <string name="wait_left">约剩 %1$s</string>
     <string name="wait_more">还有 %1$d 个在等待</string>
     <string name="wait_tap">轻触任意位置或按任意键返回</string>
+    <string name="repair_from_here">从本设备上的文件</string>
+    <string name="repair_looking">正在本设备上查找完好的副本</string>
+    <string name="repair_took">从 %2$s 取得 %1$d 个文件</string>
+    <string name="repair_the_game_files">游戏文件</string>
+    <string name="repair_reading_files">正在读取你文件夹中该游戏的 %1$d 个文件…</string>
+    <string name="repair_no_keys">prod.keys 未设置，无法读取游戏的 NSP / NSZ / XCI；只在其他 .nup 中查找了。</string>
+    <string name="repair_no_space">可用空间不足，无法读取游戏文件（约需 %1$s，可用 %2$s）；已跳过。</string>
+    <string name="repair_none_here">本设备上没有这些文件的完好副本：该游戏的其他 .nup 和你文件夹中的游戏文件都没有。</string>
+    <string name="repair_partly_here">已替换 %1$d 个文件；仍有 %2$d 个损坏——本设备上没有。请从你的另一台设备尝试，或用 编辑 放回该部分。</string>
 </resources>

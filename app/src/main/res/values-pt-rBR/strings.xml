@@ -1456,4 +1456,13 @@
     <string name="wait_left">faltam cerca de %1$s</string>
     <string name="wait_more">mais %1$d na fila</string>
     <string name="wait_tap">Toque em qualquer lugar ou aperte um botão para voltar</string>
+    <string name="repair_from_here">De arquivos neste dispositivo</string>
+    <string name="repair_looking">Procurando cópias boas neste dispositivo</string>
+    <string name="repair_took">%1$d arquivo(s) tirados de %2$s</string>
+    <string name="repair_the_game_files">os arquivos do jogo</string>
+    <string name="repair_reading_files">Lendo %1$d arquivo(s) do jogo nas suas pastas…</string>
+    <string name="repair_no_keys">prod.keys não está configurado, então os NSP / NSZ / XCI do jogo não podem ser lidos; só outros .nup foram procurados.</string>
+    <string name="repair_no_space">Sem espaço livre suficiente para ler os arquivos do jogo (cerca de %1$s necessários, %2$s livres); ignorado.</string>
+    <string name="repair_none_here">Nenhuma cópia boa desses arquivos neste dispositivo: nenhum outro .nup do jogo os tem, nem os arquivos dele nas suas pastas.</string>
+    <string name="repair_partly_here">%1$d arquivo(s) substituídos; %2$d ainda danificados — nada neste dispositivo os tem. Tente o outro dispositivo ou recoloque essa parte com Editar.</string>
 </resources>

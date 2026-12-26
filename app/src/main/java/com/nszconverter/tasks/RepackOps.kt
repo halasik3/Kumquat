@@ -104,6 +104,73 @@ object RepackOps {
     }
 
     /** The damaged files of a .nup (found by Check) fetched from a paired device's copy of the game and swapped in. */
+    /**
+     * Repair without another device: the damaged files looked for in this device's other .nup files of the game, then in the game's
+     * own files (NSP / NSZ / XCI / XCZ in your folders, read into a temporary .nup beside it, deleted after). Only exact copies go in.
+     */
+    fun repairHere(file: java.io.File, ctx: android.content.Context, app: String) {
+        var left = com.nszconverter.link.NupRepair.damaged(ctx, file) ?: error(com.nszconverter.util.Tr.s(com.nszconverter.R.string.repair_check_first))
+        val total = left.size
+        var fixed = 0
+        val tools = com.nszconverter.util.Py.get().getModule("nup_tools")
+        val cache = ctx.externalCacheDir ?: ctx.cacheDir
+        fun takeFrom(src: java.io.File, label: String) {
+            val blob = java.io.File(cache, "repair-here.bin")
+            try {
+                val r = JSONObject(tools.callAttr("pieces_by_sha", src.absolutePath, JSONArray(left).toString(), blob.absolutePath).toString())
+                if (!r.optBoolean("ok")) return
+                val pieces = r.getJSONArray("pieces")
+                if (pieces.length() == 0) return
+                val rr = JSONObject(tools.callAttr("repair_nup", file.absolutePath, blob.absolutePath, pieces.toString()).toString())
+                if (!rr.optBoolean("ok")) error(rr.optString("error"))
+                val missing = r.getJSONArray("missing").let { a -> (0 until a.length()).map { a.getString(it) }.toSet() }
+                left = left.filter { it in missing }
+                fixed += pieces.length()
+                TaskQueue.log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.repair_took, pieces.length(), label))
+            } finally { blob.delete() }
+        }
+        // 1. another .nup of this game on this device
+        TaskQueue.progress(0.05f, com.nszconverter.util.Tr.s(com.nszconverter.R.string.repair_looking))
+        for (n in com.nszconverter.nup.FileFinder.nups(ctx)) {
+            if (left.isEmpty()) break
+            if (n.absolutePath == file.absolutePath) continue
+            val pk = runCatching { JSONObject(tools.callAttr("library_info", n.absolutePath).toString()).optJSONArray("packages") }.getOrNull() ?: continue
+            if ((0 until pk.length()).none { com.nszconverter.nup.UpdateFinder.appOf(pk.getJSONObject(it).getString("title_id")).equals(app, true) }) continue
+            takeFrom(n, n.name)
+        }
+        // 2. the game's own files, read into a temporary .nup (raw, base kept) to take the matching files from
+        if (left.isNotEmpty()) {
+            val keys = java.io.File(java.io.File(ctx.filesDir, "keys"), "prod.keys")
+            val games = if (keys.isFile) com.nszconverter.nup.FileFinder.find(ctx, keys.absolutePath, app).map { it.file }.distinct().filter { java.io.File(it).isFile } else emptyList()
+            if (!keys.isFile) TaskQueue.log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.repair_no_keys))
+            else if (games.isNotEmpty()) {
+                val err = NupNative.loadKeys(keys.absolutePath)
+                if (err.isNotEmpty()) fail("Keys: $err", Tr.s(R.string.jobwork_keys_1_s, err))
+                val tmp = java.io.File(file.parentFile, ".${file.nameWithoutExtension}.repair.nup").apply { delete() }
+                val need = games.sumOf { java.io.File(it).length() } * 2
+                val free = file.parentFile?.usableSpace ?: 0L
+                if (free in 1 until need) TaskQueue.log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.repair_no_space, human(need), human(free)))
+                else try {
+                    TaskQueue.log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.repair_reading_files, games.size))
+                    val unpack = java.io.File(cache, "nup-unpack").apply { mkdirs() }
+                    val e = kotlinx.coroutines.runBlocking {
+                        Progress.polling(Progress::native) { NupNative.writeNup(tmp.absolutePath, games.toTypedArray(), app, true, 0, 0L, com.nszconverter.util.Opts.threadsOr(2, 6), unpack.absolutePath) }
+                    }
+                    unpack.deleteRecursively()
+                    if (e.isNotEmpty()) TaskQueue.log("⚠ $e") else takeFrom(tmp, com.nszconverter.util.Tr.s(com.nszconverter.R.string.repair_the_game_files))
+                } finally { tmp.delete() }
+            }
+        }
+        if (fixed == 0) error(com.nszconverter.util.Tr.s(com.nszconverter.R.string.repair_none_here))
+        if (left.isEmpty()) {
+            com.nszconverter.link.NupRepair.forget(ctx, file)
+            TaskQueue.log("✓ " + com.nszconverter.util.Tr.s(com.nszconverter.R.string.repair_done, fixed))
+        } else {
+            com.nszconverter.link.NupRepair.remember(ctx, file, left)
+            TaskQueue.log("✓ " + com.nszconverter.util.Tr.s(com.nszconverter.R.string.repair_partly_here, fixed, left.size))
+        }
+    }
+
     fun repair(file: java.io.File, ctx: android.content.Context, peerId: String, peerName: String, app: String) {
         val shas = com.nszconverter.link.NupRepair.damaged(ctx, file) ?: error(com.nszconverter.util.Tr.s(com.nszconverter.R.string.repair_check_first))
         TaskQueue.log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.repair_asking, peerName, shas.size))

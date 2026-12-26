@@ -2611,4 +2611,19 @@
     <!-- %1$d = a number -->
     <string name="wait_more">%1$d more waiting</string>
     <string name="wait_tap">Tap anywhere or press a button to go back</string>
+    <!-- where: Library → a game's page → Repair menu -->
+    <string name="repair_from_here">From files on this device</string>
+    <!-- where: Queue → log -->
+    <string name="repair_looking">Looking for good copies on this device</string>
+    <!-- %1$d = a number · %2$s = a file name, or "the game's files" -->
+    <string name="repair_took">%1$d file(s) taken from %2$s</string>
+    <string name="repair_the_game_files">the game\'s files</string>
+    <!-- %1$d = a number -->
+    <string name="repair_reading_files">Reading the game\'s %1$d file(s) in your folders…</string>
+    <string name="repair_no_keys">prod.keys isn\'t set up, so the game\'s NSP / NSZ / XCI files can\'t be read; only other .nup files were looked in.</string>
+    <!-- %1$s, %2$s = sizes -->
+    <string name="repair_no_space">Not enough free space to read the game\'s files (about %1$s needed, %2$s free); skipped.</string>
+    <string name="repair_none_here">No good copy of those files on this device: no other .nup of the game has them, and neither have its game files in your folders.</string>
+    <!-- %1$d = replaced · %2$d = still damaged -->
+    <string name="repair_partly_here">%1$d file(s) replaced; %2$d still damaged — nothing on this device has them. Try your other device, or put that part back with Edit.</string>
 </resources>

@@ -9,6 +9,8 @@
 <h4 align="center"><b>Kumquat</b> is an Android app that packs your Nintendo Switch games the way native ports like to eat them: whole.
 <br>
 Game, updates and DLC go in — one compressed file comes out.
+<br>
+It also keeps your library tidy and can keep your saves in step across Eden, the native ports and your other devices.
 </h4>
 
 <p align="center">
@@ -36,10 +38,19 @@ the format of the app you play it in: `.nup` for Peanuts Native, Banana Native a
 
 - **Less space.** Games are compressed. Some shrink by half, others only a little.
 - **A tidier library.** One file per game. Finished a game? Delete one file. **Clean up** finds what's left over.
-- **Eden to native in a few taps.** Updates and DLC installed in Eden are packed together with the game's base file into one `.nup` — one game or your whole library.
+- **Eden to native in a few taps.** Updates and DLC you installed in Eden go into the game's `.nup` with its base file: tick them in
+  **Build**, or build every game whose base file is in your folders at once in **Eden installs**.
+- **Switch 2 games too.** A Switch 2 dump folder packs straight into a `.nup`, no `prod.keys` needed.
 - **Change versions later.** Put in a newer update, or go back to the one a native port supports — usually without the base game file.
 - **Saves everywhere.** One save, kept the same in Eden and the native players, and across your devices.
-- **Your devices together.** Pair two devices over Wi-Fi once, then send games between them — straight into the right game folder, resuming if the connection drops.
+- **Out again when you need it.** Unpack a `.nup` or a game file into a folder: for mods, or with the update applied for tools
+  such as recomps.
+- **Your devices together.** Pair two devices over Wi-Fi once, then send games between them — straight into the right game folder,
+  resuming if the connection drops. **Compare games** shows what only one of them has; **Send games** hides what the other
+  already has.
+- **Know your files are good.** **Check** reads a `.nup` back and tells you whether anything is damaged, and in which part.
+  **Repair** puts good copies of just those files back, from another copy of the game in your folders or from your other device
+  while Kumquat is open on it.
 
 Everything happens on your phone, no PC needed. (The name: a kumquat is the citrus you eat in one
 bite, peel and all.)
@@ -74,15 +85,16 @@ Kumquat checks this for you. Playing a game in both? Make both, or convert later
 | | |
 |---|---|
 | **Queue** | Your jobs, one after another, with progress and time left. Can be paused. Finished ones move to **Repacks** and **Clean up** (everything deleted, and why), searchable and kept after closing the app. |
-| **Library** | Every game you have, once, with all its files, 🥜 / 🍌 badges for whether Peanuts Native / Banana Native (or a fork) can play it, and offers when an update or DLC for it is in your folders. Tap a game for what's inside (DLC by name) and its history. **Indexed** means updates go in without the base file. **Check** tells whether a `.nup` is intact; **Repair** fetches just the damaged files from another of your devices. **Build all** queues every game that has no `.nup` yet. Games without artwork (Switch 2 dumps, mostly) can get one, looked up online or picked by you, and saved into the `.nup`. |
+| **Library** | Every game you have, once, with all its files, 🥜 / 🍌 badges for whether Peanuts Native / Banana Native (or a fork) can play it, and offers when an update or DLC for it is in your folders. Tap a game for what's inside (DLC by name) and its history. **Indexed** means updates go in without the base file. **Check** tells whether a `.nup` is intact; **Repair** puts good copies of just the damaged files back, from another copy of the game in your folders (another `.nup`, or its NSP / NSZ / XCI files) or from your other device while Kumquat is open on it. **Build all** opens Build › Files with every game that has no `.nup` yet picked. Games without artwork (Switch 2 dumps, mostly) can get one, looked up online or picked by you, and saved into the `.nup`. |
 | **Build** | **Files**: NSP / NSZ / XCI / XCZ files into one `.nup`, one `.nsz`, or both; updates and DLC installed in Eden can be ticked in. **Dump folder**: a dump (e.g. Switch 2) into a `.nup`, freeing space as it packs. |
 | **Eden installs** | Updates and DLC installed in Eden saved as `.nsz` / `.nsp` files, or every game with a base file in your folders built at once; can free Eden's copy afterwards. |
-| **Convert files** | Changes a file's format, several files at once: a `.nup` into an `.nsz` for Eden or back out into a folder (e.g. for mods; pick base, updates and DLC, any of them), a game file into a `.nup`, or compressed / uncompressed (`.nsp` ⇄ `.nsz`, `.xci` ⇄ `.xcz`). |
+| **Convert files** | Changes a file's format, several files at once: a `.nup` into an `.nsz` for Eden, a game file into a `.nup`, compressed / uncompressed (`.nsp` ⇄ `.nsz`, `.xci` ⇄ `.xcz`), or a `.nup` or a game's files back out into a folder — base, updates and DLC as they are (e.g. for mods), or **Update applied**: the game as it plays, in one exefs/ + romfs/. |
 | **Edit** | Add or remove updates and DLC in a `.nup` or `.nsz`, or swap the update for a newer or older one. No base file needed when the update installed is indexed. |
 | **Compress** | Shrinks an uncompressed `.nup` in place, e.g. one your native port imported. |
 | **Clean up** | Finds leftovers: files already in a `.nup`, older updates, duplicates, copies still in Eden, unfinished transfers, renames for old-style names. Delete for good or move to Kumquat trash. Nothing is removed until you confirm. |
 | **Saves** (in the Library) | Your saves, kept the same in Eden, the native players and on your other devices. Each game shows whether every copy matches; pick the one to keep and it's copied everywhere, with a backup of the old one. After the first time, a newer save goes to the other copies by itself while Saves is open. |
-| **Devices** (in the Library) | Pair two devices on the same Wi-Fi once. Send games from your library and other files between devices — games can go straight into the right folder. **Compare games** shows what one device has that the other doesn't, or has with a newer update. Transfers resume after a dropped connection. Indexes sync by themselves. |
+| **Devices** (in the Library) | Pair two devices on the same Wi-Fi once. Send games from your library and other files between devices — games can go straight into the right folder. **Compare games** shows what one device has that the other doesn't, or has with a newer update; **Send games** hides what the other device already has (a switch shows it). Transfers resume after a dropped connection. Indexes sync by themselves. |
+| **Keep screen on** (Settings) | While a job or transfer runs with Kumquat open, the screen stays on, so apps that turn Wi-Fi off or lower the clocks when it goes off don't cut or slow it. After 30 seconds untouched it can dim, or show a black screen with just the time, battery and progress (for AMOLED). |
 
 Everywhere, DLC that needs a newer game version than the file will have is left out, so the game still starts.
 
@@ -94,20 +106,22 @@ The details — how editing and indexes work, what's checked, where things are k
 Early software. Tested on an AYN Thor and Odin 3 with Peanuts Native 0.1.11, Banana Native and Eden Nightly.
 
 **✅ Tested on a device**
-- **Eden installs**, one game and **Queue all games**: Mario Kart 8 Deluxe, Super Mario Odyssey — played
-- **Game files**: Breath of the Wild 1.9.0 with DLC — played
+- **Eden installs**: Queue all games, and one game on its own (before 1.5.5, when Eden installs still built single games): Mario Kart 8 Deluxe, Super Mario Odyssey — played
+- **Build › Files**: Breath of the Wild 1.9.0 with DLC — played
 - **Dump folder** (Switch 2): Fire Emblem: Fortune's Weave — played in Banana Native
 - **Edit**: Mario Kart 8 Deluxe moved to update 4.0.1; Xenoblade Chronicles 3 moved back to 2.2.1 without the base file — reaches the main menu; Super Smash Bros. Ultimate swapped between 13.0.4 and 13.0.5 without the base file — played
-- **Convert files**: `.nup` → `.nsz`, Mario Kart 8 Deluxe with DLC — played in Eden
+- **Convert files**: `.nup` → `.nsz`, Mario Kart 8 Deluxe with DLC — played in Eden; a base game file unpacked into a folder
 - Queue, Library with its 🥜 / 🍌 badges, Clean up, setup, in-app updates
-- **Devices** (Odin 3 ⇄ Thor): pairing, index sync, sending games — Super Mario Odyssey (5 GB in about 5 minutes) and Breath of the Wild; a transfer cut twice by turning Wi-Fi off resumed and the game loads into the map
+- **Devices** (Odin 3 ⇄ Thor): pairing, index sync, sending games — Super Mario Odyssey (5 GB in about 5 minutes) and Breath of the Wild; a transfer cut twice by turning Wi-Fi off resumed and the game loads into the map; Send games hiding what the other device has
 - **Saves**: Eden ⇄ native on one device; a save taken from the Odin to the Thor, played, and back — loads
+- **Keep screen on**: the black screen
 
 **🟡 Should work, not tried on a device yet**
-- Eden installs as separate files, Game files → `.nsz`, Edit → add DLC / remove, Compress
+- Eden installs as separate files, Build › Files → `.nsz`, Edit → add DLC / remove, Compress
 
 **🆕 New in 1.5.5, not tried on a device yet**
-- Check and Repair, Compare games, Build all
+- Check and Repair, Compare games, Build all, unpacking with an update or Update applied, Eden's updates and DLC in Build › Files,
+  the minute-of-silence stop on transfers, Dim
 
 **🆕 New in 1.5.0, not tried on a device yet**
 - Original base game, Clean up's kept bases and Kumquat trash, file name styles, update choices, "Always" reachable in the background, Banana saves through an import `.zip`
