@@ -2605,13 +2605,10 @@
     <string name="settings_wait_off">Leave it</string>
     <string name="settings_wait_dim">Dim</string>
     <string name="settings_wait_black">Black screen</string>
-    <string name="settings_wait_note">The screen stays on, so apps that turn Wi-Fi off or lower the clocks when it goes off don\'t start. Black screen shows only the time and a dim progress line, and saves the most on AMOLED. A touch or any button brings Kumquat back.</string>
+    <string name="settings_wait_note">The screen stays on, so apps that turn Wi-Fi off or lower the clocks when it goes off don\'t start. Black screen shows only the time, battery and progress in grey, and saves the most on AMOLED. A touch or any button brings Kumquat back.</string>
     <!-- where: the black screen · %1$s = a duration, e.g. 12 min -->
     <string name="wait_left">about %1$s left</string>
     <!-- %1$d = a number -->
     <string name="wait_more">%1$d more waiting</string>
-    <string name="wait_done">✓ All done</string>
-    <!-- %1$d = jobs finished · %2$d = of them failed -->
-    <string name="wait_done_failed">Done: %2$d of %1$d failed</string>
     <string name="wait_tap">Tap anywhere or press a button to go back</string>
 </resources>

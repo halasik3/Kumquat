@@ -1439,7 +1439,5 @@
     <string name="settings_wait_note">屏幕保持开启，因此在熄屏时关闭 Wi-Fi 或降低频率的应用不会启动。黑屏只显示时间和一条暗淡的进度条，在 AMOLED 上最省电。轻触或按任意键返回 Kumquat。</string>
     <string name="wait_left">约剩 %1$s</string>
     <string name="wait_more">还有 %1$d 个在等待</string>
-    <string name="wait_done">✓ 全部完成</string>
-    <string name="wait_done_failed">完成：%1$d 个中有 %2$d 个失败</string>
     <string name="wait_tap">轻触任意位置或按任意键返回</string>
 </resources>

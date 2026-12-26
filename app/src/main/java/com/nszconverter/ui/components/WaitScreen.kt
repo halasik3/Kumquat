@@ -80,21 +80,24 @@ fun WaitOverlay() {
     DisposableEffect(shown, black) {
         val w = activity?.window
         if (w != null) {
-            w.attributes = w.attributes.apply { screenBrightness = if (shown) 0.02f else android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE }
+            // Dim: the backlight down. Black screen: black pixels are off on AMOLED whatever the brightness, so the text keeps your
+            // own brightness and stays readable (turned right down, it couldn't be seen)
+            w.attributes = w.attributes.apply { screenBrightness = if (shown && !black) 0.02f else android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE }
             val c = WindowCompat.getInsetsController(w, w.decorView)
             if (black) { c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; c.hide(WindowInsetsCompat.Type.systemBars()) }
             else c.show(WindowInsetsCompat.Type.systemBars())
         }
         onDispose { }
     }
-    if (black) BlackWait(now, keepOn)
+    if (black) BlackWait(now)
 }
 
-private val dim = Color(0xFF8A8A8A)
-private val dimmer = Color(0xFF5A5A5A)
+// grey, not white: readable at a glance in the dark without glowing
+private val dim = Color(0xFFB4B4B4)
+private val dimmer = Color(0xFF8C8C8C)
 
 @Composable
-private fun BlackWait(now: Long, working: Boolean) {
+private fun BlackWait(now: Long) {
     val ctx = LocalContext.current
     val tasks by TaskQueue.tasks.collectAsState()
     val transfers by Link.transfers.collectAsState()
@@ -114,9 +117,6 @@ private fun BlackWait(now: Long, working: Boolean) {
     val running = tasks.firstOrNull { it.state == TaskQueue.State.RUNNING }
     val waiting = tasks.count { it.state == TaskQueue.State.WAITING }
     val moving = transfers.filter { it.state == "running" || it.state == "waiting" || it.state == "reconnecting" }
-    // finished while this screen was up: the result, so a glance on waking tells
-    val endedHere = tasks.filter { (it.finished ?: 0) >= since }
-    val failed = endedHere.count { it.state == TaskQueue.State.FAILED }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { WaitScreen.touched() }) {
@@ -124,7 +124,7 @@ private fun BlackWait(now: Long, working: Boolean) {
         val x = (maxWidth - blockW) * fx
         val y = (maxHeight * 0.55f) * fy
         Column(Modifier.offset(x, y).widthIn(max = blockW).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(time + (battery?.let { "  ·  $it" } ?: ""), color = dim, fontSize = 28.sp)
+            Text(time + (battery?.let { "  ·  $it" } ?: ""), color = dim, fontSize = 34.sp)
             if (running != null) {
                 val p = running.progress
                 val left = running.started?.let { s -> if (p > 0.02f) ((now - s) * (1 - p) / p).toLong() else null }
@@ -137,12 +137,9 @@ private fun BlackWait(now: Long, working: Boolean) {
                 Progress(stringResource(if (t.sending) R.string.link_sending_to else R.string.link_receiving_from, t.peer), t.label, p,
                     listOfNotNull("${(p * 100).toInt()}%", t.speed.takeIf { it > 0 }?.let { "${it.humanBytes()}/s" }, left?.let { stringResource(R.string.wait_left, dur(it)) }).joinToString(" · "))
             }
-            if (waiting > 0) Text(stringResource(R.string.wait_more, waiting), color = dimmer, fontSize = 13.sp)
-            if (!working) Text(
-                if (failed > 0) stringResource(R.string.wait_done_failed, endedHere.size, failed) else stringResource(R.string.wait_done, endedHere.size.coerceAtLeast(1)),
-                color = if (failed > 0) Color(0xFF9A5A5A) else dim, fontSize = 15.sp)
+            if (waiting > 0) Text(stringResource(R.string.wait_more, waiting), color = dimmer, fontSize = 14.sp)
             // the way back, only at first
-            if (now - since < 6_000) Text(stringResource(R.string.wait_tap), color = dimmer, fontSize = 12.sp)
+            if (now - since < 6_000) Text(stringResource(R.string.wait_tap), color = dimmer, fontSize = 13.sp)
         }
     }
 }
@@ -150,11 +147,11 @@ private fun BlackWait(now: Long, working: Boolean) {
 @Composable
 private fun Progress(title: String, detail: String, p: Float, line: String) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(title, color = dim, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (detail.isNotEmpty()) Text(detail, color = dimmer, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        LinearProgressIndicator(progress = { p.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(3.dp),
-            color = dim, trackColor = Color(0xFF1C1C1C), strokeCap = androidx.compose.ui.graphics.StrokeCap.Round)
-        Text(line, color = dimmer, fontSize = 12.sp)
+        Text(title, color = dim, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (detail.isNotEmpty()) Text(detail, color = dimmer, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        LinearProgressIndicator(progress = { p.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(4.dp),
+            color = dim, trackColor = Color(0xFF2A2A2A), strokeCap = androidx.compose.ui.graphics.StrokeCap.Round)
+        Text(line, color = dimmer, fontSize = 14.sp)
     }
 }
 

@@ -111,8 +111,10 @@ object Link {
     /** A receive in progress, by the send's resume key: a resumed send (after the sender slept or lost Wi-Fi) takes its place. */
     private class Active(val key: String, val ch: Channel, val ended: CompletableDeferred<Unit> = CompletableDeferred(), @Volatile var replaced: Boolean = false)
     private val activeIn = java.util.concurrent.ConcurrentHashMap<String, Active>()
-    /** A transfer with nothing arriving for this long has lost the other device. */
+    /** A connection with nothing arriving for this long has lost the other device (it slept or lost Wi-Fi: no goodbye comes). */
     private const val IDLE_TIMEOUT = 60_000
+    /** While the other side waits for its user (a pairing code, a send to accept): their question times out first. */
+    private const val ASK_TIMEOUT = 330_000
 
     fun init(ctx: Context) {
         if (::app.isInitialized) return
@@ -341,7 +343,7 @@ object Link {
     private fun connect(host: String, port: Int, pair: Boolean): Channel {
         val s = Socket()
         s.connect(InetSocketAddress(host, port), 8000)
-        s.soTimeout = 0; s.tcpNoDelay = true
+        s.soTimeout = IDLE_TIMEOUT; s.tcpNoDelay = true
         return Channel.open(app, s.getInputStream(), s.getOutputStream(), s, myName(), pair, server?.localPort ?: PORT, ::trusted)
     }
 
@@ -355,6 +357,7 @@ object Link {
             connect(host, port, true).use { ch ->
                 val ok = askPair(ch, incoming = false)
                 ch.send(JSONObject().put("t", if (ok) "pair-yes" else "pair-no"))
+                ch.readTimeout(ASK_TIMEOUT)
                 val theirs = ch.recvJson().optString("t") == "pair-yes"
                 if (ok && theirs) { remember(ch.peer.id, ch.peer.name, ch.peer.pub, host, port); log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_paired, ch.peer.name)) }
                 else log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_pair_cancelled, ch.peer.name))
@@ -375,11 +378,12 @@ object Link {
     private suspend fun serve(s: Socket) {
         val host = s.inetAddress?.hostAddress
         runCatching {
-            s.tcpNoDelay = true
+            s.tcpNoDelay = true; s.soTimeout = IDLE_TIMEOUT
             Channel.open(app, s.getInputStream(), s.getOutputStream(), s, myName(), false, server?.localPort ?: PORT, ::trusted).use { ch ->
                 if (trusted(ch.peer.id) == null) {
                     val ok = askPair(ch, incoming = true)
                     ch.send(JSONObject().put("t", if (ok) "pair-yes" else "pair-no"))
+                    ch.readTimeout(ASK_TIMEOUT)
                     val theirs = ch.recvJson().optString("t") == "pair-yes"
                     if (ok && theirs) { remember(ch.peer.id, ch.peer.name, ch.peer.pub, host, ch.peer.port); log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_paired, ch.peer.name)) }
                     else log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_pair_cancelled, ch.peer.name))
@@ -544,6 +548,7 @@ object Link {
                 ?.let { offer.put("icon", android.util.Base64.encodeToString(it.readBytes(), android.util.Base64.NO_WRAP)) }
         }
         ch.send(offer)
+        ch.readTimeout(ASK_TIMEOUT)
         val a = ch.recvJson()
         // from here data flows all the time: silence means the other device is gone
         ch.readTimeout(IDLE_TIMEOUT)
@@ -554,6 +559,13 @@ object Link {
         val startDone = done
         edit(key) { it.copy(state = "running", done = done, note = "") }
         val t0 = System.nanoTime(); var shown = done
+        // a send that can't get out for a minute (the receiver slept or lost Wi-Fi) blocks for ever: the watchdog closes it, so the
+        // send fails cleanly and can resume
+        val lastOut = java.util.concurrent.atomic.AtomicLong(System.currentTimeMillis())
+        val watchdog = Thread {
+            try { while (true) { Thread.sleep(5_000); if (System.currentTimeMillis() - lastOut.get() > IDLE_TIMEOUT) { ch.close(); break } } }
+            catch (_: InterruptedException) {}
+        }.apply { isDaemon = true; name = "kumquat-send-watch"; start() }
         // a reader thread reads and fingerprints ahead (4 pieces of 1 MB, reused) while this one encrypts and sends
         class Piece(val buf: ByteArray? = null, val n: Int = 0, val blk: String? = null, val end: Int = -1, val err: Throwable? = null)
         val pool = java.util.concurrent.ArrayBlockingQueue<ByteArray>(4).apply { repeat(4) { add(ByteArray(1 shl 20)) } }
@@ -588,10 +600,10 @@ object Link {
                 val p = q.take()
                 p.err?.let { throw NoRetry(it.message ?: it.javaClass.simpleName) }
                 when {
-                    p.end >= 0 -> { ch.send(JSONObject().put("t", "file-end").put("i", p.end)); left-- }
-                    p.blk != null -> ch.send(JSONObject().put("t", "blk").put("sha", p.blk))
+                    p.end >= 0 -> { ch.send(JSONObject().put("t", "file-end").put("i", p.end)); left--; lastOut.set(System.currentTimeMillis()) }
+                    p.blk != null -> { ch.send(JSONObject().put("t", "blk").put("sha", p.blk)); lastOut.set(System.currentTimeMillis()) }
                     else -> {
-                        ch.send(2, p.buf!!, 0, p.n); pool.put(p.buf)
+                        ch.send(2, p.buf!!, 0, p.n); pool.put(p.buf); lastOut.set(System.currentTimeMillis())
                         done += p.n
                         if (done - shown >= (8 shl 20) || done == total) {   // the progress at most every 8 MB
                             shown = done
@@ -601,7 +613,7 @@ object Link {
                     }
                 }
             }
-        } finally { reader.interrupt() }
+        } finally { reader.interrupt(); watchdog.interrupt() }
         ch.send(JSONObject().put("t", "sent"))
         val r = ch.recvJson()
         if (r.optBoolean("ok")) { edit(key) { it.copy(state = "done", done = total, note = r.optString("where"), resumable = false) }; outgoing.remove(key); log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_sent, label, peerName)) }

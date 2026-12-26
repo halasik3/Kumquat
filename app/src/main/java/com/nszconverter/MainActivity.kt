@@ -64,7 +64,7 @@ class MainActivity : ComponentActivity() {
     // Android 13+: the queue's notifications (progress, finished jobs) need this; asked once, when the first job is queued
     private val askNotify = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {}
 
-    override fun onStart() { super.onStart(); com.nszconverter.tasks.TaskQueue.visible = true; com.nszconverter.link.Link.appVisible(true) }
+    override fun onStart() { super.onStart(); com.nszconverter.ui.components.WaitScreen.touched(); com.nszconverter.tasks.TaskQueue.visible = true; com.nszconverter.link.Link.appVisible(true) }
 
     // Controller shoulder buttons switch tabs (L1 left, R1 right); only keys no screen used reach here
     override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {

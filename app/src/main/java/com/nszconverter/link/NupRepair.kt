@@ -58,7 +58,9 @@ object NupRepair {
     /** This side: asks [peerId] for the files with [shas] of game [app]; (pieces, missing, the file they're in). Blocking. */
     fun fetch(ctx: Context, peerId: String, app: String, shas: List<String>, progress: (Long, Long) -> Unit): Triple<JSONArray, JSONArray, File> = Link.withPeer(peerId) { ch ->
         ch.send(JSONObject().put("t", "nup-files").put("app", app.lowercase()).put("shas", JSONArray(shas)))
+        ch.readTimeout(330_000)        // the other device reads its own copies first, which can take minutes for a big game
         val m = ch.recvJson()
+        ch.readTimeout(60_000)         // then data flows: silence means it's gone
         when (m.optString("t")) {
             "nup-pieces" -> {}
             "nup-none" -> error("none")

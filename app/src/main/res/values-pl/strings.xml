@@ -1481,7 +1481,5 @@
     <string name="settings_wait_note">Ekran zostaje włączony, więc aplikacje wyłączające Wi-Fi lub obniżające taktowanie po wygaszeniu nie startują. Czarny ekran pokazuje tylko godzinę i przyciemniony pasek postępu, i najwięcej oszczędza na AMOLED. Dotknięcie lub dowolny przycisk przywraca Kumquat.</string>
     <string name="wait_left">zostało ok. %1$s</string>
     <string name="wait_more">jeszcze %1$d w kolejce</string>
-    <string name="wait_done">✓ Wszystko gotowe</string>
-    <string name="wait_done_failed">Gotowe: %2$d z %1$d nie powiodło się</string>
     <string name="wait_tap">Dotknij gdziekolwiek lub naciśnij przycisk, aby wrócić</string>
 </resources>

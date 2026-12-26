@@ -1455,7 +1455,5 @@
     <string name="settings_wait_note">A tela continua ligada, então apps que desligam o Wi-Fi ou baixam o clock quando ela apaga não entram em ação. A tela preta mostra só a hora e uma linha de progresso fraca, e economiza mais em AMOLED. Um toque ou qualquer botão traz o Kumquat de volta.</string>
     <string name="wait_left">faltam cerca de %1$s</string>
     <string name="wait_more">mais %1$d na fila</string>
-    <string name="wait_done">✓ Tudo pronto</string>
-    <string name="wait_done_failed">Pronto: %2$d de %1$d falharam</string>
     <string name="wait_tap">Toque em qualquer lugar ou aperte um botão para voltar</string>
 </resources>

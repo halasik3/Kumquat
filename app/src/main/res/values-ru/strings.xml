@@ -1488,7 +1488,5 @@
     <string name="settings_wait_note">Экран остаётся включённым, поэтому приложения, выключающие Wi-Fi или снижающие частоты при выключении экрана, не срабатывают. Чёрный экран показывает только время и тусклую полосу прогресса и экономит больше всего на AMOLED. Касание или любая кнопка возвращает Kumquat.</string>
     <string name="wait_left">осталось около %1$s</string>
     <string name="wait_more">ещё %1$d в очереди</string>
-    <string name="wait_done">✓ Всё готово</string>
-    <string name="wait_done_failed">Готово: %2$d из %1$d с ошибкой</string>
     <string name="wait_tap">Коснитесь где угодно или нажмите кнопку, чтобы вернуться</string>
 </resources>

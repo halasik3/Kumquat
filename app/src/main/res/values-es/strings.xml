@@ -1455,7 +1455,5 @@
     <string name="settings_wait_note">La pantalla sigue encendida, así que las apps que apagan el Wi-Fi o bajan las frecuencias al apagarse no se activan. La pantalla negra muestra solo la hora y una línea de progreso tenue, y ahorra más en AMOLED. Un toque o cualquier botón devuelve Kumquat.</string>
     <string name="wait_left">quedan unos %1$s</string>
     <string name="wait_more">%1$d más en espera</string>
-    <string name="wait_done">✓ Todo listo</string>
-    <string name="wait_done_failed">Listo: fallaron %2$d de %1$d</string>
     <string name="wait_tap">Toca en cualquier parte o pulsa un botón para volver</string>
 </resources>
