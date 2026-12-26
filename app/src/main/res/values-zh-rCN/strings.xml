@@ -1408,4 +1408,9 @@
     <string name="link_there_no_update">%1$s 有，但没有更新</string>
     <string name="link_there_older">%1$s 有更新 %2$s</string>
     <string name="link_hide_older">%1$s 的更新较旧时也隐藏</string>
+    <string name="link_sending_to">正在发送到 %1$s</string>
+    <string name="link_receiving_from">正在从 %1$s 接收</string>
+    <plurals name="link_files_count">
+        <item quantity="other">%1$d 个文件</item>
+    </plurals>
 </resources>

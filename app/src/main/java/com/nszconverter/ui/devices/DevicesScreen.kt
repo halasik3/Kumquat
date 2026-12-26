@@ -77,6 +77,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -386,7 +387,8 @@ private fun TransferCard(t: Transfer) {
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(t.label, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text((if (t.sending) "→ " else "← ") + t.peer + (if (t.files > 1) " · ${t.files}" else ""), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(if (t.sending) R.string.link_sending_to else R.string.link_receiving_from, t.peer) +
+                    (if (t.files > 1) " · " + pluralStringResource(R.plurals.link_files_count, t.files, t.files) else ""), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 when (t.state) {
                     "running" -> {
                         val f = if (t.total > 0) t.done.toFloat() / t.total else 0f

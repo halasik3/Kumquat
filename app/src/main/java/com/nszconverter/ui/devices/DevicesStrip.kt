@@ -104,7 +104,7 @@ fun DevicesStrip(onDevices: () -> Unit) {
                     else Icon(if (t.sending) Icons.Outlined.ArrowUpward else Icons.Outlined.ArrowDownward, null)
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
-                        Text((if (t.sending) "→ " else "← ") + t.peer + ": " + t.label, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(if (t.sending) R.string.link_sending_to else R.string.link_receiving_from, t.peer) + ": " + t.label, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         LinearProgressIndicator(progress = { if (t.total > 0) t.done.toFloat() / t.total else 0f }, modifier = Modifier.fillMaxWidth().height(4.dp))
                         Text(when (t.state) {
                             "reconnecting" -> stringResource(R.string.link_reconnecting, t.done.humanBytes(), t.total.humanBytes())

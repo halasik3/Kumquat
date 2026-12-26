@@ -1454,4 +1454,12 @@
     <string name="link_there_no_update">На %1$s есть без обновления</string>
     <string name="link_there_older">На %1$s обновление %2$s</string>
     <string name="link_hide_older">Также если на %1$s обновление старее</string>
+    <string name="link_sending_to">Отправка на %1$s</string>
+    <string name="link_receiving_from">Получение с %1$s</string>
+    <plurals name="link_files_count">
+        <item quantity="one">%1$d файл</item>
+        <item quantity="few">%1$d файла</item>
+        <item quantity="many">%1$d файлов</item>
+        <item quantity="other">%1$d файла</item>
+    </plurals>
 </resources>

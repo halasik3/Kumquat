@@ -854,7 +854,7 @@ object Link {
     fun headline(): Pair<String, Int> {
         val t = _transfers.value.filter { it.state == "running" }
         val total = t.sumOf { it.total }.coerceAtLeast(1); val done = t.sumOf { it.done }
-        return (t.firstOrNull()?.let { (if (it.sending) "→ " else "← ") + it.peer + ": " + it.label } ?: "") to (done * 100 / total).toInt()
+        return (t.firstOrNull()?.let { com.nszconverter.util.Tr.s(if (it.sending) com.nszconverter.R.string.link_sending_to else com.nszconverter.R.string.link_receiving_from, it.peer) + ": " + it.label } ?: "") to (done * 100 / total).toInt()
     }
 
     /** A folder picked on the sending side, as files with their paths inside it (the folder's name first). */

@@ -1423,4 +1423,10 @@
     <string name="link_there_no_update">%1$s lo tiene sin la actualización</string>
     <string name="link_there_older">%1$s tiene la actualización %2$s</string>
     <string name="link_hide_older">También si %1$s tiene una actualización anterior</string>
+    <string name="link_sending_to">Enviando a %1$s</string>
+    <string name="link_receiving_from">Recibiendo de %1$s</string>
+    <plurals name="link_files_count">
+        <item quantity="one">%1$d archivo</item>
+        <item quantity="other">%1$d archivos</item>
+    </plurals>
 </resources>

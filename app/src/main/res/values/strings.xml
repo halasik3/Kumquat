@@ -2562,4 +2562,12 @@
     <string name="link_there_no_update">%1$s has it without the update</string>
     <string name="link_there_older">%1$s has update %2$s</string>
     <string name="link_hide_older">Also when %1$s has an older update</string>
+    <!-- where: Devices → a transfer, and its notification · %1$s = the other device's name -->
+    <string name="link_sending_to">Sending to %1$s</string>
+    <!-- where: Devices → a transfer, and its notification · %1$s = the other device's name -->
+    <string name="link_receiving_from">Receiving from %1$s</string>
+    <plurals name="link_files_count">
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d files</item>
+    </plurals>
 </resources>
