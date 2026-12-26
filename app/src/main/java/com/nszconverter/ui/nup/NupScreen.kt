@@ -113,7 +113,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
         onDispose { owner.lifecycle.removeObserver(obs) }
     }
     val view = LocalView.current
-    DisposableEffect(st.busy) { view.keepScreenOn = st.busy; onDispose { view.keepScreenOn = false } }
+    DisposableEffect(st.busy) { view.keepScreenOn = st.busy && com.nszconverter.util.KeepScreen.enabled; onDispose { view.keepScreenOn = false } }
 
     val pickGame = rememberLauncherForActivityResult(com.nszconverter.util.OpenFilesIn(com.nszconverter.util.StartIn.SWITCH1)) { if (it.isNotEmpty()) vm.pickGameFiles(it) }
     val pickGameOut = rememberLauncherForActivityResult(com.nszconverter.util.OpenFolderIn(com.nszconverter.util.StartIn.SWITCH1)) { it?.let(vm::pickGameOut) }

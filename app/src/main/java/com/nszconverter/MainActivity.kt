@@ -82,10 +82,15 @@ class MainActivity : ComponentActivity() {
         splash.setKeepOnScreenCondition { viewModel.isLoading.value }
         if (savedInstanceState == null) handleOpen(intent)
 
-        // the screen stays on while jobs run and Kumquat is open (in the background a wake lock keeps the work going)
+        // the screen stays on while jobs run or files go between devices and Kumquat is open (Settings › Keep screen on).
+        // In the background a wake lock keeps the work going, but tools that turn Wi-Fi off when the screen goes off
+        // (sleep / battery managers) would still cut a transfer: a screen kept on doesn't let them start.
         lifecycleScope.launch {
-            com.nszconverter.tasks.TaskQueue.tasks.collect { l ->
-                if (l.any { it.active }) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            kotlinx.coroutines.flow.combine(com.nszconverter.tasks.TaskQueue.tasks, com.nszconverter.link.Link.transfers, viewModel.preferences) { jobs, tr, p ->
+                com.nszconverter.util.KeepScreen.enabled = p.keepScreenOn
+                p.keepScreenOn && (jobs.any { it.active } || tr.any { it.state == "running" || it.state == "waiting" || it.state == "reconnecting" })
+            }.collect { on ->
+                if (on) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
         }

@@ -87,7 +87,7 @@ fun CleanupScreen(padding: PaddingValues, vm: CleanupViewModel = hiltViewModel()
         onDispose { owner.lifecycle.removeObserver(obs) }
     }
     val view = LocalView.current
-    DisposableEffect(st.busy) { view.keepScreenOn = st.busy; onDispose { view.keepScreenOn = false } }
+    DisposableEffect(st.busy) { view.keepScreenOn = st.busy && com.nszconverter.util.KeepScreen.enabled; onDispose { view.keepScreenOn = false } }
 
     val addFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let(vm::addFolder) }
     val pickEden = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let(vm::setEden) }

@@ -91,7 +91,7 @@ fun EdenExportScreen(
 
     val view = LocalView.current
     DisposableEffect(state.busy) {
-        view.keepScreenOn = state.busy
+        view.keepScreenOn = state.busy && com.nszconverter.util.KeepScreen.enabled
         onDispose { view.keepScreenOn = false }
     }
 

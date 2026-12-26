@@ -24,10 +24,14 @@ The in-app updater only offers published version releases.
 - **Add games** is now called **Build**, as on a game's page in the Library. Its Files tab lists the updates and DLC installed in
   Eden for the game you add, to tick in; **From Eden** became its own tool, Repack › **Eden installs**, for saving them as files,
   building every game at once and freeing Eden's space.
+- The screen also stays on while files go between devices with Kumquat open, so tools that turn Wi-Fi off when the screen
+  goes off don't cut the transfer.
+
 - Transfers in Devices say **Sending to** or **Receiving from** the other device, instead of an arrow.
 - A game whose update differs from its native player's version now says which update file to look for when none is in your folders.
 
 ### Fixed
+- **Settings › Keep screen on** did nothing: the screen stayed on during jobs either way. Turned off, it now lets the screen sleep.
 - After you added prod.keys in Settings, Repack and From Eden kept saying they weren't set up until Kumquat was reopened.
 - The queue showed a red "Keys missing" chip, though nothing there needs keys. It's gone; the tools that need keys say so.
 
