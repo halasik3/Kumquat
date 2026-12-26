@@ -7,13 +7,12 @@ The in-app updater only offers published version releases.
 ## [Unreleased]
 
 ### Improved
-- **Check and repair a .nup:** a `.nup`'s page has **Check**, which reads every file back and says whether the game is intact, and
-  if not, which part (base game, update or DLC) is damaged. If another paired device has the same game, **Repair** fetches just
-  the damaged files from it.
-- **Build all:** under **To build** in the Library, one button sends every game still to build into Game files, with their updates
-  and DLC found and ticked.
-- **Compare games with another device:** in Devices, **Compare games** shows which games only this device has, or has with a newer
-  update, and sends them in one go. Games only the other device has are listed too; send those from that device.
+- **Check and repair a .nup:** a `.nup`'s page in the Library has **Check**, which reads every file back and says whether the game
+  is intact, and if not, which part (base game, update or DLC) is damaged. If another paired device has a `.nup` of the same
+  game, **Repair** fetches just the damaged files from it.
+- **Build all:** under **To build** in the Library, one button opens Build › Files with every game still to build picked, their
+  updates and DLC found and ticked.
+- **Compare games:** in Devices, see which games only this device has, or has with a newer update, and send them in one go.
 - **Send games** shows each game once; if you have it as more than one file, tap the format to send. Games the other device
   already has (in any format) are hidden, also when its update is older; two switches at the top change that. You can also
   search and select all.
@@ -21,24 +20,27 @@ The in-app updater only offers published version releases.
   (base, update, DLC); it needs prod.keys and free space for about twice the game while it works.
 - Unpacking into a folder has an **Update applied** switch: the game as it plays, the newest update's exefs/ and romfs/ in one
   folder, for tools such as recomps that want the patched game.
-- **Add games** is now called **Build**, as on a game's page in the Library. Its Files tab lists the updates and DLC installed in
-  Eden for the game you add, to tick in; **From Eden** became its own tool, Repack › **Eden installs**, for saving them as files,
-  building every game at once and freeing Eden's space.
-- The screen also stays on while files go between devices with Kumquat open, so tools that turn Wi-Fi off when the screen
-  goes off don't cut the transfer.
-- New choice under **Settings › Keep screen on**: after 30 seconds untouched, **Dim** the screen, or show a **Black screen** with
-  just the time, battery and progress in grey (saves the most on AMOLED). A touch or any button brings Kumquat back.
-
-- Transfers in Devices say **Sending to** or **Receiving from** the other device, instead of an arrow.
-- A game whose update differs from its native player's version now says which update file to look for when none is in your folders.
+- **Add games** is now **Build**, as on a game's page in the Library. If you installed updates or DLC in Eden, Build › Files lists
+  them for the game you add, to tick in. Saving them as files, building every game at once and freeing Eden's space moved to their
+  own tool, Repack › **Eden installs**.
+- The screen also stays on while files go between devices with Kumquat open, so apps that turn Wi-Fi off when the screen goes off
+  don't cut the transfer.
+- New choice under **Settings › Keep screen on**: while a job or transfer runs and nobody touches the screen for 30 seconds,
+  **Dim** it, or show a **Black screen** with just the time, battery and progress in grey (saves the most on AMOLED).
+- Transfers say **Sending to** or **Receiving from** the other device, instead of an arrow.
+- When a game's update differs from its native player's version and no matching update is in your folders, its page says which
+  version to look for.
 
 ### Fixed
 - When one device slept or lost Wi-Fi during a transfer, the other could wait on it for ever: a stuck bar (next to the resumed
   transfer, on the receiving side) and a screen kept on. Now a transfer with nothing getting through for a minute stops, ready to
   resume, and a resumed one takes the stuck one's place. Compare games, Repair and syncing give up the same way.
 - **Settings › Keep screen on** did nothing: the screen stayed on during jobs either way. Turned off, it now lets the screen sleep.
-- After you added prod.keys in Settings, Repack and From Eden kept saying they weren't set up until Kumquat was reopened.
+- After you added prod.keys in Settings, Repack and its Eden page kept saying they weren't set up until Kumquat was reopened.
 - The queue showed a red "Keys missing" chip, though nothing there needs keys. It's gone; the tools that need keys say so.
+
+Not tried on a device yet: Check and Repair, Compare games, Build all, unpacking with an update or Update applied, Eden's updates
+and DLC in Build › Files, the minute-of-silence stop, Dim.
 
 ## [1.5.4] — 2026-12-20
 
