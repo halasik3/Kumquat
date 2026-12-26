@@ -4,7 +4,7 @@ A release is published from GitHub → Actions → Build APK → Run workflow (o
 Every push to the development branch also updates the rolling `latest` pre-release: test builds, installed by hand.
 The in-app updater only offers published version releases.
 
-## [Unreleased]
+## [1.5.5] — 2026-12-26
 
 ### Improved
 - **Check and repair a .nup:** a `.nup`'s page in the Library has **Check**, which reads every file back and says whether the game
