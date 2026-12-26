@@ -144,6 +144,9 @@ class Channel private constructor(
 
     override fun close() { runCatching { socket.close() } }
 
+    /** Reads give up after [ms] with nothing arriving (0: wait for ever): a device that went to sleep or lost Wi-Fi sends no goodbye. */
+    fun readTimeout(ms: Int) { (socket as? java.net.Socket)?.let { runCatching { it.soTimeout = ms } } }
+
     companion object {
         /**
          * Runs the handshake on a connected stream. [trusted] gives the remembered public key for a device id (null: not paired).

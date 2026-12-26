@@ -33,6 +33,9 @@ The in-app updater only offers published version releases.
 - A game whose update differs from its native player's version now says which update file to look for when none is in your folders.
 
 ### Fixed
+- When the sending device slept or lost Wi-Fi mid-transfer, the receiving one showed a stuck bar next to the resumed transfer, and
+  stayed busy (screen kept on). Now the resumed transfer takes the stuck one's place, and one with nothing arriving for a minute
+  stops, ready to resume.
 - **Settings › Keep screen on** did nothing: the screen stayed on during jobs either way. Turned off, it now lets the screen sleep.
 - After you added prod.keys in Settings, Repack and From Eden kept saying they weren't set up until Kumquat was reopened.
 - The queue showed a red "Keys missing" chip, though nothing there needs keys. It's gone; the tools that need keys say so.

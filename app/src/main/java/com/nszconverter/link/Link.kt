@@ -108,6 +108,12 @@ object Link {
     @Volatile var keepVisible = false; private set
     private val running = java.util.concurrent.atomic.AtomicInteger(0)
 
+    /** A receive in progress, by the send's resume key: a resumed send (after the sender slept or lost Wi-Fi) takes its place. */
+    private class Active(val key: String, val ch: Channel, val ended: CompletableDeferred<Unit> = CompletableDeferred(), @Volatile var replaced: Boolean = false)
+    private val activeIn = java.util.concurrent.ConcurrentHashMap<String, Active>()
+    /** A transfer with nothing arriving for this long has lost the other device. */
+    private const val IDLE_TIMEOUT = 60_000
+
     fun init(ctx: Context) {
         if (::app.isInitialized) return
         app = ctx.applicationContext; loadPeers(); applyVisibility()
@@ -539,6 +545,8 @@ object Link {
         }
         ch.send(offer)
         val a = ch.recvJson()
+        // from here data flows all the time: silence means the other device is gone
+        ch.readTimeout(IDLE_TIMEOUT)
         if (a.optString("t") != "accept") { edit(key) { it.copy(state = "declined", note = why(a.optString("why"))) }; return@withPeer }
         // what the other device already has of each file: checked bytes (a whole number of blocks), or -1 for a finished file
         val have = a.optJSONArray("have").let { h -> files.indices.map { i -> h?.optLong(i, 0L) ?: 0L } }
@@ -683,6 +691,12 @@ object Link {
                 p
             }
         if (pick == null) { ch.send(JSONObject().put("t", "decline").put("why", "declined")); return }
+        // the same send again while its earlier connection still looks alive here (the sender slept or lost Wi-Fi): that one is
+        // over — close it, let it finish writing, and carry on from what it checked, under one bar instead of two
+        if (okey.isNotEmpty()) activeIn[okey]?.let { old ->
+            old.replaced = true; old.ch.close()
+            withTimeoutOrNull(15_000) { old.ended.await() }
+        }
         // where each file goes: the picked folder, or (by game) its own game folder on this device
         val dirs = files.map { f -> File(if (pick == BY_GAME) gameFolder(f.kind) else pick) }
         for (t in dirs.distinct()) if (!t.isDirectory && !t.mkdirs()) { ch.send(JSONObject().put("t", "decline").put("why", "nowrite:${t.absolutePath}")); return }
@@ -709,6 +723,8 @@ object Link {
             .put("parts", JSONArray(parts.map { it.absolutePath })).toString()).apply()
         if (earlier != null) log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_resuming, label, ch.peer.name))
         val key = "in-" + System.nanoTime()
+        val me = Active(key, ch)
+        if (okey.isNotEmpty()) activeIn[okey] = me
         var done = files.indices.sumOf { i -> if (have[i] < 0) files[i].size else have[i] }
         val startDone = done
         _transfers.update { it + Transfer(key, ch.peer.name, label, false, total, done = done, files = files.size, game = game, resumeKey = okey) }
@@ -716,6 +732,7 @@ object Link {
         val written = mutableListOf<File>()
         try {
             ch.send(JSONObject().put("t", "accept").put("have", JSONArray(have)))
+            ch.readTimeout(IDLE_TIMEOUT)
             val t0 = System.nanoTime(); var shown = done
             // a writer thread writes, checks each block against the sender's fingerprint, and notes it as safe beside the partial file
             class W(val buf: ByteArray? = null, val n: Int = 0, val open: Int = -1, val blk: String? = null, val end: Boolean = false, val stop: Boolean = false)
@@ -807,12 +824,18 @@ object Link {
             edit(key) { it.copy(state = "done", done = total, note = where, art = written.firstOrNull { it.extension.lowercase() in setOf("nup", "nsz", "nsp", "xci", "xcz") }?.absolutePath.orEmpty()) }
             log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_received, label, ch.peer.name, where))
         } catch (e: Exception) {
+            // replaced by the same send resumed: its bar goes, the new one carries on
+            if (me.replaced) { _transfers.update { l -> l.filter { it.key != key } }; return }
             // what was checked stays (partial files and their notes): the same send continues from there
             runCatching { ch.send(JSONObject().put("t", "saved").put("ok", false).put("why", e.message ?: "failed")) }
             val kept = parts.any { it.exists() && it.length() > 0 }
             edit(key) { it.copy(state = "failed", note = (e.message ?: e.javaClass.simpleName) + if (kept) " · " + com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_partial_kept) else "", resumable = kept) }
             log(com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_receive_failed, label, e.message ?: e.javaClass.simpleName) + if (written.isNotEmpty()) " " + com.nszconverter.util.Tr.s(com.nszconverter.R.string.link_l_kept_before, written.size) else "")
-        } finally { busy(false) }
+        } finally {
+            busy(false)
+            if (okey.isNotEmpty()) activeIn.remove(okey, me)
+            me.ended.complete(Unit)
+        }
     }
 
     /** This device's folder for a game file kind; Download/Kumquat when that folder isn't set. */
