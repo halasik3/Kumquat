@@ -1429,4 +1429,11 @@
         <item quantity="one">%1$d arquivo</item>
         <item quantity="other">%1$d arquivos</item>
     </plurals>
+    <string name="jobwork_unpack_only_dlc">Só DLC: adicione também o arquivo do jogo; o DLC é extraído com ele.</string>
+    <string name="tools_games_a_folder">Uma pasta (extrair)</string>
+    <string name="extract_merged">Com a atualização</string>
+    <string name="extract_merged_note">Ligado: o jogo como roda, exefs/ e romfs/ da atualização mais recente numa pasta, para ferramentas que querem o jogo com patch. Desligado: base/ updates/ dlc/ separados, que Adicionar jogos › Pasta de dump empacota de volta.</string>
+    <string name="extract_game">Jogo</string>
+    <string name="tools_games_folder_note">Os arquivos de um jogo (base, atualização, DLC) são extraídos juntos numa pasta, então escolha todos. Precisa de prod.keys e espaço livre para cerca de duas vezes o jogo durante o processo.</string>
+    <string name="work_unpack_skipped">%1$s: %2$s — ignorado. Extraia juntos os arquivos de um jogo: base, atualização e DLC.</string>
 </resources>

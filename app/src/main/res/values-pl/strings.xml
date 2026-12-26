@@ -1455,4 +1455,11 @@
         <item quantity="many">%1$d plików</item>
         <item quantity="other">%1$d pliku</item>
     </plurals>
+    <string name="jobwork_unpack_only_dlc">Tylko DLC: dodaj też plik gry, DLC jest rozpakowywane razem z nią.</string>
+    <string name="tools_games_a_folder">Folder (rozpakuj)</string>
+    <string name="extract_merged">Z aktualizacją</string>
+    <string name="extract_merged_note">Wł.: gra tak, jak działa — exefs/ i romfs/ najnowszej aktualizacji w jednym folderze, dla narzędzi, które chcą gry z łatką. Wył.: base/ updates/ dlc/ osobno, co Dodaj gry › Folder zrzutu pakuje z powrotem.</string>
+    <string name="extract_game">Gra</string>
+    <string name="tools_games_folder_note">Pliki jednej gry (podstawa, aktualizacja, DLC) są rozpakowywane razem do jednego folderu, więc wybierz je wszystkie. Wymaga prod.keys i wolnego miejsca na mniej więcej dwa razy rozmiar gry w trakcie pracy.</string>
+    <string name="work_unpack_skipped">%1$s: %2$s — pominięto. Rozpakuj pliki gry razem: podstawę, aktualizację i DLC.</string>
 </resources>

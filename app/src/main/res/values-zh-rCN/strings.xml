@@ -1413,4 +1413,11 @@
     <plurals name="link_files_count">
         <item quantity="other">%1$d 个文件</item>
     </plurals>
+    <string name="jobwork_unpack_only_dlc">只有 DLC：请同时添加游戏文件，DLC 会和它一起解包。</string>
+    <string name="tools_games_a_folder">文件夹（解包）</string>
+    <string name="extract_merged">应用更新</string>
+    <string name="extract_merged_note">开：游戏实际运行的样子，最新更新的 exefs/ 和 romfs/ 放在一个文件夹里，适合需要已打补丁游戏的工具。关：base/ updates/ dlc/ 分开存放，可用 添加游戏 › 转储文件夹 重新打包。</string>
+    <string name="extract_game">游戏</string>
+    <string name="tools_games_folder_note">一个游戏的文件（本体、更新、DLC）会一起解包到一个文件夹，请全部选上。需要 prod.keys，处理时需要约游戏两倍大小的可用空间。</string>
+    <string name="work_unpack_skipped">%1$s：%2$s — 已跳过。请把一个游戏的文件一起解包：本体、更新和 DLC。</string>
 </resources>

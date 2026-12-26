@@ -96,6 +96,8 @@ data class NupUiState(
     val convNupTo: String = "nsz",
     /** Convert files → a folder: which parts of the .nup go out ("base", "updates", "dlc"). */
     val extractParts: Set<String> = setOf("base", "updates", "dlc"),
+    /** Unpacking into a folder: the game as it plays (update applied) in one exefs/ + romfs/, instead of base/ updates/ dlc/. */
+    val extractMerged: Boolean = false,
     /** Convert files → separate .nsz files: the DLC only, without the game. */
     val nszDlcOnly: Boolean = false,
     /** Convert files → separate .nsz files: the original base game (rebuilt) instead of the game with its update. */
@@ -173,8 +175,10 @@ class NupViewModel @Inject constructor(
     private var work: Job? = null
     private val tools get() = com.nszconverter.util.Py.get().getModule("nup_tools")
 
+    private val prefs2 by lazy { context.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE) }
     init {
         refresh()
+        _state.update { it.copy(extractMerged = prefs2.getBoolean("extract_merged", false)) }
         // keys picked in Settings while this screen is kept: the "prod.keys isn't set up" line and the buttons follow at once
         viewModelScope.launch { com.nszconverter.util.KeysChanged.n.collect { refresh() } }
         viewModelScope.launch(Dispatchers.IO) { com.nszconverter.nup.GameLists.refreshAll(context) }
@@ -663,7 +667,14 @@ class NupViewModel @Inject constructor(
 
     fun removeConvFile(path: String) = _state.update { it.copy(convFiles = it.convFiles.filter { f -> f.path != path }) }
     fun clearConvFiles() = _state.update { it.copy(convFiles = emptyList()) }
-    fun setConvMode(m: String) = _state.update { it.copy(convMode = m) }
+    fun setConvMode(m: String) = _state.update {
+        val ex = com.nszconverter.util.GlobalFolders.extract(context)
+        it.copy(convMode = m, toEdenOut = if (!it.toEdenOutPicked && m == "folder" && ex != null) ex else it.toEdenOut)
+    }
+    fun setExtractMerged(v: Boolean) {
+        prefs2.edit().putBoolean("extract_merged", v).apply()
+        _state.update { it.copy(extractMerged = v) }
+    }
     fun setConvNupTo(m: String) = _state.update {
         // a folder for extracted files, when one is set, becomes the output (the picker can still change it)
         val ex = com.nszconverter.util.GlobalFolders.extract(context)
@@ -700,7 +711,10 @@ class NupViewModel @Inject constructor(
         return null
     }
     fun toggleExtractPart(part: String) = _state.update { s ->
-        s.copy(extractParts = if (part in s.extractParts) s.extractParts - part else s.extractParts + part)
+        // with Update applied, "game" stands for base + updates together
+        val keys = if (part == "game") setOf("base", "updates") else setOf(part)
+        val on = keys.any { it in s.extractParts }
+        s.copy(extractParts = if (on) s.extractParts - keys else s.extractParts + keys)
     }
 
     /** Library → Extract: Convert files with this .nup picked, set to a folder. */
@@ -767,12 +781,23 @@ class NupViewModel @Inject constructor(
             if (q.isNotEmpty()) { _state.update { it.copy(unlisted = q, unlistedConv = true) }; return }
         }
         val keys = fileManager.keysFile().absolutePath
+        // game files into a folder: one job per game, all its files together (an update is read against its base)
+        if (st.convMode == "folder") {
+            files.filter { !it.isNup }.groupBy { it.appId }.forEach { (app, fs) ->
+                if (app == null || fs.none { it.game }) { fs.forEach { f -> log("${File(f.path).name}: ${f.info} — skipped. Unpack a game's files together: base, update and DLC.", Tr.s(R.string.work_unpack_skipped, File(f.path).name, f.info)) }; return@forEach }
+                val label = fs.firstOrNull { it.game }?.name?.ifEmpty { null } ?: File(fs[0].path).nameWithoutExtension
+                launchTool(NupTool.TO_EDEN, "$label → folder") {
+                    com.nszconverter.tasks.RepackOps.unpackGame(fs.map { File(it.path) }, out, keys, context.externalCacheDir ?: context.cacheDir, st.extractParts, st.extractMerged)
+                }
+            }
+        }
         for (f in files) {
+            if (st.convMode == "folder" && !f.isNup) continue
             val file = File(f.path)
             val ext = file.extension.lowercase()
             when {
                 f.isNup && st.convNupTo == "folder" -> launchTool(NupTool.TO_EDEN, "${file.name} → folder") {
-                    com.nszconverter.tasks.RepackOps.extract(file, out, st.extractParts)
+                    com.nszconverter.tasks.RepackOps.extract(file, out, st.extractParts, st.extractMerged)
                 }
                 f.isNup -> launchTool(NupTool.TO_EDEN, "${file.name} → .nsz" + when {
                     st.convNupTo == "split" && st.nszDlcOnly -> " (DLC only)"
@@ -819,7 +844,8 @@ class NupViewModel @Inject constructor(
      *  (the same one as in setup), otherwise Convert files' own last folder. */
     fun pickToEdenOut(uri: Uri) { pathOf(uri, dir = true)?.let { p ->
         val st = _state.value
-        if (st.convFiles.any { it.isNup } && (st.convNupTo == "folder" || st.convNupTo == "split")) com.nszconverter.util.GlobalFolders.setExtract(context, p)
+        if ((st.convFiles.any { it.isNup } && (st.convNupTo == "folder" || st.convNupTo == "split")) || (st.convMode == "folder" && st.convFiles.any { !it.isNup }))
+            com.nszconverter.util.GlobalFolders.setExtract(context, p)
         else com.nszconverter.util.GlobalFolders.setConvOut(context, p)
         _state.update { it.copy(toEdenOut = p, toEdenOutPicked = true) } } ?: log("That folder can't be written as a path. Pick one on the phone storage or SD card.", Tr.s(R.string.work_that_folder_can_t_be_written)) }
 

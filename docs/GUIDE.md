@@ -9,7 +9,7 @@ The details behind the [README](../README.md): how each tool works, what it chec
 - [Updates without the base file](#updates-without-the-base-file)
 - [Keeping update files](#keeping-update-files)
 - [DLC and game versions](#dlc-and-game-versions)
-- [Extracting a .nup](#extracting-a-nup)
+- [Extracting a .nup](#extracting-a-nup-or-game-files)
 - [Switch 2 Editions](#switch-2-editions)
 - [Compress](#compress)
 - [Library](#library)
@@ -132,7 +132,7 @@ Each DLC records the oldest game version it's made for. A DLC newer than the gam
   copy of the original `.nup`.
 - Kumquat remembers each DLC's needed version when it reads one, so this works after the DLC's file is cleaned up.
 
-## Extracting a .nup
+## Extracting a .nup or game files
 
 **Convert files** (".nup files become: A folder") or **Extract** on a game's page in the Library puts a `.nup`'s files back into a
 folder: `base/`, `updates/<version>/` and `dlc/<title id>/<n>/`, each with its `exefs/` and `romfs/`. Tick which parts to write:
@@ -140,6 +140,15 @@ base game, updates, DLC, any of them — an update in a `.nup` is complete, so i
 checked against its checksum. It needs free space for the parts picked; a stopped run continues where it left off. With an
 **Extracted files folder** set (Settings → setup), that's where it goes. The folder is the layout **Add games → Dump folder** reads, so after changing files (mods) it packs back into a `.nup`. A Switch 1 `.nup` usually holds only
 the update package — the whole game as patched — so that's what comes out, not a separate untouched base game.
+
+**Update applied** (a switch under the choices) writes the game as it plays instead: one `exefs/` and one `romfs/` at the top of the
+folder, from the newest update (its `romfs/` is complete, the patch applied; the base's when the update has none). That's what tools
+such as recomps usually ask for. Ticking DLC adds `dlc/` beside them. Dump folder packs this back too, but only as that version.
+
+**Game files** (NSP, NSZ, XCI, XCZ) unpack the same way: **Convert files** › game files become **A folder (unpack)**. Pick all of a
+game's files — base, update, DLC — since an update is read against its base; they go into one folder. It needs prod.keys and free
+space for about twice the game while it works (Kumquat reads the files into a temporary `.nup` in the output folder, unpacks it, and
+deletes it).
 
 ## Switch 2 Editions
 
@@ -293,5 +302,6 @@ which can't update an installed copy. A fork needs its own key, and its own app 
 | `tools/test_nup_edit.py` | Edit (add / remove), killed and resumed, compared with a fresh pack |
 | `tools/test_base_gaps.c` | a base game's layout, noted and read back exactly (build line at the top of the file) |
 | `tools/test_nup_extract.py` | a `.nup` extracted to a folder: identical to the dump it came from, continued after a stop, and packed back again |
+| `tools/test_extract_merged.py` | Update applied: the newest update's exefs/ and romfs/ (the base's romfs when the update has none), DLC beside them |
 | `tools/test_nup_to_nsz.py` | `.nup → .nsz`: the NCZ read back with nsz's own reader, every hash, ExeFS, RomFS and CNMT |
 | `tools/test_roundtrip_importer.py` | `.nup → .nsz → .nup` through Peanuts Native's importer, built as a host library |

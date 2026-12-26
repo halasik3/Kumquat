@@ -1025,10 +1025,12 @@ def verify(path):
     return {"output": path}
 
 
-def extract_nup(path, out_dir, parts="base,updates,dlc") -> str:
+def extract_nup(path, out_dir, parts="base,updates,dlc", merged=False) -> str:
     """A .nup's files back out into a folder, in the dump layout Add games → Dump folder packs again:
     base/, updates/<version>/, dlc/<title id>/<n>/ — each with its exefs/ and romfs/ as in the .nup.
     [parts]: which of base, updates, dlc to write (comma-separated); an update in a .nup is complete, so it can go out alone.
+    [merged]: the game as it plays, in one exefs/ + romfs/ at the top of out_dir (for tools that want the patched game): the newest
+    update's exefs, and its romfs (complete, the patch applied) unless it has none, then the base's. [parts] is then "game" and/or "dlc".
     Every file is decompressed and checked against its SHA-256. Files already there with the right size are
     kept, so a stopped run continues where it left off. {"ok", "files", "bytes", "skipped", "out"} or {"ok": false, "error"}"""
     import nup_edit
@@ -1043,6 +1045,44 @@ def extract_nup(path, out_dir, parts="base,updates,dlc") -> str:
         multi = len(pids) > 1
         if not want:
             raise RuntimeError("nothing picked to extract")
+
+        def walk(d, at):
+            stack = [(d, at)]
+            while stack:
+                d, at = stack.pop()
+                for k in d.kids:
+                    nm = bytes(k.name).decode("utf-8", "surrogateescape")
+                    if nm in ("", ".", "..") or "/" in nm:
+                        raise RuntimeError(f"unsafe name in the .nup: {nm!r}")
+                    if hasattr(k, "kids"):
+                        stack.append((k, os.path.join(at, nm)))
+                    else:
+                        jobs.append((os.path.join(at, nm), k))
+
+        def kid(p, name):
+            return next((k for k in p["root"].kids if hasattr(k, "kids") and bytes(k.name) == name), None)
+
+        def has_files(d):
+            return d is not None and any(not hasattr(k, "kids") or has_files(k) for k in d.kids)
+
+        if merged:
+            if "game" in want:
+                progs = {}
+                for p in pkgs:
+                    if int(p["kind"]) in (F.KIND_BASE, F.KIND_UPDATE):
+                        progs.setdefault((p["title_id"] & 0x7FF) if multi else 0, []).append(p)
+                for ix, ps in progs.items():
+                    pre = os.path.join(out_dir, f"program{ix}") if ix else out_dir
+                    base = next((p for p in ps if int(p["kind"]) == F.KIND_BASE), None)
+                    upd = max((p for p in ps if int(p["kind"]) == F.KIND_UPDATE), key=lambda p: int(p["version"]), default=None)
+                    top = [p for p in (upd, base) if p is not None]
+                    exefs = next((kid(p, b"exefs") for p in top if has_files(kid(p, b"exefs"))), None)
+                    romfs = next((kid(p, b"romfs") for p in top if has_files(kid(p, b"romfs"))), None)
+                    if exefs is not None:
+                        walk(exefs, os.path.join(pre, "exefs"))
+                    if romfs is not None:
+                        walk(romfs, os.path.join(pre, "romfs"))
+            want = {"dlc"} & want                          # the DLC below, as usual
         for p in pkgs:
             kind = int(p["kind"])
             part = "base" if kind == F.KIND_BASE else "updates" if kind == F.KIND_UPDATE else "dlc"
@@ -1059,17 +1099,7 @@ def extract_nup(path, out_dir, parts="base,updates,dlc") -> str:
                 n = dlc_n.get(tid, 0)
                 dlc_n[tid] = n + 1
                 rel = os.path.join("dlc", tid, str(n))
-            stack = [(p["root"], os.path.join(out_dir, rel))]
-            while stack:
-                d, at = stack.pop()
-                for k in d.kids:
-                    nm = bytes(k.name).decode("utf-8", "surrogateescape")
-                    if nm in ("", ".", "..") or "/" in nm:
-                        raise RuntimeError(f"unsafe name in the .nup: {nm!r}")
-                    if hasattr(k, "kids"):
-                        stack.append((k, os.path.join(at, nm)))
-                    else:
-                        jobs.append((os.path.join(at, nm), k))
+            walk(p["root"], os.path.join(out_dir, rel))
         if not jobs:
             raise RuntimeError("this .nup holds none of the picked parts")
         total = sum(k.size for _, k in jobs) or 1

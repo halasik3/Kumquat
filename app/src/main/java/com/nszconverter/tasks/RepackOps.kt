@@ -16,19 +16,61 @@ object RepackOps {
      * A .nup's files out into a folder next to the output: base/, updates/<version>/, dlc/<id>/<n>/, each with exefs/ and romfs/ —
      * the layout Dump folder packs again. Every file decompressed and checked; a stopped run continues where it left off.
      */
-    fun extract(file: java.io.File, outDir: String, parts: Set<String> = setOf("base", "updates", "dlc")) {
-        val dest = java.io.File(outDir, file.nameWithoutExtension)
+    fun extract(file: java.io.File, outDir: String, parts: Set<String> = setOf("base", "updates", "dlc"), merged: Boolean = false,
+                dest: java.io.File = java.io.File(outDir, file.nameWithoutExtension)) {
         TaskQueue.markResumable()
+        // merged: the game as it plays (newest update applied) in one exefs/ + romfs/; parts are then "game" and "dlc"
+        val want = if (merged) listOfNotNull("game".takeIf { "base" in parts || "updates" in parts }, "dlc".takeIf { "dlc" in parts })
+            else listOf("base", "updates", "dlc").filter { it in parts }
         val r = org.json.JSONObject(kotlinx.coroutines.runBlocking {
             Progress.polling(Progress::nupTools) {
-                com.nszconverter.util.Py.get().getModule("nup_tools").callAttr("extract_nup", file.absolutePath, dest.absolutePath, listOf("base", "updates", "dlc").filter { it in parts }.joinToString(",")).toString()
+                com.nszconverter.util.Py.get().getModule("nup_tools").callAttr("extract_nup", file.absolutePath, dest.absolutePath, want.joinToString(","), merged).toString()
             }
         })
         TaskQueue.markResumable(false)
         if (!r.optBoolean("ok")) error(r.optString("error"))
         TaskQueue.log("✓ ${dest.absolutePath} · ${r.optInt("files")} files written" + (if (r.optInt("skipped") > 0) ", ${r.optInt("skipped")} already there" else "") +
             " · ${human(r.optLong("bytes"))}")
-        TaskQueue.log("Packs back into a .nup with Repack → Add games → Dump folder.")
+        if (!merged) TaskQueue.log("Packs back into a .nup with Repack → Add games → Dump folder.")
+    }
+
+    /**
+     * One game's NSP / NSZ / XCI / XCZ files (base, update, DLC — together, as an update needs its base) out into a folder, as [extract] writes
+     * a .nup's. Through an uncompressed .nup in the output folder, deleted when done: the importer already reads every kind of game file.
+     */
+    fun unpackGame(files: List<File>, outDir: String, keysPath: String, cacheDir: File, parts: Set<String>, merged: Boolean) {
+        val err = NupNative.loadKeys(keysPath)
+        if (err.isNotEmpty()) fail("Keys: $err", Tr.s(R.string.jobwork_keys_1_s, err))
+        val titles = files.flatMap { f ->
+            val r = NupNative.probe(f.absolutePath)
+            if (r.trimStart().startsWith("{")) error("${f.name}: " + JSONObject(r).optString("error"))
+            JSONArray(r).let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
+        }
+        val apps = titles.map { it.getString("app_id") }.distinct()
+        if (apps.size != 1) error(if (apps.isEmpty()) "No game in it." else "More than one game in these files.")
+        if (titles.none { it.getInt("kind") == 0 || it.getInt("kind") == 1 })
+            fail("Only DLC in it: add the game's file too, the DLC is unpacked with it.", Tr.s(R.string.jobwork_unpack_only_dlc))
+        val name = titles.firstOrNull { it.optString("name").isNotEmpty() }?.optString("name") ?: apps[0].uppercase()
+        val upd = titles.filter { it.getInt("kind") == 1 }.maxByOrNull { it.getLong("version") }
+        val dlcs = titles.filter { it.getInt("kind") == 2 }.map { it.getString("title_id") }.distinct().size
+        val dest = File(outDir, NupNaming.fileName(name, upd?.optString("display_version"), upd?.getLong("version"), dlcs, apps[0]).removeSuffix(".nup"))
+        val tmpNup = File(outDir, ".${dest.name}.unpack.nup").apply { delete() }
+        // the temporary .nup and the files it unpacks into, both about the size of the game
+        val need = titles.sumOf { it.optLong("size") } * 2
+        val free = File(outDir).usableSpace
+        if (free in 1 until need) fail("Not enough free space in ${File(outDir).name}: about ${human(need)} needed, ${human(free)} free.",
+            Tr.s(R.string.work_not_enough_free_space_in_1, File(outDir).name, human(need), human(free)))
+        val tmp = File(cacheDir, "nup-unpack").apply { mkdirs() }
+        val threads = com.nszconverter.util.Opts.threadsOr(2, 6)
+        TaskQueue.log("Reading the game files…")
+        try {
+            // the base package only when it's wanted as it is: the writer keeps it anyway when the update can't play without it
+            val e = kotlinx.coroutines.runBlocking {
+                Progress.polling(Progress::native) { NupNative.writeNup(tmpNup.absolutePath, files.map { it.absolutePath }.toTypedArray(), apps[0], !merged && "base" in parts, 0, 0L, threads, tmp.absolutePath) }
+            }
+            if (e.isNotEmpty()) error(e)
+            extract(tmpNup, outDir, parts, merged, dest)
+        } finally { tmpNup.delete(); tmp.deleteRecursively() }
     }
 
     /** Every file of a .nup read back and checked against its stored hash (nothing is changed). Ends with the verdict in the log. */

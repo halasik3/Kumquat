@@ -412,16 +412,8 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                                 }
                             }
                         }
-                        if (st.convNupTo == "folder") {
-                            Text(stringResource(R.string.tools_its_files_uncompressed_in_base_updates),
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(stringResource(R.string.extract_which_parts), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                listOf("base" to R.string.extract_base, "updates" to R.string.extract_updates, "dlc" to R.string.extract_dlc).forEach { (k, r) ->
-                                    FilterChip(selected = k in st.extractParts, onClick = { vm.toggleExtractPart(k) }, label = { Text(stringResource(r)) }, enabled = !st.busy)
-                                }
-                            }
-                        }
+                        if (st.convNupTo == "folder") Text(stringResource(R.string.tools_its_files_uncompressed_in_base_updates),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(6.dp))
                     }
                     val games = st.convFiles.count { !it.isNup }
@@ -430,7 +422,34 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             FilterChip(selected = st.convMode == "nup", onClick = { vm.setConvMode("nup") }, label = { Text(".nup") }, enabled = !st.busy)
                             FilterChip(selected = st.convMode == "zip", onClick = { vm.setConvMode("zip") }, label = { Text(stringResource(R.string.tools_compress_decompress)) }, enabled = !st.busy)
+                            FilterChip(selected = st.convMode == "folder", onClick = { vm.setConvMode("folder") }, label = { Text(stringResource(R.string.tools_games_a_folder)) }, enabled = !st.busy)
                         }
+                        if (st.convMode == "folder") Text(stringResource(R.string.tools_games_folder_note),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    // into a folder (a .nup, or game files): the layout and which parts — one set of choices for both
+                    if ((st.convNupTo == "folder" && st.convFiles.any { it.isNup }) || (games > 0 && st.convMode == "folder")) {
+                        Row(
+                            Modifier.fillMaxWidth().handheldClickable(MaterialTheme.shapes.medium, !st.busy) { vm.setExtractMerged(!st.extractMerged) }.padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Switch(checked = st.extractMerged, onCheckedChange = null, enabled = !st.busy)
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(stringResource(R.string.extract_merged), style = MaterialTheme.typography.titleSmall)
+                                Text(stringResource(R.string.extract_merged_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        Text(stringResource(R.string.extract_which_parts), style = MaterialTheme.typography.labelLarge)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            val chips = if (st.extractMerged) listOf("game" to R.string.extract_game, "dlc" to R.string.extract_dlc)
+                                else listOf("base" to R.string.extract_base, "updates" to R.string.extract_updates, "dlc" to R.string.extract_dlc)
+                            chips.forEach { (k, r) ->
+                                val on = if (k == "game") "base" in st.extractParts || "updates" in st.extractParts else k in st.extractParts
+                                FilterChip(selected = on, onClick = { vm.toggleExtractPart(k) }, label = { Text(stringResource(r)) }, enabled = !st.busy)
+                            }
+                        }
+                        Spacer(Modifier.height(6.dp))
                     }
                     st.convFiles.forEach { f ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -438,6 +457,7 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                                 Text("${File(f.path).name} · ${File(f.path).length().humanBytes()}", style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 val what = when {
                                     f.isNup -> (if (st.convNupTo == "folder") "→ " + com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_folder_lc) + " · " else "→ .nsz · ") + f.info
+                                    st.convMode == "folder" -> "→ " + com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_folder_lc) + " · " + f.info
                                     st.convMode == "zip" -> "→ " + com.nszconverter.util.Formats.outputName(File(f.path).name).substringAfterLast('.').let { "." + it } + (if (f.ok) " · ${f.info}" else "")
                                     else -> (if (f.game) "→ .nup · " else "") + f.info
                                 }
@@ -457,7 +477,8 @@ fun NupScreen(padding: PaddingValues, tool: NupTool, onBack: () -> Unit, vm: Nup
                     BigButton(if (n > 1) stringResource(R.string.ui_add_1_s_files_to_the, n) else stringResource(R.string.ui_add_to_the_queue), red,
                         // a .nup out into a folder is only unpacking (nothing to decrypt): no keys needed for that, e.g. Switch 2 games
                         enabled = !st.busy && st.allFiles && (st.keysOk || (st.convNupTo == "folder" && st.convFiles.filter { it.ok }.all { it.isNup })) && n > 0 && st.toEdenOut != null &&
-                            !(st.convNupTo == "folder" && st.extractParts.isEmpty() && st.convFiles.any { it.isNup }), onClick = { vm.startConvert() })
+                            !(st.extractParts.isEmpty() && ((st.convNupTo == "folder" && st.convFiles.any { it.isNup }) || (st.convMode == "folder" && st.convFiles.any { !it.isNup }))),
+                        onClick = { vm.startConvert() })
                 }
             }
 

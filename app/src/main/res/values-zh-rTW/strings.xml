@@ -1413,4 +1413,11 @@
     <plurals name="link_files_count">
         <item quantity="other">%1$d 個檔案</item>
     </plurals>
+    <string name="jobwork_unpack_only_dlc">只有 DLC：請同時加入遊戲檔案，DLC 會和它一起解包。</string>
+    <string name="tools_games_a_folder">資料夾（解包）</string>
+    <string name="extract_merged">套用更新</string>
+    <string name="extract_merged_note">開：遊戲實際執行的樣子，最新更新的 exefs/ 和 romfs/ 放在一個資料夾裡，適合需要已上修補檔遊戲的工具。關：base/ updates/ dlc/ 分開存放，可用 新增遊戲 › 傾印資料夾 重新打包。</string>
+    <string name="extract_game">遊戲</string>
+    <string name="tools_games_folder_note">一個遊戲的檔案（本體、更新、DLC）會一起解包到一個資料夾，請全部選取。需要 prod.keys，處理時需要約遊戲兩倍大小的可用空間。</string>
+    <string name="work_unpack_skipped">%1$s：%2$s — 已略過。請把一個遊戲的檔案一起解包：本體、更新和 DLC。</string>
 </resources>

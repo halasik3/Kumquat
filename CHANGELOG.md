@@ -17,6 +17,11 @@ The in-app updater only offers published version releases.
 - **Send games** shows each game once; if you have it as more than one file, tap the format to send. Games the other device
   already has (in any format) are hidden, also when its update is older; two switches at the top change that. You can also
   search and select all.
+- **Convert files** now unpacks game files (NSP, NSZ, XCI, XCZ) into a folder too, not only a `.nup`. Pick all of one game's files
+  (base, update, DLC); it needs prod.keys and free space for about twice the game while it works.
+- Unpacking into a folder has an **Update applied** switch: the game as it plays, the newest update's exefs/ and romfs/ in one
+  folder, for tools such as recomps that want the patched game.
+- Transfers in Devices say **Sending to** or **Receiving from** the other device, instead of an arrow.
 - A game whose update differs from its native player's version now says which update file to look for when none is in your folders.
 
 ### Fixed

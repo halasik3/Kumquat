@@ -1462,4 +1462,11 @@
         <item quantity="many">%1$d файлов</item>
         <item quantity="other">%1$d файла</item>
     </plurals>
+    <string name="jobwork_unpack_only_dlc">Только DLC: добавьте и файл игры, DLC распаковывается вместе с ней.</string>
+    <string name="tools_games_a_folder">Папка (распаковать)</string>
+    <string name="extract_merged">С обновлением</string>
+    <string name="extract_merged_note">Вкл.: игра как она запускается — exefs/ и romfs/ последнего обновления в одной папке, для инструментов, которым нужна игра с патчем. Выкл.: base/ updates/ dlc/ раздельно, их Добавить игры › Папка дампа упакует обратно.</string>
+    <string name="extract_game">Игра</string>
+    <string name="tools_games_folder_note">Файлы одной игры (основа, обновление, DLC) распаковываются вместе в одну папку, поэтому выберите их все. Нужны prod.keys и свободное место примерно на два размера игры во время работы.</string>
+    <string name="work_unpack_skipped">%1$s: %2$s — пропущено. Распаковывайте файлы игры вместе: основу, обновление и DLC.</string>
 </resources>

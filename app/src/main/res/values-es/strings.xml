@@ -1429,4 +1429,11 @@
         <item quantity="one">%1$d archivo</item>
         <item quantity="other">%1$d archivos</item>
     </plurals>
+    <string name="jobwork_unpack_only_dlc">Solo DLC: añade también el archivo del juego; el DLC se descomprime con él.</string>
+    <string name="tools_games_a_folder">Una carpeta (desempaquetar)</string>
+    <string name="extract_merged">Con la actualización</string>
+    <string name="extract_merged_note">Activado: el juego tal como se juega, exefs/ y romfs/ de la actualización más reciente en una carpeta, para herramientas que quieren el juego parcheado. Desactivado: base/ updates/ dlc/ por separado, que Añadir juegos › Carpeta de volcado vuelve a empaquetar.</string>
+    <string name="extract_game">Juego</string>
+    <string name="tools_games_folder_note">Los archivos de un juego (base, actualización, DLC) se desempaquetan juntos en una carpeta, así que elígelos todos. Necesita prod.keys y espacio libre para unas dos veces el juego mientras trabaja.</string>
+    <string name="work_unpack_skipped">%1$s: %2$s — omitido. Desempaqueta juntos los archivos de un juego: base, actualización y DLC.</string>
 </resources>

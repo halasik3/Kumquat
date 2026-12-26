@@ -2570,4 +2570,18 @@
         <item quantity="one">%1$d file</item>
         <item quantity="other">%1$d files</item>
     </plurals>
+    <!-- where: Queue → a job's log (unpacking game files into a folder) -->
+    <string name="jobwork_unpack_only_dlc">Only DLC in it: add the game\'s file too, the DLC is unpacked with it.</string>
+    <!-- where: Repack → Convert files · game files' choice, keep it short -->
+    <string name="tools_games_a_folder">A folder (unpack)</string>
+    <!-- where: Repack → Convert files · switch, when unpacking into a folder -->
+    <string name="extract_merged">Update applied</string>
+    <!-- where: Repack → Convert files · under the switch above -->
+    <string name="extract_merged_note">On: the game as it plays, the newest update\'s exefs/ and romfs/ in one folder, for tools that want the patched game. Off: base/ updates/ dlc/ kept apart, which Add games › Dump folder packs back.</string>
+    <!-- where: Repack → Convert files · part chip with Update applied on -->
+    <string name="extract_game">Game</string>
+    <!-- where: Repack → Convert files · when game files go to a folder -->
+    <string name="tools_games_folder_note">A game\'s files (base, update, DLC) are unpacked together into one folder, so pick them all. Needs prod.keys, and free space for about twice the game while it works.</string>
+    <!-- where: Queue → log · %1$s = a file name · %2$s = what's in it, e.g. "only DLC" -->
+    <string name="work_unpack_skipped">%1$s: %2$s — skipped. Unpack a game\'s files together: base, update and DLC.</string>
 </resources>
