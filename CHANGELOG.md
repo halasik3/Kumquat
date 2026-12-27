@@ -4,7 +4,7 @@ A release is published from GitHub → Actions → Build APK → Run workflow (o
 Every push to the development branch also updates the rolling `latest` pre-release: test builds, installed by hand.
 The in-app updater only offers published version releases.
 
-## [Unreleased]
+## [1.5.6] — 2026-12-27
 
 ### Fixed
 - Peanuts Native's game list stopped updating at its 0.2.3, which moved the list out of its README. Kumquat now reads it from the
