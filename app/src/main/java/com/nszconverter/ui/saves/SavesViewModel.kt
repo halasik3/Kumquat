@@ -171,8 +171,25 @@ class SavesViewModel @Inject constructor(
             ?: id.uppercase()
     }
 
+    // A save's own time, by its contents: when Kumquat first saw it (from its files then), and for a copy Kumquat made, the time of the
+    // save it was copied from. So every synced copy shows the same date, and only playing changes it.
+    private val times by lazy { context.getSharedPreferences("save_times", android.content.Context.MODE_PRIVATE) }
+    private fun timeOf(fp: String, fallback: Long): Long {
+        val t = times.getLong(fp, 0L)
+        if (t > 0) return t
+        if (fallback > 0) times.edit().putLong(fp, fallback).apply()
+        return fallback
+    }
+    /** A copy Kumquat just made of a save from [t]: its contents get that time, and the native folder's files that date too. */
+    private fun copiedAt(fp: String, t: Long, nativeId: String? = null) {
+        if (fp.isEmpty() || t <= 0) return
+        times.edit().putLong(fp, t).apply()
+        val root = com.nszconverter.util.GlobalFolders.nativeSaves(context)
+        if (nativeId != null && root != null) runCatching { py.callAttr("set_times", File(root, nativeId.uppercase()).absolutePath, File(root, nativeId.uppercase() + "_device").absolutePath, t) }
+    }
+
     private fun side(o: JSONObject, where: String) = o.optString("fp").takeIf { it.isNotEmpty() }?.let {
-        SaveSide(it, o.optInt("files"), o.optLong("bytes"), o.optLong("mtime"), where)
+        SaveSide(it, o.optInt("files"), o.optLong("bytes"), timeOf(it, o.optLong("mtime")), where)
     }
 
     /** Each side's fingerprint right after the last sync of a game (with this Eden profile): "eden\nnative". */
@@ -319,6 +336,7 @@ class SavesViewModel @Inject constructor(
                     if (!res.optBoolean("ok")) error(res.optString("error"))
                     val ed = JSONObject(py.callAttr("info", File(stage, "main").absolutePath, File(stage, "device").absolutePath).toString())
                     record(r.key, ed.optString("fp"), res.optString("fp"))
+                    r.eden?.let { copiedAt(res.optString("fp"), it.mtime, r.nativeId ?: r.edenId) }
                     log(Tr.s(R.string.saves_done_to_native, r.name) + how)
                 } else {
                     val (srcMain, srcDev) = if (r.nativeBackup != null) {
@@ -343,6 +361,7 @@ class SavesViewModel @Inject constructor(
                     val now = JSONObject(py.callAttr("info", File(stage, "main").absolutePath, File(stage, "device").absolutePath).toString())
                     val want = JSONObject(py.callAttr("info", srcMain.absolutePath, srcDev.absolutePath).toString())
                     record(r.key, now.optString("fp"), r.native?.fp ?: want.optString("fp"))
+                    r.native?.let { copiedAt(now.optString("fp"), it.mtime) }
                     log(Tr.s(R.string.saves_done_to_eden, r.name) + how)
                 }
             }
@@ -463,6 +482,10 @@ class SavesViewModel @Inject constructor(
             edenFp = JSONObject(py.callAttr("info", File(stage, "main").absolutePath, File(stage, "device").absolutePath).toString()).optString("fp")
         }
         if (toNative && toEden) record(key, edenFp, nativeFp)
+        info.optLong("time").takeIf { it > 0 }?.let { t ->
+            if (nativeFp.isNotEmpty()) copiedAt(nativeFp, t, r?.nativeId ?: info.optString("nativeId").ifEmpty { null } ?: r?.edenId ?: info.optString("edenId").ifEmpty { key.uppercase() })
+            if (edenFp.isNotEmpty()) copiedAt(edenFp, t)
+        }
         log(Tr.s(R.string.saves_x_received, r?.name ?: info.optString("name"), peerName) + if (auto) Tr.s(R.string.saves_auto) else "")
         // read this game again before answering, so the next comparison sees it as it is now (called off the main thread)
         kotlinx.coroutines.runBlocking { refresh(setOf(key)) }
@@ -566,7 +589,8 @@ class SavesViewModel @Inject constructor(
                 val r = _state.value.rows.firstOrNull { it.key == c.key }
                 val myFp = JSONObject(py.callAttr("info", File(dir, "main").absolutePath, File(dir, "device").absolutePath).toString()).optString("fp")
                 com.nszconverter.link.Link.withPeer(peerId) { ch ->
-                    ch.send(JSONObject().put("t", "save-put").put("key", c.key).put("name", c.name).put("fp", myFp).put("auto", auto)
+                    val sentTime = r?.let { mineOf(it, false, from) ?: listOfNotNull(it.eden, it.native).maxByOrNull { s -> s.mtime } }?.mtime ?: 0L
+                    ch.send(JSONObject().put("t", "save-put").put("key", c.key).put("name", c.name).put("fp", myFp).put("auto", auto).put("time", sentTime)
                         .put("edenId", r?.edenId ?: "").put("nativeId", r?.nativeId ?: ""))
                     com.nszconverter.link.Link.sendTree(ch, dir)
                     val res = ch.recvJson()
@@ -583,7 +607,8 @@ class SavesViewModel @Inject constructor(
                     ch.send(JSONObject().put("t", "save-get").put("key", c.key).put("from", from ?: ""))
                     com.nszconverter.link.Link.recvTree(ch, dir)
                     val theirFp = JSONObject(py.callAttr("info", File(dir, "main").absolutePath, File(dir, "device").absolutePath).toString()).optString("fp")
-                    val res = runCatching { saveImport(peerId, peerName, c.theirInfo, File(dir, "main"), File(dir, "device"), auto) }
+                    val t = (from?.let { c.theirInfo.optJSONObject(it) }?.optLong("mtime") ?: 0L).takeIf { it > 0 } ?: c.theirs?.mtime ?: 0L
+                    val res = runCatching { saveImport(peerId, peerName, JSONObject(c.theirInfo.toString()).put("time", t), File(dir, "main"), File(dir, "device"), auto) }
                     ch.send(JSONObject().put("t", "save-record").put("ok", res.isSuccess).put("mine", res.getOrDefault("")).put("theirs", theirFp))
                     val myFp = res.getOrThrow()
                     saveRecord(peerId, c.key, myFp, theirFp)

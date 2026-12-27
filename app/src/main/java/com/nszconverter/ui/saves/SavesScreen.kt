@@ -310,12 +310,25 @@ private fun GameCard(g: SavesViewModel.GameSaves, enabled: Boolean, amber: Color
             com.nszconverter.nup.GameIcon(null, size = 84.dp, game = g.key)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(g.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                var open by rememberSaveable(g.key) { mutableStateOf(false) }
                 Text(if (allSame) "✓ " + (if (g.copies.size > 1) stringResource(R.string.saves_all_same) else stringResource(R.string.saves_one_copy))
                      else stringResource(R.string.saves_n_different, versions.size),
-                    style = MaterialTheme.typography.bodySmall, color = if (allSame) okColor() else amber)
+                    style = MaterialTheme.typography.bodySmall, color = if (allSame) okColor() else amber,
+                    modifier = if (allSame && g.copies.size > 1) Modifier.handheldClickable(MaterialTheme.shapes.small) { open = !open } else Modifier)
                 g.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = amber) }
                 g.busy?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = amber) }
-                g.copies.forEach { c ->
+                // in sync: one line (where the copies are, size, date); tap for each copy, tap "all the same" to fold again
+                if (allSame && g.copies.size > 1 && !open) {
+                    val c0 = g.copies.maxBy { it.side.mtime }
+                    Column(Modifier.fillMaxWidth().handheldClickable(MaterialTheme.shapes.small) { open = true }) {
+                        Text(g.copies.groupBy { it.peerId }.entries.joinToString("  ·  ") { (pid, cs) ->
+                            (if (pid == null) stringResource(R.string.saves_x_this) else cs[0].peerName) + ": " + cs.joinToString(", ") { c ->
+                                when { c.app == "eden" -> "Eden"; c.backup -> com.nszconverter.util.Tr.s(R.string.saves_app_backup); else -> com.nszconverter.util.Tr.s(R.string.saves_native_short) } } },
+                            style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(listOf(c0.side.bytes.humanBytes(), com.nszconverter.util.DateStyle.dateTime(c0.side.mtime)).joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                } else g.copies.forEach { c ->
                     val v = versions.indexOf(c.side.fp)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(24.dp).background(letterColor(v).copy(alpha = 0.22f), CircleShape), contentAlignment = Alignment.Center) {

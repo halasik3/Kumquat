@@ -315,6 +315,18 @@ def put_native(src_main, src_device, root, tid, backups_root, label="before-eden
         return _err(ex)
 
 
+def set_times(main, device, t_ms) -> str:
+    """Every file of a save gets the date [t_ms] (a copy shows the time of the save it came from)."""
+    try:
+        t = t_ms / 1000.0
+        for d in (main, device):
+            for _rel, p in _files(d):
+                os.utime(p, (t, t))
+        return _ok()
+    except Exception as ex:  # noqa
+        return _err(ex)
+
+
 def put_plain(src_main, src_device, main, device) -> str:
     """A save into plain folders (Eden's staging copy, or Eden's saves when they're on shared storage): the parts the source has replaced."""
     try:

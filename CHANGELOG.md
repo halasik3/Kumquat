@@ -30,6 +30,8 @@ The in-app updater only offers published version releases.
   **Dim** it, or show a **Black screen** with just the time, battery and progress in grey (saves the most on AMOLED).
 - **Saves:** when your copies of several games differ, **Use the newest copy for N games** makes the newest one the save everywhere
   in one tap. Under Options, **The first time, the newest wins** does it by itself for games never synced before.
+- **Saves:** a game whose copies are all the same takes one line; tap it to see each copy. Copies Kumquat made show the date of the
+  save they came from, not of the copying, so synced copies share one date and only playing changes it.
 - Transfers say **Sending to** or **Receiving from** the other device, instead of an arrow.
 - When a game's update differs from its native player's version and no matching update is in your folders, its page says which
   version to look for.
