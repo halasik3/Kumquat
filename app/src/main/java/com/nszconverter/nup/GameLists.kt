@@ -16,31 +16,37 @@ import java.net.URL
 object GameLists {
     val peanuts = GameList(
         key = "peanuts", label = "Peanuts Native", asset = "peanuts_games.tsv", minRows = 20,
-        urls = listOf("https://raw.githubusercontent.com/igawa6/peanuts-native/HEAD/README.md"),
-        hasStatus = false,   // its 4th column is not a status
+        // from 0.2.3 the table left its README: the kits repository has the full list (with a Tested column), the app's docs the
+        // release's own copy (its 4th column is Companion, not a status). Only the Supported games section: Coming next isn't offered yet.
+        sources = listOf(
+            GameList.Source("https://raw.githubusercontent.com/davdxpx/peanuts-kits/HEAD/README.md", section = "Supported games", hasStatus = true),
+            GameList.Source("https://raw.githubusercontent.com/igawa6/peanuts-native/HEAD/peanuts-docs/players/supported-games.md", hasStatus = false),
+        ),
     )
     val banana = GameList(
         key = "banana", label = "Banana Native", asset = "banana_games.tsv", minRows = 3,
         // newest first: its own repository (android branch), the copy Peanuts Native keeps, the FEFW fork
-        urls = listOf(
+        sources = listOf(
             "https://git.eden-emu.dev/Wick3dPhant0m/BananaNative/raw/branch/android/README.md",
             // every game it has a profile for, with its build (no status): fills in games the front page doesn't list
             "https://git.eden-emu.dev/Wick3dPhant0m/BananaNative/raw/branch/android/dm/games/README.md",
-            "https://raw.githubusercontent.com/igawa6/peanuts-native/HEAD/docs/banana-native-README.github.md",
+            "https://raw.githubusercontent.com/igawa6/peanuts-native/HEAD/peanuts-docs/project/credits/banana-native-README.github.md",
             "https://raw.githubusercontent.com/halasik3/Banananative-FEFW/HEAD/.github/README.md",
-        ),
-        hasStatus = true,
+        ).map { GameList.Source(it, hasStatus = true) },
         // Switch 2 games only: its Switch 1 profiles come from an older Peanuts Native; Peanuts Native's list decides Switch 1
         titlePrefix = "04",
     )
     val all = listOf(peanuts, banana)
+
+    /** A list's status that means the game plays: Supported / Yes (Banana Native), Supported / Verified / Tested (Peanuts Native's kits). */
+    fun plays(status: String) = status.trim().lowercase() in setOf("supported", "yes", "verified", "tested")
 
     /** Switch 2 titles (04…) are Banana Native's; Switch 1 titles are Peanuts Native's. */
     fun forTitle(titleId: String): GameList = if (titleId.trim().startsWith("04")) banana else peanuts
 
     /** Banana Native marks it verified: status "Supported" on its game list (its profile index has no status). */
     fun bananaVerified(ctx: Context, appId: String): Boolean =
-        banana.load(ctx)[appId.trim().lowercase()]?.status?.let { it.equals("Supported", true) || it.equals("Yes", true) } == true
+        banana.load(ctx)[appId.trim().lowercase()]?.status?.let { plays(it) } == true
 
     /**
      * Supported — safe to build as .nup by default (any version): a Switch 1 game on Peanuts Native's list, or
@@ -60,7 +66,7 @@ object GameLists {
             peanuts.load(ctx)[id]?.takeIf { !id.startsWith("04") }?.let { "Peanuts Native" + it.versions.takeIf { v -> v.isNotBlank() }?.let { v -> " ($v)" }.orEmpty() },
             banana.load(ctx)[id]?.let { g ->
                 val how = when {
-                    g.status.equals("Supported", true) || g.status.equals("Yes", true) -> "verified"
+                    plays(g.status) -> "verified"
                     g.status.isNotBlank() -> g.status.lowercase()
                     else -> "not verified"
                 }
@@ -172,15 +178,25 @@ class GameList(
     val label: String,
     private val asset: String,
     private val minRows: Int,
-    private val urls: List<String>,
-    private val hasStatus: Boolean,
+    private val sources: List<Source>,
     private val titlePrefix: String = "",
 ) {
+    /** Where a list is read from: [section] keeps only that "## " section of the page; [hasStatus]: the column after the versions is a status. */
+    class Source(val url: String, val section: String? = null, val hasStatus: Boolean)
+
+    private fun sectionOf(text: String, name: String): String {
+        val lines = text.lines()
+        val at = lines.indexOfFirst { it.trim().startsWith("## ") && it.trim().removePrefix("## ").trim().equals(name, true) }
+        if (at < 0) return text
+        val end = (at + 1 until lines.size).firstOrNull { lines[it].trim().startsWith("## ") } ?: lines.size
+        return lines.subList(at + 1, end).joinToString("\n")
+    }
+
     /**
      * One table row → [id, name, versions, status], or null. Takes both layouts:
      * "| Name | `id` | versions | … |" (Peanuts Native) and "| Name (`id`) | versions | status | … |" (Banana Native).
      */
-    private fun parseRow(line: String): List<String>? {
+    private fun parseRow(line: String, hasStatus: Boolean): List<String>? {
         val t = line.trim()
         if (!t.startsWith("|")) return null
         val cells = t.trim('|').split('|').map { it.trim() }
@@ -270,12 +286,13 @@ class GameList(
         val before = load(ctx)
         val merged = LinkedHashMap<String, List<String>>()
         val errors = mutableListOf<String>()
-        for (u in urls) {
+        for (src in sources) {
             runCatching {
-                val rows = fetch(u).lineSequence().mapNotNull { parseRow(it) }.toList()
+                val text = fetch(src.url).let { t -> src.section?.let { sectionOf(t, it) } ?: t }
+                val rows = text.lineSequence().mapNotNull { parseRow(it, src.hasStatus) }.toList()
                 if (rows.size < minRows) error("no game table")
                 rows.forEach { r -> merged.putIfAbsent(r[0].lowercase(), r) }   // an earlier (newer) source wins
-            }.onFailure { errors += "${URL(u).host}: ${it.message}" }
+            }.onFailure { errors += "${URL(src.url).host}: ${it.message}" }
         }
         if (merged.isEmpty()) {
             publish(ctx) { it.copy(updating = false, failed = errors.firstOrNull() ?: "no source answered") }
@@ -310,7 +327,7 @@ class GameList(
     fun warning(ctx: Context, appId: String, ncmVersion: Long?, display: String?): String? {
         val g = load(ctx)[appId.lowercase()] ?: return com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_gl_not_listed, label)
         mismatch(ctx, appId, ncmVersion, display)?.let { return it }
-        if (g.status.isNotEmpty() && !g.status.equals("Supported", true) && !g.status.equals("Yes", true))
+        if (g.status.isNotEmpty() && !GameLists.plays(g.status))
             return com.nszconverter.util.Tr.s(com.nszconverter.R.string.m_gl_listed_as, label, g.name, g.status.lowercase())
         return null
     }
