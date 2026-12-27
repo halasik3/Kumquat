@@ -29,7 +29,7 @@ The in-app updater only offers published version releases.
 - New choice under **Settings › Keep screen on**: while a job or transfer runs and nobody touches the screen for 30 seconds,
   **Dim** it, or show a **Black screen** with just the time, battery and progress in grey (saves the most on AMOLED).
 - **Saves:** when your copies of several games differ, **Use the newest copy for N games** makes the newest one the save everywhere
-  in one tap. Under Options, **The first time, the newest wins** does it by itself for games never synced before.
+  in one tap. Under Options, with Sync by itself on, **The first time, the newest wins** does it by itself for games never synced before.
 - **Saves:** a game whose copies are all the same takes one line; tap it to see each copy. Copies Kumquat made show the date of the
   save they came from, not of the copying, so synced copies share one date and only playing changes it.
 - Transfers say **Sending to** or **Receiving from** the other device, instead of an arrow.
@@ -50,11 +50,12 @@ The in-app updater only offers published version releases.
 - A save in the native saves folder could show an old date after you played (Peanuts Native can leave its files with their old
   dates). Saves now shows when its files last changed on the device, which **Use the newest copy** goes by too.
 - **Settings › Keep screen on** did nothing: the screen stayed on during jobs either way. Turned off, it now lets the screen sleep.
-- After you added prod.keys in Settings, Repack and its Eden page kept saying they weren't set up until Kumquat was reopened.
+- After you added prod.keys in Settings, Build and Eden installs kept saying they weren't set up until Kumquat was reopened.
 - The queue showed a red "Keys missing" chip, though nothing there needs keys. It's gone; the tools that need keys say so.
 
 Not tried on a device yet: Check and Repair, Compare games, Build all, unpacking with an update or Update applied, Eden's updates
-and DLC in Build › Files, the minute-of-silence stop, Dim.
+and DLC in Build › Files, a send carrying on after the sending device slept, Resume at the top of Devices, Dim, and the shared save
+dates.
 
 ## [1.5.4] — 2026-12-20
 
