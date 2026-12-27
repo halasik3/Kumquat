@@ -124,7 +124,7 @@ Early software. Tested on an AYN Thor and Odin 3 with Peanuts Native 0.1.11, Ban
   the minute-of-silence stop on transfers, Dim
 
 **🆕 New in 1.5.0, not tried on a device yet**
-- Original base game, Clean up's kept bases and Kumquat trash, file name styles, update choices, "Always" reachable in the background, Banana saves through an import `.zip`
+- Original base game, Clean up's kept bases and Kumquat trash, file name styles, update choices, "Always" reachable in the background, saves through an import `.zip` (when no saves folder is set)
 
 **🆕 New in 1.1.0, not tried on a device yet**
 - Keep update files, DLC version checks, automatic indexing, offers in the Library

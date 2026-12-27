@@ -1109,7 +1109,7 @@
     <string name="saves_use_1_s">Usar %1$s</string>
     <string name="saves_native_short">Nativo</string>
     <string name="saves_native_not_set">Sem pasta de saves: só os backups dos players são lidos</string>
-    <string name="saves_native_hint">Escolha a mesma pasta do Peanuts (ou cherry-native): Configurações › Biblioteca › Saves. O Banana Native ainda não tem essa pasta: os backups dele são lidos e o save do Eden vai como .zip para Importar save….</string>
+    <string name="saves_native_hint">Escolha a mesma pasta onde os players nativos salvam: no Peanuts e no cherry-native fica em Configurações › Biblioteca › Saves, no Banana Native em Configurações › Sistema › Pastas › Pasta de saves. Uma pasta escolhida no Banana para um jogo só não é lida; sem pasta, são lidos os backups de Back up saves.</string>
     <string name="saves_pick_folder">Escolher a pasta de saves</string>
     <string name="saves_change_folder">Trocar</string>
     <string name="saves_close_first">Feche o Eden e o jogo no player nativo antes de sincronizar.</string>

@@ -1138,7 +1138,7 @@
     <string name="saves_use_1_s">Использовать %1$s</string>
     <string name="saves_native_short">Нативный</string>
     <string name="saves_native_not_set">Папка сохранений не задана: читаются только копии плееров</string>
-    <string name="saves_native_hint">Выберите ту же папку, что в Peanuts (или cherry-native): Настройки › Библиотека › Сохранения. У Banana Native такой папки пока нет: читаются его резервные копии, а сохранение Eden отдаётся ему как .zip для «Импорт сохранения…».</string>
+    <string name="saves_native_hint">Выберите ту же папку, куда сохраняют нативные плееры: в Peanuts и cherry-native это Настройки › Библиотека › Сохранения, в Banana Native — Настройки › Система › Папки › Папка сохранений. Папка, выбранная в Banana для одной игры, не читается; без папки читаются копии Back up saves.</string>
     <string name="saves_pick_folder">Выбрать папку сохранений</string>
     <string name="saves_change_folder">Изменить</string>
     <string name="saves_close_first">Перед синхронизацией закройте Eden и игру в нативном плеере.</string>

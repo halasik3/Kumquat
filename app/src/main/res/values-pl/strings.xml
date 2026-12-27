@@ -1131,7 +1131,7 @@
     <string name="saves_use_1_s">Użyj %1$s</string>
     <string name="saves_native_short">Natywny</string>
     <string name="saves_native_not_set">Nie ustawiono folderu zapisów: odczytywane są tylko kopie odtwarzaczy</string>
-    <string name="saves_native_hint">Wybierz ten sam folder co w Peanuts (lub cherry-native): Ustawienia › Biblioteka › Zapisy. Banana Native nie ma jeszcze takiego folderu: zamiast tego odczytywane są jego kopie zapisów, a zapis Edena trafia do niego jako .zip do Importuj zapis….</string>
+    <string name="saves_native_hint">Wybierz ten sam folder, do którego zapisują natywne odtwarzacze: w Peanuts i cherry-native to Ustawienia › Biblioteka › Zapisy, w Banana Native Ustawienia › System › Foldery › Folder zapisów. Folder zapisów wybrany w Banana dla jednej gry nie jest odczytywany; bez ustawionego folderu odczytywane są kopie z Back up saves.</string>
     <string name="saves_pick_folder">Wybierz folder zapisów</string>
     <string name="saves_change_folder">Zmień</string>
     <string name="saves_close_first">Przed synchronizacją zamknij Edena i grę w natywnym odtwarzaczu.</string>

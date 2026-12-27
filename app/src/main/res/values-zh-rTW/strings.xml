@@ -1095,7 +1095,7 @@
     <string name="saves_use_1_s">使用 %1$s</string>
     <string name="saves_native_short">原生</string>
     <string name="saves_native_not_set">未設定存檔資料夾：只讀取播放器的備份</string>
-    <string name="saves_native_hint">請選擇與 Peanuts（或 cherry-native）設定 › 媒體庫 › 存檔 相同的資料夾。Banana Native 暫無此資料夾：改為讀取其備份，Eden 存檔以 .zip 形式交給它的「匯入存檔…」。</string>
+    <string name="saves_native_hint">請選擇原生播放器儲存到的同一個資料夾：Peanuts 和 cherry-native 在 設定 › 媒體庫 › 存檔，Banana Native 在 設定 › 系統 › 資料夾 › 存檔資料夾。在 Banana 中為單一遊戲另選的存檔資料夾不會被讀取；未設定資料夾時，讀取 Back up saves 的備份。</string>
     <string name="saves_pick_folder">選擇存檔資料夾</string>
     <string name="saves_change_folder">變更</string>
     <string name="saves_close_first">同步前請關閉 Eden 以及原生播放器中的遊戲。</string>

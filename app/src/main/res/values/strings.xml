@@ -2247,7 +2247,7 @@
     <string name="saves_use_1_s">Use %1$s</string>
     <string name="saves_native_short">Native</string>
     <string name="saves_native_not_set">No saves folder set: only the players\' backups are read</string>
-    <string name="saves_native_hint">Pick the same folder as Peanuts\' (or cherry-native\'s) Settings › Library › Saves. Banana Native has no such folder yet: its Back up saves are read instead, and Eden\'s save goes to it as a .zip for Import save….</string>
+    <string name="saves_native_hint">Pick the same folder the native players save to: Peanuts and cherry-native have it in Settings › Library › Saves, Banana Native in Settings › System › Folders › Saves folder. A save folder picked for one game in Banana isn\'t read; with no folder set, the players\' Back up saves are read instead.</string>
     <string name="saves_pick_folder">Pick the saves folder</string>
     <string name="saves_change_folder">Change</string>
     <string name="saves_close_first">Close Eden and the game in the native player before syncing.</string>

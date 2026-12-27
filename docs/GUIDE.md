@@ -224,9 +224,10 @@ device that has Saves open. Copies with the same letter are identical; dates are
 - **Use this one** makes a copy the save everywhere: this device's other app and every paired device with a different copy.
 - **Never passed on:** a deleted save, or any write while the game is open or the native player is busy with that save.
 - **Backups:** every replaced copy is backed up first, in `Documents/Kumquat/save-backups` (the newest 3 / 10 / 30 / all per game).
-- **Peanuts Native / cherry-native:** set the same saves folder as theirs (**Settings › Library › Saves**). **Banana Native** has no
-  shared folder: Kumquat reads its **Back up saves**, and a save for it becomes a `.zip` in `Documents/Kumquat/save-imports` for its
-  **Import save…**.
+- **The native players' saves folder:** set the same one as theirs: **Settings › Library › Saves** in Peanuts Native and
+  cherry-native, **Settings › System › Folders › Saves folder** in Banana Native (all keep saves by title ID, so one folder can serve
+  them all). A folder Banana uses for one game only isn't read. With no folder set, Kumquat reads the players' **Back up saves**, and
+  a save for them becomes a `.zip` in `Documents/Kumquat/save-imports` for their **Import save…**.
 - **Saves from other devices go to:** where the game already is (default), Eden only, the native player only, or both.
 
 ## Devices

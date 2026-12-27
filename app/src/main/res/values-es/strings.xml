@@ -1109,7 +1109,7 @@
     <string name="saves_use_1_s">Usar %1$s</string>
     <string name="saves_native_short">Nativo</string>
     <string name="saves_native_not_set">Sin carpeta de partidas: solo se leen las copias de los reproductores</string>
-    <string name="saves_native_hint">Elige la misma carpeta que en Peanuts (o cherry-native): Ajustes › Biblioteca › Partidas. Banana Native aún no tiene esa carpeta: se leen sus copias de seguridad y la partida de Eden le llega como .zip para Importar partida….</string>
+    <string name="saves_native_hint">Elige la misma carpeta donde guardan los reproductores nativos: en Peanuts y cherry-native está en Ajustes › Biblioteca › Partidas, en Banana Native en Ajustes › Sistema › Carpetas › Carpeta de partidas. Una carpeta elegida en Banana para un solo juego no se lee; sin carpeta, se leen las copias de Back up saves.</string>
     <string name="saves_pick_folder">Elegir la carpeta de partidas</string>
     <string name="saves_change_folder">Cambiar</string>
     <string name="saves_close_first">Cierra Eden y el juego en el reproductor nativo antes de sincronizar.</string>

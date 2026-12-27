@@ -4,6 +4,12 @@ A release is published from GitHub → Actions → Build APK → Run workflow (o
 Every push to the development branch also updates the rolling `latest` pre-release: test builds, installed by hand.
 The in-app updater only offers published version releases.
 
+## [Unreleased]
+
+### Fixed
+- Saves said Banana Native has no saves folder. It has one now (Settings › System › Folders › Saves folder): set the same folder in
+  Kumquat and Banana's saves sync like Peanuts Native's, by themselves and between devices.
+
 ## [1.5.6] — 2026-12-27
 
 ### Fixed
