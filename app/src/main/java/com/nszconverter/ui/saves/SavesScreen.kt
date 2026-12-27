@@ -320,9 +320,10 @@ private fun GameCard(g: SavesViewModel.GameSaves, enabled: Boolean, amber: Color
                 // in sync: one line (where the copies are, size, date); tap for each copy, tap "all the same" to fold again
                 if (allSame && g.copies.size > 1 && !open) {
                     val c0 = g.copies.maxBy { it.side.mtime }
+                    val thisDevice = stringResource(R.string.saves_x_this)
                     Column(Modifier.fillMaxWidth().handheldClickable(MaterialTheme.shapes.small) { open = true }) {
                         Text(g.copies.groupBy { it.peerId }.entries.joinToString("  ·  ") { (pid, cs) ->
-                            (if (pid == null) stringResource(R.string.saves_x_this) else cs[0].peerName) + ": " + cs.joinToString(", ") { c ->
+                            (if (pid == null) thisDevice else cs[0].peerName) + ": " + cs.joinToString(", ") { c ->
                                 when { c.app == "eden" -> "Eden"; c.backup -> com.nszconverter.util.Tr.s(R.string.saves_app_backup); else -> com.nszconverter.util.Tr.s(R.string.saves_native_short) } } },
                             style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(listOf(c0.side.bytes.humanBytes(), com.nszconverter.util.DateStyle.dateTime(c0.side.mtime)).joinToString(" · "),
