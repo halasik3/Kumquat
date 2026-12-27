@@ -489,6 +489,11 @@ class SavesViewModel @Inject constructor(
         log(Tr.s(R.string.saves_x_received, r?.name ?: info.optString("name"), peerName) + if (auto) Tr.s(R.string.saves_auto) else "")
         // read this game again before answering, so the next comparison sees it as it is now (called off the main thread)
         kotlinx.coroutines.runBlocking { refresh(setOf(key)) }
+        // and the sender's copies again once this exchange is over, so the list here shows the game in sync without a refresh
+        viewModelScope.launch {
+            kotlinx.coroutines.delay(1500)
+            runCatching { withContext(Dispatchers.IO) { crossRead(peerId) } }.onSuccess { rows -> _state.update { it.copy(cross = it.cross + (peerId to rows.first)) } }
+        }
         // the record is what this device holds now (a part the incoming save lacked may have stayed), not what came in
         return _state.value.rows.firstOrNull { it.key == key }?.let { now -> mineOf(now, false)?.fp ?: if (split(now)) "split:" + now.eden!!.fp + now.native!!.fp else null }
             ?: nativeFp.ifEmpty { edenFp }
@@ -510,12 +515,13 @@ class SavesViewModel @Inject constructor(
                 _state.update { it.copy(cross = it.cross + (peerId to rows.first)) }
                 if (auto && _state.value.autoSync && rows.second) {
                     var n = 0
+                    val sent = mutableSetOf<String>()
                     // each device passes on only what changed on it (the other one, with Saves open too, does the same): no one waits
                     // for the other to drive, and two devices never write the same save at once
                     for (c in rows.first.filter { it.decision == "a" }) {
                         if (_state.value.rows.firstOrNull { it.key == c.key }?.let { mineOf(it, false) == null || it.busy != null } == true) continue
                         withContext(Dispatchers.IO) { crossApply(peerId, peerName, c, toThem = true, auto = true) }
-                        n++
+                        n++; sent += c.key
                     }
                     // never synced with that device and both have a save: the newest wins (when chosen; a split side can't be sent)
                     if (_state.value.firstNewest) for (c in rows.first.filter { it.decision == "choose" && it.fresh && it.mine != null && it.theirs != null && !it.splitHere && !it.splitThere }) {
@@ -523,9 +529,10 @@ class SavesViewModel @Inject constructor(
                         if (c.mine!!.mtime <= c.theirs!!.mtime) continue
                         if (_state.value.rows.firstOrNull { it.key == c.key }?.busy != null) continue
                         runCatching { withContext(Dispatchers.IO) { crossApply(peerId, peerName, c, toThem = true, auto = true) } }
-                            .onSuccess { n++ }.onFailure { log(Tr.s(R.string.saves_x_failed, peerName, it.message ?: it.javaClass.simpleName)) }
+                            .onSuccess { n++; sent += c.key }.onFailure { log(Tr.s(R.string.saves_x_failed, peerName, it.message ?: it.javaClass.simpleName)) }
                     }
                     if (n > 0) {
+                        refresh(sent)   // this device's own rows too (what was recorded changes how they compare)
                         rows = withContext(Dispatchers.IO) { crossRead(peerId) }
                         _state.update { it.copy(cross = it.cross + (peerId to rows.first)) }
                     }
