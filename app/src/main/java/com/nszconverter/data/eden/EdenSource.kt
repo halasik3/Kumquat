@@ -293,8 +293,8 @@ class EdenSource @Inject constructor(
             for (c in items) {
                 val t = java.io.File(to, c.name)
                 if (c.isDir) { if (t.isFile) t.delete(); t.mkdirs(); syncOut(c.id, t); continue }
-                // unchanged since the last copy (Eden's size and time, kept on the copy): not copied again
-                if (t.isFile && c.mtime > 0 && t.length() == c.size && t.lastModified() == c.mtime) continue
+                // always copied again: a file's date as Eden reports it can stay old after the game rewrites it, and a skipped
+                // copy would hide a changed save
                 if (t.isDirectory) t.deleteRecursively()
                 val tmp = java.io.File(to, c.name + ".kumquat-in")
                 (fs.open(c.id) ?: error("can't read ${c.name} in Eden's save")).use { pfd ->
