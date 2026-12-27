@@ -45,6 +45,8 @@ The in-app updater only offers published version releases.
   Devices, with **Resume** and **Dismiss**, and on **Library › Sync** with **Resume**.
 - Between two devices, saves were passed on by themselves only from one of them, so a save changed on the other waited for a tap.
   Now each device passes on what changed on it, while Saves is open on both.
+- A save in the native saves folder could show an old date after you played (Peanuts Native can leave its files with their old
+  dates). Saves now shows when its files last changed on the device, which **Use the newest copy** goes by too.
 - **Settings › Keep screen on** did nothing: the screen stayed on during jobs either way. Turned off, it now lets the screen sleep.
 - After you added prod.keys in Settings, Repack and its Eden page kept saying they weren't set up until Kumquat was reopened.
 - The queue showed a red "Keys missing" chip, though nothing there needs keys. It's gone; the tools that need keys say so.

@@ -107,16 +107,19 @@ def _sha_of(p, st):
     global _DIRTY
     _SEEN.add(p)
     v = _SHA.get(p)
-    if v and len(v) == 4 and v[0] == st.st_size and v[1] == st.st_mtime_ns and v[3] == st.st_ino:
+    # the change time too: an app can set a file's date back after writing it (Peanuts Native does), but not that
+    if v and len(v) == 5 and v[0] == st.st_size and v[1] == st.st_mtime_ns and v[3] == st.st_ino and v[4] == st.st_ctime_ns:
         return v[2]
     h = _sha(p)
-    _SHA[p] = (st.st_size, st.st_mtime_ns, h, st.st_ino)
+    _SHA[p] = (st.st_size, st.st_mtime_ns, h, st.st_ino, st.st_ctime_ns)
     _DIRTY = True
     return h
 
 
-def _info(main, device):
-    """The save's fingerprint (paths, sizes and contents of both parts), size, file count and newest file time."""
+def _info(main, device, changed=False):
+    """The save's fingerprint (paths, sizes and contents of both parts), size, file count and newest file time.
+    [changed]: the time is when a file last changed on this device (the later of its date and its change time) — for the native
+    saves folder, whose player writes saves with old file dates; not for copies Kumquat made itself (those change when copied)."""
     h = hashlib.sha256()
     n = size = 0
     newest = 0.0
@@ -126,7 +129,7 @@ def _info(main, device):
             h.update(f"{part}/{rel}\0{st.st_size}\0{_sha_of(p, st)}\n".encode())
             n += 1
             size += st.st_size
-            newest = max(newest, st.st_mtime)
+            newest = max(newest, st.st_mtime, st.st_ctime if changed else 0)
     return {"fp": h.hexdigest() if n else "", "files": n, "bytes": size, "mtime": int(newest * 1000)}
 
 
@@ -218,7 +221,7 @@ def native_scan(root, only="") -> str:
             if want and game_key(n) not in want:
                 continue
             main, dev = native_paths(root, n)
-            games.append(dict(id=n.upper(), busy=_busy(main) or "", **_info(main, dev)))
+            games.append(dict(id=n.upper(), busy=_busy(main) or "", **_info(main, dev, changed=True)))
         return _ok(games=games)
     except Exception as ex:  # noqa
         return _err(ex)
@@ -307,7 +310,7 @@ def put_native(src_main, src_device, root, tid, backups_root, label="before-eden
         for s, d in ((src_main, main), (src_device, dev)):
             if _files(s):
                 _put_part(s, d)
-        return _ok(backup=b, **_info(main, dev))
+        return _ok(backup=b, **_info(main, dev, changed=True))
     except Exception as ex:  # noqa
         return _err(ex)
 
