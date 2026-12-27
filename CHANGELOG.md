@@ -46,7 +46,7 @@ The in-app updater only offers published version releases.
 - A send that gave up was hard to find: its **Resume** button sat under Recent at the bottom of Devices. It now stays at the top of
   Devices, with **Resume** and **Dismiss**, and on **Library › Sync** with **Resume**.
 - Between two devices, saves were passed on by themselves only from one of them, so a save changed on the other waited for a tap.
-  Now each device passes on what changed on it, while Saves is open on both.
+  Now each device passes on what changed on it, while Saves is open on both, and both lists show it without a refresh.
 - A save in the native saves folder could show an old date after you played (Peanuts Native can leave its files with their old
   dates). Saves now shows when its files last changed on the device, which **Use the newest copy** goes by too.
 - **Settings › Keep screen on** did nothing: the screen stayed on during jobs either way. Turned off, it now lets the screen sleep.
