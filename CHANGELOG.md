@@ -4,7 +4,7 @@ A release is published from GitHub → Actions → Build APK → Run workflow (o
 Every push to the development branch also updates the rolling `latest` pre-release: test builds, installed by hand.
 The in-app updater only offers published version releases.
 
-## [Unreleased]
+## [1.5.7] - 2026-12-30
 
 ### Fixed
 - Saves said Banana Native has no saves folder. From 0.4.0 it has one (Settings › System › Folders › Saves folder): set the same
