@@ -1456,5 +1456,6 @@
     <string name="saves_use_newest_all">为 %1$d 个游戏使用最新的副本</string>
     <string name="saves_use_newest_note">副本不一致的每个游戏：文件最新的那份成为各处的存档，其余先备份。之后由“自动同步”保持一致。</string>
     <string name="saves_stray_title">有游戏直接存档到了你的存档文件夹</string>
-    <string name="saves_stray_body">发现：%1$s。在旧版 Banana Native 中，某个游戏把这整个文件夹选成了它的存档文件夹，而那个 Banana 保存时会清空所存的文件夹：其中所有其他游戏的存档都可能被抹掉。请立即更改。最好：Banana Native 0.4.0 或更新版本，把这个文件夹设为 设置 › 系统 › 文件夹 › 存档文件夹，并把该游戏自己的存档文件夹改回默认。旧版 Banana：在里面建一个以该游戏标题 ID 命名的文件夹，把存档（以及 .work 文件夹，改名为该 ID + .work）移进去，再为该游戏选这个文件夹。</string>
+    <string name="saves_stray_body">发现：%1$s。在旧版 Banana Native（0.4.0 之前）中，某个游戏把这整个文件夹选成了它的存档文件夹，而那个 Banana 保存时会清空所存的文件夹：每次保存都会删除其中所有其他游戏的存档。请立即更改。最好：Banana Native 0.4.0 或更新版本，把这个文件夹设为 设置 › 系统 › 文件夹 › 存档文件夹，并把该游戏自己的存档文件夹改回默认。旧版 Banana：在里面建一个以该游戏标题 ID 命名的文件夹，把存档（以及 .work 文件夹，改名为该 ID + .work）移进去，再为该游戏选这个文件夹。</string>
+    <string name="saves_banana_warning">旧版 Banana Native（0.4.0 之前）：绝不要把这个文件夹选为某个游戏的存档文件夹。那个 Banana 保存时会清空所存的文件夹，删除其中所有游戏的存档。请给每个游戏在里面建一个以其标题 ID 命名的文件夹。</string>
 </resources>

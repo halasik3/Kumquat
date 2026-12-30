@@ -122,6 +122,7 @@ fun SetupCard(modifier: Modifier = Modifier, title: String = stringResource(R.st
                     OutlinedButton(onClick = { pickN.launch(null) }, enabled = all) { Text(if (sn == null) stringResource(R.string.setup_choose) else stringResource(R.string.setup_change)) }
                     if (sn != null) TextButton(onClick = { GlobalFolders.setNativeSaves(ctx, null); tick++ }) { Text(stringResource(R.string.setup_clear)) }
                 }
+                Text("⚠ " + stringResource(R.string.saves_banana_warning), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
             if (!all) Text(stringResource(R.string.setup_allow_all_files_access_first_the), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (err != 0) Text(stringResource(R.string.setup_that_folder_isn_t_on_the), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)

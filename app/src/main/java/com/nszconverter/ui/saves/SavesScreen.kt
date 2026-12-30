@@ -165,6 +165,8 @@ private fun SavesBody(vm: SavesViewModel, outer: Modifier, onBack: (() -> Unit)?
                             }
                             Icon(if (setupOpen || !configured) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null)
                         }
+                        // before anything happens: an older Banana with this whole folder picked for one game deletes every save in it
+                        if (st.nativeStray.isEmpty()) Text("⚠ " + stringResource(R.string.saves_banana_warning), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                         // a game's save straight in the native folder: an older Banana that clears this whole folder when it saves
                         if (st.nativeStray.isNotEmpty()) Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
                             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
