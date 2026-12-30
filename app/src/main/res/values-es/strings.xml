@@ -1109,7 +1109,7 @@
     <string name="saves_use_1_s">Usar %1$s</string>
     <string name="saves_native_short">Nativo</string>
     <string name="saves_native_not_set">Sin carpeta de partidas: solo se leen las copias de los reproductores</string>
-    <string name="saves_native_hint">Elige la misma carpeta donde guardan los reproductores nativos: en Peanuts y cherry-native está en Ajustes › Biblioteca › Partidas, en Banana Native en Ajustes › Sistema › Carpetas › Carpeta de partidas. Una carpeta elegida en Banana para un solo juego no se lee; sin carpeta, se leen las copias de Back up saves.</string>
+    <string name="saves_native_hint">Elige la misma carpeta donde guardan los reproductores nativos. Peanuts y cherry-native: Ajustes › Biblioteca › Partidas. Banana Native 0.4.0 o más nuevo: Ajustes › Sistema › Carpetas › Carpeta de partidas. Un Banana más antiguo solo tiene carpeta de partidas por juego: dale a cada juego su propia carpeta dentro, con su ID de título como nombre — nunca la carpeta entera, que ese Banana vacía al guardar y borra las partidas de todos los demás juegos.</string>
     <string name="saves_pick_folder">Elegir la carpeta de partidas</string>
     <string name="saves_change_folder">Cambiar</string>
     <string name="saves_close_first">Cierra Eden y el juego en el reproductor nativo antes de sincronizar.</string>
@@ -1471,4 +1471,6 @@
     <string name="saves_first_newest_note">Un juego cuyas copias nunca se sincronizaron: la copia con los archivos más recientes pasa a ser la partida en todas partes, con copia de seguridad de las demás antes. Desactivado: eliges una vez por juego.</string>
     <string name="saves_use_newest_all">Usar la copia más reciente en %1$d juegos</string>
     <string name="saves_use_newest_note">En cada juego cuyas copias difieren: la copia con los archivos más recientes pasa a ser la partida en todas partes, con copia de seguridad de las demás antes. Después, Sincronizar solo las mantiene iguales.</string>
+    <string name="saves_stray_title">Un juego guarda directamente en tu carpeta de partidas</string>
+    <string name="saves_stray_body">Encontrado: %1$s. En un Banana Native antiguo, un juego tiene esta carpeta entera como su carpeta de partidas, y ese Banana vacía la carpeta donde guarda: las partidas de todos los demás juegos pueden borrarse. Cámbialo ya. Lo mejor: Banana Native 0.4.0 o más nuevo, con esta carpeta en Ajustes › Sistema › Carpetas › Carpeta de partidas y la carpeta de ese juego otra vez en Predeterminada. En un Banana antiguo: crea dentro una carpeta con el ID de título del juego, mueve ahí la partida (y la carpeta .work, renombrada a ese ID + .work) y elige esa carpeta para el juego.</string>
 </resources>

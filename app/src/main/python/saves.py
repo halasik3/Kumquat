@@ -23,6 +23,7 @@ import errno
 import hashlib
 import json
 import os
+import re
 import shutil
 import time
 import zipfile
@@ -203,6 +204,23 @@ def game_key(tid):
     if t.startswith("04"):
         t = "01" + t[2:]
     return t[:-3] + "000"
+
+
+def native_root_stray(root) -> str:
+    """A game's save sitting straight in the native saves folder instead of in its title-ID folder: an older Banana Native with
+    the whole folder picked as one game's save folder (it saves there as `000/…`, with a `<folder>.work` copy beside it; and it
+    clears that whole folder when it saves). {"ok", "stray": [names]}: what looks like it, empty when nothing does."""
+    try:
+        stray = []
+        for n in sorted(os.listdir(root)):
+            p = os.path.join(root, n)
+            if os.path.isdir(p) and re.fullmatch(r"[0-9]{3}", n):
+                stray.append(n)
+        if os.path.isdir(root.rstrip("/") + ".work"):
+            stray.append(os.path.basename(root.rstrip("/")) + ".work")
+        return _ok(stray=stray)
+    except Exception as ex:  # noqa
+        return _err(ex)
 
 
 def native_scan(root, only="") -> str:

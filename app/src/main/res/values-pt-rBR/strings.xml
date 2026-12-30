@@ -1109,7 +1109,7 @@
     <string name="saves_use_1_s">Usar %1$s</string>
     <string name="saves_native_short">Nativo</string>
     <string name="saves_native_not_set">Sem pasta de saves: só os backups dos players são lidos</string>
-    <string name="saves_native_hint">Escolha a mesma pasta onde os players nativos salvam: no Peanuts e no cherry-native fica em Configurações › Biblioteca › Saves, no Banana Native em Configurações › Sistema › Pastas › Pasta de saves. Uma pasta escolhida no Banana para um jogo só não é lida; sem pasta, são lidos os backups de Back up saves.</string>
+    <string name="saves_native_hint">Escolha a mesma pasta onde os players nativos salvam. Peanuts e cherry-native: Configurações › Biblioteca › Saves. Banana Native 0.4.0 ou mais novo: Configurações › Sistema › Pastas › Pasta de saves. Um Banana mais antigo só tem pasta de saves por jogo: dê a cada jogo sua própria pasta dentro, com o ID do título como nome — nunca a pasta inteira, que esse Banana esvazia ao salvar, apagando os saves de todos os outros jogos.</string>
     <string name="saves_pick_folder">Escolher a pasta de saves</string>
     <string name="saves_change_folder">Trocar</string>
     <string name="saves_close_first">Feche o Eden e o jogo no player nativo antes de sincronizar.</string>
@@ -1471,4 +1471,6 @@
     <string name="saves_first_newest_note">Um jogo cujas cópias nunca foram sincronizadas: a cópia com os arquivos mais recentes vira o save em todo lugar, com backup das outras antes. Desligado: você escolhe uma vez por jogo.</string>
     <string name="saves_use_newest_all">Usar a cópia mais recente em %1$d jogos</string>
     <string name="saves_use_newest_note">Em cada jogo cujas cópias diferem: a cópia com os arquivos mais recentes vira o save em todo lugar, com backup das outras antes. Depois, Sincronizar sozinho mantém iguais.</string>
+    <string name="saves_stray_title">Um jogo está salvando direto na sua pasta de saves</string>
+    <string name="saves_stray_body">Encontrado: %1$s. Num Banana Native antigo, um jogo tem esta pasta inteira como pasta de saves, e esse Banana esvazia a pasta onde salva: os saves de todos os outros jogos podem ser apagados. Mude isso agora. O melhor: Banana Native 0.4.0 ou mais novo, com esta pasta em Configurações › Sistema › Pastas › Pasta de saves e a pasta desse jogo de volta no Padrão. Num Banana antigo: crie dentro uma pasta com o ID do título do jogo, mova o save para lá (e a pasta .work, renomeada para esse ID + .work) e escolha essa pasta para o jogo.</string>
 </resources>

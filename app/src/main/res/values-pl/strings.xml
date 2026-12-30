@@ -1131,7 +1131,7 @@
     <string name="saves_use_1_s">Użyj %1$s</string>
     <string name="saves_native_short">Natywny</string>
     <string name="saves_native_not_set">Nie ustawiono folderu zapisów: odczytywane są tylko kopie odtwarzaczy</string>
-    <string name="saves_native_hint">Wybierz ten sam folder, do którego zapisują natywne odtwarzacze: w Peanuts i cherry-native to Ustawienia › Biblioteka › Zapisy, w Banana Native Ustawienia › System › Foldery › Folder zapisów. Folder zapisów wybrany w Banana dla jednej gry nie jest odczytywany; bez ustawionego folderu odczytywane są kopie z Back up saves.</string>
+    <string name="saves_native_hint">Wybierz ten sam folder, do którego zapisują natywne odtwarzacze. Peanuts i cherry-native: Ustawienia › Biblioteka › Zapisy. Banana Native 0.4.0 lub nowszy: Ustawienia › System › Foldery › Folder zapisów. Starszy Banana ma folder zapisów tylko dla każdej gry osobno: daj każdej grze własny folder w środku, nazwany jej ID tytułu — nigdy cały folder, bo ten Banana czyści go przy zapisie i kasuje zapisy wszystkich innych gier.</string>
     <string name="saves_pick_folder">Wybierz folder zapisów</string>
     <string name="saves_change_folder">Zmień</string>
     <string name="saves_close_first">Przed synchronizacją zamknij Edena i grę w natywnym odtwarzaczu.</string>
@@ -1497,4 +1497,6 @@
     <string name="saves_first_newest_note">Gra, której kopie nigdy nie były synchronizowane: kopia z najnowszymi plikami staje się zapisem wszędzie, pozostałe najpierw dostają kopię zapasową. Wył.: wybierasz raz dla każdej gry.</string>
     <string name="saves_use_newest_all">Użyj najnowszej kopii dla %1$d gier</string>
     <string name="saves_use_newest_note">Dla każdej gry, której kopie się różnią: kopia z najnowszymi plikami staje się zapisem wszędzie, pozostałe najpierw dostają kopię zapasową. Potem Synchronizuj samo utrzymuje je takie same.</string>
+    <string name="saves_stray_title">Gra zapisuje prosto do twojego folderu zapisów</string>
+    <string name="saves_stray_body">Znaleziono: %1$s. W starszym Banana Native jakaś gra ma ten cały folder wybrany jako swój folder zapisów, a ten Banana czyści folder, do którego zapisuje: zapisy wszystkich innych gier w nim mogą zostać skasowane. Zmień to teraz. Najlepiej: Banana Native 0.4.0 lub nowszy, z tym folderem jako Ustawienia › System › Foldery › Folder zapisów i folderem zapisów tej gry z powrotem na Domyślny. W starszym Banana: zrób w środku folder nazwany ID tytułu gry, przenieś tam zapis (i folder .work, przemianowany na to ID + .work) i wybierz ten folder dla gry.</string>
 </resources>

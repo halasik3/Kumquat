@@ -7,8 +7,10 @@ The in-app updater only offers published version releases.
 ## [Unreleased]
 
 ### Fixed
-- Saves said Banana Native has no saves folder. It has one now (Settings › System › Folders › Saves folder): set the same folder in
-  Kumquat and Banana's saves sync like Peanuts Native's, by themselves and between devices.
+- Saves said Banana Native has no saves folder. From 0.4.0 it has one (Settings › System › Folders › Saves folder): set the same
+  folder in Kumquat and Banana's saves sync like Peanuts Native's, by themselves and between devices.
+- In an older Banana Native, picking the whole saves folder as one game's save folder lets that Banana wipe every other game's
+  saves in it. Saves now warns in red when it finds a save sitting straight in the folder, and says how to fix it.
 
 ## [1.5.6] — 2026-12-27
 

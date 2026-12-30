@@ -2247,7 +2247,7 @@
     <string name="saves_use_1_s">Use %1$s</string>
     <string name="saves_native_short">Native</string>
     <string name="saves_native_not_set">No saves folder set: only the players\' backups are read</string>
-    <string name="saves_native_hint">Pick the same folder the native players save to: Peanuts and cherry-native have it in Settings › Library › Saves, Banana Native in Settings › System › Folders › Saves folder. A save folder picked for one game in Banana isn\'t read; with no folder set, the players\' Back up saves are read instead.</string>
+    <string name="saves_native_hint">Pick the same folder the native players save to. Peanuts and cherry-native: Settings › Library › Saves. Banana Native 0.4.0 or newer: Settings › System › Folders › Saves folder. An older Banana only has a save folder per game: give each game its own folder inside, named with its title ID — never the whole folder, which that Banana clears when it saves, wiping every other game in it.</string>
     <string name="saves_pick_folder">Pick the saves folder</string>
     <string name="saves_change_folder">Change</string>
     <string name="saves_close_first">Close Eden and the game in the native player before syncing.</string>
@@ -2636,4 +2636,8 @@
     <!-- where: Saves, above the games · %1$d = a number -->
     <string name="saves_use_newest_all">Use the newest copy for %1$d games</string>
     <string name="saves_use_newest_note">For every game whose copies differ: the copy with the newest files becomes the save everywhere, the others backed up first. After that, Sync by itself keeps them the same.</string>
+    <!-- where: Saves, top card, when a save sits straight in the native saves folder -->
+    <string name="saves_stray_title">A game is saving straight into your saves folder</string>
+    <!-- %1$s = what was found, e.g. "000, Native Saves.work" -->
+    <string name="saves_stray_body">Found: %1$s. In an older Banana Native, a game has this whole folder picked as its save folder, and that Banana clears the folder it saves to: every other game\'s saves in it can be wiped. Change it now. Best: Banana Native 0.4.0 or newer, with this folder as Settings › System › Folders › Saves folder and that game\'s own Save folder back to Default. On an older Banana: make a folder inside named with the game\'s title ID, move the save (and the .work folder, renamed to that ID + .work) there, and pick that folder for the game.</string>
 </resources>

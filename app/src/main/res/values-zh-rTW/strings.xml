@@ -1095,7 +1095,7 @@
     <string name="saves_use_1_s">使用 %1$s</string>
     <string name="saves_native_short">原生</string>
     <string name="saves_native_not_set">未設定存檔資料夾：只讀取播放器的備份</string>
-    <string name="saves_native_hint">請選擇原生播放器儲存到的同一個資料夾：Peanuts 和 cherry-native 在 設定 › 媒體庫 › 存檔，Banana Native 在 設定 › 系統 › 資料夾 › 存檔資料夾。在 Banana 中為單一遊戲另選的存檔資料夾不會被讀取；未設定資料夾時，讀取 Back up saves 的備份。</string>
+    <string name="saves_native_hint">請選擇原生播放器儲存到的同一個資料夾。Peanuts 和 cherry-native：設定 › 媒體庫 › 存檔。Banana Native 0.4.0 或更新版本：設定 › 系統 › 資料夾 › 存檔資料夾。舊版 Banana 只能為每個遊戲單獨設存檔資料夾：給每個遊戲在裡面建一個以其標題 ID 命名的資料夾——絕不要選整個資料夾，那個 Banana 儲存時會清空它，抹掉其中所有其他遊戲的存檔。</string>
     <string name="saves_pick_folder">選擇存檔資料夾</string>
     <string name="saves_change_folder">變更</string>
     <string name="saves_close_first">同步前請關閉 Eden 以及原生播放器中的遊戲。</string>
@@ -1455,4 +1455,6 @@
     <string name="saves_first_newest_note">從未同步過的遊戲：檔案最新的那份成為各處的存檔，其餘先備份。關閉：每個遊戲由你選擇一次。</string>
     <string name="saves_use_newest_all">為 %1$d 個遊戲使用最新的副本</string>
     <string name="saves_use_newest_note">副本不一致的每個遊戲：檔案最新的那份成為各處的存檔，其餘先備份。之後由「自動同步」保持一致。</string>
+    <string name="saves_stray_title">有遊戲直接存檔到了你的存檔資料夾</string>
+    <string name="saves_stray_body">發現：%1$s。在舊版 Banana Native 中，某個遊戲把這整個資料夾選成了它的存檔資料夾，而那個 Banana 儲存時會清空所存的資料夾：其中所有其他遊戲的存檔都可能被抹掉。請立即更改。最好：Banana Native 0.4.0 或更新版本，把這個資料夾設為 設定 › 系統 › 資料夾 › 存檔資料夾，並把該遊戲自己的存檔資料夾改回預設。舊版 Banana：在裡面建一個以該遊戲標題 ID 命名的資料夾，把存檔（以及 .work 資料夾，改名為該 ID + .work）移進去，再為該遊戲選這個資料夾。</string>
 </resources>

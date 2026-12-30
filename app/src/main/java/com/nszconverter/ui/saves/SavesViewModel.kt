@@ -67,6 +67,8 @@ data class SavesUiState(
     val edenUri: String? = null,
     val edenWhere: String? = null,
     val edenMissing: Boolean = false,
+    /** A save straight in the native saves folder (an older Banana with that folder picked for one game): what was found there. */
+    val nativeStray: List<String> = emptyList(),
     val users: List<EdenSource.EdenUser> = emptyList(),
     val user: String? = null,
     val nativeRoot: String? = null,
@@ -262,6 +264,8 @@ class SavesViewModel @Inject constructor(
         // native: the saves folder, else the newest backup
         val root = com.nszconverter.util.GlobalFolders.nativeSaves(context)
         val folder = mutableMapOf<String, Pair<String, Pair<SaveSide?, String?>>>()   // norm → (native id, (side, busy))
+        val stray = root?.let { JSONObject(py.callAttr("native_root_stray", it).toString()).optJSONArray("stray") }
+        _state.update { it.copy(nativeStray = stray?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty()) }
         if (root != null) {
             val g = JSONObject(py.callAttr("native_scan", root, only?.joinToString(",") ?: "").toString()).optJSONArray("games")
             if (g != null) for (i in 0 until g.length()) {

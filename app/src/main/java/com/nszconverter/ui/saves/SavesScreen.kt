@@ -165,6 +165,13 @@ private fun SavesBody(vm: SavesViewModel, outer: Modifier, onBack: (() -> Unit)?
                             }
                             Icon(if (setupOpen || !configured) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null)
                         }
+                        // a game's save straight in the native folder: an older Banana that clears this whole folder when it saves
+                        if (st.nativeStray.isNotEmpty()) Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(stringResource(R.string.saves_stray_title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onErrorContainer)
+                                Text(stringResource(R.string.saves_stray_body, st.nativeStray.joinToString(", ")), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onErrorContainer)
+                            }
+                        }
                         // the native folder isn't set: the tip stays in view even with the card folded (Eden alone folds it)
                         if (st.nativeRoot == null && configured && !setupOpen) {
                             Text(stringResource(R.string.saves_native_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
